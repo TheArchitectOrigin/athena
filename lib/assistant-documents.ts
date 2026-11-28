@@ -17,6 +17,7 @@ import type { Anthropic } from "./ai";
 import type { Change } from "./assistant";
 import { WAITING, type ConfirmCard } from "./assistant-confirm";
 import { AthenaInputError, createNote, getNote } from "./db";
+import { noteAdded } from "./note-events";
 import { findTemplate, listTemplates } from "./templates-db";
 import { fieldInfo } from "./templates";
 import { fillFromAthena } from "./template-fill";
@@ -116,6 +117,7 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
     }
     const filled = await fillFromAthena(template, input);
     const note = await createNote({ title: filled.title, body: filled.body, type: "note", source: "assistant", tags: [] });
+    await noteAdded(note, "athena");
     const left = filled.blanks.length ? ` · ${filled.blanks.length} left for you` : "";
     const receipt = ctx.record({
       kind: "note",

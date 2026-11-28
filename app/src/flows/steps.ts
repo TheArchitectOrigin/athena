@@ -19,7 +19,7 @@ export const DRAFT_TOOLS: ReadonlySet<string> = new Set(["draft_email", "draft_m
 export const isDraftTool = (tool: string): boolean => DRAFT_TOOLS.has(tool);
 
 /** The only changes a new step lets run alone: each just adds to your own Athena, with Undo. The engine's AUTO_BY_DEFAULT (lib/flow-catalog.ts), which this file can't import; lib/flow-catalog.test.ts checks they match. */
-export const RUNS_ALONE_TOOLS: ReadonlySet<string> = new Set(["add_reminder", "add_todo", "add_to_list"]);
+export const RUNS_ALONE_TOOLS: ReadonlySet<string> = new Set(["add_reminder", "add_todo", "add_to_list", "file_note"]);
 
 /** A draft step's settings when the catalogue doesn't list them. */
 export const DRAFT_FIELDS: CatalogEntry["fields"] = [

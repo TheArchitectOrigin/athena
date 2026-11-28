@@ -113,6 +113,12 @@ export interface EventFilter {
   savedAction?: string;
   /** A note's tag, without the #. */
   tag?: string;
+  /**
+   * Where a new note came from: its source, as Notes groups them ("calendar-meetings" is a meeting's notes,
+   * "manual" yours, "briefing" a briefing; "calendar-meetings" also matches "calendar-meetings-work"), or "any".
+   * Without it a note trigger is the older "You tag a note": a note with a tag that you or an agent made.
+   */
+  from?: string;
   /** Case-insensitive substring of the title. */
   match?: string;
 }

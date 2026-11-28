@@ -58,6 +58,7 @@ export const FLOW_TOOLS: Record<string, ToolPick> = {
   add_todo: { group: "add", label: "Add a to-do", hint: "With a person, a due day, steps or links if you like", gives: [v("todo", "the to-do", "todo")] },
   add_reminder: { group: "add", label: "Remind me", hint: "A push at a day and time", gives: [v("reminder", "the reminder", "text")] },
   save_note: { group: "add", label: "Write a note", hint: "A new note, or add to one", gives: [v("note", "the note", "note")] },
+  file_note: { group: "add", label: "File a note", hint: "Into one of your folders", gives: [v("note", "the note", "note")] },
   add_to_list: { group: "add", label: "Add to a list", hint: "Gift ideas, shopping, packing", gives: [v("note", "the list", "note")] },
   add_person: { group: "add", label: "Add a person", hint: "Someone new in People", gives: [v("person", "the person", "person")] },
   remember: { group: "add", label: "Remember a detail", hint: "A fact to keep about someone", gives: [v("done", "what it kept", "text")] },
@@ -82,9 +83,10 @@ export const FLOW_TOOLS: Record<string, ToolPick> = {
 export const DRAFT_TOOLS: ReadonlySet<string> = new Set(["draft_email", "draft_message"]);
 export const isDraftTool = (name: string): boolean => DRAFT_TOOLS.has(name);
 
-/** The changes that run alone unless the owner says otherwise: the only three, everywhere (the
- * editor, drafting and suggestions read this). Every other change, file_saved_item included, waits for Go. */
-export const AUTO_BY_DEFAULT: ReadonlySet<string> = new Set(["add_reminder", "add_todo", "add_to_list"]);
+/** The changes that run alone unless the owner says otherwise: the only four, everywhere (the editor, drafting
+ * and suggestions read this). Filing a note only moves it, never past a folder the owner chose, and undoes in a tap.
+ * Every other change, file_saved_item included, waits for Go. */
+export const AUTO_BY_DEFAULT: ReadonlySet<string> = new Set(["add_reminder", "add_todo", "add_to_list", "file_note"]);
 
 /** A change step's Go setting when nobody set one: `auto` for AUTO_BY_DEFAULT, `ask` for the rest. Pure. */
 export const defaultGo = (tool: string): GoMode => (AUTO_BY_DEFAULT.has(tool) ? "auto" : "ask");

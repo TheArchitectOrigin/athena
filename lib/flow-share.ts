@@ -45,7 +45,7 @@ export const MAX_GIVES = 12;
  */
 export const FLOW_SHARE_TOOLS: readonly string[] = [
   "find_people", "find_notes", "find_todos", "find_items", "find_records", "find_saved", "find_watch_read", "money", "regular_payments", "goals", "trips", "purchases", "habits", "days", "health", "places", "weather", "work", "energy", "tracker_history", "train_status", "flight_status", "car_details",
-  "add_todo", "add_reminder", "save_note", "add_to_list", "add_person", "remember", "log_catch_up", "add_to_watch_read", "update_watch_read", "complete_todo", "change_todo", "save_item", "set_field", "save_record", "link_records", "save_trip", "save_purchase", "file_saved_item",
+  "add_todo", "add_reminder", "save_note", "file_note", "add_to_list", "add_person", "remember", "log_catch_up", "add_to_watch_read", "update_watch_read", "complete_todo", "change_todo", "save_item", "set_field", "save_record", "link_records", "save_trip", "save_purchase", "file_saved_item",
   "draft_email", "draft_message",
 ];
 /** Tools that read spending: a flow using one asks for `money` (lib/ask-tools.ts MONEY_TOOL_NAMES; the test checks). */
@@ -86,6 +86,7 @@ export const FLOW_TOOL_SHAPES: Readonly<Record<string, { fields: readonly string
   add_todo: { fields: ["title", "kind", "person_id", "due_on", "area", "where", "notes", "steps", "links", "priority"], gives: { todo: "todo" } },
   add_reminder: { fields: ["text", "date", "time", "repeat", "about_kind", "about_id"], gives: { reminder: "text" } },
   save_note: { fields: ["note_id", "title", "body", "tags", "folder"], gives: { note: "note" } },
+  file_note: { fields: ["note_id", "folder"], gives: { note: "note" } },
   add_to_list: { fields: ["item", "list_title", "person_id", "note_id", "tags"], gives: { note: "note" } },
   add_person: { fields: ["name", "relationship", "email", "phone", "birthday", "organisation", "notes", "keep_in_touch"], gives: { person: "person" } },
   remember: { fields: ["person_id", "key", "value"], gives: { done: "text" } },
@@ -156,9 +157,9 @@ export interface SharedFlowAsk {
   pick?: FlowPick;
 }
 
-/** What a blank's answers come from, when it names a list or a context of the owner's. */
-export type FlowPick = "list" | "area" | "where";
-export const FLOW_PICKS: readonly FlowPick[] = ["list", "area", "where"];
+/** What a blank's answers come from, when it names a list, a to-do context or a folder of the owner's. */
+export type FlowPick = "list" | "area" | "where" | "folder";
+export const FLOW_PICKS: readonly FlowPick[] = ["list", "area", "where", "folder"];
 
 export interface SharedFlow extends ShareHeader {
   format: typeof FLOW_SHARE_FORMAT;
@@ -185,7 +186,7 @@ const STEP_ID = /^[A-Za-z0-9_-]{1,40}$/;
 const KEY = /^[a-z][a-z0-9_]{0,39}$/;
 const PROVIDER = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-const OPS: readonly CheckOp[] = ["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing"];
+const OPS: readonly CheckOp[] = ["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing", "about"];
 /** Tool fields that hold a record's id: a file may fill them only with a value or a blank. */
 const RECORD_FIELD = /_ids?$/;
 
@@ -360,6 +361,8 @@ function readTrigger(raw: unknown): FlowTrigger {
       if (savedAction) event.savedAction = savedAction;
       const tag = facet("tag", 80).replace(/^#/, "");
       if (tag) event.tag = tag;
+      const from = event.source === "note" ? facet("from", 80).toLowerCase() : "";
+      if (from) event.from = from;
       const match = facet("match", 120);
       if (match) event.match = match;
       return { kind: "event", event };
@@ -589,14 +592,14 @@ const NOUN: Partial<Record<ValueKind, string>> = { person: "person", organisatio
  */
 export function blankQuestion(fills: ValueKind, nth = 1, pick?: FlowPick): string {
   const other = nth > 1 ? "other " : "";
-  if (pick) return `Which ${other}${pick === "list" ? "list" : "context"}?`;
+  if (pick) return `Which ${other}${pick === "list" ? "list" : pick === "folder" ? "folder" : "context"}?`;
   return `Which ${other}${NOUN[fills] ?? "one"} should it use?`;
 }
 
 /** Fields that name one of the owner's lists or to-do contexts: a question on export, not their words. */
-const pickOf = (key: string): FlowPick | null => (key === "list_title" ? "list" : key === "area" ? "area" : key === "where" ? "where" : null);
-/** Lists are one group, contexts (area and where) another, for "Which other …?". */
-const pickGroup = (p: FlowPick | undefined) => (p === "list" ? "list" : p ? "context" : null);
+const pickOf = (key: string): FlowPick | null => (key === "list_title" ? "list" : key === "area" ? "area" : key === "where" ? "where" : key === "folder" ? "folder" : null);
+/** Lists are one group, folders another, contexts (area and where) a third, for "Which other …?". */
+const pickGroup = (p: FlowPick | undefined) => (p === "list" || p === "folder" ? p : p ? "context" : null);
 
 const literalOf = (t: readonly unknown[] | undefined): string => (t ?? []).filter((p): p is string => typeof p === "string").join("").trim();
 const UUID_ONLY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -861,7 +864,7 @@ export function exportFlow(flow: Pick<Flow, "name" | "trigger" | "steps" | "mone
 const DOES: Record<string, string> = {
   find_people: "finds a person", find_notes: "finds notes", find_todos: "looks at your to-dos", find_items: "looks something up in Athena", find_records: "looks in your own types", find_saved: "finds something you saved", find_watch_read: "looks at Watch & read",
   money: "looks at your payments", regular_payments: "looks at your regular payments", goals: "checks your goals", trips: "looks at your trips", purchases: "looks at your orders", habits: "checks your habits", days: "looks at your days", health: "looks at your health", places: "looks at where you went", weather: "checks the weather", work: "looks at your work", energy: "checks your energy use", tracker_history: "checks something you track", train_status: "checks your train", flight_status: "checks your flight", car_details: "checks the car",
-  add_todo: "adds a to-do", add_reminder: "reminds you", save_note: "writes a note", add_to_list: "adds to a list", add_person: "adds a person", remember: "remembers a detail", log_catch_up: "logs a catch-up", add_to_watch_read: "adds to Watch & read", update_watch_read: "updates Watch & read", complete_todo: "ticks off a to-do", change_todo: "changes a to-do", save_item: "saves an item", set_field: "sets a field", save_record: "adds a record", link_records: "links two things", save_trip: "adds a trip", save_purchase: "adds an order", file_saved_item: "files something you saved",
+  add_todo: "adds a to-do", add_reminder: "reminds you", save_note: "writes a note", file_note: "files a note", add_to_list: "adds to a list", add_person: "adds a person", remember: "remembers a detail", log_catch_up: "logs a catch-up", add_to_watch_read: "adds to Watch & read", update_watch_read: "updates Watch & read", complete_todo: "ticks off a to-do", change_todo: "changes a to-do", save_item: "saves an item", set_field: "sets a field", save_record: "adds a record", link_records: "links two things", save_trip: "adds a trip", save_purchase: "adds an order", file_saved_item: "files something you saved",
   draft_email: "drafts an email for you", draft_message: "drafts a message for you",
 };
 
@@ -873,7 +876,7 @@ const DOES: Record<string, string> = {
 export function draftSummary(flow: Pick<Flow, "trigger" | "steps">): string {
   const t = flow.trigger;
   // The trigger without the owner's own words (what an event or date matches, a tag).
-  const plain: FlowTrigger = t.kind === "event" ? { kind: "event", event: { source: t.event.source, ...(t.event.connector ? { connector: t.event.connector } : {}), ...(t.event.kind ? { kind: t.event.kind } : {}), ...(t.event.savedAction ? { savedAction: t.event.savedAction } : {}) } } : t.kind === "before" ? { ...t, match: undefined } : t;
+  const plain: FlowTrigger = t.kind === "event" ? { kind: "event", event: { source: t.event.source, ...(t.event.connector ? { connector: t.event.connector } : {}), ...(t.event.kind ? { kind: t.event.kind } : {}), ...(t.event.savedAction ? { savedAction: t.event.savedAction } : {}), ...(t.event.from ? { from: t.event.from } : {}) } } : t.kind === "before" ? { ...t, match: undefined } : t;
   const does: string[] = [];
   const add = (w: string) => {
     if (!does.includes(w)) does.push(w);

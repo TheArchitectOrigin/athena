@@ -6,6 +6,7 @@
  *   triggerSentence({ kind: "schedule", days: [1,2,3,4,5], time: "08:00" }) → "Every weekday at 08:00"
  *   triggerSentence({ kind: "event", event: { source: "collected", connector: "linear" } }) → "When a Linear issue is assigned to you"
  */
+import { newNoteWords } from "../../../lib/note-from";
 import type { EventFilter, TeamAssistant, TeamTriggerInput } from "../../../lib/team-types";
 import { clockOfDay, clockTime, uses12Hour } from "../lib/clock";
 
@@ -87,7 +88,7 @@ export function eventWords(e: EventFilter | null | undefined): string {
   } else if (e.source === "saved") {
     base = e.savedAction === "gift-idea" || e.savedAction === "gift_idea" ? "you save a gift idea" : "you save a link";
   } else {
-    base = e.tag ? `you tag a note #${e.tag.replace(/^#/, "")}` : "you write a note";
+    base = newNoteWords(e) ?? (e.tag ? `you tag a note #${e.tag.replace(/^#/, "")}` : "you write a note");
   }
   return e.match ? `${base} with “${e.match}” in the title` : base;
 }

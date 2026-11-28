@@ -89,12 +89,16 @@ export type FlowTrigger =
 /** Whether a step that changes something runs alone, or waits for the owner's Go. */
 export type GoMode = "auto" | "ask";
 
-export type CheckOp = "is" | "is_not" | "contains" | "more_than" | "less_than" | "up_by_pct" | "exists" | "missing";
+/** `about` is decided by AI: Jev reads the value (a note's words, a record's title, some text) and says yes or no. */
+export type CheckOp = "is" | "is_not" | "contains" | "more_than" | "less_than" | "up_by_pct" | "exists" | "missing" | "about";
 
 export interface FlowCondition {
   left: ValueRef;
   op: CheckOp;
-  /** Missing for `exists` and `missing`. A number for `up_by_pct` (10 = 10%), compared with `against`. */
+  /**
+   * Missing for `exists` and `missing`. A number for `up_by_pct` (10 = 10%), compared with `against`. For `about`,
+   * what it should be about, in the owner's words ("a meeting").
+   */
   right?: ValueRef | string | number;
   /** `up_by_pct`: the value `left` is compared against. */
   against?: ValueRef;

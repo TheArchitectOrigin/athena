@@ -27,6 +27,7 @@ import {
 } from "./db";
 import { countPendingSuggestions, listDueCommitments, listFacts, listReading, listRenewals, listWaitingQuiet, personBrief } from "./memory";
 import { addDays, upcomingOccurrences, zonedToInstant, zonedToday } from "./dates";
+import { noteAdded } from "./note-events";
 import { loadBriefingHelp, profilePromptBlock } from "./profile";
 import { listPurchases, listTrips } from "./trips";
 import { dayMainSpot, placeDays } from "./places-visits";
@@ -307,7 +308,11 @@ export function dbDeliverDeps(send: DeliverDeps["push"]): DeliverDeps {
   return {
     claim: claimReminder,
     release: releaseReminder,
-    createNote: (n) => createNote(n),
+    createNote: async (n) => {
+      const note = await createNote(n);
+      await noteAdded(note, "athena");
+      return note;
+    },
     push: send,
     async dayPlan(date) {
       const [{ dayPlanFor }, { dayPlanSection, DAY_PLAN_PUSH }, { getOwnerTimeZone }] = await Promise.all([import("./proactive/store"), import("./proactive/briefing"), import("./db")]);

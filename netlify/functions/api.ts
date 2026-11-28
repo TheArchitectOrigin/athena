@@ -107,7 +107,7 @@ import { engineFlows } from "../../lib/flow-engine";
 import { messageModel } from "../../lib/models";
 import { handleTeamChatRoutes, type ChatDesk } from "../lib/team-chat-routes";
 import { settlePlanPosts } from "../../lib/team-posts";
-import { startTeamEvent } from "../../lib/team-triggers";
+import { noteAdded } from "../../lib/note-events";
 import { handleSkillRoutes } from "../lib/skills-routes";
 import { handleCommunityRoutes } from "../lib/community-routes";
 import { handleCommunityAddRoutes } from "../lib/community-add-routes";
@@ -389,13 +389,10 @@ async function handleNotesCollection(req: Request, url: URL): Promise<Response> 
       ? await createNote({ title, body: body.body, type, source, tags, folder_id: folder ?? null })
       : await capture({ text: body.body, source });
     // A capture (no title) is filed after it's made: capture() takes no folder of its own.
-    if (!title && folder) {
-      const filed = await updateNote(note.id, { folder_id: folder }, { by: "api" });
-      if (filed) return json(req, filed, 201);
-    }
-    // A note made with tags is a Team event; a matching assistant starts now (lib/team-triggers.ts). Never throws.
-    if (note.tags?.length) await startTeamEvent("note", note.id, "note", { title: note.title, tags: note.tags, kind: note.type }, { origin: siteOrigin(new URL(req.url).origin) });
-    return json(req, note, 201);
+    const filed = !title && folder ? await updateNote(note.id, { folder_id: folder }, { by: "api" }) : null;
+    // Flows and assistants waiting for a new note start now (lib/note-events.ts). Never throws.
+    await noteAdded(note, "you", { origin: siteOrigin(new URL(req.url).origin) });
+    return json(req, filed ?? note, 201);
   }
 
   if (req.method === "GET") {
@@ -1722,7 +1719,7 @@ async function handleCapture(req: Request, url: URL, captureOnly: boolean): Prom
   if (captureIsLink(text)) return await captureToSaved({ text }, reply, captureOnly);
   const keep = async (why: string) => {
     const title = text.split("\n")[0].slice(0, 120);
-    await createNote({ title, body: text, type: "capture", tags: ["inbox"], source: "shortcut" });
+    await noteAdded(await createNote({ title, body: text, type: "capture", tags: ["inbox"], source: "shortcut" }), "you");
     return reply(200, why ? `${why} I've saved it to your notes to sort later.` : "Saved to your notes to sort later.");
   };
   if (!aiConfigured()) return keep("Athena's assistant isn't set up.");

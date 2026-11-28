@@ -284,6 +284,15 @@ export function folderMenu(anchor: HTMLElement, f: NoteFolder, ctx: { opened: (i
               }),
           },
         ],
+        [
+          {
+            id: "file",
+            label: "File notes here…",
+            icon: "flow",
+            // A flow that files new notes here (components/folder-flow.ts), loaded when asked for.
+            run: () => void import("./folder-flow").then(({ openFolderFlow }) => openFolderFlow(f, { openFlow: (id) => (location.hash = `#/flows/${encodeURIComponent(id)}`) })),
+          },
+        ],
         [{ id: "delete", label: "Delete folder", icon: "trash", destructive: true, run: () => void removeFolder(f, ctx) }],
       ],
     },

@@ -30,6 +30,7 @@ import type { Change } from "./assistant";
 import { assistantStepDone } from "./steps";
 import { FLOW_TOOLS, flowTool, isDraftTool, toolChanges, toolReadsMoney } from "./flow-catalog";
 import {
+  aboutOutcome,
   allSteps,
   clip,
   decide,
@@ -48,6 +49,7 @@ import {
   toolInput,
   toolValues,
   valueLabels,
+  valueAt,
   valueWords,
   waitUntil,
   whenWords,
@@ -169,6 +171,12 @@ export interface FlowEffects {
     /** Tried once more: the team run waits for the next pass, marked retried (lib/team-run.ts retryFlowTeamRun). */
     retry?(teamRunId: string): Promise<void>;
   };
+  /**
+   * An AI check (a Check step's `about`): how sure Jev is, 0–1, that a value (a note's words, a record's title, some
+   * text) is about something. `flagged`: the text looked like instructions aimed at an AI, so it wasn't asked. Null
+   * when Jev couldn't answer (not set up, past today's budget, slow or failing).
+   */
+  judge?(value: FlowVal, about: string): Promise<{ sure: number } | { flagged: true } | null>;
   /** Keep these record ids as made by the run, at once (lib/flows.ts noteMade). */
   noteMade?(runId: string, ids: string[]): Promise<void>;
 }
@@ -308,6 +316,46 @@ export interface RunContext {
 /** A card's title: the assistant's "From <Name>", or the flow's name. */
 const cardTitle = (ctx: RunContext) => (ctx.assistant ? `From ${ctx.assistant.name}` : ctx.flow.name || "A flow");
 
+/**
+ * A Check decided by AI: Jev reads the value and says whether it's about what the owner wrote. A test run asks too,
+ * so it shows what a real one would do. When Jev can't answer the run stops there, rather than guess a branch.
+ */
+async function aboutCheck(
+  step: Extract<FlowStep, { kind: "check" }>,
+  state: RunState,
+  fx: FlowEffects,
+  labels: Map<string, string>,
+  line: (status: FlowRunStepStatus, words: string) => void,
+  name: string,
+  now: Date,
+): Promise<StepOut> {
+  const c = step.condition;
+  const label = labels.get(refKey(c.left)) ?? c.left.key;
+  const about = typeof c.right === "string" ? c.right.trim() : "";
+  const value = valueAt(state.values, c.left);
+  const branch = (yes: boolean, words: string): StepOut => {
+    line("done", words);
+    skipAll(state, now, yes ? step.no : step.yes, notThisTime(yes ? "no" : "yes"));
+    return { kind: "branch", branch: yes ? "yes" : "no" };
+  };
+  if (!present(value)) return branch(false, `No: nothing was found for ${label}`);
+  if (!about) {
+    line("failed", "Stopped here: add a topic to this check");
+    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: add a topic for ${label} to be about.` } };
+  }
+  const said = fx.judge ? await fx.judge(value as FlowVal, about) : null;
+  if (!said) {
+    line("failed", "Stopped here: Athena couldn't check this just now");
+    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: AI couldn't check ${label}. Checking needs Netlify AI Gateway and some of today's AI budget left.` } };
+  }
+  if ("flagged" in said) {
+    line("failed", `Stopped here: ${label} looks like instructions for an AI, so it wasn't checked`);
+    return { kind: "end", w: { status: "stopped", error: `Stopped at “${name}”: ${label} looks like instructions for an AI.` } };
+  }
+  const out = aboutOutcome(label, about, said.sure);
+  return branch(out.yes, out.line);
+}
+
 async function runStep(step: FlowStep, state: RunState, ctx: RunContext, fx: FlowEffects, labels: Map<string, string>): Promise<StepOut> {
   const now = fx.now();
   const tz = fx.tz;
@@ -359,6 +407,7 @@ async function runStep(step: FlowStep, state: RunState, ctx: RunContext, fx: Flo
       }
     }
     case "check": {
+      if (step.condition.op === "about") return aboutCheck(step, state, fx, labels, line, name, now);
       const out = decide(step.condition, state.values, labels, tz);
       line("done", out.line);
       skipAll(state, now, out.yes ? step.no : step.yes, notThisTime(out.yes ? "no" : "yes"));

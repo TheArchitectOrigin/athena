@@ -6,6 +6,7 @@
  *
  * Pure, no DOM and no server code: the app imports it.
  */
+import { newNoteWords } from "./note-from";
 import type { CheckOp, FlowStep, FlowText, FlowTrigger, FlowValue } from "./flow-types";
 
 /** A piece of a line: words, or a value shown as a chip. */
@@ -70,7 +71,11 @@ export function triggerWords(t: FlowTrigger): string {
       const e = t.event;
       const about = e.match ? ` about “${e.match}”` : "";
       if (e.source === "saved") return `${e.savedAction === "gift-idea" ? "When you save a gift idea" : "When you save something"}${about}`;
-      if (e.source === "note") return `${e.tag ? `When you tag a note #${e.tag}` : "When you write a note"}${about}`;
+      if (e.source === "note") {
+        const added = newNoteWords(e);
+        if (added) return `When ${added}${about}`;
+        return `${e.tag ? `When you tag a note #${e.tag}` : "When you write a note"}${about}`;
+      }
       if (e.kind && EMAIL_KIND[e.kind]) return `When ${EMAIL_KIND[e.kind]}${about}`;
       if (e.connector) return `When something new comes from ${capital(e.connector)}${about}`;
       return `When something new comes in${about}`;
@@ -104,6 +109,7 @@ const TOOL_WORDS: Record<string, string> = {
   add_todo: "Add a to-do",
   add_to_list: "Add to a list",
   save_note: "Save a note",
+  file_note: "File a note",
   remember: "Remember about someone",
   complete_todo: "Tick off a to-do",
   change_todo: "Change a to-do",
@@ -144,6 +150,7 @@ const OP_WORDS: Record<Exclude<CheckOp, "up_by_pct" | "exists" | "missing">, str
   contains: "has",
   more_than: "is more than",
   less_than: "is less than",
+  about: "is about",
 };
 
 /** One step's line, without its branches. Its owner's own title wins. */
@@ -162,6 +169,7 @@ export function stepParts(s: FlowStep, labels: Map<string, string>): WordPart[] 
         return parts;
       }
       if (s.tool === "money" && s.input.merchant?.length) return ["Look at payments to ", ...textParts(s.input.merchant, labels)];
+      if (s.tool === "file_note" && s.input.folder?.length) return ["File ", ...textParts(s.input.note_id ?? ["the note"], labels), " in ", ...textParts(s.input.folder, labels)];
       const main = MAIN_FIELDS.find((f) => s.input[f]?.length);
       return main ? [`${toolWords(s.tool)}: `, ...textParts(s.input[main], labels)] : [toolWords(s.tool)];
     }

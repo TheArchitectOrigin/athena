@@ -124,6 +124,7 @@ const TOOL_ASKS: Record<string, Asked[]> = {
   make_image: ["add", "change"],
   // These make a new one or change one that's there.
   save_note: ["add", "change"],
+  file_note: ["change"],
   save_item: ["add", "change"],
   save_record: ["add", "change"],
   save_trip: ["add", "change"],
