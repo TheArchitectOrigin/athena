@@ -60,7 +60,7 @@ export function openFolderFlow(f: NoteFolder, opts: { openFlow: (id: string) => 
   which.value = choice;
 
   const tag = h("input", { class: "field", type: "text", maxlength: 40, placeholder: "design", id: "folder-flow-tag", autocomplete: "off" }) as HTMLInputElement;
-  const about = h("input", { class: "field", type: "text", maxlength: 120, placeholder: "recipes", id: "folder-flow-about", autocomplete: "off" }) as HTMLInputElement;
+  const about = h("input", { class: "field", type: "text", maxlength: 120, placeholder: "the garden", id: "folder-flow-about", autocomplete: "off" }) as HTMLInputElement;
   about.value = meetings ? "" : f.name.toLowerCase();
   const tagRow = h("div", { class: "folder-flow__group" }, h("label", { class: "field-label", for: "folder-flow-tag" }, "Tag"), tag);
   const aboutRow = h(
