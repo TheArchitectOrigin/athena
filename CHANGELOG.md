@@ -3,6 +3,57 @@
 Each release's section becomes its notes on GitHub. Merging a new version
 into `main` publishes it (`.github/workflows/release.yml`).
 
+## 1.5.0
+
+Notes grow up: blocks from a / menu, folders with a navigator, and flows that
+file new notes for you. The grocery list learns what you buy and how you walk
+your shop.
+
+### When you update
+
+- Nothing to do. Two migrations apply on the deploy: 0096 (what the grocery
+  list remembers) and 0097 (folders for notes). Both only add.
+- Flows that start on "You tag a note" work as before. The new "A note is
+  added" trigger is separate.
+
+### What's new
+
+- Notes have a / menu, and a + button on a phone: headings, lists, callouts,
+  toggles, dividers, code and tables. Callouts and toggles are written the way
+  Obsidian writes them, so the Markdown export opens there as it looks here.
+  A handle beside each block moves it or turns it into another kind. `[[`
+  links a note, or makes a new one.
+- A line in a note becomes a to-do when you ask (Add to To do, in the / menu
+  or the block menu). Ticking it in either place ticks both.
+- Folders for notes, three deep. Move to in a note's menu files it, the folder
+  shows as a chip at the top of the note, and on a computer you can drag a
+  note onto a folder. Deleting a folder moves what it held up a level; no note
+  is deleted. Ask and the Claude connector can file notes and list folders,
+  and the Obsidian export writes notes into matching folders.
+- On a wide screen Notes has a column of All notes, folders and tags, with
+  counts. Tags nest on "/" (work/clients sits under work), and Untagged lists
+  notes with none. On a phone the same list sits above your notes. Days in the
+  list fold.
+- File notes here… in a folder's menu files new notes into it as they arrive:
+  notes from meetings or another source, notes with a tag, or notes about a
+  topic you name. It's a flow you can change in Flows.
+- Flows have a new trigger, A note is added, which starts for any new note and
+  can be narrowed to one source. A Check can now ask whether something is
+  about a topic: AI decides, using Jev through Netlify AI Gateway, and the run
+  says how sure it was. A new File a note step puts a note in a folder.
+- Done shopping keeps the ticked lines as a shop, with Undo, instead of
+  deleting them. From your shops the grocery list offers the usuals that are
+  due, puts aisles in the order you walk them, and has a shopping mode with
+  large lines and the screen kept on. Copy or share what's left to buy. The
+  list shows in To do under Errands, and Ask and the Claude connector can read
+  it and add to it. Settings → Recipes turns usuals off or forgets past shops.
+
+### Fixes
+
+- Back and forward between folders, tags and Untagged move the list with the
+  address.
+- A note's … button stays on its first row however many chips it has.
+
 ## 1.4.0
 
 A guided first setup, Inbox buttons that say what they do, and a round of
