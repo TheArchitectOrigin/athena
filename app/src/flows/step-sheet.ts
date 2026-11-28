@@ -116,7 +116,7 @@ export function openStepSheet(o: StepSheetOptions): void {
       { class: "flow-sheet__group" },
       h("span", { class: "flow-field__label" }, label),
       s,
-      paths.length ? null : h("p", { class: "flow-note" }, "You have no folders yet. Make one in Notes, then choose it here.")
+      paths.length ? null : h("p", { class: "flow-note" }, "Make a folder in Notes first.")
     );
     const field: TextField = { el, get: () => (s.value ? [s.value] : []), insert: () => undefined, focus: () => s.focus() };
     fields.push({ key, field, required, label });
@@ -195,7 +195,7 @@ export function openStepSheet(o: StepSheetOptions): void {
         about.value = typeof s.condition.right === "string" ? s.condition.right : "";
         s.condition.right = about.value;
         about.addEventListener("input", () => ((s.condition.right = about.value), paintPreview()));
-        rightBox.append(about, h("p", { class: "flow-note" }, "Athena reads it and decides, with a small AI model. If it can't check, the flow stops here rather than guess."));
+        rightBox.append(about, h("p", { class: "flow-note" }, "AI reads it and decides. If it can't, the flow stops here."));
         return;
       }
       const typed = typeof s.condition.right !== "object" || !s.condition.right;

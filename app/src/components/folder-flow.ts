@@ -23,12 +23,12 @@ type Which = { kind: "from"; from: string } | { kind: "tag" } | { kind: "about" 
 /** Which notes, as the sheet lists them: meetings first, then what's decided by words, then each other source. */
 const WHICH: ReadonlyArray<{ id: string; label: string; which: Which }> = [
   { id: "from:calendar-meetings", label: "Notes from meetings", which: { kind: "from", from: "calendar-meetings" } },
-  { id: "about", label: "Notes about something", which: { kind: "about" } },
+  { id: "about", label: "Notes about a topic", which: { kind: "about" } },
   { id: "tag", label: "Notes with a tag", which: { kind: "tag" } },
   ...(
     [
       ["manual", "Notes you write"],
-      ["assistant", "Notes the assistant writes"],
+      ["assistant", "Notes from the assistant"],
       ["briefing", "Briefings"],
       ["email-digest", "Email digests"],
       ["work-activity", "Work activity notes"],
@@ -60,15 +60,15 @@ export function openFolderFlow(f: NoteFolder, opts: { openFlow: (id: string) => 
   which.value = choice;
 
   const tag = h("input", { class: "field", type: "text", maxlength: 40, placeholder: "design", id: "folder-flow-tag", autocomplete: "off" }) as HTMLInputElement;
-  const about = h("input", { class: "field", type: "text", maxlength: 120, placeholder: "a meeting", id: "folder-flow-about", autocomplete: "off" }) as HTMLInputElement;
+  const about = h("input", { class: "field", type: "text", maxlength: 120, placeholder: "recipes", id: "folder-flow-about", autocomplete: "off" }) as HTMLInputElement;
   about.value = meetings ? "" : f.name.toLowerCase();
   const tagRow = h("div", { class: "folder-flow__group" }, h("label", { class: "field-label", for: "folder-flow-tag" }, "Tag"), tag);
   const aboutRow = h(
     "div",
     { class: "folder-flow__group" },
-    h("label", { class: "field-label", for: "folder-flow-about" }, "About"),
+    h("label", { class: "field-label", for: "folder-flow-about" }, "Topic"),
     about,
-    h("p", { class: "form__hint" }, "Athena reads each new note and decides, with a small AI model.")
+    h("p", { class: "form__hint" }, "AI reads each new note and decides whether it fits.")
   );
   const sentence = h("p", { class: "folder-flow__sentence", "aria-live": "polite" });
   const error = h("p", { class: "form__error", role: "alert", hidden: true });
@@ -91,7 +91,7 @@ export function openFolderFlow(f: NoteFolder, opts: { openFlow: (id: string) => 
   const body = h(
     "div",
     { class: "folder-flow" },
-    h("p", { class: "folder-flow__lede" }, "New notes go here as they arrive. Notes already in a folder stay where they are."),
+    h("p", { class: "folder-flow__lede" }, "Athena files new notes here as they arrive."),
     h("div", { class: "folder-flow__group" }, h("label", { class: "field-label", for: "folder-flow-which" }, "Which notes"), which),
     tagRow,
     aboutRow,
@@ -108,7 +108,7 @@ export function openFolderFlow(f: NoteFolder, opts: { openFlow: (id: string) => 
     const w = picked();
     const words = w.kind === "tag" ? tag.value.trim() : w.kind === "about" ? about.value.trim() : "";
     if (w.kind !== "from" && !words) {
-      error.textContent = w.kind === "tag" ? "Say which tag." : "Say what the notes are about.";
+      error.textContent = w.kind === "tag" ? "Add a tag." : "Add a topic.";
       error.hidden = false;
       (w.kind === "tag" ? tag : about).focus();
       return;

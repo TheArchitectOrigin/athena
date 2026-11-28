@@ -262,7 +262,7 @@ export function flowKindWords(flow: Pick<Flow, "assistant_id" | "steps">, assist
   const n = countSteps(flow.steps);
   const steps = `${n} ${n === 1 ? "step" : "steps"}`;
   if (flow.assistant_id) return `${assistantName ?? "An assistant"} runs this · ${steps}`;
-  // An AI check (a Check's "is about") asks a small model: a little AI spend, not none.
+  // An AI check (a Check's "is about") calls a small model, so the flow uses some AI.
   let checks = false;
   const walk = (list: Flow["steps"]) => {
     for (const s of list) {
@@ -274,7 +274,7 @@ export function flowKindWords(flow: Pick<Flow, "assistant_id" | "steps">, assist
     }
   };
   walk(flow.steps);
-  return `No assistant · ${checks ? "a little AI spend" : "no AI spend"} · ${steps}`;
+  return `No assistant · ${checks ? "uses AI to check" : "no AI spend"} · ${steps}`;
 }
 
 /**

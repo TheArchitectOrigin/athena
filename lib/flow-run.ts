@@ -340,17 +340,17 @@ async function aboutCheck(
   };
   if (!present(value)) return branch(false, `No: nothing was found for ${label}`);
   if (!about) {
-    line("failed", "Stopped here: this check doesn't say what it should be about");
-    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: it doesn't say what ${label} should be about.` } };
+    line("failed", "Stopped here: add a topic to this check");
+    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: add a topic for ${label} to be about.` } };
   }
   const said = fx.judge ? await fx.judge(value as FlowVal, about) : null;
   if (!said) {
     line("failed", "Stopped here: Athena couldn't check this just now");
-    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: Athena couldn't check ${label} just now. The check needs Netlify AI Gateway, and can't run once today's AI budget is used.` } };
+    return { kind: "end", w: { status: "failed", error: `Stopped at “${name}”: AI couldn't check ${label}. Checking needs Netlify AI Gateway and some of today's AI budget left.` } };
   }
   if ("flagged" in said) {
-    line("failed", `Stopped here: ${label} looks like it's giving an AI instructions, so Athena didn't decide on it`);
-    return { kind: "end", w: { status: "stopped", error: `Stopped at “${name}”: ${label} looks like it's giving an AI instructions.` } };
+    line("failed", `Stopped here: ${label} looks like instructions for an AI, so it wasn't checked`);
+    return { kind: "end", w: { status: "stopped", error: `Stopped at “${name}”: ${label} looks like instructions for an AI.` } };
   }
   const out = aboutOutcome(label, about, said.sure);
   return branch(out.yes, out.line);
