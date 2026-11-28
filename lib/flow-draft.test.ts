@@ -34,9 +34,9 @@ test("drafting offers exactly the engine's catalogue: its tools, fields and give
   assert.match(toolLines([tool("add_reminder")]), /^- add_reminder \(changes\): Set a reminder: .* Fields: text\*, date\*, time.* Gives: reminder \(the reminder, text\)\.$/);
 });
 
-test("changes wait for Go, except a reminder, a to-do or a list line the owner didn't ask to check; drafts always wait", () => {
+test("changes wait for Go, except a reminder, a to-do, a list line or filing a note the owner didn't ask to check; drafts always wait", () => {
   for (const name of AUTO_BY_DEFAULT) assert.equal(goFor(tool(name), undefined), "auto", name);
-  assert.deepEqual(tools.filter((t) => t.runsAlone).map((t) => t.name).sort(), ["add_reminder", "add_to_list", "add_todo"]);
+  assert.deepEqual(tools.filter((t) => t.runsAlone).map((t) => t.name).sort(), ["add_reminder", "add_to_list", "add_todo", "file_note"]);
   assert.equal(goFor(tool("file_saved_item"), undefined), "ask", "filing a saved item waits for Go");
   assert.equal(goFor(tool("add_reminder"), "ask"), "ask", "the owner said to check first");
   assert.equal(goFor(tool("save_note"), "auto"), "ask", "the model can't let any other change run alone");
@@ -292,5 +292,5 @@ test("what a trigger gives is triggers' own: the prompt lists triggerGives' keys
   const delivery = triggerGives({ kind: "event", event: { source: "collected", kind: "delivery" } }).map((g) => `${g.key} (${g.label}, ${g.kind})`).join("; ");
   assert.ok(system.includes(`- a delivery email: ${delivery}`), system);
   assert.ok(delivery.includes("delivery_date"));
-  assert.match(system, /run alone \(add_todo, add_reminder, add_to_list\)/);
+  assert.match(system, /run alone \(add_todo, add_reminder, file_note, add_to_list\)/);
 });

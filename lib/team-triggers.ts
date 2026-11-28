@@ -56,7 +56,20 @@ export function matchesFilter(f: EventFilter, ev: Pick<TeamEventRow, "kind" | "f
     if (!tags.includes(lower(f.tag.replace(/^#/, "")))) return false;
   }
   if (f.match && !lower(facets.title).includes(lower(f.match))) return false;
+  if (f.source === "note" && !noteFromMatches(f.from, facets)) return false;
   return true;
+}
+
+/**
+ * A new note's "where it came from" (EventFilter.from). Without one, the trigger is "You tag a note" as it always
+ * was: a tagged note you or an agent made, not one Athena wrote (a briefing, a collection, Ask). Pure.
+ */
+function noteFromMatches(from: string | undefined, facets: Record<string, unknown>): boolean {
+  if (!from) return Array.isArray(facets.tags) && facets.tags.length > 0 && facets.by !== "athena";
+  if (lower(from) === "any") return true;
+  const source = lower(facets.from);
+  const want = lower(from);
+  return source === want || source.startsWith(`${want}-`);
 }
 
 /** A trigger this pass fires: a trigger row, not one of the assistant's flows (lib/team-flows.ts). Pure. */

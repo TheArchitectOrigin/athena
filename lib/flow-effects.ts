@@ -22,6 +22,7 @@ import type { CalendarPort } from "./rsvp";
 import type { SchedulingPort } from "./scheduling";
 import { getFlow, noteMade, runsWhere, saveRun } from "./flows";
 import { flowRunUrl, type FlowAssistant, type FlowEffects, type LogContext } from "./flow-run";
+import { isRecord, valueWords, type FlowVal } from "./flow-steps";
 
 const env = (k: string) => (globalThis as { Netlify?: { env: { get(k: string): string | undefined } } }).Netlify?.env.get(k) ?? process.env[k];
 
@@ -61,6 +62,19 @@ export function draftChanges(out: { changes: Change[]; confirm: ConfirmCard[] },
   return out.changes;
 }
 
+/** What an AI check reads: a note's title and words, another record's title, or the value in words. */
+async function subjectOf(value: FlowVal): Promise<{ what: string; text: string }> {
+  if (isRecord(value)) {
+    if (value.kind === "note") {
+      const { getNote } = await import("./db");
+      const note = await getNote(value.id).catch(() => null);
+      if (note) return { what: "note", text: `${note.title}\n\n${note.body}` };
+    }
+    return { what: value.kind ? value.kind.replace(/[_-]+/g, " ") : "item", text: value.title };
+  }
+  return { what: "text", text: valueWords(value ?? undefined) };
+}
+
 /** The real effects: Ask's tools and plans, the flow's assistant, assignments and the record. */
 export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } = {}): Promise<FlowEffects> {
   const { getOwnerTimeZone } = await import("./db");
@@ -77,6 +91,16 @@ export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } 
     now,
     tz,
     askMoney: async () => (await import("./money")).loadAskMoney(),
+    async judge(value, about) {
+      const [{ askJev, guardText, noul }, subject] = await Promise.all([import("./jev"), subjectOf(value)]);
+      if (!subject.text.trim()) return { sure: 0 };
+      // What's read may be someone else's words (a meeting's notes, an email): the usual check comes first.
+      const checked = await guardText(subject.text);
+      if (checked.flagged) return { flagged: true };
+      if (checked.unchecked) return null;
+      const answers = await askJev({ [subject.what]: subject.text }, { about: noul(`Is this ${subject.what} about ${about}?`) }, { timeoutMs: 6000 });
+      return answers ? { sure: answers.about.noul } : null;
+    },
     async runTool(name, input, o) {
       const { isReadTool } = await import("./flow-catalog");
       if (isReadTool(name)) {

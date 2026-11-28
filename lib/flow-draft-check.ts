@@ -17,7 +17,7 @@ import { EVENT_SOURCES, type EventFilter, type TeamWeekday } from "./team-types"
 import { FLOW_LIMITS, type CheckOp, type FlowCondition, type FlowStep, type FlowText, type FlowTrigger, type FlowValue, type ValueKind, type ValueRef } from "./flow-types";
 import { goFor, type DraftTool } from "./flow-draft-tools";
 
-export const CHECK_OPS: readonly CheckOp[] = ["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing"];
+export const CHECK_OPS: readonly CheckOp[] = ["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing", "about"];
 /** The longest "before an event" a trigger may be set, in minutes: a week. */
 export const MAX_BEFORE_MINUTES = 7 * 24 * 60;
 /** Notes the editor shows at most. */
@@ -94,6 +94,8 @@ export function fitTrigger(raw: unknown): FlowTrigger | null {
       if (!isObj(e) || !EVENT_SOURCES.includes(e.source as EventFilter["source"])) return null;
       const event: EventFilter = { source: e.source as EventFilter["source"] };
       for (const k of ["connector", "kind", "savedAction"] as const) if (lower(e[k])) event[k] = lower(e[k]);
+      // Where a new note came from: only for a note trigger, and short like any facet.
+      if (event.source === "note" && lower(e.from)) event.from = clip(lower(e.from), 80);
       for (const k of ["tag", "match"] as const) {
         const val = clip(str(e[k]).replace(/^#/, ""), 120);
         if (val) event[k] = val;
@@ -392,6 +394,11 @@ function fitCondition(raw: unknown, scope: Scope, w: Walk): FlowCondition | null
     const against = am ? w.ref(am[1], am[2], scope) : null;
     if (!Number.isFinite(pct) || pct <= 0 || pct > 10_000 || !against) return null;
     return { left: l, op, right: pct, against: { from: against.from, key: against.key } };
+  }
+  // An AI check: what it should be about, in words.
+  if (op === "about") {
+    const about = clip(str(raw.right), 120);
+    return about && !ONE_REF.test(about) ? { left: l, op, right: about } : null;
   }
   if (typeof raw.right === "number" && Number.isFinite(raw.right)) return { left: l, op, right: raw.right };
   const rs = str(raw.right);

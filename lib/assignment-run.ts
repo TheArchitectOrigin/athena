@@ -26,6 +26,7 @@
  */
 import type { Anthropic } from "./ai";
 import { AthenaInputError, createNote, getNote, qRaw, updateNote } from "./db";
+import { noteAdded } from "./note-events";
 import { ASSIGNMENT_LIMITS as L, DOCUMENT_FORMATS, type AskLineup, type Assignment, type Checkpoint, type DocumentFile, type DocumentFormat, type Handoff, type KeptAssistant, type Lineup, type PostInput, type StageAnswer, type StageQuestion, type Suggestions } from "./assignment-types";
 import { cleanLineup, clipLine, lineupLine, proposeLineup } from "./assignment-lineup";
 import { asStage, newDesk, type StageDesk } from "./assignment-tools";
@@ -219,6 +220,7 @@ async function ensureNote(head: AssignmentHead): Promise<string> {
   if (head.note_id && (await getNote(head.note_id, { includeArchived: true }).catch(() => null))) return head.note_id;
   // The owner's own note ("app"), so reading it back isn't reading other people's words.
   const note = await createNote({ title: head.title, body: "", source: "app", tags: ["assignment"] });
+  await noteAdded(note, "athena");
   await setHead(head.id, { note_id: note.id });
   return note.id;
 }

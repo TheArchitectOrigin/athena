@@ -23,6 +23,7 @@
 import { NOTE_BLOCKS_SYNTAX } from "./callouts";
 import { folderFromWords, folderPathOf, listFolders, notesInFolder } from "./note-folders";
 import { folderPath } from "./note-folder-rules";
+import { noteAdded } from "./note-events";
 import { z } from "zod";
 import { Anthropic, createMessage, onServer } from "./ai";
 import { clientFor } from "./llm";
@@ -162,6 +163,8 @@ export type Undo =
       /** The folder it was in, when the change moved it. */
       folder_id?: string | null;
     }
+  /** A note filed by file_note: back in the folder it was in (null: none). Only the folder; its words stay as they are. */
+  | { op: "refile_note"; id: string; folder_id: string | null }
   | { op: "reopen_todo"; id: string }
   | { op: "detach_file"; note_id: string; file_id: string }
   | { op: "finish_reminder"; id: string }
@@ -719,6 +722,19 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "file_note",
+    description:
+      "Put a note that isn't in a folder yet into one of the owner's folders: folder is its name, or its path like Work/Clients. A note already in a folder stays where it is. Flows use this to file new notes; to move a note the owner asks about, use save_note's folder.",
+    input_schema: {
+      type: "object",
+      properties: {
+        note_id: { type: "string" },
+        folder: { type: "string" },
+      },
+      required: ["note_id", "folder"],
+    },
+  },
+  {
     name: "find_todos",
     description:
       "List open to-dos, optionally only those with a person, matching words, or in one of the owner's contexts. area: which part of life (Work, Health…); where: where or how it gets done (Phone, Errands, Computer…). \"What can I do on my phone?\" is where: Phone. include_done: true also lists ones ticked off or dropped (to reopen one).",
@@ -1064,6 +1080,7 @@ const inputs = {
     tags: z.array(z.string().max(60)).max(20).optional(),
     folder: z.string().max(200).optional(),
   }),
+  file_note: z.object({ note_id: UUID, folder: z.string().trim().min(1).max(200) }),
   find_todos: z.object({
     query: z.string().max(200).optional(),
     person_id: UUID.optional(),
@@ -1499,6 +1516,7 @@ export class Session {
             source: "assistant",
             tags: input.tags ?? [],
           });
+          await noteAdded(created, "athena");
           return this.record({
             kind: "note",
             id: created.id,
@@ -1527,6 +1545,26 @@ export class Session {
           detail: `Added ${itemText(input.item)}`,
           open: { kind: "note", id: updated.id },
           undo: { op: "restore_note", id: updated.id, ...before },
+        });
+      }
+      case "file_note": {
+        const input = inputs.file_note.parse(raw);
+        const note = await getNote(input.note_id);
+        if (!note) throw new Error("That note doesn't exist or is archived.");
+        const folder = await folderFromWords(input.folder);
+        const was = note.folder_id ?? null;
+        if (was === folder.id) return JSON.stringify({ note_id: note.id, left: `It's already in ${await folderPathOf(folder.id)}.` });
+        // A note already filed (made inside a folder, or moved by the owner) stays put: a flow filing new notes never undoes the owner's choice.
+        if (was) return JSON.stringify({ note_id: note.id, left: `It's already in ${(await folderPathOf(was)) || "a folder"}, so it stays there.` });
+        const updated = (await updateNote(note.id, { folder_id: folder.id }))!;
+        return this.record({
+          kind: "note",
+          id: updated.id,
+          action: "updated",
+          title: updated.title || "Untitled note",
+          detail: `Moved to ${(await folderPathOf(folder.id)) || folder.name}`,
+          open: { kind: "note", id: updated.id },
+          undo: { op: "refile_note", id: updated.id, folder_id: was },
         });
       }
       case "save_note": {
@@ -1571,6 +1609,7 @@ export class Session {
           tags: input.tags ?? [],
           folder_id: input.folder?.trim() ? (await folderFromWords(input.folder)).id : null,
         });
+        await noteAdded(created, "athena");
         return this.record({
           kind: "note",
           id: created.id,
@@ -2097,6 +2136,7 @@ const UNDO = z.discriminatedUnion("op", [
     tags: z.array(z.string().max(80)).max(40),
     folder_id: UUID.nullable().optional(),
   }),
+  z.object({ op: z.literal("refile_note"), id: UUID, folder_id: UUID.nullable() }),
   z.object({ op: z.literal("reopen_todo"), id: UUID }),
   z.object({ op: z.literal("detach_file"), note_id: UUID, file_id: UUID }),
   z.object({ op: z.literal("finish_reminder"), id: UUID }),
@@ -2142,6 +2182,9 @@ export async function applyUndo(raw: unknown, deps: { calendar?: CalendarPort; s
         tags: undo.tags,
         ...(undo.folder_id !== undefined ? { folder_id: undo.folder_id } : {}),
       });
+      return;
+    case "refile_note":
+      await updateNote(undo.id, { folder_id: undo.folder_id });
       return;
     case "reopen_todo":
       await upsertCommitment({ id: undo.id, status: "open" });

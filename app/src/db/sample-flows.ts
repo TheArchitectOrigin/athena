@@ -338,9 +338,11 @@ export function walkSample(f: Pick<Flow, "steps">, decisions: Decisions, dry: bo
             break;
           }
           const what = said?.pending ?? textOf(first, look);
-          if (dry) push({ step_id: s.id, status: "done", line: `Would add: ${what}` });
+          // Filing says where; everything else says what it adds.
+          const folder = s.tool === "file_note" ? textOf(s.input.folder ?? [], look) : "";
+          if (dry) push({ step_id: s.id, status: "done", line: folder ? `Would file it in ${folder}` : `Would add: ${what}` });
           else if (d === "skip") push({ step_id: s.id, status: "skipped", line: "You skipped this." });
-          else if (s.go === "auto" || d === "go") push({ step_id: s.id, status: "done", line: `Added: ${what}` });
+          else if (s.go === "auto" || d === "go") push({ step_id: s.id, status: "done", line: folder ? `Filed it in ${folder}` : `Added: ${what}` });
           else {
             push({ step_id: s.id, status: "waiting", line: "Waits for your approval", pending: { text: what, plan_id: `sample-plan-${s.id}` } });
             return "go";
@@ -349,7 +351,9 @@ export function walkSample(f: Pick<Flow, "steps">, decisions: Decisions, dry: bo
         }
         case "check": {
           const way = look.check[s.id] ?? "yes";
-          push({ step_id: s.id, status: "done", line: way === "yes" ? (said?.line ?? "Yes") : (said?.no ?? "No") });
+          // An AI check says what it decided, as a real run's does (lib/flow-steps.ts aboutOutcome).
+          const about = s.condition.op === "about" && typeof s.condition.right === "string" ? `${look.label(s.condition.left)} ${way === "yes" ? "is" : "isn't"} about ${s.condition.right}` : "";
+          push({ step_id: s.id, status: "done", line: way === "yes" ? (said?.line ?? (about ? `Yes: ${about}` : "Yes")) : (said?.no ?? (about ? `No: ${about}` : "No")) });
           skipAll(way === "yes" ? s.no : s.yes, way === "yes" ? "Not run: it's on the “Otherwise” path" : "Not run: it's on the “If so” path");
           const waits = run(way === "yes" ? s.yes : s.no);
           if (waits) return waits;

@@ -60,8 +60,8 @@ test("drafts are offered under Tell, as changes that wait for Go", () => {
   }
 });
 
-test("only a reminder, a to-do and a list item run alone by default; every other change waits for Go", () => {
-  assert.deepEqual([...AUTO_BY_DEFAULT].sort(), ["add_reminder", "add_to_list", "add_todo"]);
+test("only a reminder, a to-do, a list item and filing a note run alone by default; every other change waits for Go", () => {
+  assert.deepEqual([...AUTO_BY_DEFAULT].sort(), ["add_reminder", "add_to_list", "add_todo", "file_note"]);
   for (const [name, pick] of Object.entries(FLOW_TOOLS)) if (pick.group !== "find") assert.equal(defaultGo(name), AUTO_BY_DEFAULT.has(name) ? "auto" : "ask", name);
   assert.equal(defaultGo("save_note"), "ask");
 });
@@ -152,9 +152,9 @@ test("a run's values read as plain words: a record as its title, money and days 
   assert.equal(shown.empty, undefined);
 });
 
-test("the app's editor keeps the same Go defaults: only reminders, to-dos and list lines run alone, and drafts always wait", () => {
+test("the app's editor keeps the same Go defaults: only reminders, to-dos, list lines and filing a note run alone, and drafts always wait", () => {
   // app/src/flows/steps.ts can't import this module (it reads Ask's tools), so it keeps the names; they must match.
   assert.deepEqual([...APP_RUNS_ALONE].sort(), [...AUTO_BY_DEFAULT].sort());
-  assert.deepEqual([...AUTO_BY_DEFAULT].sort(), ["add_reminder", "add_to_list", "add_todo"]);
+  assert.deepEqual([...AUTO_BY_DEFAULT].sort(), ["add_reminder", "add_to_list", "add_todo", "file_note"]);
   assert.deepEqual([...APP_DRAFT_TOOLS].sort(), ["draft_email", "draft_message"]);
 });

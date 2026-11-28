@@ -105,6 +105,7 @@ const TOOL_WORDS: Record<string, string> = {
   add_todo: "Add a to-do",
   add_reminder: "Remind me",
   save_note: "Save a note",
+  file_note: "File a note",
   add_to_list: "Add to a list",
   draft_email: "Draft an email",
   draft_message: "Draft a message",
@@ -184,6 +185,8 @@ export const OPS: ReadonlyArray<{ op: CheckOp; words: string; needsRight: boolea
   { op: "up_by_pct", words: "is up by at least", needsRight: true },
   { op: "exists", words: "is there", needsRight: false },
   { op: "missing", words: "is missing", needsRight: false },
+  // Decided by AI (lib/flow-run.ts aboutCheck): "the note is about a meeting".
+  { op: "about", words: "is about", needsRight: true },
 ];
 
 type Label = (r: ValueRef) => string;
@@ -259,7 +262,19 @@ export function flowKindWords(flow: Pick<Flow, "assistant_id" | "steps">, assist
   const n = countSteps(flow.steps);
   const steps = `${n} ${n === 1 ? "step" : "steps"}`;
   if (flow.assistant_id) return `${assistantName ?? "An assistant"} runs this · ${steps}`;
-  return `No assistant · no AI spend · ${steps}`;
+  // An AI check (a Check's "is about") asks a small model: a little AI spend, not none.
+  let checks = false;
+  const walk = (list: Flow["steps"]) => {
+    for (const s of list) {
+      if (s.kind === "check") {
+        if (s.condition.op === "about") checks = true;
+        walk(s.yes);
+        walk(s.no);
+      } else if (s.kind === "ask") for (const c of s.choices) walk(c.steps);
+    }
+  };
+  walk(flow.steps);
+  return `No assistant · ${checks ? "a little AI spend" : "no AI spend"} · ${steps}`;
 }
 
 /**

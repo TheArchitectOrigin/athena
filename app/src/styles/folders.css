@@ -234,3 +234,41 @@
   justify-content: flex-end;
   gap: var(--space-xs);
 }
+
+/* ---------- File notes here (components/folder-flow.ts) ---------- */
+
+.folder-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.folder-flow__lede {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.folder-flow__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.folder-flow__group[hidden],
+.folder-flow .form__error[hidden] {
+  display: none;
+}
+
+.folder-flow .form__hint {
+  margin: 0;
+}
+
+.folder-flow__sentence {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--ink);
+  font-size: var(--text-small);
+}

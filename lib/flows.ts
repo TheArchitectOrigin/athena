@@ -67,7 +67,7 @@ const title = z.string().max(FLOW_LIMITS.name * 2).nullable().transform((s) => (
 const condition = z
   .object({
     left: ref,
-    op: z.enum(["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing"]),
+    op: z.enum(["is", "is_not", "contains", "more_than", "less_than", "up_by_pct", "exists", "missing", "about"]),
     right: z.union([ref, z.string().max(FLOW_LIMITS.text), z.number()]).optional(),
     against: ref.optional(),
   })

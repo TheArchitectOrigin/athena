@@ -327,6 +327,7 @@ export function toolStepFields<T extends readonly unknown[]>(input: Readonly<Rec
 /** The hint under a question whose answer is one of the owner's records, lists or contexts. Empty for words. */
 export function fillsWords(fills: string, pick?: FlowPick): string {
   if (pick === "list") return "The name of one of your lists. A new name starts a new list";
+  if (pick === "folder") return "Pick one of your folders";
   if (pick) return "Pick one of your to-do contexts";
   if (fills === "text") return "";
   if (fills === "person") return "Pick one of your people";

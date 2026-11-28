@@ -32,6 +32,8 @@ import { listTeam } from "../db/team";
 import { loadCatalog } from "../db/flows";
 import type { CatalogEntry } from "../../../lib/flow-types";
 import { liveContexts, loadContexts } from "../db/todo-contexts";
+import { foldersSnapshot, loadFolders } from "../db/folders";
+import { folderPath, folderTree } from "../../../lib/note-folder-rules";
 import { renderAvatarTile, avatarFromSeed } from "../team/avatar";
 import { questionsForm, type AnswerMap } from "../team/setup-questions";
 import { triggerSentence } from "../team/trigger-editor-words";
@@ -354,6 +356,8 @@ export function renderAdd(ctx: AddViewContext): { el: HTMLElement; destroy: () =
     if (item.kind === "flow" && item.flow.asks.length) {
       // A question that names a to-do context offers the owner's own.
       if (item.flow.asks.some((a) => a.pick === "area" || a.pick === "where")) await loadContexts().catch(() => null);
+      // One that names a folder offers the owner's folders, by path.
+      if (item.flow.asks.some((a) => a.pick === "folder")) await loadFolders().catch(() => null);
       if (!alive) return;
       const rows = item.flow.asks.map((a, i) => {
         const id = `add-ask-${i}`;
@@ -365,11 +369,12 @@ export function renderAdd(ctx: AddViewContext): { el: HTMLElement; destroy: () =
           const picker = personPicker({ value: null, label: a.question, placeholder: "Pick someone", onChange: (person) => set(person?.id ?? "") });
           field = picker.el;
           focus = picker.focus;
-        } else if (a.fills === "text" && (a.choices.length || ((a.pick === "area" || a.pick === "where") && liveContexts(a.pick).length))) {
+        } else if (a.fills === "text" && (a.choices.length || ((a.pick === "area" || a.pick === "where") && liveContexts(a.pick).length) || (a.pick === "folder" && foldersSnapshot().length))) {
           const qid = `ask${i}`;
           let picked: AnswerMap = {};
-          const own = a.pick === "area" || a.pick === "where";
-          const choices = own ? liveContexts(a.pick as "area" | "where").map((c) => c.name) : a.choices;
+          const own = a.pick === "area" || a.pick === "where" || a.pick === "folder";
+          const folders = foldersSnapshot();
+          const choices = a.pick === "folder" ? folderTree(folders).map((f) => folderPath(folders, f.folder.id)) : own ? liveContexts(a.pick as "area" | "where").map((c) => c.name) : a.choices;
           field = questionsForm([{ id: qid, question: a.question, choices, allowOther: !own }], picked, (m) => {
             picked = m;
             const raw = m[qid] ?? "";

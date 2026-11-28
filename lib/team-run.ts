@@ -20,6 +20,7 @@
  * cap and quiet hours hold; deliverTeamNudges retries held ones each pass
  * until the card would have expired.
  */
+import { newNoteWords } from "./note-from";
 import { isBudgetUnchecked, withSpendScope } from "./spend";
 import { randomUUID } from "node:crypto";
 import type { Change } from "./assistant";
@@ -311,7 +312,7 @@ const clip = (s: string, n: number) => {
 
 /** "when a Linear issue arrives", "when you save a gift idea", "when a note tagged #trip arrives". Pure. */
 export function eventWords(f: EventFilter): string {
-  const what = f.source === "saved" ? (f.savedAction ? `you file something as ${/^[aeiou]/i.test(f.savedAction) ? "an" : "a"} ${f.savedAction.replace(/[_-]+/g, " ")}` : "you save something") : f.source === "note" ? `a note${f.tag ? ` tagged #${f.tag}` : ""} is made` : `${f.kind ? `${/^[aeiou]/i.test(f.kind) ? "an" : "a"} ${f.kind}` : "something"} arrives${f.connector ? ` from ${f.connector.charAt(0).toUpperCase()}${f.connector.slice(1)}` : ""}`;
+  const what = f.source === "saved" ? (f.savedAction ? `you file something as ${/^[aeiou]/i.test(f.savedAction) ? "an" : "a"} ${f.savedAction.replace(/[_-]+/g, " ")}` : "you save something") : f.source === "note" ? (newNoteWords(f) ?? `a note${f.tag ? ` tagged #${f.tag}` : ""} is made`) : `${f.kind ? `${/^[aeiou]/i.test(f.kind) ? "an" : "a"} ${f.kind}` : "something"} arrives${f.connector ? ` from ${f.connector.charAt(0).toUpperCase()}${f.connector.slice(1)}` : ""}`;
   return `when ${what}${f.match ? ` with “${f.match}” in the title` : ""}`;
 }
 

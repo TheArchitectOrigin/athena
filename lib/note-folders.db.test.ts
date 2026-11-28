@@ -101,3 +101,30 @@ test("deleting a folder moves its notes and folders up a level, and counts the n
   assert.equal((await getNote(n2.id))?.folder_id, null);
   assert.equal((await listFolders()).find((f) => f.id === acme.id)?.parent_id, null);
 });
+
+test("file_note files a note that isn't in a folder, leaves a filed one, and undo puts back only the folder", { skip }, async () => {
+  const { createNote, getNote, updateNote } = await import("./db");
+  const { runAssistantTool, applyUndo } = await import("./assistant");
+  const work = await folder("Work");
+  const meetings = await folder("Meetings", work.id);
+  const loose = await createNote({ title: "Design review", body: "Agreed the onboarding flow.", source: "calendar-meetings" });
+  const kept = await createNote({ title: "Planning", body: "Q3", folder_id: work.id });
+  notes.push(loose.id, kept.id);
+
+  const out = await runAssistantTool("file_note", { note_id: loose.id, folder: "Work/Meetings" });
+  assert.equal((await getNote(loose.id))?.folder_id, meetings.id);
+  assert.equal(out.changes.length, 1);
+  assert.equal(out.changes[0].detail, "Moved to Work › Meetings");
+
+  // Edited after it was filed: undo moves it back and keeps the new words.
+  await updateNote(loose.id, { body: "Agreed the onboarding flow. Ship on Friday." });
+  await applyUndo(out.changes[0].undo);
+  const back = await getNote(loose.id);
+  assert.equal(back?.folder_id ?? null, null);
+  assert.equal(back?.body, "Agreed the onboarding flow. Ship on Friday.");
+
+  const left = await runAssistantTool("file_note", { note_id: kept.id, folder: "Meetings" });
+  assert.equal(left.changes.length, 0);
+  assert.match(left.result, /already in Work, so it stays there/);
+  assert.equal((await getNote(kept.id))?.folder_id, work.id);
+});

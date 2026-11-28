@@ -100,6 +100,7 @@ export const eventFilterSchema = z
     savedAction: facet,
     tag: z.string().trim().min(1).max(80).transform((t) => t.replace(/^#/, "")).optional(),
     match: z.string().trim().min(1).max(120).optional(),
+    from: facet,
   })
   .strict();
 

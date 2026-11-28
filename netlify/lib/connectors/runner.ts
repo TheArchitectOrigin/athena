@@ -22,6 +22,7 @@
  */
 import { eventTwin } from "../../../lib/event-twins";
 import { collectedKind, emitTeamEvent, facetsOf } from "../../../lib/team-events";
+import { noteAdded } from "../../../lib/note-events";
 import { rejectedTool } from "../../../lib/ai";
 import { clientFor } from "../../../lib/llm";
 import { fallbackRef, resolveJobModel } from "../../../lib/models";
@@ -1344,6 +1345,8 @@ export class AthenaWriter {
           if (this.stats.notes_created >= MAX_NOTES_PER_RUN) throw new Error(`Note limit for one run reached (${MAX_NOTES_PER_RUN}). Finish with your summary.`);
           this.referenceNoteOnly(input);
           const note = await createNote({ title: input.title, body: input.body, type: input.type ?? "note", source, tags: input.tags ?? [] });
+          // A collection makes many notes in a run: flows waiting for one start on the next pass.
+          await noteAdded(note, "athena", { now: false });
           this.stats.notes_created++;
           id = note.id;
           action = "created";

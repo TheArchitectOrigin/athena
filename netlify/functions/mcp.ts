@@ -15,7 +15,7 @@ import { NOTE_BLOCKS_SYNTAX } from "../../lib/callouts";
 import { folderCounts, folderFromWords, listFolders, notesInFolder } from "../../lib/note-folders";
 import { folderPath } from "../../lib/note-folder-rules";
 import { cleanLinks, modelLinks, STEPS_RULE_SHORT, TodoDetailsError } from "../../lib/todo-details";
-import { startTeamEvent } from "../../lib/team-triggers";
+import { noteAdded } from "../../lib/note-events";
 // Plugs flows into the owner's own events, so a tagged note or a save starts its flows at once (lib/flow-engine.ts).
 import "../../lib/flow-engine";
 import type { Context } from "@netlify/functions";
@@ -196,7 +196,8 @@ function buildServer(): McpServer {
       const note = await createNote({ ...args, folder_id: folder?.trim() ? (await folderFromWords(folder)).id : null });
       // A note made with tags is a Team event; a matching assistant starts now (lib/team-triggers.ts). Never throws.
       // Made by an agent: an imported assistant or flow doesn't start on it (lib/team-triggers.ts fromAgent).
-      if (note.tags?.length) await startTeamEvent("note", note.id, "note", { title: note.title, tags: note.tags, kind: note.type, by: "agent" });
+      // Imported flows and assistants don't start on an agent's note (lib/team-triggers.ts fromAgent). Never throws.
+      await noteAdded(note, "agent");
       return okNote(note, args);
     }),
   );

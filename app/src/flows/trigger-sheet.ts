@@ -11,6 +11,7 @@ import type { EventFilter, TeamWeekday } from "../../../lib/team-types";
 import { EMAIL_KINDS, WEEK } from "../team/trigger-editor-words";
 import { segmented, switchInput } from "./parts";
 import { DATE_KINDS, triggerWords } from "./words";
+import { NOTE_FROM } from "../../../lib/note-from";
 
 type Mode = "event" | "schedule" | "before-event" | "before-date" | "manual";
 
@@ -21,6 +22,7 @@ const ARRIVALS: ReadonlyArray<{ id: string; label: string; event: EventFilter }>
   ...EMAIL_KINDS.map((k) => ({ id: `mail:${k.kind}`, label: k.kind === "email" ? "Any email" : `An email: ${k.label.toLowerCase()}`, event: { source: "collected", kind: k.kind } as EventFilter })),
   { id: "saved:gift", label: "You save a gift idea", event: { source: "saved", savedAction: "gift-idea" } },
   { id: "saved:link", label: "You save a link", event: { source: "saved", savedAction: "saved" } },
+  { id: "note:new", label: "A note is added", event: { source: "note", from: "any" } },
   { id: "note", label: "You tag a note", event: { source: "note", tag: "" } },
   { id: "linear", label: "A Linear issue is assigned to you", event: { source: "collected", connector: "linear", kind: "issue" } },
   { id: "calendar", label: "A calendar event is added", event: { source: "collected", connector: "google-calendar", kind: "event" } },
@@ -28,7 +30,7 @@ const ARRIVALS: ReadonlyArray<{ id: string; label: string; event: EventFilter }>
 
 function arrivalId(e: EventFilter): string {
   if (e.source === "saved") return e.savedAction?.startsWith("gift") ? "saved:gift" : "saved:link";
-  if (e.source === "note") return "note";
+  if (e.source === "note") return e.from ? "note:new" : "note";
   if (e.connector === "linear") return "linear";
   if (e.connector === "google-calendar") return "calendar";
   return `mail:${e.kind ?? "email"}`;
@@ -108,7 +110,14 @@ export function openTriggerSheet(o: { trigger: FlowTrigger; onDone: (t: FlowTrig
         paintSentence();
       });
       settings.append(field("When", which));
-      if (event.event.source === "note") {
+      if (event.event.source === "note" && event.event.from) {
+        // Where it came from, named as Notes names its sources; any note at all by default.
+        const from = select("From", [{ value: "any", label: "Anywhere" }, ...NOTE_FROM.map((s) => ({ value: s.from, label: s.name }))], event.event.from, (v) => ((event.event.from = v), paintSentence()));
+        const tag = h("input", { class: "field", type: "text", maxlength: 40, placeholder: "Leave empty for any", "aria-label": "With this tag" }) as HTMLInputElement;
+        tag.value = event.event.tag ?? "";
+        tag.addEventListener("input", () => ((event.event.tag = tag.value.replace(/^#/, "").trim() || undefined), paintSentence()));
+        settings.append(field("From", from), field("With this tag", tag));
+      } else if (event.event.source === "note") {
         const tag = h("input", { class: "field", type: "text", maxlength: 40, placeholder: "travel", "aria-label": "Tag" }) as HTMLInputElement;
         tag.value = event.event.tag ?? "";
         tag.addEventListener("input", () => ((event.event.tag = tag.value.replace(/^#/, "").trim()), paintSentence()));

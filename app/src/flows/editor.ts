@@ -213,6 +213,8 @@ export function renderFlowEditor(ctx: EditorContext): { el: HTMLElement; destroy
   function stepBody(s: FlowStep, look: Lookup): Node | null {
     switch (s.kind) {
       case "tool": {
+        // Filing: the note, then where it goes ("the note → Work › Meetings").
+        if (s.tool === "file_note" && s.input.folder?.length) return textWithChips([...(s.input.note_id ?? []), " → ", ...s.input.folder], look);
         const entry = entryFor(s, catalog);
         const first = entry?.fields.find((f) => (s.input[f.key] ?? []).length) ?? null;
         const t = first ? s.input[first.key] : Object.values(s.input).find((x) => x.length);

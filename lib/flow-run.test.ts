@@ -316,3 +316,44 @@ test("a failed run of an assistant's flow is tried once more only when nothing r
   assert.equal(triesAgain(emptyState(), { ...busy, code: "cap" }, ctx), false, "its cap ran out");
   assert.equal(triesAgain(emptyState(), { ...busy, code: "budget" }, ctx), false, "the budget ran out");
 });
+
+test("an AI check: Jev reads the note and the run takes its branch; a try asks too", async () => {
+  const noteFlow = (yes: FlowStep[], no: FlowStep[]) =>
+    flowOf([{ id: "meet", title: null, kind: "check", condition: { left: { from: "trigger", key: "item" }, op: "about", right: "a meeting" }, yes, no }], {
+      trigger: { kind: "event", event: { source: "note", from: "any" } },
+      trigger_gives: [{ key: "item", label: "the note", kind: "note" }],
+    });
+  const asked: Array<[unknown, string]> = [];
+  const said = (sure: number) => fakes({ judge: async (v, about) => (asked.push([v, about]), { sure }) }).fx;
+  const item = { id: "note-1", title: "Design review", kind: "note" };
+
+  for (const [sure, branch, line] of [
+    [0.92, "yes", "Yes: the note is about a meeting (92% sure)"],
+    [0.2, "no", "No: the note isn't about a meeting (80% sure)"],
+  ] as const) {
+    const state = emptyState({ trigger: { item } });
+    const out = await walk(state, ctxOf(noteFlow([remind], [{ ...remind, id: "other" }]), { dry: branch === "no" }), said(sure));
+    assert.equal(out.status, "done");
+    assert.equal(state.lines.find((l) => l.step_id === "meet")?.line, line);
+    assert.equal(state.lines.find((l) => l.step_id === (branch === "yes" ? "other" : "remind"))?.status, "skipped");
+  }
+  assert.deepEqual(asked[0], [item, "a meeting"]);
+
+  // Jev couldn't answer: the run stops there rather than guess.
+  const off = emptyState({ trigger: { item } });
+  const stopped = await walk(off, ctxOf(noteFlow([remind], [])), fakes({ judge: async () => null }).fx);
+  assert.equal(stopped.status, "failed");
+  assert.equal(off.lines.find((l) => l.step_id === "meet")?.line, "Stopped here: Athena couldn't check this just now");
+  assert.equal(off.lines.find((l) => l.step_id === "remind"), undefined, "nothing after it ran");
+
+  // Text that tries to instruct an AI isn't decided on.
+  const flagged = emptyState({ trigger: { item } });
+  const held = await walk(flagged, ctxOf(noteFlow([remind], [])), fakes({ judge: async () => ({ flagged: true }) }).fx);
+  assert.equal(held.status, "stopped");
+
+  // No note to read: No, without asking.
+  const empty = emptyState({ trigger: {} });
+  const none = await walk(empty, ctxOf(noteFlow([], [remind])), fakes({ judge: async () => assert.fail("not asked") }).fx);
+  assert.equal(none.status, "done");
+  assert.equal(empty.lines.find((l) => l.step_id === "meet")?.line, "No: nothing was found for the note");
+});

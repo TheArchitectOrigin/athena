@@ -150,6 +150,8 @@ export function assistantStepStart(name: string, input: unknown): string | null 
       return `Adding ${clip(str(input, "item"), 32)}`;
     case "save_note":
       return str(input, "note_id") ? "Updating a note" : "Saving a note";
+    case "file_note":
+      return "Filing a note";
     case "find_todos":
       return "Checking your to-dos";
     case "add_todo":
@@ -340,6 +342,8 @@ export function assistantStepDone(name: string, input: unknown, result: string, 
     }
     case "save_note":
       return change.action === "created" ? `Saved ${title}` : `Updated ${title}`;
+    case "file_note":
+      return `${change.detail} · ${title}`;
     case "attach_file":
       return `${clip(change.detail, 40)} to ${title}`;
     case "add_todo":

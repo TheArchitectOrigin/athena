@@ -206,6 +206,8 @@ function readTrigger(raw: unknown, i: number): SharedTrigger {
     if (savedAction) event.savedAction = savedAction;
     const tag = facet("tag", 80);
     if (tag) event.tag = tag.replace(/^#/, "");
+    const from = event.source === "note" ? facet("from", 80) : undefined;
+    if (from) event.from = from.toLowerCase();
     const match = facet("match", 120);
     if (match) event.match = match;
     return { kind: "event", event };

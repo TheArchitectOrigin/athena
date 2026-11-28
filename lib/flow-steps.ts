@@ -290,6 +290,16 @@ export interface CheckOutcome {
 }
 
 /** A Check's verdict and its line. A comparison with nothing on its left is a no. Pure. */
+/** An AI check says yes when Jev thinks it more likely than not. */
+export const ABOUT_YES = 0.5;
+
+/** An AI check's answer as its line: "Yes: the note is about a meeting (92% sure)". `sure` is Jev's 0–1 for yes. Pure. */
+export function aboutOutcome(label: string, about: string, sure: number): CheckOutcome {
+  const yes = sure >= ABOUT_YES;
+  const pct = Math.round((yes ? sure : 1 - sure) * 100);
+  return { yes, line: `${yes ? "Yes" : "No"}: ${label} ${yes ? "is" : "isn't"} about ${clip(about, 80)} (${pct}% sure)` };
+}
+
 export function decide(c: FlowCondition, values: FlowValues, labels: Map<string, string>, tz?: string): CheckOutcome {
   const left = valueAt(values, c.left);
   const label = labels.get(refKey(c.left)) ?? c.left.key;
@@ -326,6 +336,9 @@ export function decide(c: FlowCondition, values: FlowValues, labels: Map<string,
       const dated = typeof left === "string" && (DATE.test(left) || DATETIME.test(left));
       return say(yes, dated ? `${L} is ${yes ? "" : "not "}${c.op === "more_than" ? "after" : "before"} ${R}` : `${L} is ${yes ? "" : "not "}${word} than ${R}`);
     }
+    case "about":
+      // Decided by AI in the run (lib/flow-run.ts), never here.
+      return { yes: false, line: `No: ${label} wasn't checked` };
     case "up_by_pct": {
       const against = c.against ? valueAt(values, c.against) : undefined;
       const ln = numberOf(left);

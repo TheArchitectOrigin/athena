@@ -15,6 +15,7 @@
  * is an empty flow named from the sentence, with `fallback`. Nothing is saved
  * here.
  */
+import { NOTE_FROM } from "./note-from";
 import { Anthropic, aiConfigured, RateLimited } from "./ai";
 import { jobMessage } from "./models";
 import { NOTE_STYLE_SHORT } from "./writing-style";
@@ -59,14 +60,14 @@ const SYSTEM = `You draw a flow for the owner of Athena, their second-brain app,
 
 Triggers (pick one, only from what the sentence says or clearly implies):
 - schedule: days (0 = Sunday … 6 = Saturday; leave out for every day) and time (HH:MM, 24-hour, the owner's time zone).
-- event: something arrives in Athena. event.source is one of ${EVENT_SOURCES.join(", ")}. For an email, source "collected" with kind: delivery (a parcel or order on its way), booking, appointment, deadline, renewal, alert, todo, or email for any email. connector names an account ("gmail", "linear"). For saved things, savedAction ("saved", "gift-idea"). For notes, tag (without #). match: words the title must contain.
+- event: something arrives in Athena. event.source is one of ${EVENT_SOURCES.join(", ")}. For an email, source "collected" with kind: delivery (a parcel or order on its way), booking, appointment, deadline, renewal, alert, todo, or email for any email. connector names an account ("gmail", "linear"). For saved things, savedAction ("saved", "gift-idea"). For a new note, from: "any" for every new note, or where it came from (${NOTE_FROM.map((s) => `"${s.from}" ${s.name.toLowerCase()}`).join(", ")}); "calendar-meetings" is notes from meetings. A note trigger can also have tag (without #); one with a tag and no from fires only when you tag a note. match: words the title must contain.
 - before_event: minutes before a timed event on the calendar (1 to ${7 * 24 * 60}); with_people true for only events with someone from the owner's People; match for events whose title contains some words.
 - before_date: days_before a date Athena knows (0 to ${FLOW_LIMITS.waitDays}), at HH:MM; event_kind such as birthday, deadline or renewal; match.
 - manual: only when the owner taps Run now.
 
 Steps (kind):
 - tool: one of the tools listed below, by its exact name, with input: the tool's own fields, each a string. A tool step hands on only the values listed for it below ("gives"); later steps use those keys and no others. go: "ask" when the owner said to check with them first; otherwise leave it out and Athena decides.
-- check: condition { left, op, right, against }. op is one of ${CHECK_OPS.join(", ")}. left is one value. right is a value, a word or a number; leave it out for exists and missing. up_by_pct: right is the percentage (10 = 10%) and against the value it's compared with. The steps for each answer name it as parent with branch "yes" or "no".
+- check: condition { left, op, right, against }. op is one of ${CHECK_OPS.join(", ")}. left is one value. right is a value, a word or a number; leave it out for exists and missing. up_by_pct: right is the percentage (10 = 10%) and against the value it's compared with. about is decided by AI, which reads left (a note's words, a record's title, some text): right is what it should be about, in a few plain words ("a meeting", "a recipe"). Use about only when no plain check would do, such as a tag, the title or where a note came from. The steps for each answer name it as parent with branch "yes" or "no".
 - ask: ask the owner a question (question) with ${FLOW_LIMITS.minChoices} to ${FLOW_LIMITS.choices} short choices (choices). The steps for each choice name it as parent with branch set to the choice's number, from 0. The run waits for the answer.
 - wait: days (0 to ${FLOW_LIMITS.waitDays}), or before a date value (before) by days; at HH:MM or leave out.
 - notify: tell the owner something (text): a push and a card on Home.
@@ -79,7 +80,7 @@ Value kinds: ${VALUE_KINDS.join(", ")}.
 Rules:
 - Use as few steps as do the job, ${FLOW_LIMITS.steps} at most, branches nested ${FLOW_LIMITS.depth} deep at most. Give each step a short id ("s1", "s2"…), and list steps in the order they run, a branch's steps after the step they belong to.
 - Only tools from the list. If the sentence needs something no tool or step can do, leave it out and say so in notes, in one plain line each.
-- Steps that only add a reminder, a to-do or a line on a list can run alone (<<RUNS_ALONE>>); everything else that changes something waits for the owner's approval.
+- Steps that only add a reminder, a to-do or a line on a list, or file a note in a folder, can run alone (<<RUNS_ALONE>>); everything else that changes something waits for the owner's approval.
 - A draft step (<<DRAFTS>>) only writes a message for the owner to check. It is never sent, and it always waits for their approval.
 - name: a short name for the flow, 2 to 4 words, sentence case, no full stop ("Delivery day", "Renewal check").
 - ${NOTE_STYLE_SHORT} British English.
@@ -101,7 +102,7 @@ function draftTool(tools: DraftTool[]): Anthropic.Tool {
             kind: { type: "string", enum: ["schedule", "event", "before_event", "before_date", "manual"] },
             days: { type: "array", items: { type: "integer" } },
             time: str,
-            event: { type: "object", properties: { source: { type: "string", enum: [...EVENT_SOURCES] }, connector: str, kind: str, savedAction: str, tag: str, match: str }, required: ["source"] },
+            event: { type: "object", properties: { source: { type: "string", enum: [...EVENT_SOURCES] }, connector: str, kind: str, savedAction: str, tag: str, from: str, match: str }, required: ["source"] },
             minutes: { type: "integer" },
             with_people: { type: "boolean" },
             match: str,

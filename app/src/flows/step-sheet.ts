@@ -15,6 +15,8 @@ import { textField, valueTray, type TextField } from "./text-field";
 import { DRAFT_FIELDS, entryFor, changes, goLocked, isDraftTool } from "./steps";
 import { conditionWords, isEmptyText, OPS, plainText, stepTitle } from "./words";
 import { refKey } from "./text";
+import { foldersSnapshot } from "../db/folders";
+import { folderPath, folderTree } from "../../../lib/note-folder-rules";
 import { countSteps, type AvailableValue } from "./tree";
 
 export interface StepSheetOptions {
@@ -95,6 +97,32 @@ export function openStepSheet(o: StepSheetOptions): void {
     return field.el;
   };
 
+  /**
+   * A step's folder: one of the owner's folders, by path ("Work › Meetings"), which the tool reads back the same way.
+   * A folder named some other way (typed, or from a shared flow) stays as a choice of its own.
+   */
+  const addFolderField = (key: string, label: string, value: FlowText, required: boolean) => {
+    const folders = foldersSnapshot();
+    const now = value.filter((p): p is string => typeof p === "string").join("").trim();
+    const paths = folderTree(folders).map((f) => folderPath(folders, f.folder.id));
+    const s = h("select", { class: "field flow-select", "aria-label": label }) as HTMLSelectElement;
+    s.append(h("option", { value: "", disabled: required ? "" : undefined }, required ? "Choose a folder" : "Leave it where it is"));
+    for (const p of paths) s.append(h("option", { value: p }, p));
+    if (now && !paths.some((p) => p.toLowerCase() === now.toLowerCase())) s.append(h("option", { value: now }, `${now} (not one of your folders)`));
+    s.value = paths.find((p) => p.toLowerCase() === now.toLowerCase()) ?? now;
+    s.addEventListener("change", () => paintPreview());
+    const el = h(
+      "label",
+      { class: "flow-sheet__group" },
+      h("span", { class: "flow-field__label" }, label),
+      s,
+      paths.length ? null : h("p", { class: "flow-note" }, "You have no folders yet. Make one in Notes, then choose it here.")
+    );
+    const field: TextField = { el, get: () => (s.value ? [s.value] : []), insert: () => undefined, focus: () => s.focus() };
+    fields.push({ key, field, required, label });
+    return el;
+  };
+
   const title = h("input", { class: "field", type: "text", maxlength: FLOW_LIMITS.name, placeholder: stepTitle({ ...step, title: null }, o.catalog, o.assistant?.name), "aria-label": "Step name" }) as HTMLInputElement;
   title.value = step.title ?? "";
 
@@ -105,7 +133,12 @@ export function openStepSheet(o: StepSheetOptions): void {
   if (step.kind === "tool") {
     const s = step;
     const fs = entry?.fields ?? (isDraftTool(s.tool) ? DRAFT_FIELDS : null) ?? Object.keys(s.input).map((k) => ({ key: k, label: k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), kind: "text" as ValueKind, required: false }));
-    for (const fd of fs) sections.push(addField(fd.key, fd.label, s.input[fd.key] ?? [], fd.required));
+    for (const fd of fs) {
+      const value = s.input[fd.key] ?? [];
+      // A folder named in words is picked from the owner's folders; one filled from an earlier step stays a text field.
+      const plain = value.every((p) => typeof p === "string");
+      sections.push(fd.key === "folder" && plain ? addFolderField(fd.key, fd.label, value, fd.required) : addField(fd.key, fd.label, value, fd.required));
+    }
     if (entry?.money) sections.push(h("p", { class: "flow-note" }, flowIcon("lock"), "Reads your spending. It only runs while Let Ask read transactions is on in Settings."));
     if (goLocked(s)) {
       // A draft always waits for your Go: the switch shows it, locked.
@@ -156,6 +189,15 @@ export function openStepSheet(o: StepSheetOptions): void {
         return;
       }
       delete s.condition.against;
+      if (s.condition.op === "about") {
+        // An AI check: what it should be about, in the owner's words. Never another value.
+        const about = h("input", { class: "field", type: "text", maxlength: 120, placeholder: "a meeting", "aria-label": "What it should be about" }) as HTMLInputElement;
+        about.value = typeof s.condition.right === "string" ? s.condition.right : "";
+        s.condition.right = about.value;
+        about.addEventListener("input", () => ((s.condition.right = about.value), paintPreview()));
+        rightBox.append(about, h("p", { class: "flow-note" }, "Athena reads it and decides, with a small AI model. If it can't check, the flow stops here rather than guess."));
+        return;
+      }
       const typed = typeof s.condition.right !== "object" || !s.condition.right;
       const typedInput = h("input", { class: "field", type: "text", maxlength: FLOW_LIMITS.text, placeholder: "Type a value", "aria-label": "Value" }) as HTMLInputElement;
       typedInput.value = typed && s.condition.right !== undefined ? String(s.condition.right) : "";

@@ -38,6 +38,7 @@ export const SHARED_TOOLS: Readonly<Record<string, SharedToolLabel>> = {
   save_trip: { label: "Add trips", detail: "A place and its dates" },
   save_purchase: { label: "Log orders", detail: "Something you ordered" },
   file_saved_item: { label: "File saved things", detail: "Onto Watch & read, Places, a list or a to-do" },
+  file_note: { label: "File notes", detail: "Into one of your folders" },
   track: { label: "Track a price or a page", detail: "Checks it now and then, and tells you when it changes" },
 };
 

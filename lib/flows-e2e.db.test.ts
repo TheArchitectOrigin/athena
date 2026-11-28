@@ -66,6 +66,43 @@ test("a delivery email, through triggers and the engine, adds a reminder for the
   assert.equal(new Date(reminder.remind_at).toISOString(), "2030-01-17T08:00:00.000Z", "08:00 on the delivery day, London time");
 });
 
+test("notes from a meeting are filed: a collected note sets off A note is added, the AI check says yes, and it's filed", { skip }, async () => {
+  await import("./flow-engine");
+  const { createFlow } = await import("./flows");
+  const { createNote, getNote, qRaw } = await import("./db");
+  const { createFolder } = await import("./note-folders");
+  const { noteAdded } = await import("./note-events");
+  const { runFlowTriggers } = await import("./flow-triggers-db");
+  const { runFlowRun } = await import("./flow-run");
+  const { flowEffects } = await import("./flow-effects");
+
+  const meetings = await createFolder({ name: "Meetings" });
+  const file: FlowStep = { id: "file", title: null, kind: "tool", tool: "file_note", input: { note_id: [T("item")], folder: ["Meetings"] }, go: "auto", gives: [] };
+  const check: FlowStep = { id: "meet", title: null, kind: "check", condition: { left: T("item"), op: "about", right: "a meeting" }, yes: [file], no: [] };
+  await createFlow({ name: "Meeting notes", trigger: { kind: "event", event: { source: "note", from: "calendar-meetings" } }, steps: [check], paused: false });
+
+  const meeting = await createNote({ title: "Design review", body: "Attendees: Priya, Tom. Agreed the onboarding flow.", source: "calendar-meetings-work" });
+  const mine = await createNote({ title: "Shopping", body: "Milk", source: "manual" });
+  try {
+    // A collection's note waits for the next pass; one of yours would start at once, but this flow only wants meetings.
+    await noteAdded(meeting, "athena", { now: false });
+    await noteAdded(mine, "you", { now: false });
+    const started = await runFlowTriggers(new Date(), "Europe/London");
+    assert.equal(started?.length, 1, "only the meeting's note starts it");
+
+    // Jev, as the gateway would answer: no injection, and yes, it's about a meeting.
+    const fx = await flowEffects();
+    fx.judge = async () => ({ sure: 0.93 });
+    const run = await runFlowRun(started![0].run_id, { fx });
+    assert.equal(run?.status, "done", run?.error ?? "");
+    assert.equal((await getNote(meeting.id))?.folder_id, meetings.id);
+    assert.equal((await getNote(mine.id))?.folder_id ?? null, null);
+  } finally {
+    await qRaw(`DELETE FROM notes WHERE id = ANY($1::uuid[])`, [[meeting.id, mine.id]]);
+    await qRaw(`DELETE FROM note_folders WHERE id = $1`, [meetings.id]);
+  }
+});
+
 test("a renewal flow's change waits for Go, Go makes it, and What Ask did shows “Flow: <name>”", { skip }, async () => {
   await import("./flow-engine");
   const { createFlow, getRun } = await import("./flows");
