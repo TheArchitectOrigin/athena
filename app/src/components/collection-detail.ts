@@ -40,6 +40,7 @@ import {
   recipeOf,
   runAt,
   runDay,
+  runDetails,
   runHeadline,
   scheduleSentence,
   servicesFor,
@@ -432,6 +433,22 @@ export function collectionDetail(input: Collection, ctx: CollectionDetailContext
     return box;
   }
 
+  /** A failed run's error as Athena stored it: what it was doing, and what went wrong, for a bug report or the server log. */
+  function whyBlock(r: RunLike): HTMLElement | null {
+    const text = runDetails(r);
+    if (!text) return null;
+    const copy = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, icons.copy(), "Copy");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Details copied", { icon: "check" });
+      } catch {
+        showToast("Couldn't copy the details", { icon: "close" });
+      }
+    });
+    return h("details", { class: "cl-why" }, h("summary", {}, "Details", icons.chevronDown()), h("pre", { class: "cl-why__text" }, text), copy);
+  }
+
   function entryEl(e: Entry): HTMLElement {
     const r = e.runs[0];
     const w = e.words;
@@ -452,6 +469,7 @@ export function collectionDetail(input: Collection, ctx: CollectionDetailContext
             ? h("span", { class: "cl-entry__sub" }, w.sub)
             : null,
         r.trigger === "manual" && !multi && w.tone !== "running" ? h("span", { class: "cl-entry__by" }, "You ran it") : null,
+        w.tone === "didnt" && !multi ? whyBlock(r) : null,
       ),
     ];
     if (w.tone !== "saved") return h("div", { class: `cl-entry cl-entry--${w.tone}` }, ...head);

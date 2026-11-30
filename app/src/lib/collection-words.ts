@@ -437,7 +437,7 @@ export function accountProblem(c: Connector): string {
   return `${c.name} is signed out`;
 }
 
-/** A failed run's reason, in words. The raw text goes to the console, not the screen. */
+/** A failed run's reason, in words. The stored error, in full, is under the entry's Details (runDetails). */
 export function failReason(r: RunLike, connectors: Connector[]): string {
   const blocked = blockedBy(r, connectors);
   if (blocked.length) return blocked.length === 1 ? accountProblem(blocked[0]) : `${andList(blocked.map((c) => c.name))} are signed out`;
@@ -450,8 +450,16 @@ export function failReason(r: RunLike, connectors: Connector[]): string {
   if (/timed? ?out|ETIMEDOUT|ECONNRESET|fetch failed|\b50[234]\b/i.test(e)) return "A service didn't answer. It tries again next time";
   if (/cut off|token limit/i.test(e)) return "It found too much in one go. It tries again next time";
   if (/deleted/i.test(e)) return "The collection was deleted";
-  if (e) console.info("Athena collection run failed:", e);
+  if (/^Never started/.test(e)) return "It never started. It tries again next time";
+  if (/^Stopped before finishing/.test(e)) return "It stopped before finishing. It tries again next time";
+  if (/^Couldn't start the run/.test(e)) return "It couldn't start. It tries again next time";
   return "Something went wrong on Athena's side. It tries again next time";
+}
+
+/** A failed run's stored error, with when it ran and its id, for Details and for copying into a report. Empty when there's nothing to add. */
+export function runDetails(r: RunLike): string {
+  if (r.status !== "failed" || !r.error.trim()) return "";
+  return `${r.error.trim()}\n\nRun ${r.id}, ${new Date(runAt(r)).toISOString()}`;
 }
 
 export function runHeadline(r: RunLike, connectors: Connector[] = []): RunWords {
