@@ -1766,3 +1766,18 @@ CREATE TABLE IF NOT EXISTS note_folders (
 CREATE INDEX IF NOT EXISTS note_folders_parent_idx ON note_folders (parent_id);
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS folder_id UUID REFERENCES note_folders(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS notes_folder_idx ON notes (folder_id) WHERE folder_id IS NOT NULL;
+
+-- Every parcel an order has had (0098, lib/trips.ts, lib/purchase-match.ts): the purchase keeps the latest
+-- tracking number, this keeps each one, so a carrier's email about an earlier parcel still finds its order.
+-- Tracking number, carrier and link are sealed; the number is matched by blind index.
+CREATE TABLE IF NOT EXISTS purchase_parcels (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  purchase_id UUID NOT NULL REFERENCES purchases(id) ON DELETE CASCADE,
+  tracking_number TEXT NOT NULL DEFAULT '',
+  tracking_bidx TEXT,
+  carrier TEXT NOT NULL DEFAULT '',
+  tracking_url TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS purchase_parcels_purchase_idx ON purchase_parcels (purchase_id);
+CREATE INDEX IF NOT EXISTS purchase_parcels_tracking_idx ON purchase_parcels (tracking_bidx);

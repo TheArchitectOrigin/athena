@@ -158,6 +158,13 @@ export const ENCRYPTED: EncryptedTable[] = [
     },
   },
   { table: "purchase_updates", key: ID, text: ["detail", "email_link"] },
+  // Each parcel an order has had (0098): matched by its tracking number's blind index.
+  {
+    table: "purchase_parcels",
+    key: ID,
+    text: ["tracking_number", "carrier", "tracking_url"],
+    indexes: { columns: ["tracking_bidx"], compute: (p, _row, s) => ({ tracking_bidx: s.index("tracking", normaliseReference(p.tracking_number)) }) },
+  },
   // Custom fields (0016): the owner's field names, units and options, and every value.
   { table: "custom_fields", key: ID, text: ["label", "unit"], json: ["options"] },
   {

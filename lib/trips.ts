@@ -7,12 +7,16 @@
  * bookings are matched by their reference (and which part of the booking they
  * are, for a reference covering an outbound and a return). A purchase is an
  * order and where its delivery has got to, with a short timeline; later
- * emails for the same order number (or tracking number) move it along.
+ * emails for the same order move it along, matched by order number, any of
+ * its parcels' tracking numbers, or the shop and what's in it
+ * (lib/purchase-match.ts).
  *
  * Same rules as lib/db.ts and lib/memory.ts: the SQL lives here, text is
  * sealed on write and opened by q(), archived rows are hidden from every read
  * except the Archived page (archive and delete-forever are in lib/db.ts), and
- * nothing here deletes. References, order and tracking numbers are encrypted,
+ * nothing here deletes, except a purchase Athena started from a carrier's
+ * email that turns out to be a parcel of an order it has (foldInto).
+ * References, order and tracking numbers are encrypted,
  * so they're found by blind index and compared here after decrypting.
  *
  * Never a price, total or card detail: purchases have no column for one
@@ -20,6 +24,7 @@
  */
 import { AthenaInputError, getOwnerTimeZone, lookupIndexes, q, refreshTripDates, sealer, type Sealer } from "./db";
 import { addDays, daysBetween, isValidDate, isValidTimeZone, zonedParts, zonedToInstant, zonedToday } from "./dates";
+import { MATCH_DAYS, matchPurchase, mergeItems, sameParcel, strayParcel, type MatchCandidate, type MatchEmail } from "./purchase-match";
 import {
   BOOKING_KINDS,
   BOOKING_STATUSES,
@@ -28,7 +33,6 @@ import {
   TRANSPORT,
   normaliseReference,
   placeKey,
-  sameRetailer,
   type BookingKind,
   type BookingStatus,
   type PurchaseStatus,
@@ -786,57 +790,162 @@ export interface SavedPurchase {
   purchase: Purchase | null;
 }
 
-interface PurchaseCandidate {
-  id: string;
-  retailer: string;
-  order_number: string;
+interface PurchaseCandidate extends MatchCandidate {
   tracking_number: string;
-  status: PurchaseStatus;
+  carrier: string;
+  tracking_url: string;
   status_at: string;
-  archived: boolean;
+  expected_on: string | null;
+  delivered_at: string | null;
   archived_by_athena: boolean;
   source: string | null;
+  owner_edited: string[];
 }
 
-/** The purchase an email is about: the same order number at the same shop, else the same tracking number. */
-async function findPurchase(order: string, tracking: string, retailer: string): Promise<PurchaseCandidate | null> {
-  if (!order && !tracking) return null;
-  const rows = await q<PurchaseCandidate>(
-    `SELECT id, retailer, order_number, tracking_number, status, status_at, archived_at IS NOT NULL AS archived, archived_by_athena, source
-     FROM purchases
-     WHERE order_bidx = ANY($1::text[]) OR tracking_bidx = ANY($2::text[])
-        OR (order_bidx IS NULL AND tracking_bidx IS NULL AND (order_number <> '' OR tracking_number <> ''))
-     ORDER BY archived_at NULLS FIRST, created_at DESC`,
-    [order ? lookupIndexes("order", order) : [], tracking ? lookupIndexes("tracking", tracking) : []],
+const CANDIDATE_COLUMNS = `p.id, p.retailer, p.order_number, p.tracking_number, p.carrier, p.tracking_url, p.items, p.status, p.status_at,
+  to_char(p.ordered_on, 'YYYY-MM-DD') AS ordered_on, to_char(p.expected_on, 'YYYY-MM-DD') AS expected_on, p.delivered_at, p.created_at,
+  p.archived_at IS NOT NULL AS archived, p.archived_by_athena, p.source, p.owner_edited,
+  COALESCE((SELECT array_agg(pp.tracking_number ORDER BY pp.created_at) FROM purchase_parcels pp WHERE pp.purchase_id = p.id), '{}') AS parcels`;
+
+type CandidateRow = Omit<PurchaseCandidate, "tracking_numbers" | "owners"> & { parcels: string[] };
+
+function candidate(row: CandidateRow): PurchaseCandidate {
+  const { parcels, ...rest } = row;
+  return {
+    ...rest,
+    status_at: iso(rest.status_at)!,
+    delivered_at: iso(rest.delivered_at),
+    tracking_numbers: [rest.tracking_number, ...(parcels ?? [])].filter(Boolean),
+    owners: rest.source === MANUAL || (rest.owner_edited ?? []).length > 0,
+  };
+}
+
+async function purchaseById(id: string): Promise<PurchaseCandidate | null> {
+  const [row] = await q<CandidateRow>(`SELECT ${CANDIDATE_COLUMNS} FROM purchases p WHERE p.id = $1`, [id]);
+  return row ? candidate(row) : null;
+}
+
+/**
+ * What an email could be about, opened: the purchases with its order or
+ * tracking number (by blind index, any parcel's), the recent live ones (the
+ * shop and items can only be compared opened), and
+ * rows from before encryption that have no index. Live first, newest first.
+ */
+async function purchaseCandidates(order: string, tracking: string, at: Date): Promise<PurchaseCandidate[]> {
+  const rows = await q<CandidateRow>(
+    `SELECT ${CANDIDATE_COLUMNS}
+     FROM purchases p
+     WHERE p.order_bidx = ANY($1::text[]) OR p.tracking_bidx = ANY($2::text[])
+        OR p.id IN (SELECT purchase_id FROM purchase_parcels WHERE tracking_bidx = ANY($2::text[]) OR (tracking_bidx IS NULL AND tracking_number <> ''))
+        OR (p.order_bidx IS NULL AND p.tracking_bidx IS NULL AND (p.order_number <> '' OR p.tracking_number <> ''))
+        OR (p.archived_at IS NULL AND p.created_at > LEAST(now(), $3::timestamptz) - make_interval(days => $4::int))
+     ORDER BY p.archived_at NULLS FIRST, p.created_at DESC`,
+    [order ? lookupIndexes("order", order) : [], tracking ? lookupIndexes("tracking", tracking) : [], at.toISOString(), MATCH_DAYS * 2],
   );
-  const byOrder = order ? rows.filter((r) => normaliseReference(r.order_number) === order && sameRetailer(r.retailer, retailer)) : [];
-  if (byOrder.length) return byOrder[0];
-  const byTracking = tracking ? rows.filter((r) => normaliseReference(r.tracking_number) === tracking) : [];
-  return byTracking[0] ?? null;
+  return rows.map(candidate);
+}
+
+/** The purchase an email is about (lib/purchase-match.ts has the rules), and the candidates it was picked from. */
+async function findPurchase(email: MatchEmail): Promise<{ found: PurchaseCandidate | null; candidates: PurchaseCandidate[] }> {
+  const order = normaliseReference(email.order_number ?? "");
+  const tracking = normaliseReference(email.tracking_number ?? "");
+  const items = (email.items ?? []).filter(Boolean);
+  if (!order && !tracking && !items.length) return { found: null, candidates: [] };
+  const candidates = await purchaseCandidates(order, tracking, email.at);
+  const hit = matchPurchase(email, candidates);
+  return { found: (hit?.candidate as PurchaseCandidate | undefined) ?? null, candidates };
 }
 
 /**
  * The saved order a delivery update would move on, if there is one: the one
- * named, else the same order or tracking number, as savePurchase matches.
+ * named, else the one savePurchase would match.
  * The Inbox says "Update status" rather than "Add to Purchases".
  */
-export async function purchaseFor(input: Partial<Pick<PurchaseInput, "purchase_id" | "order_number" | "tracking_number" | "retailer">>): Promise<{ id: string; status: PurchaseStatus; owner_archived: boolean } | null> {
+export async function purchaseFor(
+  input: Partial<Pick<PurchaseInput, "purchase_id" | "order_number" | "tracking_number" | "retailer" | "items" | "status_at">>,
+): Promise<{ id: string; status: PurchaseStatus; owner_archived: boolean } | null> {
   let row: PurchaseCandidate | null = null;
   if (input.purchase_id) {
     if (!UUID_RE.test(input.purchase_id)) return null;
-    [row] = await q<PurchaseCandidate>(
-      `SELECT id, retailer, order_number, tracking_number, status, status_at, archived_at IS NOT NULL AS archived, archived_by_athena, source FROM purchases WHERE id = $1`,
-      [input.purchase_id],
-    );
+    row = await purchaseById(input.purchase_id);
   } else {
-    row = await findPurchase(normaliseReference(input.order_number ?? ""), normaliseReference(input.tracking_number ?? ""), clean(input.retailer));
+    const at = input.status_at ? new Date(input.status_at) : new Date();
+    row = (
+      await findPurchase({
+        retailer: clean(input.retailer),
+        order_number: input.order_number,
+        tracking_number: input.tracking_number,
+        items: (input.items ?? []).map(clean).filter(Boolean),
+        at: Number.isNaN(at.getTime()) ? new Date() : at,
+      })
+    ).found;
   }
   return row ? { id: row.id, status: row.status, owner_archived: row.archived && !row.archived_by_athena } : null;
 }
 
+/** Keep a parcel's tracking number with its order, once, so a later email about that parcel finds it. */
+async function rememberParcel(purchaseId: string, parcel: { tracking_number?: string; carrier?: string; tracking_url?: string }, s: Sealer): Promise<void> {
+  const number = clean(parcel.tracking_number);
+  const key = normaliseReference(number);
+  if (!key) return;
+  const [row] = await q<{ parcels: string[] }>(`SELECT COALESCE(array_agg(tracking_number), '{}') AS parcels FROM purchase_parcels WHERE purchase_id = $1`, [purchaseId]);
+  if ((row?.parcels ?? []).some((t) => normaliseReference(t) === key)) return;
+  await q(`INSERT INTO purchase_parcels (purchase_id, tracking_number, tracking_bidx, carrier, tracking_url) VALUES ($1, $2, $3, $4, $5)`, [
+    purchaseId,
+    s.text(number),
+    s.index("tracking", key),
+    s.text(clean(parcel.carrier)),
+    s.text(clean(parcel.tracking_url)),
+  ]);
+}
+
+/**
+ * A purchase Athena started from a carrier's email turns out to be a parcel
+ * of an order it already has: its timeline, items and parcels move to the
+ * order, which takes its status if that's newer, and it goes.
+ */
+async function foldInto(target: PurchaseCandidate, stray: PurchaseCandidate, s: Sealer): Promise<void> {
+  await q(`UPDATE purchase_updates SET purchase_id = $1 WHERE purchase_id = $2`, [target.id, stray.id]);
+  // Its current tracking number joins the order's parcels, so the order still knows it once it has another.
+  await rememberParcel(target.id, { tracking_number: stray.tracking_number, carrier: stray.carrier, tracking_url: stray.tracking_url }, s);
+  await q(`UPDATE purchase_parcels SET purchase_id = $1 WHERE purchase_id = $2`, [target.id, stray.id]);
+  const items = mergeItems(target.items, stray.items);
+  const newer = !target.owners && Date.parse(stray.status_at) > Date.parse(target.status_at);
+  await q(
+    `UPDATE purchases SET
+       items = CASE WHEN $2::boolean THEN $3::text[] ELSE items END,
+       status = CASE WHEN $4::boolean THEN $5 ELSE status END,
+       status_at = CASE WHEN $4::boolean THEN $6::timestamptz ELSE status_at END,
+       delivered_at = CASE WHEN $4::boolean THEN $7::timestamptz ELSE delivered_at END,
+       expected_on = COALESCE(expected_on, $8::date),
+       carrier = CASE WHEN carrier = '' THEN $9 ELSE carrier END,
+       tracking_number = CASE WHEN tracking_number = '' THEN $10 ELSE tracking_number END,
+       tracking_bidx = CASE WHEN tracking_number = '' THEN $11 ELSE tracking_bidx END,
+       tracking_url = CASE WHEN tracking_url = '' THEN $12 ELSE tracking_url END,
+       updated_at = now()
+     WHERE id = $1`,
+    [
+      target.id,
+      items.length > target.items.length && !target.owners,
+      s.list(items),
+      newer,
+      stray.status,
+      stray.status_at,
+      stray.delivered_at,
+      stray.expected_on,
+      s.text(stray.carrier),
+      s.text(stray.tracking_number),
+      stray.tracking_number ? s.index("tracking", normaliseReference(stray.tracking_number)) : null,
+      s.text(stray.tracking_url),
+    ],
+  );
+  await q(`DELETE FROM purchases WHERE id = $1`, [stray.id]);
+}
+
 /**
  * Save an order or a delivery update. The first email for an order creates
- * it; later ones for the same order number (or tracking number) move its
+ * it; later ones for the same order (lib/purchase-match.ts: its order number,
+ * any parcel's tracking number, or the shop and items) move its
  * status on — unless they're older than what's already known, which only
  * adds them to the timeline — and fill in carrier, tracking and expected day.
  * Something the owner archived is left alone; something Athena archived
@@ -857,15 +966,23 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
   const s = await sealer();
 
   let existing: PurchaseCandidate | null = null;
+  let parcelmates: PurchaseCandidate[] = [];
+  const email: MatchEmail = { retailer, order_number: input.order_number, tracking_number: input.tracking_number, items, at };
   if (input.purchase_id) {
     if (!UUID_RE.test(input.purchase_id)) throw new AthenaInputError(`Invalid purchase id '${input.purchase_id}'`);
-    const [row] = await q<PurchaseCandidate>(
-      `SELECT id, retailer, order_number, tracking_number, status, status_at, archived_at IS NOT NULL AS archived, archived_by_athena, source FROM purchases WHERE id = $1`,
-      [input.purchase_id],
-    );
-    if (!row) throw new AthenaInputError(`Purchase ${input.purchase_id} not found`, 404);
-    existing = row;
-  } else existing = await findPurchase(order, tracking, retailer);
+    existing = await purchaseById(input.purchase_id);
+    if (!existing) throw new AthenaInputError(`Purchase ${input.purchase_id} not found`, 404);
+  } else {
+    const { found, candidates } = await findPurchase(email);
+    existing = found;
+    // This parcel already has a purchase of its own, from the carrier's email: fold it into the order.
+    const stray = found && !opts.byOwner && !found.archived ? strayParcel(email, found, candidates) : null;
+    if (stray && found) {
+      await foldInto(found, stray as PurchaseCandidate, s);
+      existing = await purchaseById(found.id);
+    }
+    if (found && !opts.byOwner) parcelmates = sameParcel(email, found, candidates) as PurchaseCandidate[];
+  }
 
   if (!existing) {
     if (!retailer) throw new AthenaInputError("A new purchase needs the retailer");
@@ -896,6 +1013,7 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
       ],
     );
     await addUpdate(row.id, status, at, input, s);
+    await rememberParcel(row.id, input, s);
     return { action: "created", purchase: await getPurchase(row.id, { includeArchived: true }) };
   }
 
@@ -912,9 +1030,8 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
   // An order the owner added keeps their shop, items, order number and days: an email only moves its
   // status on and brings the carrier and tracking. Fields the owner changed by hand stay as they are,
   // except that a status they set can still move forward ("Dispatched" to "Delivered").
-  const [own] = await q<{ owner_edited: string[] }>(`SELECT owner_edited FROM purchases WHERE id = $1`, [existing.id]);
   const yours = existing.source === MANUAL && !opts.byOwner;
-  const edited = new Set(opts.byOwner ? [] : own?.owner_edited ?? []);
+  const edited = new Set(opts.byOwner ? [] : existing.owner_edited ?? []);
   const may = (f: keyof PurchaseFields) => !edited.has(f) && !(yours && OWNER_ORDER_FIELDS.has(f));
   const forwardOnly = yours || edited.has("status");
   // For those, a step forward applies whenever its email was sent: the time on a status you set is when you
@@ -928,14 +1045,18 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
   };
   const allowed = (f: keyof PurchaseFields, v: string | undefined) => (may(f) ? text(v) : null);
   const merged = items.length && may("items")
-    ? await (async () => {
-        const [cur] = await q<{ items: string[] }>(`SELECT items FROM purchases WHERE id = $1`, [existing!.id]);
+    ? (() => {
         // An item that went back ("Kettle (returned)", from the Amazon export) takes the plain one's place.
-        const have = (cur?.items ?? []).map((i) => items.find((x) => x.toLowerCase() === `${i}${RETURNED}`.toLowerCase()) ?? i);
-        const keys = new Set(have.map((i) => i.toLowerCase()));
-        return [...have, ...items.filter((i) => !keys.has(i.toLowerCase()))];
+        const have = existing.items.map((i) => items.find((x) => x.toLowerCase() === `${i}${RETURNED}`.toLowerCase()) ?? i);
+        // A parcel's email naming a thing a little differently ("Kindle Paperwhite (16 GB)") doesn't add it twice.
+        return mergeItems(have, items);
       })()
     : null;
+  // The order's tracking number moves on to this parcel's: keep the one it had, so its parcel is still found.
+  if (tracking && may("tracking_number")) {
+    await rememberParcel(existing.id, { tracking_number: existing.tracking_number, carrier: existing.carrier, tracking_url: existing.tracking_url }, s);
+    await rememberParcel(existing.id, input, s);
+  }
   await q(
     `UPDATE purchases SET
        status = CASE WHEN $2::boolean THEN $3 ELSE status END,
@@ -980,6 +1101,10 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
     ],
   );
   await addUpdate(existing.id, status, at, input, s);
+  // The other orders packed in this parcel move on with it: the status, carrier and timeline, not this email's items.
+  for (const mate of parcelmates) {
+    await savePurchase({ ...input, purchase_id: mate.id, retailer: undefined, order_number: undefined, items: undefined }, opts);
+  }
   return { action: restoring ? "restored" : "updated", purchase: await getPurchase(existing.id, { includeArchived: true }) };
 }
 
@@ -1279,7 +1404,7 @@ export async function createPurchase(
   input: Partial<PurchaseFields> & { retailer: string },
 ): Promise<{ purchase: Purchase; before: { fields: PurchaseFields; edited: string[] } | null }> {
   const order = normaliseReference(input.order_number ?? "");
-  const match = order ? await findPurchase(order, "", clean(input.retailer)) : null;
+  const match = order ? (await findPurchase({ order_number: input.order_number, retailer: clean(input.retailer), at: new Date() })).found : null;
   if (match && !match.archived && match.source !== MANUAL) {
     const current = (await getPurchase(match.id))!;
     const given = Object.fromEntries(
