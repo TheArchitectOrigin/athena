@@ -67,7 +67,9 @@ export function renderCustomRecords(ctx: CustomRecordsContext): { el: HTMLElemen
     below: [h("label", { class: "search" }, icons.search(), input)],
   });
   const list = h("div", { class: "notes__list" });
-  const col = h("div", { class: "notes__col" }, head, list);
+  // On a desk only the list scrolls, under the header (components.css .notes__scroll).
+  const scroll = h("div", { class: "notes__scroll" }, list);
+  const col = h("div", { class: "notes__col" }, head, scroll);
   const pane = h("section", { class: "notes__pane" });
   const el = h("div", { class: "view notes records records--custom" }, col, pane);
 
@@ -271,8 +273,8 @@ export function renderCustomRecords(ctx: CustomRecordsContext): { el: HTMLElemen
   });
   const unsubFields = onCustomFieldsChange((k) => (k === fieldKind || k === null) && void load());
 
-  const onScroll = () => head.classList.toggle("is-scrolled", (ctx.isDesktop() ? col.scrollTop : window.scrollY) > 4);
-  const target: EventTarget = ctx.isDesktop() ? col : window;
+  const onScroll = () => head.classList.toggle("is-scrolled", (ctx.isDesktop() ? scroll.scrollTop : window.scrollY) > 4);
+  const target: EventTarget = ctx.isDesktop() ? scroll : window;
   target.addEventListener("scroll", onScroll, { passive: true });
 
   return {

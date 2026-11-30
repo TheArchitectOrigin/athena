@@ -2030,14 +2030,41 @@ dialog.sheet.is-closing::backdrop {
     gap: var(--space-sm);
   }
 
+  /*
+   * A list column: its header, with the search and filters, stays put, and
+   * only what's under it scrolls (.notes__scroll). The list's top edge fades
+   * notes out as they go up, so nothing is drawn over the aurora behind the
+   * header: a frosted header here was cut square by the column's edges.
+   */
   .notes__col {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .notes__scroll {
+    flex: 1;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
-    padding: 0 var(--space-xs) var(--space-xl) 0;
+    /* Up over the column's gap, so it starts at the header and the fade sits in that gap at rest. */
+    margin-top: calc(-1 * var(--space-md));
+    padding: var(--space-md) var(--space-xs) var(--space-xl) 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-md));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--space-md));
+  }
+
+  .notes__col > .notes__head {
+    flex: none;
+    margin-right: var(--space-xs);
+  }
+
+  .notes__col > .notes__head::before {
+    display: none;
   }
 
   .notes__head {
@@ -2085,6 +2112,13 @@ dialog.sheet.is-closing::backdrop {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+}
+
+/* On a phone the page scrolls, header and all; the list's scroll area (above, from 1024px) is no box of its own. */
+@media (max-width: 1023.98px) {
+  .notes__scroll {
+    display: contents;
+  }
 }
 
 .pane-empty {

@@ -590,7 +590,9 @@ export function renderTrips(ctx: TripsContext): { el: HTMLElement; destroy: () =
     lede: "Flights, trains, hotels, car hire and tickets, grouped into trips. Add your own, or let booking emails bring them in.",
   });
   const list = h("div", { class: "notes__list" });
-  const col = h("div", { class: "notes__col" }, head, list);
+  // On a desk only the list scrolls, under the header (components.css .notes__scroll).
+  const scroll = h("div", { class: "notes__scroll" }, list);
+  const col = h("div", { class: "notes__col" }, head, scroll);
   const pane = h("section", { class: "notes__pane", "aria-label": "Trip" });
   const el = h("div", { class: "view notes records trips" }, col, pane);
 
@@ -730,8 +732,8 @@ export function renderTrips(ctx: TripsContext): { el: HTMLElement; destroy: () =
   void load();
   const unsub = onLogisticsChange((topic) => topic !== "purchase" && void load());
 
-  const onScroll = () => head.classList.toggle("is-scrolled", (ctx.isDesktop() ? col.scrollTop : window.scrollY) > 4);
-  const target: EventTarget = ctx.isDesktop() ? col : window;
+  const onScroll = () => head.classList.toggle("is-scrolled", (ctx.isDesktop() ? scroll.scrollTop : window.scrollY) > 4);
+  const target: EventTarget = ctx.isDesktop() ? scroll : window;
   target.addEventListener("scroll", onScroll, { passive: true });
 
   return {

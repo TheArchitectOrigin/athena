@@ -2,8 +2,9 @@
  * The sticky page header (.notes__head) is see-through until something
  * scrolls under it; then its frosted backdrop fades in (components.css).
  * One listener covers every page: whichever scroller moved (the page on a
- * phone, the main pane on desktop, or a list column of its own), each header
- * it holds learns whether there's now something under it.
+ * phone, or the main pane on desktop), each header it holds learns whether
+ * there's now something under it. On desktop a list column's header doesn't
+ * scroll at all: only the list under it does (.notes__scroll).
  */
 
 const SCROLLED_PAST = 4;

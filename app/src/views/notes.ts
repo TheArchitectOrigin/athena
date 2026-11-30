@@ -248,10 +248,12 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     navColumn.setCurrent(scope());
     paintHead();
     paintList();
-    (ctx.isDesktop() ? col : document.scrollingElement)?.scrollTo({ top: 0 });
+    (ctx.isDesktop() ? scroll : document.scrollingElement)?.scrollTo({ top: 0 });
   }
   const list = h("div", { class: "notes__list" });
-  const col = h("div", { class: "notes__col" }, head, list);
+  // On a desk only the list scrolls, under the header, search and filters (components.css .notes__scroll).
+  const scroll = h("div", { class: "notes__scroll" }, list);
+  const col = h("div", { class: "notes__col" }, head, scroll);
   const pane = h("section", { class: "notes__pane", "aria-label": "Note" });
   // On a wide desk, the navigator's own column at the left (components/notes-nav.ts); CSS shows it from 1360px.
   const navColumn = notesNavigator({ variant: "column", open: (to) => openScope(to) });
@@ -702,9 +704,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   });
 
   // ---------- Sticky header hairline once content scrolls under it ----------
-  const scroller = () => (ctx.isDesktop() ? col : window);
+  const scroller = () => (ctx.isDesktop() ? scroll : window);
   const onScroll = () => {
-    const y = ctx.isDesktop() ? col.scrollTop : window.scrollY;
+    const y = ctx.isDesktop() ? scroll.scrollTop : window.scrollY;
     head.classList.toggle("is-scrolled", y > 4);
   };
   const target = scroller();
