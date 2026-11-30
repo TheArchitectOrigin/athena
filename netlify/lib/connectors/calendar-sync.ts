@@ -41,6 +41,7 @@ import { addDays, zonedParts, zonedToday } from "../../../lib/dates";
 import { getEvent } from "../../../lib/db";
 import { fromCalendar } from "../../../lib/rsvp";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
+import { errorDetail } from "../../../lib/error-detail";
 
 export const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
 export const isCalendarProvider = (provider: string): boolean => CALENDAR_PROVIDERS.has(provider);
@@ -285,6 +286,8 @@ export async function runCalendarSync(
   let accounts = 0;
   let checked = 0;
   let failed = 0;
+  // Why each calendar failed, in full: kept for the run's Details, never in the summary's words.
+  const problems: string[] = [];
   const n = { created: 0, changed: 0, unchanged: 0, archived: 0, skipped: 0, errors: 0 };
 
   try {
@@ -304,6 +307,8 @@ export async function runCalendarSync(
         else {
           failed++;
           notes.push(`Couldn't reach ${c.name}`);
+          problems.push(`${c.name}: ${errorDetail(error, 400)}`);
+          console.error("Athena calendar sync: couldn't open a calendar", errorDetail(error));
         }
         continue;
       }
@@ -317,7 +322,8 @@ export async function runCalendarSync(
       if (!tools.has("get_event")) notes.push(`${c.name}: allow get_event so cancelled events are taken off`);
       writer.providers.push(c.provider);
       const events = await listAll(open, writer, today, addDays(last, 1), tz).catch((error) => {
-        console.error("Athena calendar sync: a listing failed", error instanceof Error ? error.message.slice(0, 200) : "unknown error");
+        console.error("Athena calendar sync: a listing failed", errorDetail(error));
+        problems.push(`${c.name}: ${errorDetail(error, 400)}`);
         return null;
       });
       if (!events) {
@@ -428,6 +434,6 @@ export async function runCalendarSync(
   const summary = [calendarSyncLine(n), ...notes].join(". ");
   if (!accounts) return { status: "failed", summary: "", error: "None of the accounts is a calendar. Add Google Calendar, Outlook or iCloud Calendar.", stats };
   if (!checked && blocked.length === accounts) return { status: "failed", summary, error: "Every calendar needs signing in again.", stats };
-  if (!checked && failed) return { status: "failed", summary, error: notes.join(". "), stats };
+  if (!checked && failed) return { status: "failed", summary, error: [notes.join(". "), ...problems].join("\n"), stats };
   return { status: "succeeded", summary, stats };
 }

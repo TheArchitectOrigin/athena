@@ -974,6 +974,53 @@
   color: var(--ink-3);
 }
 
+/* A failed run's stored error: closed until asked for, then selectable and copyable. */
+.cl-why > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 44px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.cl-why > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cl-why > summary svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--dur-instant) var(--ease-out);
+}
+
+.cl-why[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.cl-why > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.cl-why__text {
+  margin: 0 0 var(--space-2xs);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--sunken);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .cl-entry__chev {
   grid-column: 4;
   align-self: center;
