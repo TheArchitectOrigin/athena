@@ -264,7 +264,7 @@ const GROUPS: Array<{ label: string | null; sections: SectionInfo[] }> = [
       { id: "about", label: "About you", detail: "What Athena knows about you, and setup", icon: "person" },
       { id: "fields", label: "Your fields", detail: "Your own details on people, places, films and more", icon: "sliders" },
       { id: KIND_WORD.slug, label: KIND_WORD.yours, detail: KIND_WORD.detail, icon: "folder" },
-      { id: "tags", label: "Tags", detail: "Rename, merge or remove your notes' tags", icon: "tag" },
+      { id: "tags", label: "Tags", detail: "Rename, merge, colour or remove your notes' tags", icon: "tag" },
       { id: "days", label: "Days", detail: "How your mood looks", icon: "calendar" },
       { id: "checkins", label: "Check-ins", detail: "Morning and evening questions", icon: "chat" },
       { id: "todo", label: "To do", detail: "Areas, and where you do things", icon: "loop" },
