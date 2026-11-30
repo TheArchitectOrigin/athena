@@ -43,6 +43,7 @@ import { readWorkItems, saveWorkItems, workKey, type WorkItem, type WorkPr } fro
 import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
 import { waitAfter } from "./media-sync";
 import { githubMe, githubMergedBy, githubPrs, githubReviews, linearIssues, linearMe, ShapeUnknown } from "./work-parse";
+import { errorDetail } from "../../../lib/error-detail";
 
 export const RECIPE = "work-sync";
 /** The accounts it reads. */
@@ -373,7 +374,7 @@ export async function runWorkSync(collection: Pick<Collection, "connector_ids">,
       continue;
     }
     const r = await syncWork(id, { ...opts, budgetMs: PER_ACCOUNT_MS }).catch((error): WorkSyncResult => {
-      console.error("Athena work sync: a check failed", error instanceof Error ? error.message : "unknown error");
+      console.error("Athena work sync: a check failed", errorDetail(error));
       return { state: "waiting", issues: 0, prs: 0, updated: 0, read: 0, message: `Couldn't reach ${c.name}` };
     });
     total.issues += r.issues;

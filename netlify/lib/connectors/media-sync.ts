@@ -44,6 +44,7 @@ import { WAIT_AFTER_LIMIT_MS, WAIT_AFTER_TROUBLE_MS } from "./backfill";
 import { emptyHours, foldHours } from "../../../lib/day-hours";
 import { directFor } from "./direct";
 import { playSlot } from "./media-recent";
+import { errorDetail } from "../../../lib/error-detail";
 
 export { MAX_PAGES, playSlot } from "./media-recent";
 
@@ -630,7 +631,7 @@ export async function runPlaysWatches(collection: Pick<Collection, "connector_id
     // A health day's line goes in the Life log that reads the account.
     const lifeLogSource = (lifeLogs.find((l) => l.connector_ids.includes(id)) ?? lifeLogs[0])?.source;
     const r = await syncRecent(id, { budgetMs: PER_ACCOUNT_MS, source: collection.source, runId, mates: collection.connector_ids, clock: opts.clock, lifeLogSource }).catch((error): SyncResult => {
-      console.error("Athena your activity: a check failed", error instanceof Error ? error.message : "unknown error");
+      console.error("Athena your activity: a check failed", errorDetail(error));
       return { state: "waiting", plays: 0, watches: 0, likes: 0, read: 0, message: `Couldn't reach ${c.name}` };
     });
     total.plays += r.plays;
@@ -646,7 +647,7 @@ export async function runPlaysWatches(collection: Pick<Collection, "connector_id
   // The Life log's daily counts for what was read, from the day's entries: never from Claude (activity-metrics.ts).
   const { writeActivityMetrics } = await import("./activity-metrics");
   const metrics = await writeActivityMetrics(read, { tz, runId, fallback: collection, lifeLogs }).catch((error) => {
-    console.error("Athena your activity: daily counts failed", error instanceof Error ? error.message : "unknown error");
+    console.error("Athena your activity: daily counts failed", errorDetail(error));
     return 0;
   });
   const stats: RunStatsJson = {

@@ -25,6 +25,7 @@ import { ConnectorNeedsSignIn, openConnector, type OpenConnector } from "../conn
 import { syncMoneyHome } from "../connectors/money-sync";
 import { syncAppliances } from "./appliance-sync";
 import { isHomeProvider } from "./home-accounts";
+import { errorDetail } from "../../../lib/error-detail";
 
 /** How long the banks and meter get for their history steps in one run. Background functions have 15 minutes. */
 const MONEY_HOME_BUDGET_MS = 120_000;
@@ -48,6 +49,8 @@ export async function runHome(collection: Pick<Collection, "connector_ids">, dep
   const open = deps.open ?? openConnector;
   const blocked: string[] = [];
   const unreachable: string[] = [];
+  // Why each account failed, in full: kept for the run's Details when nothing could be read, never in the summary.
+  const problems: string[] = [];
   const opened: OpenConnector[] = [];
   const appliances = new Set<string>();
   let accounts = 0;
@@ -71,23 +74,32 @@ export async function runHome(collection: Pick<Collection, "connector_ids">, dep
       // Signed out, or a key or meter refused: the account's own status says so (mcp-client.ts classifyFailure).
       const after = await getConnector(id).catch(() => null);
       if (error instanceof ConnectorNeedsSignIn || after?.status === "needs_auth") blocked.push(id);
-      else unreachable.push(`${c.name} couldn't be reached`);
+      else {
+        unreachable.push(`${c.name} couldn't be reached`);
+        problems.push(`${c.name}: ${errorDetail(error, 400)}`);
+      }
     }
   }
 
   let checked = 0;
   let days = 0;
   const failed: string[] = [];
+  const names = new Map(opened.map((o) => [o.connector.id, o.connector.name]));
   const line = opened.length
     ? await syncMoneyHome(opened, {
         now,
         tz,
         budgetMs: MONEY_HOME_BUDGET_MS,
         report: (_id, r) => {
-          if ("failed" in r) failed.push(_id);
-          else (checked++, (days += r.changed));
+          if ("failed" in r) {
+            failed.push(_id);
+            problems.push(`${names.get(_id) ?? "An account"}: ${r.failed.slice(0, 400)}`);
+          } else (checked++, (days += r.changed));
         },
-      }).catch((error) => `Couldn't read the accounts: ${error instanceof Error ? error.message : "unknown problem"}.`)
+      }).catch((error) => {
+        problems.push(errorDetail(error, 400));
+        return `Couldn't read the accounts: ${error instanceof Error ? error.message : "unknown problem"}.`;
+      })
     : "";
   for (const o of opened) await o.close().catch(() => undefined);
   // An account that failed for the owner to fix (a refused key, a meter not found) is blocked; anything else waits for the next run.
@@ -114,6 +126,6 @@ export async function runHome(collection: Pick<Collection, "connector_ids">, dep
   const summary = parts.join(" ") || "Nothing new.";
   if (!accounts) return { status: "failed", summary: "", error: "None of these accounts is one Home reads. Add Octopus Energy, Monzo, Starling or Home Connect.", stats };
   if (!checked && new Set(blocked).size === accounts) return { status: "failed", summary, error: "Every account needs signing in again.", stats };
-  if (!checked) return { status: "failed", summary, error: "None of the accounts could be read this time. Home tries again next hour.", stats };
+  if (!checked) return { status: "failed", summary, error: ["None of the accounts could be read this time. Home tries again next hour.", ...problems].join("\n"), stats };
   return { status: "succeeded", summary, stats };
 }
