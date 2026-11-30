@@ -44,8 +44,11 @@ export const tagParts = (tag: string): string[] =>
     .map((p) => p.trim())
     .filter(Boolean);
 
-/** Tags as a tree, by name, each counting the notes with it or a tag under it (a note counts once). */
-export function tagTree(notes: Countable[]): TagNode[] {
+/**
+ * Tags as a tree, each counting the notes with it or a tag under it (a note
+ * counts once): by name, or most used first ("count", ties by name).
+ */
+export function tagTree(notes: Countable[], order: "name" | "count" = "name"): TagNode[] {
   const roots: TagNode[] = [];
   const nodes = new Map<string, TagNode>();
   const seen = new Map<string, Set<Countable>>();
@@ -72,7 +75,7 @@ export function tagTree(notes: Countable[]): TagNode[] {
     }
   }
   const sort = (list: TagNode[]) => {
-    list.sort((a, b) => collator.compare(a.name, b.name));
+    list.sort((a, b) => (order === "count" ? b.count - a.count : 0) || collator.compare(a.name, b.name));
     for (const t of list) sort(t.children);
   };
   sort(roots);
@@ -86,4 +89,64 @@ export function hasTag(note: Countable, tag: string): boolean {
     const have = tagParts(t).join("/").toLowerCase();
     return have === want || have.startsWith(`${want}/`);
   });
+}
+
+// ---------- Changing a tag on every note (Settings → Tags) ----------
+
+const norm = (tag: string) => tagParts(tag).join("/").toLowerCase();
+
+/** A tag typed in Settings, tidied as a note's own tag box tidies it: no "#", spaces round each part trimmed. */
+export const cleanTag = (typed: string): string => tagParts(typed.trim().replace(/^#/, "")).join("/");
+
+/** Why a new name for a tag won't do, or null. */
+export function renameTagProblem(from: string, to: string): string | null {
+  const clean = cleanTag(to);
+  if (!clean) return "Give the tag a name.";
+  if (clean.length > 100) return "That's too long for a tag.";
+  const f = norm(from);
+  const t = clean.toLowerCase();
+  if (t !== f && t.startsWith(`${f}/`)) return "A tag can't go inside itself.";
+  return null;
+}
+
+/** Keep the first of tags that read the same, whatever their case. */
+function dedupe(tags: string[]): string[] {
+  const seen = new Set<string>();
+  return tags.filter((t) => {
+    const k = norm(t);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/**
+ * A note's tags with `from`, and every tag under it, renamed to sit under `to`
+ * ("ai" to "ml" makes "ai/openai" "ml/openai"). A tag the note already has
+ * is merged rather than doubled. Null when nothing changes.
+ */
+export function renameTagIn(tags: string[], from: string, to: string): string[] | null {
+  const f = norm(from);
+  const target = cleanTag(to);
+  if (!f || !target) return null;
+  let touched = false;
+  const out = tags.map((t) => {
+    const k = norm(t);
+    if (k !== f && !k.startsWith(`${f}/`)) return t;
+    touched = true;
+    return [target, ...tagParts(t).slice(tagParts(from).length)].join("/");
+  });
+  if (!touched) return null;
+  const next = dedupe(out);
+  return next.join("\u0000") === tags.join("\u0000") ? null : next;
+}
+
+/** A note's tags without `tag` and every tag under it. Null when it has none of them. */
+export function removeTagIn(tags: string[], tag: string): string[] | null {
+  const f = norm(tag);
+  const next = tags.filter((t) => {
+    const k = norm(t);
+    return k !== f && !k.startsWith(`${f}/`);
+  });
+  return next.length === tags.length ? null : next;
 }

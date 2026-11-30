@@ -299,3 +299,24 @@
   letter-spacing: 0;
   opacity: 0.8;
 }
+
+/* ---------- The View menu's button in Notes: a dot while a filter hides notes (views/notes.ts); ::after is its touch area ---------- */
+
+.notes__view {
+  position: relative;
+}
+
+.notes__view.is-on {
+  color: var(--accent);
+}
+
+.notes__view.is-on::before {
+  content: "";
+  position: absolute;
+  top: calc(5 * var(--space-px));
+  right: calc(5 * var(--space-px));
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}

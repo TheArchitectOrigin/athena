@@ -247,7 +247,7 @@ function fieldsSection(ctx: { go: (view: ViewId) => void }): { el: HTMLElement; 
   };
 }
 
-export type SettingsSection = "about" | "appearance" | "fields" | typeof KIND_WORD.slug | ConnectorSection | "health" | "maps" | "days" | "checkins" | "todo" | "drafts" | "recipes" | "notifications" | "reminders" | "knows" | "api-keys" | "ask" | "ask-activity" | "skills" | "models" | "spend" | "athena";
+export type SettingsSection = "about" | "appearance" | "fields" | "tags" | typeof KIND_WORD.slug | ConnectorSection | "health" | "maps" | "days" | "checkins" | "todo" | "drafts" | "recipes" | "notifications" | "reminders" | "knows" | "api-keys" | "ask" | "ask-activity" | "skills" | "models" | "spend" | "athena";
 
 interface SectionInfo {
   id: SettingsSection;
@@ -264,6 +264,7 @@ const GROUPS: Array<{ label: string | null; sections: SectionInfo[] }> = [
       { id: "about", label: "About you", detail: "What Athena knows about you, and setup", icon: "person" },
       { id: "fields", label: "Your fields", detail: "Your own details on people, places, films and more", icon: "sliders" },
       { id: KIND_WORD.slug, label: KIND_WORD.yours, detail: KIND_WORD.detail, icon: "folder" },
+      { id: "tags", label: "Tags", detail: "Rename, merge or remove your notes' tags", icon: "tag" },
       { id: "days", label: "Days", detail: "How your mood looks", icon: "calendar" },
       { id: "checkins", label: "Check-ins", detail: "Morning and evening questions", icon: "chat" },
       { id: "todo", label: "To do", detail: "Areas, and where you do things", icon: "loop" },
@@ -328,6 +329,7 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
   if (id === "athena") return aboutAthenaSection();
   if (id === "ask") return askSettingsSection({ open: ctx.open });
   if (id === "ask-activity") return askActivitySection();
+  if (id === "tags") return lazySection(() => import("../components/tag-settings").then((m) => m.tagSettingsSection()));
   if (id === "spend") return lazySection(() => import("../components/spend-settings").then((m) => m.spendSettingsSection()));
   if (id === KIND_WORD.slug) return kindsSection({ go: ctx.go });
   if (id === "health") return healthSection({ open: ctx.open, go: ctx.go });

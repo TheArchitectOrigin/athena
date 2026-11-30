@@ -1,0 +1,5 @@
+/* Settings → Tags (components/tag-settings.ts): a tag under another sits in a step. */
+
+.tag-settings__row {
+  padding-inline-start: calc(var(--space-md) + var(--depth, 0) * var(--space-lg));
+}

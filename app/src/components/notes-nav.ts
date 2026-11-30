@@ -10,7 +10,9 @@
  *             it ("· 12" when it holds none of its own). On a desk a note's
  *             row drops onto a folder, and right-click opens its menu.
  *   Tags      the tags on your notes, nested on "/" (ai/openai sits under ai),
- *             then Untagged.
+ *             by name or most used first (the View menu in Notes,
+ *             lib/notes-view.ts), then Untagged. Settings → Tags renames,
+ *             merges and removes them.
  *
  * Which folders are open, and which sections are folded, is kept on this
  * device. The folder or tag on show is marked, and the folders above it open.
@@ -26,6 +28,7 @@ import { foldersSnapshot, onFoldersChange } from "../db/folders";
 import { notesSnapshot, onNotes } from "../db/data";
 import { childFolders, folderTrail, newFolderProblem, type NoteFolder } from "../../../lib/note-folder-rules";
 import { folderCounts, tagParts, tagTree, type TagNode } from "../lib/note-tree";
+import { notesView, onNotesView } from "../lib/notes-view";
 
 /** What Notes is showing: a folder, a tag, the notes with no tag, or everything (null). */
 export type NotesScope = { folder: string } | { tag: string } | { untagged: true } | null;
@@ -227,7 +230,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
     folders.count.textContent = rows.length ? String(childFolders(all, root).length) : "";
     addFolder.hidden = !!newFolderProblem(all, root);
     if (tags) {
-      const tree = tagTree(notes);
+      const tree = tagTree(notes, notesView().tagOrder);
       const untagged = notes.filter((n) => !n.tags.length).length;
       tags.inner.replaceChildren(
         ...tagRows(tree, 0),
@@ -240,6 +243,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
 
   const offNotes = onNotes(() => paint());
   const offFolders = onFoldersChange(paint);
+  const offView = onNotesView(() => paint());
   paint();
 
   return {
@@ -254,6 +258,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
     destroy() {
       offNotes();
       offFolders();
+      offView();
     },
   };
 }
