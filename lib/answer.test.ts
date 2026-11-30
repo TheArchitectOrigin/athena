@@ -6,7 +6,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Anthropic, RateLimited } from "./ai";
-import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
+import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, QUICK_TOOL_NAMES, quickEligible, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
 import type { Step } from "./steps";
 import { forgetRefused } from "./ask-tool-pick";
 import { systemText } from "./llm/shared";
@@ -68,9 +68,9 @@ test("a general question is answered from what the model knows, and the reply sa
 
 test("what stays the same between messages is cached: Athena's tools and the fixed instructions, with the time after them", async () => {
   const first = scripted([[answer({ text: "About three weeks.", general: true })]]);
-  const second = scripted([[answer({ text: "Added.", general: false })]]);
+  const second = scripted([[answer({ text: "Light layers.", general: true })]]);
   await answerQuestion("How long does a UK passport renewal take?", deps(first.client, false), opts);
-  await answerQuestion("Add milk to the shopping", deps(second.client, false), { now: new Date(NOW.getTime() + 7 * 60_000), tz: TZ });
+  await answerQuestion("What should I pack for Lisbon?", deps(second.client, false), { now: new Date(NOW.getTime() + 7 * 60_000), tz: TZ });
   const [a, b] = [first.sent[0], second.sent[0]];
   const blocks = (p: Params) => p.system as Anthropic.TextBlockParam[];
   // The fixed instructions: marked for the cache, the same text both times, and no time in them.
@@ -88,6 +88,48 @@ test("what stays the same between messages is cached: Athena's tools and the fix
   assert.equal(at, marked(0, second));
   assert.deepEqual(first.tools(0).slice(0, at + 1), second.tools(0).slice(0, at + 1));
   assert.ok(first.toolNames(0).indexOf("answer") > at, "the answer tool, which changes with the settings, comes after it");
+});
+
+test("a plain request goes to the quick path: the filing tools, a short prompt and the everyday model", async () => {
+  const m = scripted([[answer({ text: "Added." })]]);
+  await answerQuestion("Add milk to my groceries list", deps(m.client, true), opts);
+  assert.equal(m.sent[0].model, "claude-haiku-5-5");
+  assert.deepEqual(m.toolNames(0).sort(), [...QUICK_TOOL_NAMES, "hand_over", "answer"].sort(), "no web search, accounts or other tools");
+  const system = systemText(m.sent[0].system);
+  assert.match(system, /call hand_over straight away, on its own/);
+  assert.doesNotMatch(system, /<today>|Where to look/);
+  assert.ok(JSON.stringify(m.sent[0]).length < 30_000, "a fraction of the whole loop's request");
+});
+
+test("the quick path hands over to the whole loop, which answers with every tool", async () => {
+  const m = scripted([[{ type: "tool_use", id: "h1", name: "hand_over", input: { why: "needs the calendar" } }], [answer({ text: "Your 3pm is free.", general: true })]]);
+  const reply = await answerQuestion("Move my dentist appointment to 3pm", deps(m.client, false), opts);
+  assert.equal(m.sent.length, 2);
+  assert.ok(m.toolNames(0).includes("hand_over"));
+  assert.ok(!m.toolNames(1).includes("hand_over") && m.toolNames(1).length > 40, "the second call is the whole loop");
+  assert.equal(m.sent[1].model, "claude-sonnet-5-5");
+  assert.equal(reply.text, "Your 3pm is free.");
+});
+
+test("the quick path finishing with nothing done goes to the whole loop too", async () => {
+  const m = scripted([[answer({ text: "I can't do that here." })], [answer({ text: "Done properly.", general: true })]]);
+  const reply = await answerQuestion("Add a note about the boiler", deps(m.client, false), opts);
+  assert.equal(m.sent.length, 2);
+  assert.equal(reply.text, "Done properly.");
+});
+
+test("only a plain request takes the quick path", () => {
+  const flags = { request: true, unattended: false, planMode: "auto" as const };
+  assert.equal(quickEligible("Add milk to the shopping", {}, flags), true);
+  assert.equal(quickEligible("Add milk to the shopping", {}, { ...flags, request: false }), false, "a question");
+  assert.equal(quickEligible("Add milk to the shopping", {}, { ...flags, unattended: true }), false, "a Team run");
+  assert.equal(quickEligible("Add milk to the shopping", {}, { ...flags, planMode: "propose" }), false, "a routine");
+  assert.equal(quickEligible("Add that to my list", { history: [{ role: "user", text: "Ideas for Sam?" }, { role: "assistant", text: "A kite." }] }, flags), false, "a follow-up");
+  assert.equal(quickEligible("Add this to my list", { files: ["f1"] }, flags), false, "files");
+  assert.equal(quickEligible("Add [Dune](athena://watch/1) to my list", {}, flags), false, "a mention");
+  assert.equal(quickEligible("Add milk", { skill: "s1" }, flags), false, "a skill");
+  assert.equal(quickEligible("Add milk", { full: true }, flags), false, "handed over already");
+  assert.equal(quickEligible("Make a picture of a fox in the snow", {}, flags), false, "a picture");
 });
 
 test("a request is told from a question: only a question gets a search before the model reads it", () => {
