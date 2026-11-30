@@ -82,6 +82,8 @@ export interface NoteView {
   /** Archive or delete the open note, as its own menu does: saved first, then closed. */
   archive: () => Promise<void>;
   remove: () => Promise<void>;
+  /** Save what's typed, then stop writing: the note is about to be archived or deleted from outside. */
+  settle: () => Promise<void>;
   destroy: () => void;
 }
 
@@ -723,6 +725,11 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
     noteId: () => (note ? resolveId(note.id) : null),
     archive,
     remove,
+    async settle() {
+      await saveNow();
+      dead = true;
+      clearTimeout(saveTimer);
+    },
     destroy() {
       void saveNow().finally(() => {
         dead = true;

@@ -7561,3 +7561,14 @@ dialog.confirm::backdrop {
 .notes__menu-preview .row {
   pointer-events: none;
 }
+
+/* Notes picked with Shift- or ⌘-click (views/notes.ts). */
+.row.is-picked,
+.row.is-picked:hover {
+  background: var(--accent-wash);
+}
+
+.row.is-picked::before,
+.row.is-picked + .row::before {
+  opacity: 0;
+}

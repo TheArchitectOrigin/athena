@@ -56,12 +56,13 @@ export function acceptNotes(el: HTMLElement, folder: () => string | null): void 
     if (!depth) el.classList.remove("is-drop-target");
   });
   el.addEventListener("drop", (e) => {
-    const id = e.dataTransfer?.getData(NOTE_DRAG_TYPE);
+    // One id, or several a line each (a picked set dragged from the list).
+    const ids = (e.dataTransfer?.getData(NOTE_DRAG_TYPE) ?? "").split("\n").filter(Boolean);
     depth = 0;
     el.classList.remove("is-drop-target");
-    if (!id) return;
+    if (!ids.length) return;
     e.preventDefault();
-    void moveNotesWithUndo([id], folder());
+    void moveNotesWithUndo(ids, folder());
   });
 }
 
@@ -72,7 +73,8 @@ export async function moveNotesWithUndo(ids: string[], to: string | null): Promi
   if (!moving.length) return;
   await fileNotes(moving, to);
   const where = to ? pathOf(to) : "";
-  showToast(to ? `Moved to ${where}` : "Moved out of its folder", {
+  const many = moving.length > 1 ? `${moving.length} notes ` : "";
+  showToast(to ? `Moved ${many}to ${where}` : many ? `Moved ${many}out of their folders` : "Moved out of its folder", {
     icon: "folder",
     action: {
       label: "Undo",
@@ -170,8 +172,8 @@ export function newFolder(parent: string | null, then?: (f: NoteFolder) => void)
 
 interface MoveToOptions {
   title: string;
-  /** Where it is now: marked, and picking it does nothing. */
-  current: string | null;
+  /** Where it is now: marked, and picking it does nothing. Left out when there's no one place (several notes). */
+  current?: string | null;
   /** Moving a folder: the folder, so it and what's inside it can't be picked, and too-deep places say why. */
   folder?: string;
   /** "No folder" (notes) or "At the top" (folders). */
