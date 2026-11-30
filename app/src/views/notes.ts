@@ -16,6 +16,8 @@ import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { highlight, noteParts, noteRow } from "../components/note-row";
 import { noteView, openNoteSheet, type NoteView } from "../components/note-detail";
+import { noteMenu } from "../components/note-actions";
+import { attachContextMenu } from "../components/context-menu";
 import { openTemplatePicker } from "../components/templates";
 import { librarySegments } from "../components/library-nav";
 import type { ViewId } from "../components/nav";
@@ -258,6 +260,8 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   // The pane hosts a live editor: it is only rebuilt when the selection
   // changes, never on a store refresh (that would drop the caret mid-word).
   let paneView: NoteView | null = null;
+  /** The note the pane last closed by archiving or deleting it. */
+  let gone: string | null = null;
   function clearPane() {
     paneView?.destroy();
     paneView = null;
@@ -266,7 +270,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     if (paneView && paneView.noteId() === resolveId(note.id)) return;
     clearPane();
     paneView = noteView(note, {
+      // Only after an archive or a delete: the list may not have heard yet, so the note isn't picked again.
       close: () => {
+        gone = resolveId(note.id);
         clearPane();
         selectedId = null;
         paintList();
@@ -304,8 +310,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       selectedId = resolveId(selectedId);
       return;
     }
-    if (shown[0]) {
-      select(shown[0]);
+    const first = shown.find((n) => resolveId(n.id) !== gone);
+    if (first) {
+      select(first);
       return;
     }
     clearPane();
@@ -479,6 +486,30 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     if (ctx.isDesktop()) next.click();
   });
 
+  // ---------- A note's menu: right-click, long-press, or Shift+F10 on its row ----------
+  const noteOf = (id: string | undefined) => (id ? (results ?? []).find((n) => n.id === id) ?? all.find((n) => n.id === id) : undefined);
+  const rowMenu = attachContextMenu(list, {
+    target: (t) => t.closest<HTMLElement>(".row[data-id]"),
+    build: (r, by) => {
+      const n = noteOf(r.dataset.id);
+      if (!n) return null;
+      // The note open beside the list goes through its own view, which saves it first and closes it after.
+      const inPane = paneView && paneView.noteId() === resolveId(n.id) ? paneView : null;
+      // On a phone the row lifts above the menu; on a desk it's already beside it.
+      const lifted = by === "touch" ? (r.cloneNode(true) as HTMLElement) : null;
+      lifted?.removeAttribute("aria-current");
+      return noteMenu(
+        n,
+        {
+          open: () => open(n),
+          archive: inPane ? () => void inPane.archive() : undefined,
+          remove: inPane ? () => void inPane.remove() : undefined,
+        },
+        lifted ? h("div", { class: "notes__menu-preview" }, lifted) : null
+      );
+    },
+  });
+
   // ---------- Sticky header hairline once content scrolls under it ----------
   const scroller = () => (ctx.isDesktop() ? col : window);
   const onScroll = () => {
@@ -513,6 +544,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     el,
     focusSearch,
     destroy: () => {
+      rowMenu.destroy();
       unsubscribe();
       unfolders();
       listNav?.destroy();

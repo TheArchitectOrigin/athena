@@ -29,17 +29,17 @@ import { setPageName } from "../lib/page-title";
 import { icons, type IconName } from "./icons";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
-import { confirmChoice } from "./confirm";
 import { voiceButton, voiceSupported, type VoiceButton } from "./voice";
 import { localGraphSection, type LocalGraphSection } from "./local-graph";
 import { customFieldsSection } from "./custom-fields";
-import { deleteFilesChoice, filesDeletedWithNote, noteFilesSection } from "./attachments";
+import { noteFilesSection } from "./attachments";
+import { archiveNoteWithUndo, copyNoteLink, deleteNoteForGood } from "./note-actions";
 import { entityIcon } from "../lib/entity-icon";
 import { longDateTime, relativeTime, shortDate } from "../lib/format";
 import { describeSource } from "../lib/sources";
 import { markdownToText } from "../lib/markdown-text";
 import { noteParts, TYPE_ICON, TYPE_LABEL } from "./note-row";
-import { createNoteLocal, deleteNoteLocal, onNoteIdResolved, pullNotes, resolveId, setNoteArchivedLocal, updateNoteLocal } from "../db/sync";
+import { createNoteLocal, onNoteIdResolved, pullNotes, resolveId, updateNoteLocal } from "../db/sync";
 import { loadConnections, onNotes, searchEntities } from "../db/data";
 import { folderById, onFoldersChange, pathOf } from "../db/folders";
 import { moveNoteTo } from "./folders-ui";
@@ -79,6 +79,9 @@ export interface NoteViewContext {
 export interface NoteView {
   el: HTMLElement;
   noteId: () => string | null;
+  /** Archive or delete the open note, as its own menu does: saved first, then closed. */
+  archive: () => Promise<void>;
+  remove: () => Promise<void>;
   destroy: () => void;
 }
 
@@ -347,14 +350,7 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
   });
 
   async function copyLink() {
-    if (!note) return;
-    const url = `${location.origin}/#/notes/${encodeURIComponent(resolveId(note.id))}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Link copied", { icon: "link" });
-    } catch {
-      showToast("Couldn't copy the link", { icon: "close" });
-    }
+    if (note) await copyNoteLink(note.id);
   }
 
   async function versions() {
@@ -386,32 +382,22 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
     await saveNow();
     const archived = { ...note };
     dead = true;
-    await setNoteArchivedLocal(archived, true);
+    await archiveNoteWithUndo(archived);
     ctx.close();
-    showToast("Note archived", {
-      icon: "archive",
-      action: { label: "Undo", run: () => void setNoteArchivedLocal(archived, false) },
-    });
   }
 
   async function remove() {
     if (!note) return;
     // Files a conversation still has stay unless you tick the box.
     const held = noteFiles.files().filter((f) => f.in_conversation && !f.removed);
-    const picked = await confirmChoice({
-      title: "Delete this note permanently?",
-      body: "It's removed from Athena everywhere, along with its links. This can't be undone. Archive it instead if you might want it back.",
-      confirmLabel: "Delete permanently",
-      danger: true,
-      choice: deleteFilesChoice(held),
+    const deleted = await deleteNoteForGood(note, {
+      held,
+      before: () => {
+        dead = true;
+        clearTimeout(saveTimer);
+      },
     });
-    if (!picked) return;
-    dead = true;
-    clearTimeout(saveTimer);
-    await deleteNoteLocal(note, { files: picked.choice });
-    const said = await filesDeletedWithNote(held, picked.choice);
-    ctx.close();
-    showToast(said, { icon: "trash" });
+    if (deleted) ctx.close();
   }
 
   // ---------- Body ----------
@@ -735,6 +721,8 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
   return {
     el,
     noteId: () => (note ? resolveId(note.id) : null),
+    archive,
+    remove,
     destroy() {
       void saveNow().finally(() => {
         dead = true;
