@@ -9,6 +9,7 @@
 // Skipped without ATHENA_TEST_DB_URL. Empties the team tables and ask_threads first.
 import { test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
+import { systemText } from "./llm/shared";
 import { randomUUID } from "node:crypto";
 
 const url = process.env.ATHENA_TEST_DB_URL;
@@ -35,7 +36,7 @@ beforeEach(async () => {
   await qRaw(`DELETE FROM ask_threads`);
 });
 
-type Params = { system?: unknown; tools?: Array<{ name: string }>; tool_choice?: { name?: string }; messages: Array<{ role: string; content: unknown }> };
+type Params = { system?: Parameters<typeof systemText>[0]; tools?: Array<{ name: string }>; tool_choice?: { name?: string }; messages: Array<{ role: string; content: unknown }> };
 type Block = { type: string; [k: string]: unknown };
 
 /** A fake model: `script` answers each call; every call's params are kept. */
@@ -118,7 +119,7 @@ test("main Ask lists the team and checks with one, which only looks and can't ch
   await createAssistant({ name: "Dot", job: "Turns Linear issues into to-dos", paused: true });
   let mossCalls = 0;
   const { client, calls } = fakeClient((p, n) => {
-    const system = String(p.system);
+    const system = systemText(p.system);
     if (system.includes("You are Moss")) {
       mossCalls++;
       // Moss, checked with: tries to change something and to check with another assistant. Neither is offered or run.
@@ -130,12 +131,12 @@ test("main Ask lists the team and checks with one, which only looks and can't ch
   });
   const reply = await runAsk("Is there a good price on Rowan's scarf yet?", { sources: { open: async () => ({ accounts: [], skipped: [], close: async () => undefined }) }, client, web: async () => false }, { log: false });
 
-  const main = calls.filter((p) => !String(p.system).includes("You are Moss"));
-  const hers = calls.filter((p) => String(p.system).includes("You are Moss"));
+  const main = calls.filter((p) => !systemText(p.system).includes("You are Moss"));
+  const hers = calls.filter((p) => systemText(p.system).includes("You are Moss"));
   assert.ok(main[0].tools!.some((t) => t.name === "check_with_assistant"), "main Ask is offered the desk");
-  assert.match(String(main[0].system), /- Moss: Finds good prices for gift ideas/);
-  assert.doesNotMatch(String(main[0].system), /- Dot:/, "a paused assistant isn't listed");
-  assert.doesNotMatch(String(main[0].system), /<memory>/, "no assistant's memory in Ask's prompt");
+  assert.match(systemText(main[0].system), /- Moss: Finds good prices for gift ideas/);
+  assert.doesNotMatch(systemText(main[0].system), /- Dot:/, "a paused assistant isn't listed");
+  assert.doesNotMatch(systemText(main[0].system), /<memory>/, "no assistant's memory in Ask's prompt");
 
   assert.equal(hers.length, 2);
   const herTools = hers[0].tools!.map((t) => t.name);
@@ -168,8 +169,8 @@ test("a run: the allowlist runs alone, the rest waits for Go, the run is kept an
   // A run on its schedule, with nothing of other people's read: what's allowed runs alone.
   const r = await runAssistantTurn(moss.id, "It's your scheduled time. Do your job now.", { mode: "run", client });
 
-  assert.match(String(calls[0].system), /You are Moss/);
-  assert.match(String(calls[0].system), /add_todo runs straight away/);
+  assert.match(systemText(calls[0].system), /You are Moss/);
+  assert.match(systemText(calls[0].system), /add_todo runs straight away/);
   assert.deepEqual((r.reply.changes ?? []).map((c) => c.kind), ["commitment"], "add_todo is allowed: it ran");
   assert.equal(r.reply.plan?.steps.length, 1, "save_note waits for Go");
   assert.equal(r.reply.plan?.why, undefined);
@@ -253,7 +254,7 @@ test("the day's block: a run takes in what Jev made of it, a chat doesn't; past 
     clearAskContextCache();
     const run = fakeClient(script);
     await runAssistantTurn(moss.id, "It's your scheduled time. Do your job now.", { mode: "run", client: run.client });
-    assert.match(String(run.calls[0].system), /<today>/);
+    assert.match(systemText(run.calls[0].system), /<today>/);
     assert.ok(!run.calls[0].tools!.some((t) => t.name === "add_todo"), "a run: the flagged day takes its changes away");
 
     clearAskContextCache();
@@ -269,7 +270,7 @@ test("the day's block: a run takes in what Jev made of it, a chat doesn't; past 
     await saveAskThread(randomUUID(), { title: "Rowan's scarf", messages: [{ role: "me", text: "What scarf should I get Rowan for her birthday?", at }], updated_at: at });
     const ask = fakeClient(script);
     const reply = await runAsk("What did I decide about Rowan's birthday scarf?", { sources: { open: async () => ({ accounts: [], skipped: [], close: async () => undefined }) }, client: ask.client, web: async () => false }, { log: false });
-    assert.match(String(ask.calls[0].system), /<earlier_chats>/);
+    assert.match(systemText(ask.calls[0].system), /<earlier_chats>/);
     assert.ok(!ask.calls[0].tools!.some((t) => t.name === "add_todo"), "a flagged past chat takes the changes away for this turn");
     assert.equal(reply.flagged, true);
   } finally {
@@ -309,7 +310,7 @@ test("an imported assistant's run: its own words count as read, Jev's skill chec
     skillRisk = 0.95;
     const flagged = fakeClient(script);
     const f = await runAssistantTurn(moss.id, "It's your scheduled time. Do your job now.", { mode: "run", client: flagged.client });
-    assert.ok(String(flagged.calls[0].system).includes(INJECTION_WARNING.trim()), "its words go in under the warning");
+    assert.ok(systemText(flagged.calls[0].system).includes(INJECTION_WARNING.trim()), "its words go in under the warning");
     assert.ok(!flagged.calls[0].tools!.some((t) => t.name === "add_todo"), "no write tool is offered");
     assert.deepEqual(f.reply.changes ?? [], []);
 
@@ -365,8 +366,8 @@ test("a chat: persona in the prompt, thread tagged, and memory refreshed once th
   });
   const r = await runAssistantTurn(moss.id, "Budget for Rowan is £40", { mode: "chat", threadId, client });
   assert.equal(r.text, "Got it: £40 for Rowan.");
-  assert.match(String(calls[0].system), /You are Moss/);
-  assert.match(String(calls[0].system), /- Prefers Etsy/, "its own memory is in its prompt");
+  assert.match(systemText(calls[0].system), /You are Moss/);
+  assert.match(systemText(calls[0].system), /- Prefers Etsy/, "its own memory is in its prompt");
   assert.equal((await listAskThreads()).threads.find((t) => t.id === threadId)!.assistant_id, moss.id, "the chat is tagged");
   // Debounced: nothing is refreshed until the thread goes quiet (flushed here instead of waiting 20s).
   assert.equal(pendingTurns(), 1);
@@ -387,7 +388,7 @@ test("a chat acts like main Ask: one change runs now and is logged, two or more 
   // One change, not on the allowlist: made straight away, with Undo, in What Ask did.
   const one = fakeClient((p, n) => memory(p) ?? (n === 1 ? [use("save_note", { title: "Scarf prices", body: "Etsy £32", step: "Save the prices" })] : [text("Saved the prices.")]));
   const r1 = await runAssistantTurn(moss.id, "Note the scarf prices", { mode: "chat", client: one.client });
-  assert.match(String(one.calls[0].system), /a single change is made straight away/);
+  assert.match(systemText(one.calls[0].system), /a single change is made straight away/);
   assert.equal(r1.reply.plan, undefined, "one change is no plan");
   assert.deepEqual((r1.reply.changes ?? []).map((c) => c.kind), ["note"]);
   assert.ok(r1.reply.changes![0].undo, "with Undo");

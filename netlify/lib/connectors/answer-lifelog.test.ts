@@ -14,6 +14,7 @@ import { media, traktAdapter } from "./trakt-direct";
 import { redditAdapter, redditItem } from "./reddit-direct";
 import { spotifyAdapter } from "./spotify-direct";
 import { letterboxdAdapter } from "./feeds-letterboxd";
+import { systemText } from "../../../lib/llm/shared";
 
 const NOW = new Date("2026-11-07T10:00:00Z");
 const TZ = "Europe/London";
@@ -43,7 +44,7 @@ function scripted(plan: Array<[string, Record<string, unknown>]>, answer: (seen:
   const client = {
     messages: {
       async create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
-        sent.push(JSON.stringify(params.messages), String(params.system));
+        sent.push(JSON.stringify(params.messages), systemText(params.system));
         const tools = (params.tools ?? []) as Array<{ name: string }>;
         const base = { id: `m${round}`, type: "message", role: "assistant", model: "test", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
         if (round++ === 0) {

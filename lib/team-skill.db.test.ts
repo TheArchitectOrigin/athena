@@ -6,6 +6,7 @@
 // Skipped without ATHENA_TEST_DB_URL. Empties the team and skill tables first.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { systemText } from "./llm/shared";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -33,7 +34,7 @@ beforeEach(async () => {
   await qRaw(`INSERT INTO settings (key, value) VALUES ('skills.starters', 'true'::jsonb) ON CONFLICT (key) DO NOTHING`);
 });
 
-type Params = { system?: unknown; tools?: Array<{ name: string }>; tool_choice?: { name?: string }; messages: Array<{ role: string; content: unknown }> };
+type Params = { system?: Parameters<typeof systemText>[0]; tools?: Array<{ name: string }>; tool_choice?: { name?: string }; messages: Array<{ role: string; content: unknown }> };
 type Block = { type: string; [k: string]: unknown };
 function fakeClient(script: (p: Params, n: number) => Block[]) {
   const calls: Params[] = [];
@@ -117,19 +118,19 @@ test("its chats and runs load the skill; a check does too; another assistant's t
 
   const chat = fakeClient((p) => (p.tool_choice?.name === "memory" ? [use("memory", { summary: "", facts: [] })] : [text("On it.")]));
   await runAssistantTurn(moss.id, "Any news on the scarf?", { mode: "chat", client: chat.client });
-  assert.match(String(chat.calls[0].system), /<skill name="moss-finds-good-prices-for-gift-ideas">[\s\S]*Waterstones and Smyths[\s\S]*<\/skill>/, "chat");
+  assert.match(systemText(chat.calls[0].system), /<skill name="moss-finds-good-prices-for-gift-ideas">[\s\S]*Waterstones and Smyths[\s\S]*<\/skill>/, "chat");
 
   const run = fakeClient((p) => (p.tool_choice?.name === "memory" ? [use("memory", { summary: "", facts: [] })] : [text("Nothing new.")]));
   await runAssistantTurn(moss.id, "Run now", { mode: "run", client: run.client });
-  assert.match(String(run.calls[0].system), /<skill name="moss-[^"]+">[\s\S]*Under £50/, "run");
+  assert.match(systemText(run.calls[0].system), /<skill name="moss-[^"]+">[\s\S]*Under £50/, "run");
 
   const check = fakeClient(() => [text("Nothing new.")]);
   await runAssistantTurn(moss.id, "Anything on prices?", { mode: "chat", readOnly: true, client: check.client });
-  assert.match(String(check.calls[0].system), /Under £50/, "a check");
+  assert.match(systemText(check.calls[0].system), /Under £50/, "a check");
 
   const other = fakeClient((p) => (p.tool_choice?.name === "memory" ? [use("memory", { summary: "", facts: [] })] : [text("Done.")]));
   await runAssistantTurn(dot.id, "Run now", { mode: "run", client: other.client });
-  assert.doesNotMatch(String(other.calls[0].system), /Waterstones|<skill name=/, "Dot never gets Moss's skill");
+  assert.doesNotMatch(systemText(other.calls[0].system), /Waterstones|<skill name=/, "Dot never gets Moss's skill");
 });
 
 test("main Ask never lists, offers or loads an assistant's skill, even switched on or picked by id", { skip }, async () => {
@@ -155,7 +156,7 @@ test("main Ask never lists, offers or loads an assistant's skill, even switched 
 
   const ask = fakeClient(() => [text("Here's what I found.")]);
   await runAsk("What gifts are on my list?", { sources: { open: async () => ({ accounts: [], skipped: [], close: async () => undefined }) }, client: ask.client, web: async () => false }, { log: false, skill: own.id });
-  const system = String(ask.calls[0].system);
+  const system = systemText(ask.calls[0].system);
   assert.match(system, /deal-notes/);
   assert.doesNotMatch(system, /moss-finds|Waterstones and Smyths/);
   assert.doesNotMatch(JSON.stringify(ask.calls[0].messages), /Waterstones and Smyths/);

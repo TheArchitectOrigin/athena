@@ -9,6 +9,7 @@ import { Anthropic, RateLimited } from "./ai";
 import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
 import type { Step } from "./steps";
 import { forgetRefused } from "./ask-tool-pick";
+import { systemText } from "./llm/shared";
 
 const NOW = new Date("2026-11-12T10:00:00Z");
 const TZ = "Europe/London";
@@ -60,9 +61,33 @@ test("a general question is answered from what the model knows, and the reply sa
   assert.equal(reply.general, true);
   assert.deepEqual(reply.sources, []);
   assert.equal(m.sent.length, 1, "no lookup was needed");
-  const system = String(m.sent[0].system);
+  const system = systemText(m.sent[0].system);
   assert.doesNotMatch(system, /never answer from general knowledge/i);
   assert.match(system, /Anything about the owner's own life comes from a tool/);
+});
+
+test("what stays the same between messages is cached: Athena's tools and the fixed instructions, with the time after them", async () => {
+  const first = scripted([[answer({ text: "About three weeks.", general: true })]]);
+  const second = scripted([[answer({ text: "Added.", general: false })]]);
+  await answerQuestion("How long does a UK passport renewal take?", deps(first.client, false), opts);
+  await answerQuestion("Add milk to the shopping", deps(second.client, false), { now: new Date(NOW.getTime() + 7 * 60_000), tz: TZ });
+  const [a, b] = [first.sent[0], second.sent[0]];
+  const blocks = (p: Params) => p.system as Anthropic.TextBlockParam[];
+  // The fixed instructions: marked for the cache, the same text both times, and no time in them.
+  assert.deepEqual(blocks(a)[0].cache_control, { type: "ephemeral" });
+  assert.equal(blocks(a)[0].text, blocks(b)[0].text);
+  assert.doesNotMatch(blocks(a)[0].text, /Now: |10:00|10:07/);
+  // The time comes after the marker, where it can change without stopping the rest being read back.
+  assert.match(blocks(a)[1].text, /^Now: Thursday 2026-11-12, 10:00 in Europe\/London\./);
+  assert.match(blocks(b)[1].text, /^Now: Thursday 2026-11-12, 10:07 in Europe\/London\./);
+  assert.equal(blocks(a)[1].cache_control, undefined);
+  // One tool carries the marker: the last of Athena's own, the same list up to it both times.
+  const marked = (i: number, m: typeof first) => m.tools(i).findIndex((t) => t.cache_control);
+  const at = marked(0, first);
+  assert.ok(at > 0 && first.tools(0).filter((t) => t.cache_control).length === 1);
+  assert.equal(at, marked(0, second));
+  assert.deepEqual(first.tools(0).slice(0, at + 1), second.tools(0).slice(0, at + 1));
+  assert.ok(first.toolNames(0).indexOf("answer") > at, "the answer tool, which changes with the settings, comes after it");
 });
 
 test("a request is told from a question: only a question gets a search before the model reads it", () => {
@@ -132,7 +157,7 @@ test("a web search is offered while the switch is on, shown as a step, and its p
   const reply = await answerQuestion("How long does a UK passport renewal take right now?", deps(m.client, true), { ...opts, onStep: (s) => steps.push(s) });
   const tool = m.tools(0).at(-1)!;
   assert.deepEqual(tool, { type: "web_search_20250305", name: "web_search", max_uses: 3 });
-  assert.match(String(m.sent[0].system), /What goes in a web search: the public subject of the question and nothing else/);
+  assert.match(systemText(m.sent[0].system), /What goes in a web search: the public subject of the question and nothing else/);
   assert.deepEqual(reply.sources, [{ n: 1, kind: "web", id: null, url: page.url, title: page.title, date: null, account: null }]);
   assert.equal(reply.text, "Renewals take up to three weeks [1].");
   assert.equal(reply.general, true);
@@ -154,7 +179,7 @@ test("with the switch off there is no web search tool, and an answer that needed
   const reply = await answerQuestion("Who won the match last night?", deps(m.client, false), opts);
   assert.ok(!m.toolNames(0).includes("web_search"));
   assert.ok(!JSON.stringify(m.sent[0].tools).includes("web_search_2025"));
-  assert.match(String(m.sent[0].system), /the owner has web search switched off/);
+  assert.match(systemText(m.sent[0].system), /the owner has web search switched off/);
   assert.deepEqual(reply.setting, { label: "Let Ask search the web", href: "#/settings/ask" });
   // On, the tool has no needs_web field and no reply links to the switch.
   const on = scripted([[answer({ text: "Paris.", general: true })]]);
@@ -198,8 +223,8 @@ test("a name the owner typed may be searched on the web, even when Athena knows 
     [answer({ text: "She runs design at Acme [1].", general: true, sources: [{ ref: page.url, title: "", date: "" }] })],
   ]);
   const reply = await answerQuestion("Who is priya shah at Acme?", { ...deps(m.client, true), mentions: knows("Priya Shah") }, opts);
-  assert.match(String(m.sent[0].system), /a person's name the owner typed in this conversation, in this question or in an earlier message of theirs, may go in a search/);
-  assert.match(String(m.sent[0].system), /A name you only read there or in your own earlier replies, and the owner didn't type, never goes in a search/);
+  assert.match(systemText(m.sent[0].system), /a person's name the owner typed in this conversation, in this question or in an earlier message of theirs, may go in a search/);
+  assert.match(systemText(m.sent[0].system), /A name you only read there or in your own earlier replies, and the owner didn't type, never goes in a search/);
   assert.ok(m.toolNames(1).includes("web_search"), "the search tool stays");
   assert.equal(reply.sources[0].url, page.url);
 });
@@ -271,7 +296,7 @@ test("a longer answer keeps its paragraphs, list lines and bold, and nothing els
     reply.text,
     "**Packing for Lisbon**\n\nIt will be mild, so pack **light layers**. Bring a jacket for the evenings.\n\n1. Passport\n2. Adaptor for the plugs\n\n- Sun cream\n\n| a | b |\n\nSee [the guide](https://example.org/guide).",
   );
-  assert.match(String(m.sent[0].system), /or "1\. ", "2\. " when they are steps to follow in order/);
+  assert.match(systemText(m.sent[0].system), /or "1\. ", "2\. " when they are steps to follow in order/);
   assert.match(JSON.stringify(m.tools(0).find((t) => t.name === "answer")), /steps in order/);
   const long = scripted([[answer({ text: Array.from({ length: 200 }, (_, i) => `- Item number ${i} on a fairly long list of things`).join("\n"), general: true })]]);
   const cut = await answerQuestion("List everything", deps(long.client, false), opts);
@@ -429,14 +454,14 @@ test("main Ask's searches are placed where the owner lives, with its own rule un
   assert.deepEqual(search.user_location, { type: "approximate", country: "GB", city: "Leeds", timezone: "Europe/London" });
   assert.equal(search.max_uses, 3);
   assert.equal(m.toolNames(0).includes("web_fetch"), false, "chat reads snippets only");
-  const system = String(m.sent[0].system);
+  const system = systemText(m.sent[0].system);
   assert.match(system, /the public subject of the question and nothing else/, "Ask's rule as it was");
   assert.match(system, /Searches are placed where the owner lives: Leeds, United Kingdom · GBP · English\./);
   // Without a Region: unplaced, and the prompt says so.
   const n = scripted([[answer({ text: "About £5.", general: true })]]);
   await answerQuestion("How much is a flat white?", { ...deps(n.client, true), region: async () => null }, opts);
   assert.equal(n.tools(0).find((t) => t.name === "web_search")!.user_location, undefined);
-  assert.match(String(n.sent[0].system), /Searches aren't placed anywhere/);
+  assert.match(systemText(n.sent[0].system), /Searches aren't placed anywhere/);
 });
 
 test("a web turn: its own budget and rule, a page read is citable and shown, and a refused page reader leaves search", async () => {
@@ -446,7 +471,7 @@ test("a web turn: its own budget and rule, a page read is citable and shown, and
   const reply = await answerQuestion("Run now", { ...deps(m.client, true), region: async () => LEEDS }, { ...opts, webTurn: WEB_TURN, onStep: (s) => steps.push(s) });
   assert.equal(m.tools(0).find((t) => t.name === "web_search")!.max_uses, 5);
   assert.equal(m.tools(0).find((t) => t.name === "web_fetch")!.max_uses, 5);
-  const system = String(m.sent[0].system);
+  const system = systemText(m.sent[0].system);
   assert.ok(system.includes(WEB_TURN.rule));
   assert.doesNotMatch(system, /the public subject of the question and nothing else/);
   assert.deepEqual(reply.sources.map((s) => [s.kind, s.url, s.title]), [["web", page, "Smeg Kettle KLF03"]]);

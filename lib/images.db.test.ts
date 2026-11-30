@@ -17,6 +17,7 @@ import type { Anthropic } from "./ai";
 import type { AnswerDeps } from "./answer";
 import type { Step } from "./steps";
 import type { ModelRef } from "./model-types";
+import { systemText } from "./llm/shared";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -108,7 +109,7 @@ test("Gemini makes a picture: shown in the reply, kept sealed in the conversatio
   const tool = m.tools(0).find((t) => t.name === "make_image");
   assert.ok(tool, "offered while there's a picture model");
   assert.ok("from" in tool.input_schema.properties, "a Gemini model can change pictures");
-  assert.match(String(m.sent[0].system), /you can make a picture with make_image/);
+  assert.match(systemText(m.sent[0].system), /you can make a picture with make_image/);
 
   assert.equal(gateway.length, 1);
   assert.match(gateway[0].url, /gemini-3-pro-image-preview:generateContent$/);
@@ -258,7 +259,7 @@ test("pictures off: no tool, and asking for one says where to turn them on", { s
   assert.ok(!m.tools(0).some((t) => t.name === "make_image"));
   const answerTool = m.tools(0).find((t) => t.name === "answer")!;
   assert.ok("needs_picture" in answerTool.input_schema.properties);
-  assert.match(String(m.sent[0].system), /Pictures are off/);
+  assert.match(systemText(m.sent[0].system), /Pictures are off/);
   assert.equal(reply.text, PICTURES_OFF_TEXT);
   assert.deepEqual(reply.setting, PICTURE_SETTING);
   assert.equal(gateway.length, 0);
