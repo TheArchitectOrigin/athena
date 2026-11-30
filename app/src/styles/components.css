@@ -2194,6 +2194,12 @@ dialog.sheet.is-closing::backdrop {
   font-weight: var(--weight-medium);
 }
 
+/* A tag the owner gave a colour (db/tag-colours.ts): washed and inked like a to-do context's tile. */
+.tag--coloured {
+  background: color-mix(in oklch, var(--tag-hue) 14%, var(--surface));
+  color: color-mix(in oklch, var(--tag-hue) 80%, var(--ink));
+}
+
 .note__foot {
   padding-top: var(--space-sm);
   border-top: 1px solid var(--line);

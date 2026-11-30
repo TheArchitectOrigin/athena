@@ -52,6 +52,7 @@ import type { NoteEditorHandle } from "../editor/editor";
 import { noteDocuments } from "./note-documents";
 import { downloadIcons, noteDownload } from "./note-download";
 import { openTemplateEditor, openTemplatePicker } from "./templates";
+import { onTagColours, tagHueStyle } from "../db/tag-colours";
 
 
 
@@ -450,9 +451,14 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
     autocomplete: "off",
   }) as HTMLInputElement;
   const tagRow = h("div", { class: "note__tags" });
+  /** A tag's chip class and style: in its colour (db/tag-colours.ts) when it has one. */
+  const tagChip = (t: string, extra = "") => {
+    const style = tagHueStyle(t);
+    return { class: `tag${extra}${style ? " tag--coloured" : ""}`, style };
+  };
   function paintTags() {
     if (locked) {
-      tagRow.replaceChildren(...tags.filter((t) => !isEncryptedPlaceholder(t)).map((t) => h("span", { class: "tag" }, `#${t}`)));
+      tagRow.replaceChildren(...tags.filter((t) => !isEncryptedPlaceholder(t)).map((t) => h("span", tagChip(t), `#${t}`)));
       return;
     }
     tagRow.replaceChildren(
@@ -463,7 +469,7 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
           paintTags();
           scheduleSave();
         });
-        return h("span", { class: "tag tag--editable" }, `#${t}`, x);
+        return h("span", tagChip(t, " tag--editable"), `#${t}`, x);
       }),
       tagInput
     );
@@ -626,6 +632,8 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
     }
   });
   const unFolders = onFoldersChange(() => !dead && paintMeta());
+  // A tag's colour changed in Settings → Tags, or on another device.
+  const unColours = onTagColours(() => !dead && paintTags());
   const onHide = () => void saveNow();
   window.addEventListener("pagehide", onHide);
 
@@ -739,6 +747,7 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
       unresolved();
       unNotes();
       unFolders();
+      unColours();
       window.removeEventListener("pagehide", onHide);
       localGraph?.destroy();
       custom.destroy();

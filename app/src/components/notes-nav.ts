@@ -12,7 +12,8 @@
  *   Tags      the tags on your notes, nested on "/" (ai/openai sits under ai),
  *             by name or most used first (the View menu in Notes,
  *             lib/notes-view.ts), then Untagged. Settings → Tags renames,
- *             merges and removes them.
+ *             merges, removes and colours them; a coloured tag's icon is
+ *             in its colour.
  *
  * Which folders are open, and which sections are folded, is kept on this
  * device. The folder or tag on show is marked, and the folders above it open.
@@ -29,6 +30,7 @@ import { notesSnapshot, onNotes } from "../db/data";
 import { childFolders, folderTrail, newFolderProblem, type NoteFolder } from "../../../lib/note-folder-rules";
 import { folderCounts, tagParts, tagTree, type TagNode } from "../lib/note-tree";
 import { notesView, onNotesView } from "../lib/notes-view";
+import { onTagColours, tagHueStyle } from "../db/tag-colours";
 
 /** What Notes is showing: a folder, a tag, the notes with no tag, or everything (null). */
 export type NotesScope = { folder: string } | { tag: string } | { untagged: true } | null;
@@ -135,6 +137,8 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
     scope: Exclude<NotesScope, null>;
     kids: HTMLElement[] | null;
     folder?: NoteFolder;
+    /** A tag's colour, as `--tag-hue` (db/tag-colours.ts). */
+    hue?: string;
   }): HTMLElement {
     const isOpen = !!o.kids && opened.has(o.key);
     const twisty = o.kids
@@ -142,7 +146,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
       : h("span", { class: "notes-nav__twisty notes-nav__twisty--none", "aria-hidden": "true" });
     const name = h(
       "button",
-      { class: "notes-nav__row", type: "button", role: "treeitem", "aria-level": String(o.depth + 1), "aria-expanded": o.kids ? String(isOpen) : undefined, "aria-current": sameScope(current, o.scope) ? "true" : undefined },
+      { class: `notes-nav__row${o.hue ? " notes-nav__row--hue" : ""}`, style: o.hue, type: "button", role: "treeitem", "aria-level": String(o.depth + 1), "aria-expanded": o.kids ? String(isOpen) : undefined, "aria-current": sameScope(current, o.scope) ? "true" : undefined },
       o.icon,
       h("span", { class: "notes-nav__name" }, o.label),
       o.count
@@ -204,6 +208,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
         count: h("span", { class: "notes-nav__count" }, String(t.count)),
         scope: { tag: t.path },
         kids: t.children.length ? tagRows(t.children, depth + 1) : null,
+        hue: tagHueStyle(t.path),
       })
     );
   }
@@ -244,6 +249,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
   const offNotes = onNotes(() => paint());
   const offFolders = onFoldersChange(paint);
   const offView = onNotesView(() => paint());
+  const offColours = onTagColours(() => paint());
   paint();
 
   return {
@@ -259,6 +265,7 @@ export function notesNavigator(opts: NotesNavOptions): NotesNav {
       offNotes();
       offFolders();
       offView();
+      offColours();
     },
   };
 }

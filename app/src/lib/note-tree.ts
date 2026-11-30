@@ -150,3 +150,39 @@ export function removeTagIn(tags: string[], tag: string): string[] | null {
   });
   return next.length === tags.length ? null : next;
 }
+
+// ---------- Tag colours (db/tag-colours.ts; lib/tag-colours.ts on the server) ----------
+
+/** How a tag's colour is keyed: lower case, parts trimmed, as lib/tag-colours.ts keys it. */
+export const tagColourKey = (tag: string): string => norm(tag.replace(/^#/, ""));
+
+/** A tag's own colour, else the nearest tag above it with one ("ai/openai" takes "ai"'s), else null. */
+export function colourFor(map: Record<string, string>, tag: string): string | null {
+  const parts = tagColourKey(tag).split("/");
+  for (let i = parts.length; i > 0; i--) {
+    const c = map[parts.slice(0, i).join("/")];
+    if (c) return c;
+  }
+  return null;
+}
+
+/** The map after renaming `from` to `to`: its colours, and those under it, move along, unless the new name already has one. */
+export function renameTagColours(map: Record<string, string>, from: string, to: string): Record<string, string> {
+  const f = tagColourKey(from);
+  const t = tagColourKey(to);
+  if (!f || !t || f === t) return map;
+  const out: Record<string, string> = {};
+  const moved: Record<string, string> = {};
+  for (const [k, c] of Object.entries(map)) {
+    if (k === f || k.startsWith(`${f}/`)) moved[t + k.slice(f.length)] = c;
+    else out[k] = c;
+  }
+  for (const [k, c] of Object.entries(moved)) out[k] ??= c;
+  return out;
+}
+
+/** The map without `tag`'s colour and those under it. */
+export function removeTagColours(map: Record<string, string>, tag: string): Record<string, string> {
+  const f = tagColourKey(tag);
+  return Object.fromEntries(Object.entries(map).filter(([k]) => k !== f && !k.startsWith(`${f}/`)));
+}

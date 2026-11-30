@@ -146,6 +146,7 @@ import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "../../
 import { mailPort } from "../lib/connectors/gmail-drafts";
 import { slackPort } from "../lib/connectors/slack-drafts";
 import { loadDraftChannels, saveDraftChannels } from "../../lib/draft-prefs";
+import { loadTagColours, saveTagColours } from "../../lib/tag-colours";
 import { loadThemePrefs, saveThemePrefs } from "../../lib/theme-prefs";
 import { parseAnswerHistory, runAsk, type AnswerOptions, type AskReply } from "../../lib/answer";
 import { runAssistantTurn } from "../../lib/team-chat";
@@ -1230,16 +1231,18 @@ async function handlePushSettings(req: Request): Promise<Response> {
 // ---------- settings ----------
 
 /**
- * GET → { timezone, mood_style, draft_channels, theme }. PUT { timezone?,
- * mood_style?, draft_channels?, theme? }: the zone the owner's device is in,
- * the Days mood style (lib/day-prefs.ts), the messaging apps they use for
- * drafts (lib/draft-prefs.ts) and the chosen theme with the owner's own
- * themes (lib/theme-prefs.ts), the same on every device. Send at least one.
+ * GET → { timezone, mood_style, draft_channels, theme, tag_colours }. PUT
+ * { timezone?, mood_style?, draft_channels?, theme?, tag_colours? }: the zone
+ * the owner's device is in, the Days mood style (lib/day-prefs.ts), the
+ * messaging apps they use for drafts (lib/draft-prefs.ts), the chosen theme
+ * with the owner's own themes (lib/theme-prefs.ts) and the colours of their
+ * tags (lib/tag-colours.ts, the whole map), the same on every device. Send at
+ * least one. Tag colours that won't open are left out of a GET, not an error.
  */
 async function handleSettings(req: Request): Promise<Response> {
   if (req.method === "GET") {
-    const [timezone, mood_style, draft_channels, theme] = await Promise.all([getOwnerTimeZone(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs()]);
-    return json(req, { timezone, mood_style, draft_channels, theme });
+    const [timezone, mood_style, draft_channels, theme, tag_colours] = await Promise.all([getOwnerTimeZone(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs(), loadTagColours().catch(() => undefined)]);
+    return json(req, { timezone, mood_style, draft_channels, theme, ...(tag_colours ? { tag_colours } : {}) });
   }
   if (req.method !== "PUT") return errorResponse(req, 405, "Method not allowed");
   const body = await parseJsonBody(req);
@@ -1247,13 +1250,15 @@ async function handleSettings(req: Request): Promise<Response> {
   const style = body?.mood_style;
   const channels = body?.draft_channels;
   const theme = body?.theme;
-  if (!tz && style === undefined && channels === undefined && theme === undefined) return errorResponse(req, 400, "Missing 'timezone', 'mood_style', 'draft_channels' or 'theme'");
+  const colours = body?.tag_colours;
+  if (!tz && style === undefined && channels === undefined && theme === undefined && colours === undefined) return errorResponse(req, 400, "Missing 'timezone', 'mood_style', 'draft_channels', 'theme' or 'tag_colours'");
   if (style !== undefined && !isMoodStyle(style)) return errorResponse(req, 400, `mood_style: one of ${MOOD_STYLES.join(", ")}`);
   if (tz) await setOwnerTimeZone(tz);
   if (style !== undefined) await saveMoodStyle(style);
   const saved = channels !== undefined ? await saveDraftChannels(channels) : undefined;
   const themes = theme !== undefined ? await saveThemePrefs(theme) : undefined;
-  return json(req, { ...(tz ? { timezone: tz } : {}), ...(style !== undefined ? { mood_style: style } : {}), ...(saved ? { draft_channels: saved } : {}), ...(themes ? { theme: themes } : {}) });
+  const tagColours = colours !== undefined ? await saveTagColours(colours) : undefined;
+  return json(req, { ...(tz ? { timezone: tz } : {}), ...(style !== undefined ? { mood_style: style } : {}), ...(saved ? { draft_channels: saved } : {}), ...(themes ? { theme: themes } : {}), ...(tagColours ? { tag_colours: tagColours } : {}) });
 }
 
 // ---------- the owner's profile (lib/profile.ts) ----------

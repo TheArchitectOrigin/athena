@@ -691,7 +691,7 @@ export async function saveTimeZone(timezone: string): Promise<void> {
 }
 
 /** The owner's settings that are the same on every device. */
-export async function fetchSettings(): Promise<{ timezone: string; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown } }> {
+export async function fetchSettings(): Promise<{ timezone: string; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown }; tag_colours?: Record<string, string> }> {
   return request("/settings");
 }
 
@@ -703,6 +703,12 @@ export async function saveDraftChannelsSetting(draft_channels: DraftChannel[]): 
 /** The chosen theme and the owner's own themes, for every device (lib/theme-prefs.ts on the server). */
 export async function saveThemeSetting(theme: { choice: string; themes: unknown[] }): Promise<void> {
   await request("/settings", { method: "PUT", body: JSON.stringify({ theme }) });
+}
+
+/** The colours of the owner's tags, the whole map, for every device (lib/tag-colours.ts on the server). */
+export async function saveTagColoursSetting(tag_colours: Record<string, string>): Promise<Record<string, string>> {
+  const out = await request<{ tag_colours?: Record<string, string> }>("/settings", { method: "PUT", body: JSON.stringify({ tag_colours }) });
+  return out.tag_colours ?? tag_colours;
 }
 
 /** The Days mood style, for every device (lib/day-prefs.ts on the server). */

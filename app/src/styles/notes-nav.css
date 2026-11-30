@@ -320,3 +320,17 @@
   border-radius: 50%;
   background: var(--accent);
 }
+
+/* ---------- A tag in its colour (db/tag-colours.ts): the navigator's icon, and a Tag group's dot in Notes ---------- */
+
+.notes-nav__row--hue > svg:first-child {
+  color: var(--tag-hue);
+}
+
+.notes__tag-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tag-hue);
+}

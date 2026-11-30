@@ -58,6 +58,7 @@ import {
 import { relevant, requestOpen, searchThreads, threadTitle, type ThreadMatch } from "../db/ask-threads";
 import { describeSource, sourceText, summarizeSources } from "../lib/sources";
 import { resolveId } from "../db/sync";
+import { onTagColours, tagHueStyle } from "../db/tag-colours";
 import type { EntityKind, Note, NoteType } from "../types";
 import { pageHead } from "../components/page-head";
 import { acceptNotes, folderMenu, newFolder, NOTE_DRAG_TYPE } from "../components/folders-ui";
@@ -484,6 +485,8 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
           const fold = h(
             "button",
             { class: "notes__fold", type: "button", "aria-expanded": String(!shut), "aria-label": `${g.label}, ${n} ${n === 1 ? "note" : "notes"}. ${shut ? "Show" : "Hide"} them` },
+            // A tag group's heading has the tag's colour as a dot, when it has one.
+            v.group === "tag" && g.key !== "tag:" && tagHueStyle(g.key.slice(4)) ? h("span", { class: "notes__tag-dot", style: tagHueStyle(g.key.slice(4)), "aria-hidden": "true" }) : null,
             h("span", {}, g.label),
             shut ? h("span", { class: "notes__fold-count" }, String(n)) : null,
             icons.chevronDown()
@@ -707,6 +710,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   const target = scroller();
   target.addEventListener("scroll", onScroll, { passive: true });
 
+  const uncolours = onTagColours(() => notesView().group === "tag" && paintList());
   const unview = onNotesView(() => {
     paintViewBtn();
     paintList();
@@ -740,6 +744,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       document.removeEventListener("keydown", onEscape);
       unsubscribe();
       unview();
+      uncolours();
       unfolders();
       listNav?.destroy();
       navColumn.destroy();
