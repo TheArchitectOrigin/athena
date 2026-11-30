@@ -163,3 +163,25 @@ export function strayParcel(email: MatchEmail, matched: MatchCandidate, candidat
     ) ?? null
   );
 }
+
+/**
+ * The other orders in the same parcel: a shop can pack two orders in one box,
+ * so their own emails give one tracking number. Each stays its own purchase,
+ * but a carrier's email about that parcel (its tracking number and no order
+ * number, or one that isn't theirs) moves them all on. Live ones only.
+ */
+export function sameParcel(email: MatchEmail, matched: MatchCandidate, candidates: MatchCandidate[]): MatchCandidate[] {
+  const tracking = keyOf(email.tracking_number ?? "");
+  if (!tracking) return [];
+  // An email naming the order it matched is about that order, even if its parcel holds another.
+  const order = keyOf(email.order_number ?? "");
+  if (order && keyOf(matched.order_number) === order) return [];
+  return candidates.filter(
+    (c) =>
+      c.id !== matched.id &&
+      !c.archived &&
+      !!c.order_number &&
+      keyOf(c.order_number) !== keyOf(matched.order_number) &&
+      c.tracking_numbers.some((t) => keyOf(t) === tracking),
+  );
+}

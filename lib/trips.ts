@@ -24,7 +24,7 @@
  */
 import { AthenaInputError, getOwnerTimeZone, lookupIndexes, q, refreshTripDates, sealer, type Sealer } from "./db";
 import { addDays, daysBetween, isValidDate, isValidTimeZone, zonedParts, zonedToInstant, zonedToday } from "./dates";
-import { MATCH_DAYS, matchPurchase, mergeItems, strayParcel, type MatchCandidate, type MatchEmail } from "./purchase-match";
+import { MATCH_DAYS, matchPurchase, mergeItems, sameParcel, strayParcel, type MatchCandidate, type MatchEmail } from "./purchase-match";
 import {
   BOOKING_KINDS,
   BOOKING_STATUSES,
@@ -966,6 +966,7 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
   const s = await sealer();
 
   let existing: PurchaseCandidate | null = null;
+  let parcelmates: PurchaseCandidate[] = [];
   const email: MatchEmail = { retailer, order_number: input.order_number, tracking_number: input.tracking_number, items, at };
   if (input.purchase_id) {
     if (!UUID_RE.test(input.purchase_id)) throw new AthenaInputError(`Invalid purchase id '${input.purchase_id}'`);
@@ -980,6 +981,7 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
       await foldInto(found, stray as PurchaseCandidate, s);
       existing = await purchaseById(found.id);
     }
+    if (found && !opts.byOwner) parcelmates = sameParcel(email, found, candidates) as PurchaseCandidate[];
   }
 
   if (!existing) {
@@ -1099,6 +1101,10 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
     ],
   );
   await addUpdate(existing.id, status, at, input, s);
+  // The other orders packed in this parcel move on with it: the status, carrier and timeline, not this email's items.
+  for (const mate of parcelmates) {
+    await savePurchase({ ...input, purchase_id: mate.id, retailer: undefined, order_number: undefined, items: undefined }, opts);
+  }
   return { action: restoring ? "restored" : "updated", purchase: await getPurchase(existing.id, { includeArchived: true }) };
 }
 

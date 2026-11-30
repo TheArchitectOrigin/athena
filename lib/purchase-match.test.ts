@@ -2,7 +2,7 @@
 // Run: npx tsx --test lib/purchase-match.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distinctiveOrder, itemKey, matchPurchase, mergeItems, sameItem, sameShop, strayParcel, type MatchCandidate } from "./purchase-match";
+import { distinctiveOrder, itemKey, matchPurchase, mergeItems, sameItem, sameParcel, sameShop, strayParcel, type MatchCandidate } from "./purchase-match";
 
 const at = new Date("2026-11-20T09:00:00Z");
 
@@ -113,4 +113,17 @@ test("a parcel Athena started from the carrier's email folds into its order", ()
   assert.equal(strayParcel(email, order, [order, { ...stray, order_number: "111222" }]), null, "another order number is another order");
   assert.equal(strayParcel(email, order, [order, { ...stray, archived: true }]), null);
   assert.equal(strayParcel({ ...email, tracking_number: undefined }, order, [order, stray]), null);
+});
+
+test("two orders packed in one parcel: a carrier's email moves both, an order's own email only itself", () => {
+  const a = purchase({ id: "a", order_number: "778899", tracking_numbers: ["TRK1"] });
+  const b = purchase({ id: "b", order_number: "778800", tracking_numbers: ["TRK1"] });
+  const other = purchase({ id: "c", order_number: "778811", tracking_numbers: ["TRK2"] });
+  const carrier = { retailer: "DPD", tracking_number: "TRK1", at };
+  const hit = matchPurchase(carrier, [a, b, other])!;
+  assert.equal(hit.how, "tracking");
+  assert.deepEqual(sameParcel(carrier, hit.candidate, [a, b, other]).map((c) => c.id), ["b"]);
+  assert.deepEqual(sameParcel({ ...carrier, order_number: "778899" }, a, [a, b, other]), [], "the shop's email for one order");
+  assert.deepEqual(sameParcel(carrier, a, [a, { ...b, archived: true }]), []);
+  assert.deepEqual(sameParcel({ ...carrier, tracking_number: undefined }, a, [a, b]), []);
 });

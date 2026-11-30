@@ -100,3 +100,20 @@ test("an order the owner added isn't folded away, and owner-changed items stay",
   assert.ok(all.some((p) => p.id === mine.purchase.id), "the owner's card stays");
   assert.ok(all.some((p) => p.id === order.purchase!.id));
 });
+
+test("two orders packed in one parcel stay two purchases, and the carrier's email moves both", { skip }, async () => {
+  const { savePurchase, listPurchases } = await setup();
+  const a = await savePurchase({ retailer: "Example Shop", order_number: "660011", items: ["Bath towel"], status: "ordered", status_at: "2026-11-10T10:00:00Z", source, source_ref: "a" });
+  const b = await savePurchase({ retailer: "Example Shop", order_number: "660022", items: ["Hand towel"], status: "ordered", status_at: "2026-11-10T11:00:00Z", source, source_ref: "b" });
+  // The shop packs both in one box: each order's dispatch email gives the same tracking number.
+  await savePurchase({ retailer: "Example Shop", order_number: "660011", tracking_number: "TRK5555", status: "dispatched", status_at: "2026-11-11T09:00:00Z", source, source_ref: "c" });
+  await savePurchase({ retailer: "Example Shop", order_number: "660022", tracking_number: "TRK5555", status: "dispatched", status_at: "2026-11-11T09:01:00Z", source, source_ref: "d" });
+  assert.equal((await listPurchases()).length, 2, "two orders, not folded together");
+
+  const done = await savePurchase({ retailer: "DPD", tracking_number: "TRK5555", status: "delivered", status_at: "2026-11-12T13:00:00Z", source, source_ref: "e" });
+  assert.equal(done.action, "updated");
+  const all = await listPurchases();
+  assert.equal(all.length, 2);
+  for (const id of [a.purchase!.id, b.purchase!.id]) assert.equal(all.find((p) => p.id === id)!.status, "delivered");
+  assert.deepEqual(all.find((p) => p.id === b.purchase!.id)!.items, ["Hand towel"], "the other order keeps its own items");
+});
