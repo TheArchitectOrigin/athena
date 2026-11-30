@@ -68,7 +68,8 @@
   display: none;
 }
 
-.notes-nav__all-notes {
+/* Doubled so it beats .notes-nav__row's flex: 1 (below), which in this column would squash its height. */
+.notes-nav__row.notes-nav__all-notes {
   flex: none;
   margin-bottom: var(--space-2xs);
   padding-left: var(--space-xs);
