@@ -1953,6 +1953,9 @@ async function waitCollectionRun(runId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** A stop the run explains itself, in the owner's words ("Personal Gmail is signed out"): stored as it is, with no step or cause. */
+class RunStop extends Error {}
+
 /** Execute a queued run. Safe to call twice: only the first call claims it. */
 export async function executeRun(runId: string, now: Date = new Date()): Promise<void> {
   const run = await startRun(runId);
@@ -1998,7 +2001,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
   try {
     const loaded = await getCollection(run.collection_id);
     const tz = await getOwnerTimeZone();
-    if (!loaded) throw new Error("The collection was deleted");
+    if (!loaded) throw new RunStop("The collection was deleted");
     // Calendar: the upcoming events, read and saved by Athena itself, never Claude (calendar-sync.ts).
     if (loaded.recipe === "calendar-sync") {
       step = "syncing calendars";
@@ -2031,7 +2034,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       await finishRun(runId, { status: r.status, summary: r.summary, ...(r.error ? { error: r.error } : {}), stats: r.stats });
       return;
     }
-    if (!aiConfigured()) throw new Error("No way to reach Claude: Netlify AI Gateway isn't active, and ANTHROPIC_API_KEY isn't set");
+    if (!aiConfigured()) throw new RunStop("No way to reach Claude: Netlify AI Gateway isn't active, and ANTHROPIC_API_KEY isn't set");
     // Meeting notes and synced events from earlier runs, linked if they weren't yet (cheap, and never fails the run).
     await linkCollectedMeetings(collection.source).catch((error) => console.error("Athena collect: linking meeting notes to events failed", error));
 
@@ -2045,7 +2048,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     // A custom server whose "Share collections" switch is off never shares this run's model with the other accounts (lib/connectors.ts).
     const accounts = (await Promise.all(collection.connector_ids.map((id) => getConnector(id).catch(() => null)))).filter((c) => c !== null);
     const apart = new Map(keptApart(accounts).map((c) => [c.id, c.name]));
-    if (apart.size && apart.size === accounts.length) throw new Error(mixedCollectionError([...apart.values()]));
+    if (apart.size && apart.size === accounts.length) throw new RunStop(mixedCollectionError([...apart.values()]));
     // Life log accounts checked hourly (media-sync.ts): one last check now, then their plays and watches come from Days, not their tools.
     const hourly = await hourlyAccounts(collection).catch(() => new Map<string, never>());
     // Banks and the meter an enabled Home reads are Home's (home-run.ts): this run leaves them alone.
@@ -2108,7 +2111,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       return;
     }
     // In the owner's words ("Personal Gmail is signed out"); the account's own status keeps the detail.
-    if (opened.length === 0) throw new Error(blockedRunError(blocked));
+    if (opened.length === 0) throw new RunStop(blockedRunError(blocked));
     // Swarm check-ins, then names and weather for waiting days (lib/places-visits.ts).
     const placesNote = collection.recipe === "life-log" ? [await syncPlaces(opened, { now, tz, lifeLogSource: collection.source }).catch(() => ""), await syncMoneyHome(opened, { now, tz }).catch(() => ""), await syncPlaylists(opened, { now }).catch(() => "")].filter(Boolean).join(" ") : "";
     if (sourceTools.size === 0 && opened.every((o) => o.connector.provider === "swarm" || isSealedSync(o.connector.provider))) {
@@ -2118,7 +2121,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     // What Your activity saved, from any account: the day's line is written from it even when this Life log doesn't have the account.
     const activity = await activitySources().catch(() => [] as Array<{ source: string; whole: boolean }>);
     // Accounts checked hourly need no tools: their plays are in Days, and the run still writes the day's line.
-    if (sourceTools.size === 0 && !hourly.size && !activity.length) throw new Error("None of the accounts has any allowed tools. Choose what Athena can read in Settings → Sources.");
+    if (sourceTools.size === 0 && !hourly.size && !activity.length) throw new RunStop("None of the accounts has any allowed tools. Choose what Athena can read in Settings → Sources.");
 
     // ---- before Claude: TripIt's trips go straight into Trips (tripit-trips.ts) ----
     step = "copying TripIt trips";
@@ -2178,12 +2181,12 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       messages.push({ role: "assistant", content: response.content });
 
       if (response.stop_reason === "refusal") {
-        throw new Error(`Claude declined to continue${response.stop_details?.category ? ` (${response.stop_details.category})` : ""}`);
+        throw new RunStop(`Claude declined to continue${response.stop_details?.category ? ` (${response.stop_details.category})` : ""}`);
       }
       const text = response.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
       if (text) summary = text;
       const calls = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-      if (response.stop_reason === "max_tokens") throw new Error("A reply was cut off at the token limit");
+      if (response.stop_reason === "max_tokens") throw new RunStop("A reply was cut off at the token limit");
       if (calls.length === 0) {
         finished = response.stop_reason === "end_turn";
         break;
@@ -2253,8 +2256,8 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
   } catch (error) {
     // Today's AI budget couldn't be checked (lib/spend.ts): a scheduled run that saved nothing waits for the next tick.
     if (isBudgetUnchecked(error) && run.trigger === "schedule" && !stats.tool_calls && (await waitCollectionRun(runId).catch(() => false))) return;
-    // The step and the whole error (kind, status, cause) are kept: the app says it in words, and shows this under Details.
-    const message = `While ${step}: ${errorDetail(error)}`;
+    // Anything unexpected keeps the step and the whole error (kind, status, cause): the app says it in words, and shows this under Details.
+    const message = error instanceof RunStop ? error.message : `While ${step}: ${errorDetail(error)}`;
     const stack = stackLines(error);
     console.error(`Athena collection run ${runId} failed. ${message}${stack ? `\n${stack}` : ""}`);
     await finishRun(runId, { status: "failed", error: message, stats: final() });
