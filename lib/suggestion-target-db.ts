@@ -22,7 +22,14 @@ async function targetOf(s: Suggestion): Promise<SuggestionTarget | null> {
   const p = s.payload ?? {};
   switch (s.op) {
     case "purchase": {
-      const found = await purchaseFor({ purchase_id: str(p.purchase_id), order_number: str(p.order_number), tracking_number: str(p.tracking_number), retailer: str(p.retailer) });
+      const found = await purchaseFor({
+        purchase_id: str(p.purchase_id),
+        order_number: str(p.order_number),
+        tracking_number: str(p.tracking_number),
+        retailer: str(p.retailer),
+        items: Array.isArray(p.items) ? p.items.filter((i): i is string => typeof i === "string") : undefined,
+        status_at: str(p.status_at),
+      });
       // One the owner archived is left alone, so there's nothing to update.
       return found && !found.owner_archived ? { id: found.id, status: found.status } : null;
     }

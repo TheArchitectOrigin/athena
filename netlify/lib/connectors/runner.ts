@@ -562,15 +562,23 @@ const TRIP_TOOLS: Anthropic.Tool[] = [
     description:
       "Save an order, or an update on one, from an email: ordered, dispatched, out for delivery, delivered, delayed, returned, refunded or cancelled. " +
       "The first email for an order creates it; later ones for the same order number (or tracking number) move it along, so call it for every update. " +
+      "An order that ships in parcels: call it for each parcel's email with the order's number, that parcel's items and its tracking number. " +
       "Item names, order number, carrier and tracking only: never prices, totals, card or payment details. Returns created / updated / restored / skipped " +
       "(the owner archived it). confidence below 0.8 goes to the Inbox.",
     input_schema: {
       type: "object",
       properties: {
         external_id: { type: "string", description: "The email thread id it came from." },
-        retailer: { type: "string", description: "The shop: \"Amazon\", \"IKEA\". For a carrier's email, the shop it's from if named." },
-        order_number: { type: "string", description: "The order number, exactly as written. Leave out only for a carrier's email that doesn't give one." },
-        items: { type: "array", items: { type: "string" }, description: "Item names, short (\"Kindle Paperwhite\"). No prices or quantities of money." },
+        retailer: { type: "string", description: "The shop: \"Amazon\", \"IKEA\". For a carrier's email, the shop it's from if named, else the carrier." },
+        order_number: {
+          type: "string",
+          description: "The order number, exactly as written: the order's, not a shipment, parcel, delivery or consignment number. Leave out only for a carrier's email that doesn't give one.",
+        },
+        items: {
+          type: "array",
+          items: { type: "string" },
+          description: "Item names, short (\"Kindle Paperwhite\"), as the email names them; for a parcel, what's in it. No prices or quantities of money.",
+        },
         ordered_on: { type: "string", description: "YYYY-MM-DD the order was placed, when known." },
         status: { type: "string", enum: ["ordered", "dispatched", "out_for_delivery", "delivered", "delayed", "returned", "refunded", "cancelled"] },
         status_at: { type: "string", description: "When this happened: the email's time, ISO 8601 with its offset or Z." },
