@@ -7,7 +7,11 @@
  *
  * Folders (db/folders.ts, components/folders-ui.ts) sit at the top of the
  * list: the top ones under All notes, and inside a folder the ones it holds,
- * then its notes. A trail above the title ("Notes › Work") goes back up; on a
+ * then its notes.
+ *
+ * Shift-click picks a run of notes and ⌘- or Ctrl-click one more; the
+ * context menu then acts on all of them, saying how many, and dragging one
+ * drags the lot. A trail above the title ("Notes › Work") goes back up; on a
  * desk a note's row drags onto a folder, or onto the trail, to move it.
  */
 
@@ -16,6 +20,8 @@ import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { highlight, noteParts, noteRow } from "../components/note-row";
 import { noteView, openNoteSheet, type NoteView } from "../components/note-detail";
+import { noteMenu, notesMenu } from "../components/note-actions";
+import { attachContextMenu } from "../components/context-menu";
 import { openTemplatePicker } from "../components/templates";
 import { librarySegments } from "../components/library-nav";
 import type { ViewId } from "../components/nav";
@@ -210,10 +216,12 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   /** A note's row, saying which folder it's in where that isn't plain from the list, and draggable onto a folder on a desk. */
   const row = (n: Note, terms?: string[]) => {
     const r = noteRow(n, { onOpen: open, terms, current: n.id === selectedId, folder: n.folder_id && (n.folder_id !== folder || terms?.length) ? pathOf(n.folder_id) : undefined });
+    r.classList.toggle("is-picked", picked.has(n.id));
     if (ctx.isDesktop()) {
       r.draggable = true;
       r.addEventListener("dragstart", (e) => {
-        e.dataTransfer?.setData(NOTE_DRAG_TYPE, n.id);
+        const ids = picked.has(n.id) && picked.size > 1 ? [...picked] : [n.id];
+        e.dataTransfer?.setData(NOTE_DRAG_TYPE, ids.join("\n"));
         e.dataTransfer?.setData("text/plain", noteParts(n).title);
         if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
         el.classList.add("is-dragging-note");
@@ -258,6 +266,11 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   // The pane hosts a live editor: it is only rebuilt when the selection
   // changes, never on a store refresh (that would drop the caret mid-word).
   let paneView: NoteView | null = null;
+  /** Notes picked with Shift- or ⌘-click, and where a Shift-click run starts. */
+  const picked = new Set<string>();
+  let pickAnchor: string | null = null;
+  /** Notes just archived or deleted from here: the list may not have heard yet, so they aren't picked for the pane again. */
+  const gone = new Set<string>();
   function clearPane() {
     paneView?.destroy();
     paneView = null;
@@ -266,7 +279,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     if (paneView && paneView.noteId() === resolveId(note.id)) return;
     clearPane();
     paneView = noteView(note, {
+      // Only after an archive or a delete: the list may not have heard yet, so the note isn't picked again.
       close: () => {
+        gone.add(resolveId(note.id));
         clearPane();
         selectedId = null;
         paintList();
@@ -304,8 +319,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       selectedId = resolveId(selectedId);
       return;
     }
-    if (shown[0]) {
-      select(shown[0]);
+    const first = shown.find((n) => !gone.has(resolveId(n.id)));
+    if (first) {
+      select(first);
       return;
     }
     clearPane();
@@ -425,6 +441,11 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       list.replaceChildren(...(folders ? [folders] : []), ...rest);
     }
     paintPane(shown);
+    // Picked notes that have gone from the list (archived, moved out, folded away) aren't picked any more.
+    const here = new Set([...list.querySelectorAll<HTMLElement>(".row[data-id]")].map((r) => r.dataset.id!));
+    let pruned = false;
+    for (const id of picked) if (!here.has(id)) pruned = picked.delete(id) || pruned;
+    if (pruned) paintPicked();
   }
 
   // ---------- Search ----------
@@ -476,7 +497,128 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     e.preventDefault();
     const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
     next.focus();
+    // Shift+arrow picks a run, as Shift-click does.
+    if (e.shiftKey) return pickTo(next.dataset.id!, rows[i].dataset.id!);
+    clearPicked();
     if (ctx.isDesktop()) next.click();
+  });
+
+  // ---------- Picking several: Shift-click for a run, ⌘- or Ctrl-click for one more ----------
+  const pickedStatus = h("p", { class: "visually-hidden", role: "status" });
+  col.append(pickedStatus);
+  const rowIds = () => [...list.querySelectorAll<HTMLElement>(".row[data-id]")].map((r) => r.dataset.id!);
+  function paintPicked() {
+    list.querySelectorAll<HTMLElement>(".row[data-id]").forEach((r) => r.classList.toggle("is-picked", picked.has(r.dataset.id!)));
+    pickedStatus.textContent = picked.size > 1 ? `${picked.size} notes selected` : "";
+  }
+  function clearPicked() {
+    if (!picked.size) return;
+    picked.clear();
+    pickAnchor = null;
+    paintPicked();
+  }
+  /** Start from the note that's open (or `from`), so the first pick takes it in too. */
+  function seedPicked(from: string | null) {
+    if (picked.size) return;
+    const start = from ?? selectedId;
+    if (start && rowIds().includes(start)) {
+      picked.add(start);
+      pickAnchor = start;
+    }
+  }
+  /** Shift: everything from the anchor to `id`. */
+  function pickTo(id: string, from: string | null = null, keep = false) {
+    seedPicked(from);
+    const order = rowIds();
+    const anchor = pickAnchor && order.includes(pickAnchor) ? pickAnchor : id;
+    pickAnchor = anchor;
+    const [a, b] = [order.indexOf(anchor), order.indexOf(id)].sort((x, y) => x - y);
+    if (!keep) picked.clear();
+    for (const x of order.slice(a, b + 1)) picked.add(x);
+    paintPicked();
+  }
+  function togglePicked(id: string) {
+    seedPicked(null);
+    if (picked.has(id) && picked.size > 1) picked.delete(id);
+    else picked.add(id);
+    pickAnchor = id;
+    paintPicked();
+  }
+  // Shift-click would otherwise select the text between the two rows.
+  list.addEventListener("mousedown", (e) => {
+    if (e.shiftKey && (e.target as Element).closest(".row[data-id]")) e.preventDefault();
+  });
+  // Ahead of the row's own click, which opens it.
+  list.addEventListener(
+    "click",
+    (e) => {
+      const r = (e.target as Element).closest<HTMLElement>(".row[data-id]");
+      if (!r) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (!e.shiftKey && !mod) return clearPicked();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.shiftKey) pickTo(r.dataset.id!, null, mod);
+      else togglePicked(r.dataset.id!);
+    },
+    true
+  );
+  list.addEventListener("keydown", (e) => {
+    // ⌘A or Ctrl+A on a row picks every note showing.
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && (e.target as Element).closest(".row[data-id]")) {
+      e.preventDefault();
+      for (const id of rowIds()) picked.add(id);
+      paintPicked();
+    }
+  });
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !picked.size || e.defaultPrevented) return;
+    if ((e.target as Element).closest?.("input, textarea, [contenteditable], .sheet, dialog")) return;
+    clearPicked();
+  };
+  document.addEventListener("keydown", onEscape);
+
+  // ---------- A note's menu: right-click, long-press, or Shift+F10 on its row ----------
+  const noteOf = (id: string | undefined) => (id ? (results ?? []).find((n) => n.id === id) ?? all.find((n) => n.id === id) : undefined);
+  const rowMenu = attachContextMenu(list, {
+    target: (t) => t.closest<HTMLElement>(".row[data-id]"),
+    build: (r, by) => {
+      const n = noteOf(r.dataset.id);
+      if (!n) return null;
+      // On one of several picked notes: the menu's for all of them.
+      if (picked.size > 1 && picked.has(n.id)) {
+        const notes = [...picked].map(noteOf).filter((x): x is Note => !!x);
+        const ids = new Set(notes.map((x) => resolveId(x.id)));
+        return notesMenu(notes, {
+          before: async () => {
+            for (const id of ids) gone.add(id);
+            const v = paneView;
+            if (v && ids.has(v.noteId() ?? "")) {
+              await v.settle();
+              clearPane();
+              selectedId = null;
+            }
+          },
+          done: clearPicked,
+        });
+      }
+      // Anywhere else, the picks go and it's that note's menu.
+      clearPicked();
+      // The note open beside the list goes through its own view, which saves it first and closes it after.
+      const inPane = paneView && paneView.noteId() === resolveId(n.id) ? paneView : null;
+      // On a phone the row lifts above the menu; on a desk it's already beside it.
+      const lifted = by === "touch" ? (r.cloneNode(true) as HTMLElement) : null;
+      lifted?.removeAttribute("aria-current");
+      return noteMenu(
+        n,
+        {
+          open: () => open(n),
+          archive: inPane ? () => void inPane.archive() : undefined,
+          remove: inPane ? () => void inPane.remove() : undefined,
+        },
+        lifted ? h("div", { class: "notes__menu-preview" }, lifted) : null
+      );
+    },
   });
 
   // ---------- Sticky header hairline once content scrolls under it ----------
@@ -513,6 +655,8 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     el,
     focusSearch,
     destroy: () => {
+      rowMenu.destroy();
+      document.removeEventListener("keydown", onEscape);
       unsubscribe();
       unfolders();
       listNav?.destroy();

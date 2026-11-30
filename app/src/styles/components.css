@@ -7552,3 +7552,23 @@ dialog.confirm::backdrop {
   margin-right: 0;
   padding-right: var(--space-2xs-xs);
 }
+
+/* A note's row lifted above its context menu on a phone (views/notes.ts). */
+.notes__menu-preview {
+  background: var(--surface);
+}
+
+.notes__menu-preview .row {
+  pointer-events: none;
+}
+
+/* Notes picked with Shift- or ⌘-click (views/notes.ts). */
+.row.is-picked,
+.row.is-picked:hover {
+  background: var(--accent-wash);
+}
+
+.row.is-picked::before,
+.row.is-picked + .row::before {
+  opacity: 0;
+}
