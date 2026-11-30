@@ -6,6 +6,7 @@
 // Skipped without ATHENA_TEST_DB_URL. Empties the team, saved items, Ask's threads and the owner's profile first.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { systemText } from "./llm/shared";
 import type { Anthropic } from "./ai";
 
 const url = process.env.ATHENA_TEST_DB_URL;
@@ -107,7 +108,7 @@ test("a scheduled run searches where the owner lives, opens the shop's page and 
     client_tool_results: { type: "only", tools: [{ type: "tool_reference", name: "find_saved" }] },
   });
   // Its own rule for what goes in a search, in place of main Ask's.
-  const system = String(m.sent[0].system);
+  const system = systemText(m.sent[0].system);
   assert.ok(system.includes(ASSISTANT_WEB_RULE), "the assistant's rule, word for word");
   assert.doesNotMatch(system, /the public subject of the question and nothing else/, "not main Ask's rule");
   assert.match(system, /Searches are placed where the owner lives: Leeds, United Kingdom · GBP · English\. Prefer shops and results there, and give a price in GBP\./);
@@ -141,7 +142,7 @@ test("a run with the switch off never searches, and nor does one with the owner'
   await runAssistantTurn(off.id, "Every Friday at 17:00: do your job.", { mode: "run", client: m.client, now: NOW });
   assert.equal(m.names(0).includes("web_search"), false);
   assert.equal(m.names(0).includes("web_fetch"), false);
-  assert.doesNotMatch(String(m.sent[0].system), /web_search, \d+ searches/);
+  assert.doesNotMatch(systemText(m.sent[0].system), /web_search, \d+ searches/);
 
   // On for the assistant, off for the owner: the owner's switch wins.
   const on = await createAssistant({ name: "Pip", job: "Checks prices for my gift ideas", web: true });
@@ -162,7 +163,7 @@ test("unplaced without a Region answer: Home town alone isn't enough, and nothin
   await runAssistantTurn(pip.id, "Run now", { mode: "run", client: m.client, now: NOW });
   const search = m.tools(0).find((t) => t.name === "web_search")!;
   assert.equal(search.user_location, undefined);
-  assert.match(String(m.sent[0].system), /Searches aren't placed anywhere: the owner hasn't said where they live\./);
+  assert.match(systemText(m.sent[0].system), /Searches aren't placed anywhere: the owner hasn't said where they live\./);
 });
 
 test("a run about a saved item gets its title and link, so it can open the item's own page; a check gets a smaller budget", { skip }, async () => {
@@ -296,14 +297,14 @@ test("a chat with a web-enabled assistant reads pages under its rule, as when it
   // The owner is there: a link on a page it opened may be opened next, as in Ask.
   assert.deepEqual((m.tools(0).find((t) => t.name === "web_fetch") as unknown as { url_sources: { server_tool_results: unknown } }).url_sources.server_tool_results, { type: "all" });
   assert.equal(m.tools(0).find((t) => t.name === "web_search")?.max_uses, 5);
-  assert.ok(String(m.sent[0].system).includes(ASSISTANT_WEB_RULE));
+  assert.ok(systemText(m.sent[0].system).includes(ASSISTANT_WEB_RULE));
 
   const dot = await createAssistant({ name: "Dot", job: "Checks prices for my gift ideas" });
   const n = scripted([[answer({ text: "About £340.", general: true })]]);
   await runAssistantTurn(dot.id, "What's the Lego Ferrari at now?", { mode: "chat", client: n.client, now: NOW });
   assert.equal(n.tools(0).find((t) => t.name === "web_search")?.max_uses, 3, "main Ask's three searches");
   assert.equal(n.names(0).includes("web_fetch"), false);
-  assert.match(String(n.sent[0].system), /the public subject of the question and nothing else/);
+  assert.match(systemText(n.sent[0].system), /the public subject of the question and nothing else/);
 });
 
 test("each tool result reaches onToolResult by name, so a run can hear a price tool say the target was reached", { skip }, async () => {

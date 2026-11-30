@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import type { Anthropic } from "./ai";
 import type { AnswerDeps, SourceAccount } from "./answer";
 import type { Step } from "./steps";
+import { systemText } from "./llm/shared";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -260,7 +261,7 @@ test("capture: the five filing tools and nothing else, and a fixed reply", { ski
   assert.equal(reply.changes.length, 1);
   assert.equal((await counts()).todos - was.todos, 1);
   // Nothing of the owner's is in a capture's prompt: no profile, no day, no accounts.
-  assert.doesNotMatch(String(m.sent[0].system), /<today>|connected accounts|web_search/);
+  assert.doesNotMatch(systemText(m.sent[0].system), /<today>|connected accounts|web_search/);
 });
 
 test("a routine: what it would change is proposed as a plan, and nothing is made", { skip }, async () => {
@@ -282,7 +283,7 @@ test("a routine: what it would change is proposed as a plan, and nothing is made
     { now: new Date("2026-11-13T16:00:05Z"), tz: TZ },
   );
   assert.equal(ran.plan, true);
-  assert.match(String(m.sent[0].system), /nobody watching/);
+  assert.match(systemText(m.sent[0].system), /nobody watching/);
   const now = await counts();
   assert.deepEqual([now.todos - was.todos, now.log - was.log, now.plans - was.plans], [0, 0, 1], "a plan, and nothing made or logged");
   const thread = (await listAskThreads()).threads.find((t) => t.id === ran.thread_id)!;

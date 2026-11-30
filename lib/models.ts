@@ -322,6 +322,11 @@ export async function resolveImageModel(opts: { assistantId?: string | null } = 
   return imageFrom(s);
 }
 
+/** The model for a tier ("everyday" or "careful"): the owner's choice, or the default. */
+export async function resolveTierModel(tier: Tier): Promise<ResolvedModel> {
+  return tierFrom(await loadModelSettings(), tier);
+}
+
 /** The model one background job runs on. */
 export async function resolveJobModel(job: JobId): Promise<ResolvedModel> {
   return jobFrom(await loadModelSettings(), job);

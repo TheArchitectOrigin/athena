@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import type { Anthropic } from "./ai";
 import type { AnswerDeps } from "./answer";
 import type { Step } from "./steps";
+import { systemText } from "./llm/shared";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -106,7 +107,7 @@ test("the brownie follow-up: \"Turn this into a recipe\" saves a recipe from the
   // The context it has: the whole earlier reply went to the model, and the prompt says what "this" means.
   assert.equal(m.sent.length, 1, "one model call");
   assert.equal(earlierReply(m.sent[0]), BROWNIES);
-  assert.match(String(m.sent[0].system), /"Turn this into a recipe" after you gave a recipe keeps that recipe with save_recipe/);
+  assert.match(systemText(m.sent[0].system), /"Turn this into a recipe" after you gave a recipe keeps that recipe with save_recipe/);
   assert.ok(((m.sent[0].tools ?? []) as Array<{ name: string }>).some((t) => t.name === "save_recipe"));
 
   // A recipe, saved from the previous reply's text.
@@ -224,7 +225,7 @@ test("tonight's picks, typed: watch_tonight gives the reply the same card the ch
   const m = scripted([[call("w1", "watch_tonight", {})], [answer({ text: "Your evening's clear. Two from your own list." })]]);
   const reply = await runAsk("got anything good we could put on later?", deps(m.client), opts);
   assert.ok(((m.sent[0].tools ?? []) as Array<{ name: string }>).some((t) => t.name === "watch_tonight"));
-  assert.match(String(m.sent[0].system), /however worded: call watch_tonight/);
+  assert.match(systemText(m.sent[0].system), /however worded: call watch_tonight/);
   assert.deepEqual(reply.picks, chip.picks, "the same picks, in the same order, as GET /api/watch-tonight");
   assert.ok(reply.picks!.every((p) => p.kind === "film" || p.kind === "tv"), "films and shows only");
   assert.equal(reply.text, "Your evening's clear. Two from your own list.");

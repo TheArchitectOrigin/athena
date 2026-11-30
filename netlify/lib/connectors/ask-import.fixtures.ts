@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import type { Connector } from "../../../lib/connectors";
 import type { Anthropic } from "../../../lib/ai";
 import type { OpenConnector } from "./mcp-client";
+import { systemText } from "../../../lib/llm/shared";
 
 export const NOW = new Date("2026-11-08T10:00:00Z");
 export const TZ = "Europe/London";
@@ -73,7 +74,7 @@ export function scripted(rounds: Array<(tools: string[], seen: string) => Block[
       async create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
         const tools = ((params.tools ?? []) as Array<{ name: string }>).map((t) => t.name);
         const seen = JSON.stringify(params.messages);
-        sent.push({ system: String(params.system), tools, messages: seen });
+        sent.push({ system: systemText(params.system), tools, messages: seen });
         const make = rounds[round];
         const n = round++;
         if (!make) return { ...base(n), stop_reason: "end_turn", content: [{ type: "text", text: "Done." }] } as unknown as Anthropic.Message;

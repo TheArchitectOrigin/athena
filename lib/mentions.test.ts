@@ -19,6 +19,7 @@ import {
   type MentionResult,
 } from "./mentions";
 import { runAsk } from "./answer";
+import { systemText } from "./llm/shared";
 
 const DRESS = "0b9a7c1e-4d2f-4a51-9c3e-7f1d2a6b8e01";
 const ROWAN = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
@@ -136,9 +137,9 @@ test("the assistant gets the block and the rule with the owner's message, and th
   let round = 0;
   const client = {
     messages: {
-      async create(params: { system: string; messages: Array<{ role: string; content: unknown }> }) {
+      async create(params: { system: Parameters<typeof systemText>[0]; messages: Array<{ role: string; content: unknown }> }) {
         const last = params.messages.filter((m) => m.role === "user").pop()!;
-        seen.push({ system: params.system, last: JSON.stringify(last.content) });
+        seen.push({ system: systemText(params.system), last: JSON.stringify(last.content) });
         const base = { id: `m${round}`, type: "message", role: "assistant", model: "test", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
         if (round++ === 0) {
           // The "model" takes the ids from the block, as the rule tells it to.
@@ -174,8 +175,8 @@ test("no mentions: no block and no rule", async () => {
   let system = "";
   const client = {
     messages: {
-      async create(params: { system: string }) {
-        system = params.system;
+      async create(params: { system: Parameters<typeof systemText>[0] }) {
+        system = systemText(params.system);
         return { id: "m", type: "message", role: "assistant", model: "test", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: "Hi." }] };
       },
     },
