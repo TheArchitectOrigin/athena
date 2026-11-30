@@ -60,6 +60,7 @@ const SETTINGS_WRITERS: Record<string, string> = {
   "lib/appliance-store.ts": "appliances",
   "lib/car-store.ts": "car",
   "lib/grocery-memory.ts": "grocery_usuals",
+  "lib/tag-colours.ts": "tag_colours",
   "lib/checkins.ts": "plain",
   "lib/team-flows.ts": "plain",
   "lib/playlist-store.ts": "music_playlists",

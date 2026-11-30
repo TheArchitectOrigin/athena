@@ -1,0 +1,19 @@
+/* Settings → Tags (components/tag-settings.ts): a tag under another sits in a step. */
+
+.tag-settings__row {
+  padding-inline-start: calc(var(--space-md) + var(--depth, 0) * var(--space-lg));
+}
+
+/* A tag's colour picker: "No colour" first, then the palette. */
+
+.tag-colour {
+  display: grid;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+}
+
+.tag-colour__none svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-2);
+}

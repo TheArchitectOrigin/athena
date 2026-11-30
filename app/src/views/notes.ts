@@ -13,6 +13,11 @@
  * context menu then acts on all of them, saying how many, and dragging one
  * drags the lot. A trail above the title ("Notes › Work") goes back up; on a
  * desk a note's row drags onto a folder, or onto the trail, to move it.
+ *
+ * The View menu (the sliders beside the title) sorts the list, groups it by
+ * day, folder, type, source or tag, and filters it to one type or to what was
+ * edited lately (lib/notes-view.ts). It's kept on this device. A search keeps
+ * its own order and isn't filtered.
  */
 
 import { lifeLogDate } from "../components/day-words";
@@ -21,17 +26,40 @@ import { icons } from "../components/icons";
 import { highlight, noteParts, noteRow } from "../components/note-row";
 import { noteView, openNoteSheet, type NoteView } from "../components/note-detail";
 import { noteMenu, notesMenu } from "../components/note-actions";
-import { attachContextMenu } from "../components/context-menu";
+import { attachContextMenu, openContextMenu, type MenuAction, type MenuGroup } from "../components/context-menu";
 import { openTemplatePicker } from "../components/templates";
 import { librarySegments } from "../components/library-nav";
 import type { ViewId } from "../components/nav";
 import { notesSnapshot, onNotes, searchNotes } from "../db/data";
 import { keywords } from "../lib/ask";
-import { compactTime, dayBucket, type DayBucket } from "../lib/format";
+import { compactTime } from "../lib/format";
+import {
+  DEFAULT_VIEW,
+  dirLabel,
+  filtered,
+  filterNotes,
+  GROUP_LABEL,
+  groupNotes,
+  notesView,
+  onNotesView,
+  setNotesView,
+  SINCE_LABEL,
+  SORT_LABEL,
+  sortNotes,
+  TYPE_LABEL,
+  TYPES,
+  viewChanged,
+  type NotesGroup,
+  type NotesSince,
+  type NotesDir,
+  type NotesSort,
+  type TagOrder,
+} from "../lib/notes-view";
 import { relevant, requestOpen, searchThreads, threadTitle, type ThreadMatch } from "../db/ask-threads";
 import { describeSource, sourceText, summarizeSources } from "../lib/sources";
 import { resolveId } from "../db/sync";
-import type { EntityKind, Note } from "../types";
+import { onTagColours, tagHueStyle } from "../db/tag-colours";
+import type { EntityKind, Note, NoteType } from "../types";
 import { pageHead } from "../components/page-head";
 import { acceptNotes, folderMenu, newFolder, NOTE_DRAG_TYPE } from "../components/folders-ui";
 import { notesNavigator, type NotesNav, type NotesScope } from "../components/notes-nav";
@@ -55,8 +83,6 @@ export interface NotesContext {
   go: (view: ViewId) => void;
   onSelectionChange: (source: string | null, noteId: string | null, scope: NotesScope) => void;
 }
-
-const BUCKETS: DayBucket[] = ["Today", "Yesterday", "Previous 7 days", "Previous 30 days", "Older"];
 
 function empty(icon: keyof typeof icons, title: string, sub: string, action?: HTMLElement) {
   return h(
@@ -109,6 +135,9 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     const f = folderById(folder);
     if (f) folderMenu(folderMore, f, { opened: (id) => openFolder(id) });
   });
+  // How the list is sorted, grouped and filtered (lib/notes-view.ts).
+  const viewBtn = h("button", { class: "icon-btn icon-btn--sm icon-btn--ghost notes__view", type: "button", "aria-label": "View options", "aria-haspopup": "menu", title: "Sort, group and filter" }, icons.sliders()) as HTMLButtonElement;
+  viewBtn.addEventListener("click", (e) => openContextMenu(viewMenu(), { anchor: viewBtn, by: e.detail === 0 ? "keyboard" : "mouse" }));
   const title = h("h1", { class: "page-title" }, "Notes") as HTMLHeadingElement;
   // Inside a folder on a phone: back to where it is.
   const up = h("button", { class: "icon-btn icon-btn--sm icon-btn--ghost notes__up", type: "button", "aria-label": "Back" }, icons.back());
@@ -124,7 +153,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     title,
     lead: up,
     count,
-    actions: [noteHere, fromTemplate, addFolder, folderMore],
+    actions: [viewBtn, noteHere, fromTemplate, addFolder, folderMore],
     below: [h("label", { class: "search" }, icons.search(), input, clear, h("kbd", {}, "⌘K")), chips],
   });
 
@@ -160,6 +189,47 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   /** Open a folder in the list (null: All notes). */
   const openFolder = (id: string | null) => openScope(id ? { folder: id } : null);
 
+  // ---------- The View menu: sort, group, filter ----------
+
+  /** A submenu of options, the chosen one ticked; its row says which is chosen. */
+  function pickFrom<V extends string>(id: string, label: string, icon: MenuAction["icon"], value: V, options: Array<[V, string]>, choose: (v: V) => void): MenuAction {
+    return {
+      id,
+      label,
+      icon,
+      hint: options.find(([v]) => v === value)?.[1],
+      submenu: [options.map(([v, text]) => ({ id: `${id}-${v}`, label: text, icon: v === value ? "check" : undefined, run: () => v !== value && choose(v) }))],
+    };
+  }
+
+  function viewMenu() {
+    const v = notesView();
+    const groups: MenuGroup[] = [
+      [
+        { kind: "choice", id: "sort", label: "Sort by", value: v.sort, options: (["updated", "created", "title"] as NotesSort[]).map((x) => ({ value: x, label: SORT_LABEL[x] })), choose: (sort) => setNotesView({ sort: sort as NotesSort, dir: sort === "title" ? "asc" : "desc" }) },
+        { kind: "choice", id: "dir", label: "Order", value: v.dir, options: (["desc", "asc"] as const).map((x) => ({ value: x, label: dirLabel(v.sort, x) })), choose: (dir) => setNotesView({ dir: dir as NotesDir }) },
+      ],
+      [
+        pickFrom<NotesGroup>("group", "Group by", "lines", v.group, (["day", "folder", "type", "source", "tag", "none"] as NotesGroup[]).map((x) => [x, GROUP_LABEL[x]]), (group) => setNotesView({ group })),
+        pickFrom<NoteType | "all">("type", "Show", "note", v.type, [["all", "All types"], ...TYPES.map((x): [NoteType, string] => [x, TYPE_LABEL[x]])], (type) => setNotesView({ type })),
+        pickFrom<NotesSince>("since", "Edited", "clock", v.since, (["any", "week", "month", "year"] as NotesSince[]).map((x) => [x, SINCE_LABEL[x]]), (since) => setNotesView({ since })),
+      ],
+      [
+        { kind: "choice", id: "tags", label: "Tags in the sidebar", value: v.tagOrder, options: [{ value: "name", label: "A–Z" }, { value: "count", label: "Most used" }], choose: (tagOrder) => setNotesView({ tagOrder: tagOrder as TagOrder }) },
+        { id: "manage-tags", label: "Manage tags", icon: "tag", run: () => (location.hash = "#/settings/tags") },
+      ],
+    ];
+    if (viewChanged(v)) groups.push([{ id: "reset", label: "Reset view", icon: "refresh", run: () => setNotesView({ ...DEFAULT_VIEW, tagOrder: v.tagOrder }) }]);
+    return { label: "View options", groups };
+  }
+
+  function paintViewBtn() {
+    const v = notesView();
+    viewBtn.classList.toggle("is-on", filtered(v));
+    viewBtn.setAttribute("aria-label", filtered(v) ? "View options, filtered" : "View options");
+  }
+  paintViewBtn();
+
   /** Show a folder, a tag, the notes with no tag, or everything (null). */
   function openScope(next: NotesScope) {
     folder = next && "folder" in next && folderById(next.folder) ? next.folder : null;
@@ -178,10 +248,12 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
     navColumn.setCurrent(scope());
     paintHead();
     paintList();
-    (ctx.isDesktop() ? col : document.scrollingElement)?.scrollTo({ top: 0 });
+    (ctx.isDesktop() ? scroll : document.scrollingElement)?.scrollTo({ top: 0 });
   }
   const list = h("div", { class: "notes__list" });
-  const col = h("div", { class: "notes__col" }, head, list);
+  // On a desk only the list scrolls, under the header, search and filters (components.css .notes__scroll).
+  const scroll = h("div", { class: "notes__scroll" }, list);
+  const col = h("div", { class: "notes__col" }, head, scroll);
   const pane = h("section", { class: "notes__pane", "aria-label": "Note" });
   // On a wide desk, the navigator's own column at the left (components/notes-nav.ts); CSS shows it from 1360px.
   const navColumn = notesNavigator({ variant: "column", open: (to) => openScope(to) });
@@ -189,7 +261,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   const navCol = h("aside", { class: "notes__nav", "aria-label": "Folders and tags" }, navColumn.el);
   const el = h("div", { class: "view notes has-nav" }, navCol, col, pane);
 
-  // Day headings folded by hand, kept on this device.
+  // Group headings folded by hand (a day by its name, others "folder:…"), kept on this device.
   const FOLDED_DAYS = "athena.notes.foldedDays";
   const foldedDays = (() => {
     try {
@@ -341,9 +413,13 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
 
   function paintList() {
     const terms = query ? keywords(query).concat(query.trim().toLowerCase()) : [];
-    const shown = visible(results ?? all, !!(query && results !== null));
-    // In a folder, everything inside it, its folders' notes too, as its row in the list says.
-    count.textContent = query ? "" : String(folder ? notesIn(folder) : shown.length);
+    const searching = !!(query && results !== null);
+    const shown = visible(results ?? all, searching);
+    // The view's filters and sort; a search keeps its own order.
+    const v = notesView();
+    const ordered = searching ? shown : sortNotes(filterNotes(shown, v), v, (n) => noteParts(n).title);
+    // In a folder, everything inside it, its folders' notes too, as its row in the list says; filtered, what's showing.
+    count.textContent = query ? "" : String(folder && !filtered(v) ? notesIn(folder) : ordered.length);
 
     if (query && results !== null) {
       // Ask conversations that mention it, under the notes; one opens in Ask.
@@ -399,32 +475,38 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       list.replaceChildren(empty("inbox", "No notes yet", "Capture a thought, or let a collection fill this in overnight.", btn));
     } else {
       const folders = navigatorHere();
-      const groups = new Map<DayBucket, Note[]>();
-      for (const n of shown) {
-        const b = dayBucket(n.updated_at);
-        groups.set(b, [...(groups.get(b) ?? []), n]);
-      }
+      const groups = groupNotes(ordered, v, { folder: (id) => (folderById(id) ? pathOf(id) : null), source: (key) => sourceText(key) });
       let rest: HTMLElement[];
-      if (shown.length) {
-        // Each day's heading folds its notes away, and stays folded on this device (Older, say, out of sight).
-        rest = BUCKETS.filter((b) => groups.has(b)).map((b) => {
-          const shut = foldedDays.has(b);
-          const n = groups.get(b)!.length;
+      if (ordered.length && v.group === "none") {
+        rest = [h("section", { class: "group" }, h("div", { class: "card card--flush list" }, ...ordered.map((n) => row(n))))];
+      } else if (ordered.length) {
+        // Each group's heading folds its notes away, and stays folded on this device (Older, say, out of sight).
+        rest = groups.map((g) => {
+          const shut = foldedDays.has(g.key);
+          const n = g.notes.length;
           const fold = h(
             "button",
-            { class: "notes__fold", type: "button", "aria-expanded": String(!shut), "aria-label": `${b}, ${n} ${n === 1 ? "note" : "notes"}. ${shut ? "Show" : "Hide"} them` },
-            h("span", {}, b),
+            { class: "notes__fold", type: "button", "aria-expanded": String(!shut), "aria-label": `${g.label}, ${n} ${n === 1 ? "note" : "notes"}. ${shut ? "Show" : "Hide"} them` },
+            // A tag group's heading has the tag's colour as a dot, when it has one.
+            v.group === "tag" && g.key !== "tag:" && tagHueStyle(g.key.slice(4)) ? h("span", { class: "notes__tag-dot", style: tagHueStyle(g.key.slice(4)), "aria-hidden": "true" }) : null,
+            h("span", {}, g.label),
             shut ? h("span", { class: "notes__fold-count" }, String(n)) : null,
             icons.chevronDown()
           );
           fold.addEventListener("click", () => {
-            if (foldedDays.has(b)) foldedDays.delete(b);
-            else foldedDays.add(b);
+            if (foldedDays.has(g.key)) foldedDays.delete(g.key);
+            else foldedDays.add(g.key);
             saveFoldedDays();
             paintList();
           });
-          return h("section", { class: `group${shut ? " is-folded" : ""}` }, h("h2", { class: "group__label notes__day" }, fold), shut ? null : h("div", { class: "card card--flush list" }, ...groups.get(b)!.map((n) => row(n))));
+          return h("section", { class: `group${shut ? " is-folded" : ""}` }, h("h2", { class: "group__label notes__day" }, fold), shut ? null : h("div", { class: "card card--flush list" }, ...g.notes.map((n) => row(n))));
         });
+      } else if (shown.length) {
+        // Everything here is filtered out: say so, and offer the lot back.
+        const showAll = h("button", { class: "btn btn--soft btn--sm", type: "button" }, "Show all notes");
+        showAll.addEventListener("click", () => setNotesView({ type: "all", since: "any" }));
+        const what = [v.type !== "all" ? TYPE_LABEL[v.type].toLowerCase() : "notes", v.since !== "any" ? `edited in the ${SINCE_LABEL[v.since].toLowerCase()}` : ""].filter(Boolean).join(" ");
+        rest = [empty("sliders", "Nothing matches your view", `No ${what} here.`, showAll)];
       } else if (folder || tag || untagged) {
         // An empty folder: say so, and offer a note here.
         const btn = h("button", { class: "btn btn--soft btn--sm", type: "button" }, icons.plus(), "New note here");
@@ -440,7 +522,7 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       }
       list.replaceChildren(...(folders ? [folders] : []), ...rest);
     }
-    paintPane(shown);
+    paintPane(ordered);
     // Picked notes that have gone from the list (archived, moved out, folded away) aren't picked any more.
     const here = new Set([...list.querySelectorAll<HTMLElement>(".row[data-id]")].map((r) => r.dataset.id!));
     let pruned = false;
@@ -622,14 +704,19 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
   });
 
   // ---------- Sticky header hairline once content scrolls under it ----------
-  const scroller = () => (ctx.isDesktop() ? col : window);
+  const scroller = () => (ctx.isDesktop() ? scroll : window);
   const onScroll = () => {
-    const y = ctx.isDesktop() ? col.scrollTop : window.scrollY;
+    const y = ctx.isDesktop() ? scroll.scrollTop : window.scrollY;
     head.classList.toggle("is-scrolled", y > 4);
   };
   const target = scroller();
   target.addEventListener("scroll", onScroll, { passive: true });
 
+  const uncolours = onTagColours(() => notesView().group === "tag" && paintList());
+  const unview = onNotesView(() => {
+    paintViewBtn();
+    paintList();
+  });
   const unsubscribe = onNotes((snap) => {
     all = snap.notes;
     paintChips();
@@ -658,6 +745,8 @@ export function renderNotes(ctx: NotesContext): { el: HTMLElement; destroy: () =
       rowMenu.destroy();
       document.removeEventListener("keydown", onEscape);
       unsubscribe();
+      unview();
+      uncolours();
       unfolders();
       listNav?.destroy();
       navColumn.destroy();
