@@ -1,6 +1,7 @@
 // Gmail: Google's REST API (netlify/lib/connectors/google-direct.ts), or Google's MCP server when the account is switched to it.
 import { defineSource } from "../../lib/sources/types";
-import { GMAIL_READ_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
+import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
+import { GMAIL_DRAFT_SCOPE, GMAIL_READ_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
 
 export default defineSource({
   id: "gmail",
@@ -17,7 +18,10 @@ export default defineSource({
     { id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] },
     { id: "mcp", auth: "oauth", via: "mcp", oauthRoute: "mcp", provides: ["mail", "mail.drafts"] },
   ],
-  capabilities: { mail: { vocabulary: "labels" }, "mail.drafts": {} },
+  capabilities: {
+    mail: { vocabulary: "labels", name: "Gmail", draftsUrl: "https://mail.google.com/mail/#drafts" } satisfies MailOptions,
+    "mail.drafts": { scope: GMAIL_DRAFT_SCOPE } satisfies MailDraftsOptions,
+  },
   scope: GMAIL_READ_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Google",

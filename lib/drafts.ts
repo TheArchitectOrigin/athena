@@ -24,7 +24,7 @@ import { messageStyle, messageStyleProblems, type MessageChannel } from "./writi
 import { AthenaInputError, getNote, getPerson, type Person } from "./db";
 import { addIdentity, getCommitment, listFacts, listIdentities, listInteractions, type Commitment, type Identity, type Interaction } from "./memory";
 import { getCollected, listCollections, listConnectors, type Connector } from "./connectors";
-import { canDraft, DRAFT_PROVIDERS } from "./connector-presets";
+import { canDraft, draftScopeOf, mailName, type MailPort, type MailThreadText } from "./capabilities/mail";
 import { DRAFT_CHANNEL_ORDER, loadDraftChannels } from "./draft-prefs";
 import { parseSlackIdentity } from "./draft-links";
 import { guardText } from "./jev";
@@ -35,17 +35,11 @@ const VOICE_BUDGET_MS = 8_000;
 
 export type DraftChannel = MessageChannel;
 export const DRAFT_CHANNELS: readonly DraftChannel[] = DRAFT_CHANNEL_ORDER;
-export type DraftProvider = (typeof DRAFT_PROVIDERS)[number];
+/** A source drafts can be saved to (lib/capabilities/mail.ts DRAFT_SOURCES): "gmail", "outlook-mail", "fastmail". */
+export type DraftProvider = string;
 
-/** What Athena needs from a mail account (Gmail or Outlook: the same tools). */
-export interface MailPort {
-  /** A thread as plain text, with the message to reply to (the latest from someone else) and who sent it. Null when it isn't there. */
-  readThread(connectorId: string, threadId: string): Promise<GmailThread | null>;
-  /** Save a draft; never send. */
-  createDraft(connectorId: string, draft: { to: string[]; subject: string; body: string; replyToMessageId?: string }): Promise<{ id: string; url: string | null }>;
-  /** A few of the owner's own sent emails (to `to` when given), as plain text, for their voice. Empty when none can be read. */
-  sentSamples?(connectorId: string, to: string | null): Promise<string[]>;
-}
+/** What Athena needs from a mail account: the mail.drafts contract (lib/capabilities/mail.ts). */
+export type { MailPort };
 /** The old name, kept for callers that still use it. */
 export type GmailPort = MailPort;
 
@@ -60,12 +54,8 @@ export interface SlackPort {
   ownMessages(): Promise<string[]>;
 }
 
-export interface GmailThread {
-  subject: string;
-  text: string;
-  replyToMessageId: string | null;
-  from: { name: string; email: string } | null;
-}
+/** A thread as plain text (lib/capabilities/mail.ts). */
+export type GmailThread = MailThreadText;
 
 export interface DraftAccount {
   id: string;
@@ -134,7 +124,7 @@ const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").s
 const clip = (s: string, n = MAX_CONTEXT_CHARS) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const accountLabel = (c: Connector) => (c.account_label ? `${c.account_label.charAt(0).toUpperCase()}${c.account_label.slice(1)}` : c.name);
-const isMail = (c: Connector) => (DRAFT_PROVIDERS as readonly string[]).includes(c.provider) && c.status === "connected";
+const isMail = (c: Connector) => !!draftScopeOf(c.provider) && c.status === "connected";
 const portOf = (deps: DraftDeps): MailPort | null => deps.mail ?? deps.gmail ?? null;
 export const CHANNEL_LABEL: Readonly<Record<DraftChannel, string>> = { email: "Email", text: "Text", whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
 
@@ -470,8 +460,6 @@ export interface SaveDraftInput {
   reply?: { connector_id: string; message_id: string } | null;
 }
 
-const PROVIDER_NAME: Record<DraftProvider, string> = { gmail: "Gmail", "outlook-mail": "Outlook", fastmail: "Fastmail" };
-
 /** Put a draft in Gmail or Outlook Drafts. Only accounts with drafts turned on; never sends. */
 export async function saveDraft(input: SaveDraftInput, deps: DraftDeps): Promise<NonNullable<MessageDraft["saved"]> & { draft_id: string }> {
   const mail = portOf(deps);
@@ -489,4 +477,4 @@ export async function saveDraft(input: SaveDraftInput, deps: DraftDeps): Promise
 }
 
 /** "Gmail" or "Outlook", for "Saved to … Drafts". */
-export const draftProviderName = (p: DraftProvider | undefined) => PROVIDER_NAME[p ?? "gmail"];
+export const draftProviderName = (p: DraftProvider | undefined) => mailName(p ?? "gmail");

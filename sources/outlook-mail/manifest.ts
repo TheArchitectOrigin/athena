@@ -1,6 +1,7 @@
 // Outlook mail: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
 import { defineSource } from "../../lib/sources/types";
-import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";
+import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
+import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_DRAFT_SCOPE, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";
 
 export default defineSource({
   id: "outlook-mail",
@@ -14,7 +15,10 @@ export default defineSource({
   url: MICROSOFT_GRAPH_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] }],
-  capabilities: { mail: { vocabulary: "folders" }, "mail.drafts": {} },
+  capabilities: {
+    mail: { vocabulary: "folders", name: "Outlook", draftsUrl: "https://outlook.office.com/mail/drafts" } satisfies MailOptions,
+    "mail.drafts": { scope: OUTLOOK_DRAFT_SCOPE } satisfies MailDraftsOptions,
+  },
   scope: OUTLOOK_MAIL_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Microsoft",

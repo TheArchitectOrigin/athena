@@ -142,7 +142,7 @@ test("search gives Gmail-shaped threads: latest messages, labels by role, a draf
   assert.deepEqual(t.messages.map((m: { sender: string }) => m.sender), ["Priya Shah <priya@example.com>", "me@fastmail.example"]);
   assert.deepEqual(t.messages[0].labelIds, ["INBOX", "UNREAD"]);
   assert.deepEqual(t.messages[1].labelIds, ["SENT"]);
-  assert.equal(t.messages[0].date, "2026-11-11T09:00:00.000Z");
+  assert.equal(t.messages[0].date, "2026-11-11T09:00:00Z");
   const summary = await run(a, "search_threads", { view: "THREAD_VIEW_SUMMARY" });
   assert.deepEqual(summary.threads.map((x: { id: string; messages: unknown[] }) => [x.id, x.messages.length]), [["T1", 1], ["T2", 1]]);
   assert.deepEqual(summary.threads[1].messages[0].labelIds, ["Receipts", "STARRED"]);

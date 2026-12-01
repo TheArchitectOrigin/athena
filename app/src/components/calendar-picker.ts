@@ -21,6 +21,7 @@ import { plural } from "../lib/format";
 import { getCalendars, updateConnector, type CalendarChoice } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import type { Connector } from "../types";
+import { choiceStorage } from "../../../lib/capabilities/calendar";
 
 type Account = Pick<Connector, "id" | "provider" | "scope" | "calendars">;
 
@@ -34,8 +35,8 @@ const FRESH_MS = 5 * 60_000;
 /** Accounts whose quiet calendars the owner unfolded: they stay open when the sheet rebuilds after a switch. */
 const unfolded = new Set<string>();
 
-/** iCloud keeps its choice as the calendars switched off; Google and Outlook as the ones on. */
-const savesOff = (c: Pick<Connector, "provider">) => c.provider === "icloud-calendar";
+/** Some calendars keep the choice as the ones switched off (iCloud), others as the ones on (Google, Outlook): the manifest says. */
+const savesOff = (c: Pick<Connector, "provider">) => choiceStorage(c.provider) === "chosen-off";
 
 /** "Shared by Rowan · 12 events coming up". */
 function metaFor(c: CalendarChoice): string {

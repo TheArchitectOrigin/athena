@@ -18,6 +18,17 @@ export const MICROSOFT_GRAPH_URL = "https://graph.microsoft.com/v1.0";
 export const OUTLOOK_MAIL_SCOPE = "offline_access User.Read Mail.Read";
 export const OUTLOOK_CALENDAR_SCOPE = "offline_access User.Read Calendars.Read";
 
+/**
+ * Outlook's draft permission. Like Google's, it's wider than drafts: it also
+ * covers moving and deleting mail (not sending, which is Mail.Send, never
+ * asked for). Athena uses it only for create_draft, and microsoft-graph.ts
+ * refuses any write but a new draft or a draft reply (isDraftCreate).
+ */
+export const OUTLOOK_DRAFT_SCOPE = "Mail.ReadWrite";
+
+/** Outlook Calendar's write permission: answering invites, and adding and moving events. Asked for only when one is switched on. */
+export const OUTLOOK_CALENDAR_WRITE_SCOPE = "Calendars.ReadWrite";
+
 export function isMicrosoftProvider(provider: string): provider is MicrosoftProvider {
   return provider === "outlook-mail" || provider === "outlook-calendar";
 }

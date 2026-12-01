@@ -79,7 +79,8 @@ import {
 } from "../../../lib/db";
 import { addFact, ASSET_KINDS, findAsset, logInteraction, propose, upsertAsset, upsertCommitment, type AssetKind } from "../../../lib/memory";
 import { emailIdOf, mailFrom, type SuggestionEmail } from "../../../lib/suggestion-similar";
-import { MAIL_PROVIDERS } from "../../../lib/suggestion-ignore";
+import { isMailSource } from "../../../lib/capabilities/mail";
+import { isCalendarSource } from "../../../lib/capabilities/calendar";
 import { saveBooking, savePurchase } from "../../../lib/trips";
 import { saveReceipt } from "../../../lib/receipts-save";
 import { RECEIPT_TOOL, receiptInput } from "./receipt-tool";
@@ -1030,7 +1031,7 @@ export class AthenaWriter {
 
   /** Read what a calendar tool returned (list_events, search_events, get_event) for each event's account, calendar and answer. */
   noteCalendarResult(connector: { id: string; provider: string }, args: Record<string, unknown>, text: string): void {
-    if (connector.provider !== "google-calendar" && connector.provider !== "outlook-calendar" && connector.provider !== "icloud-calendar") return;
+    if (!isCalendarSource(connector.provider)) return;
     let out: unknown;
     try {
       out = JSON.parse(text);
@@ -1056,7 +1057,7 @@ export class AthenaWriter {
   private readonly mail = new Map<string, SuggestionEmail>();
 
   noteMailResult(connector: { id: string; provider: string }, text: string): void {
-    if (!MAIL_PROVIDERS.has(connector.provider)) return;
+    if (!isMailSource(connector.provider)) return;
     for (const [id, m] of mailFrom(text)) {
       const had = this.mail.get(id);
       if (!had || (!had.subject && m.subject)) this.mail.set(id, { ...m, connector_id: connector.id });

@@ -15,10 +15,10 @@
  * a mail account allowed to save drafts (never a send).
  */
 import { microsoftDirect, type MicrosoftProvider } from "../../../lib/presets/microsoft";
-import { canDraft, canMove, canRsvp, CREATE_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
+import { canDraft, canMove, canRsvp, RSVP_TOOL } from "../../../lib/connector-presets";
 
-/** The calendar writes behind "Let Athena add and update events" (canMove). */
-const EVENT_WRITES = new Set([MOVE_TOOL, CREATE_TOOL, UNDO_CREATE_TOOL]);
+/** The calendar writes behind "Let Athena add and update events" (lib/capabilities/writes.ts). */
+const EVENT_WRITES = new Set(WRITE_CAPABILITIES["calendar.write"].tools);
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { ToolInputError } from "./google-api";
 import type { DirectAccount, DirectAdapter } from "./direct";
@@ -38,13 +38,14 @@ import {
   type GraphContext,
   type GraphTool,
 } from "./microsoft-graph";
+import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
 
 export function microsoftTools(connector: Pick<Connector, "provider" | "scope">): GraphTool[] {
   // create_draft only once "Let Athena save drafts" is on for it.
-  if (connector.provider === "outlook-mail") return OUTLOOK_MAIL_TOOLS.filter((t) => t.name !== "create_draft" || canDraft(connector));
+  if (connector.provider === "outlook-mail") return OUTLOOK_MAIL_TOOLS.filter((t) => offersTool(connector, t.name));
   // respond_to_event only once "Let Athena answer invites" is on for it.
   // move_event, create_event and undo_create_event only with "Let Athena add and update events" on.
-  if (connector.provider === "outlook-calendar") return OUTLOOK_CALENDAR_TOOLS.filter((t) => (t.name !== RSVP_TOOL || canRsvp(connector)) && (!EVENT_WRITES.has(t.name) || canMove(connector)));
+  if (connector.provider === "outlook-calendar") return OUTLOOK_CALENDAR_TOOLS.filter((t) => offersTool(connector, t.name));
   return [];
 }
 
@@ -92,7 +93,7 @@ export async function openMicrosoft(connector: Connector, secrets: ConnectorSecr
   return {
     tools,
     calendars: connector.provider === "outlook-calendar" ? () => outlookCalendarChoices(ctx, connector.calendars) : undefined,
-    mail: connector.provider === "outlook-mail" ? { labels: () => outlookRuleLabels(ctx), preview: (rules) => outlookPreview(ctx, rules), skipped: () => skippedCount(ctx.mail) } : undefined,
+    mail: connector.provider === "outlook-mail" ? { labels: () => outlookRuleLabels(ctx), preview: (rules) => outlookPreview(ctx, rules), skipped: () => skippedCount(ctx.mail), guard: ctx.mail } : undefined,
     async call(name, args) {
       const tool = tools.find((t) => t.name === name);
       if (!tool) return { text: `${name} isn't one of this account's tools`, isError: true };

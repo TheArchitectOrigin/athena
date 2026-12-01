@@ -80,7 +80,6 @@ import {
   presetFor,
   canRsvp,
   MOVE_MARKER,
-  RSVP_SCOPE,
   type ConnectorAuthType,
   type ConnectorOAuthSettings,
   type RecipeId,
@@ -92,7 +91,6 @@ import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
 import { forgetBackfill } from "./money-sync";
 import { withoutAccount } from "../../../lib/presets/octopus-meters";
-import { icloudCalendarChoices } from "./icloud-direct";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";
@@ -104,12 +102,15 @@ import { sendPendingAnswers } from "../../../lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
 import { readRules } from "../../../lib/mail-rules";
+import { isMailSource } from "../../../lib/capabilities/mail";
 import { DataKeyMissing } from "../../../lib/data-box";
 import { zonedToday } from "../../../lib/dates";
 import { siteOrigin } from "../site-origin";
+import { choiceStorage, isCalendarSource, rsvpScopeOf, sendsPendingOnEnable, type CalendarChoice } from "../../../lib/capabilities/calendar";
+import "../../../lib/capabilities/calendar.server";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
 
-/** Accounts whose email the owner's mail rules govern (lib/mail-rules.ts). */
-const READS_MAIL = new Set(["gmail", "outlook-mail", "fastmail"]);
 
 /** The account opened, for its labels or the rules' preview. A sign-in problem is the owner's to fix, said plainly. */
 async function withMail<T>(id: string, run: (mail: NonNullable<NonNullable<Awaited<ReturnType<typeof openConnector>>["direct"]>["mail"]>) => Promise<T>): Promise<T> {
@@ -133,8 +134,8 @@ async function withMail<T>(id: string, run: (mail: NonNullable<NonNullable<Await
 
 type Json = (data: unknown, status?: number) => Response;
 
-/** Accounts whose calendars the owner picks in `calendars` (iCloud picks in `scope`). */
-const CHOOSES_CALENDARS = new Set(["google-calendar", "outlook-calendar"]);
+/** Accounts whose calendars the owner picks in `calendars`; a "chosen-off" calendar (iCloud) picks in `scope` (lib/capabilities/calendar.ts). */
+const CHOOSES_CALENDARS = { has: (provider: string) => choiceStorage(provider) === "chosen-on" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUTH_TYPES = new Set<ConnectorAuthType>(["oauth", "token", "none"]);
@@ -289,8 +290,22 @@ async function sharingKey(id: string, pair: Pick<ConnectorSecrets, "token" | "us
   return found.filter((f) => f && f.secrets.token === pair.token && f.secrets.username === pair.username).map((f) => f!.connector.id);
 }
 
-/** Google Calendar or Outlook: every calendar, through the account's own connection, so a refreshed sign-in is kept. */
-async function calendarChoices(id: string) {
+/**
+ * Every calendar on the account, for the picker, from the source's calendar implementation
+ * (lib/capabilities/calendar.server.ts): through the account's own connection when it reads them there (Google
+ * Calendar, Outlook), so a refreshed sign-in is kept; otherwise with the stored sign-in (iCloud).
+ */
+async function calendarChoices(found: { connector: Connector; secrets: ConnectorSecrets }): Promise<CalendarChoice[]> {
+  const calendar = capabilityOf(SOURCE_SERVERS.find((s) => s.id === found.connector.provider), "calendar");
+  if (!calendar) throw new AthenaInputError("This account can't list its calendars");
+  if (!calendar.choicesNeedAccount) {
+    try {
+      return await calendar.choices(found);
+    } catch (error) {
+      throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
+    }
+  }
+  const id = found.connector.id;
   let open;
   try {
     open = await openConnector(id);
@@ -299,8 +314,7 @@ async function calendarChoices(id: string) {
     throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
   }
   try {
-    if (!open.direct?.calendars) throw new AthenaInputError("This account can't list its calendars");
-    return await open.direct.calendars();
+    return await calendar.choices({ ...found, account: open.direct });
   } catch (error) {
     if (error instanceof AthenaInputError) throw error;
     throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
@@ -361,7 +375,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   const oauthChanged = !!oauth && !sameOAuthSettings(oauth, connector.oauth);
   const scope = str(b, "scope");
   // iCloud Calendar keeps the calendars it reads in `scope`: ids only, and its invites switch.
-  if (scope !== undefined && connector.provider === "icloud-calendar" && (scope.length > 4000 || scope.split(/\s+/).filter(Boolean).some((id) => id !== RSVP_SCOPE["icloud-calendar"] && id !== MOVE_MARKER && !/^[\w.@%~+-]{1,200}$/.test(id)))) {
+  if (scope !== undefined && choiceStorage(connector.provider) === "chosen-off" && (scope.length > 4000 || scope.split(/\s+/).filter(Boolean).some((id) => id !== rsvpScopeOf(connector.provider) && id !== MOVE_MARKER && !/^[\w.@%~+-]{1,200}$/.test(id)))) {
     throw new AthenaInputError("Those aren't calendar ids");
   }
   const scopeChanged = connector.auth_type === "oauth" && scope !== undefined && scope.trim() !== connector.scope;
@@ -427,7 +441,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   // Google Calendar and Outlook: the calendars Athena reads, kept apart from their OAuth scopes.
   const calendars = b.calendars !== undefined && CHOOSES_CALENDARS.has(connector.provider) ? readCalendarIds(b.calendars) : undefined;
   // Gmail and Outlook: which emails Athena reads, sealed under the data key.
-  if (b.mail_rules !== undefined && READS_MAIL.has(connector.provider)) {
+  if (b.mail_rules !== undefined && isMailSource(connector.provider)) {
     try {
       await saveMailRules(id, readRules(b.mail_rules));
     } catch (error) {
@@ -453,7 +467,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   const updated = await updateConnector(id, { name: str(b, "name"), account_label: str(b, "account_label"), scope, calendars, use_in_ask, share_collections, ...save }, { keepSignIn: !!route });
   if (!updated) throw new AthenaInputError("Account not found", 404);
   // iCloud has no sign-in to finish: answers given while its invites switch was off go out now.
-  if (connector.provider === "icloud-calendar" && canRsvp(updated) && !canRsvp(connector)) await sendPendingAnswers(id, { calendar: calendarPort }).catch(() => 0);
+  if (sendsPendingOnEnable(connector.provider) && canRsvp(updated) && !canRsvp(connector)) await sendPendingAnswers(id, { calendar: calendarPort }).catch(() => 0);
   return updated;
 }
 
@@ -601,18 +615,13 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
     // Every calendar on the account, for choosing which ones Athena reads (iCloud saves the choice as `scope`, Google and Outlook as `calendars`).
     if (segments.length === 4 && third === "calendars" && m === "GET") {
       const found = await getConnectorWithSecrets(second).catch(() => null);
-      if (found && CHOOSES_CALENDARS.has(found.connector.provider)) return json({ calendars: await calendarChoices(second) });
-      if (!found || found.connector.provider !== "icloud-calendar") return json({ error: "Not found" }, 404);
-      try {
-        return json({ calendars: await icloudCalendarChoices(found.connector, found.secrets) });
-      } catch (error) {
-        throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach iCloud");
-      }
+      if (!found || !isCalendarSource(found.connector.provider)) return json({ error: "Not found" }, 404);
+      return json({ calendars: await calendarChoices(found) });
     }
     // Gmail and Outlook: the owner's mail rules, the labels they can name, and what they'd skip.
     if (third === "mail" && (segments.length === 4 || segments.length === 5)) {
       const c = await getConnector(second);
-      if (!c || !READS_MAIL.has(c.provider)) return json({ error: "Not found" }, 404);
+      if (!c || !isMailSource(c.provider)) return json({ error: "Not found" }, 404);
       const fourth = segments[4];
       if (segments.length === 4 && m === "GET") {
         const today = zonedToday(new Date(), await getOwnerTimeZone());

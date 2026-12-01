@@ -6,6 +6,16 @@ export type GoogleProvider = "gmail" | "google-calendar";
 
 export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
+/**
+ * Google has no drafts-only permission: gmail.compose also allows sending.
+ * Athena asks for it only when you turn on drafts for an account, uses it
+ * only for create_draft, and mcp-client's callTool refuses every send tool.
+ */
+export const GMAIL_DRAFT_SCOPE = "https://www.googleapis.com/auth/gmail.compose";
+
+/** Google Calendar's write permission: answering invites, and adding and moving events. Asked for only when one is switched on. */
+export const CALENDAR_WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+
 /** Google's REST APIs, which Gmail and Google Calendar accounts call directly by default. */
 export const GOOGLE_API_URL: Record<GoogleProvider, string> = {
   gmail: "https://gmail.googleapis.com/gmail/v1",

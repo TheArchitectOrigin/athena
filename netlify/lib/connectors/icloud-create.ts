@@ -92,7 +92,7 @@ export const newUid = () => `${randomUUID().toUpperCase()}`;
 
 /** PUT a new event into one calendar (If-None-Match: *). Resolves to its URL. */
 export async function createIcloudEvent(session: DavSession, calendarHref: string, a: CreateArgs, opts: { organizer: string; now: Date; uid?: string }): Promise<{ url: string; file: string }> {
-  if (a.attendees.length && !opts.organizer) throw new ToolInputError("iCloud didn't say which address is yours, so Athena can't send invites from it");
+  if (a.attendees.length && !opts.organizer) throw new ToolInputError(`${session.server.name} didn't say which address is yours, so Athena can't send invites from it`);
   const uid = opts.uid ?? newUid();
   const ics = newEventIcs(a, { uid, organizer: opts.organizer, now: opts.now });
   const file = `${uid}.ics`;
@@ -102,7 +102,7 @@ export async function createIcloudEvent(session: DavSession, calendarHref: strin
   } catch (error) {
     // The UID is new, so a file already there is this one, from a try whose answer was lost.
     if (error instanceof IcloudError && error.status === 412) return { url, file };
-    if (error instanceof IcloudError && error.status === 403) throw new ToolInputError("iCloud won't let you add events to this calendar");
+    if (error instanceof IcloudError && error.status === 403) throw new ToolInputError(`${session.server.name} won't let you add events to this calendar`);
     throw error;
   }
   return { url, file };
@@ -117,12 +117,12 @@ export async function deleteCreatedIcloudEvent(session: DavSession, url: string)
     if (error instanceof IcloudError && (error.status === 404 || error.status === 410)) return;
     throw error;
   }
-  if (!got.etag) throw new ToolInputError("Athena couldn't check the event with iCloud, so it left it alone. Try again in a minute");
+  if (!got.etag) throw new ToolInputError(`Athena couldn't check the event with ${session.server.name}, so it left it alone. Try again in a minute`);
   try {
     await session.deleteIfMatch(url, got.etag);
   } catch (error) {
     if (error instanceof IcloudError && error.status === 404) return;
-    if (error instanceof IcloudError && error.status === 412) throw new ToolInputError("The event changed in iCloud since Athena added it, so Athena left it alone. Delete it in Apple's Calendar app if you want it gone");
+    if (error instanceof IcloudError && error.status === 412) throw new ToolInputError(`The event changed in ${session.server.name} since Athena added it, so Athena left it alone. Delete it in Apple's Calendar app if you want it gone`);
     throw error;
   }
 }

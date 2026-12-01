@@ -24,7 +24,7 @@
  */
 
 import { AthenaInputError, getEvent, q, RSVPS, type AthenaEvent, type Rsvp } from "./db";
-import { canRsvp } from "./connector-presets";
+import { calendarName, canClearAnswer, canRsvp, type CalendarPort } from "./capabilities/calendar";
 import { listConnectors } from "./connectors";
 
 export type Answer = Exclude<Rsvp, "none">;
@@ -49,11 +49,8 @@ export function fromCalendar(myResponse: unknown): Rsvp {
 
 export const isRsvp = (v: unknown): v is Rsvp => typeof v === "string" && (RSVPS as readonly string[]).includes(v);
 
-/** Sends one answer to a calendar. Throws with a plain-English message when it can't. */
-export interface CalendarPort {
-  /** `series`: iCloud, one date of a repeating invite, and you chose "All of them". */
-  respond(connectorId: string, invite: { calendarId: string; eventId: string; answer: Rsvp; series?: boolean }): Promise<void>;
-}
+/** Sends one answer to a calendar: the calendar.rsvp contract (lib/capabilities/calendar.ts). */
+export type { CalendarPort };
 
 export interface CalendarInvite {
   connectorId: string;
@@ -98,15 +95,13 @@ export async function syncAnswerOnly(id: string, answer: Rsvp): Promise<void> {
   );
 }
 
-/** "Google Calendar", "Outlook" or "iCloud Calendar", for messages. */
-export function calendarName(provider: string | undefined): string {
-  return provider === "outlook-calendar" ? "Outlook" : provider === "google-calendar" ? "Google Calendar" : provider === "icloud-calendar" ? "iCloud Calendar" : "your calendar";
-}
+/** "Google Calendar", "Outlook" or "iCloud Calendar", for messages: the source's manifest says. */
+export { calendarName };
 
-/** Can this answer go back to the event's calendar? Outlook and iCloud have no way to take an answer back to "no reply". */
+/** Can this answer go back to the event's calendar? Some calendars (Outlook, CalDAV) have no way to take an answer back to "no reply". */
 function sendable(ev: AthenaEvent, answer: Rsvp): boolean {
   if (!ev.calendar_event_id || !ev.rsvp_account?.can_send) return false;
-  return answer !== "none" || ev.rsvp_account.provider === "google-calendar";
+  return answer !== "none" || canClearAnswer(ev.rsvp_account.provider);
 }
 
 export interface AnswerResult {

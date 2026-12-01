@@ -1,7 +1,11 @@
 /**
- * The one way Athena talks to iCloud: WebDAV over HTTPS with the owner's
- * Apple ID and app-specific password (HTTP Basic), for icloud-calendar.ts
- * and icloud-contacts.ts.
+ * The one way Athena talks to a CalDAV or CardDAV server: WebDAV over HTTPS
+ * with the owner's sign-in name and an app password (HTTP Basic), for
+ * icloud-calendar.ts and icloud-contacts.ts. The server is a DavServer: its
+ * name for messages, where discovery starts and which hosts may be sent the
+ * password. iCloud's are ICLOUD below; davServer() makes one for any other
+ * CalDAV address (Fastmail's or a Nextcloud's calendars), allowing only that
+ * address's own host.
  *
  *  - Read-only by construction: `DavMethod` is GET, PROPFIND or REPORT. The
  *    writes are three, each on one event's file: `putIfMatch`, a conditional
@@ -10,8 +14,9 @@
  *    of a new event checked by isNewEventIcs (icloud-create.ts); and
  *    `deleteIfMatch`, the Undo of that, sent only for an event Athena added
  *    (calendar_creates). There's no POST, PROPPATCH or MOVE.
- *  - Only iCloud's own hosts: caldav.icloud.com and contacts.icloud.com, and
- *    the account's partition servers they point to (p42-caldav.icloud.com…).
+ *  - Only the server's own hosts. For iCloud: caldav.icloud.com and
+ *    contacts.icloud.com, and the account's partition servers they point to
+ *    (p42-caldav.icloud.com…).
  *    A redirect is followed by hand, and only to those hosts, so the
  *    password is never sent anywhere else.
  *  - Replies are capped (8 MB), and request addresses, bodies and the
@@ -25,11 +30,40 @@ import { isNewEventIcs } from "./icloud-create";
 export type DavMethod = "GET" | "PROPFIND" | "REPORT";
 export type DavService = "caldav" | "carddav";
 
-const START: Record<DavService, string> = { caldav: "https://caldav.icloud.com", carddav: "https://contacts.icloud.com" };
-const HOSTS: Record<DavService, RegExp> = {
+/** A CalDAV or CardDAV server: what Athena calls it, where discovery starts, and the hosts the password may go to. */
+export interface DavServer {
+  /** For messages: "iCloud". */
+  name: string;
+  /** What the sign-in name is: "Apple ID". */
+  account: string;
+  /** Discovery's first address (RFC 6764: the service's root, or its /.well-known/ address). */
+  start: string;
+  /** May the password go to this host? */
+  allows(hostname: string): boolean;
+}
+
+const ICLOUD_HOSTS: Record<DavService, RegExp> = {
   caldav: /^(?:p\d{1,3}-)?caldav\.icloud\.com$/,
   carddav: /^(?:p\d{1,3}-)?contacts\.icloud\.com$/,
 };
+
+/** iCloud's servers: discovery starts at the root, and the account's own partition servers come back from there. */
+export const ICLOUD: Record<DavService, DavServer> = {
+  caldav: { name: "iCloud", account: "Apple ID", start: "https://caldav.icloud.com/", allows: (h) => ICLOUD_HOSTS.caldav.test(h) },
+  carddav: { name: "iCloud", account: "Apple ID", start: "https://contacts.icloud.com/", allows: (h) => ICLOUD_HOSTS.carddav.test(h) },
+};
+
+/**
+ * Any other CalDAV server, at the https address the owner gives: only that host is sent the password. An address
+ * with no path starts at /.well-known/caldav, which the server redirects to its own (RFC 6764).
+ */
+export function davServer(address: string, name = "your calendar server"): DavServer {
+  const u = new URL(address);
+  if (u.protocol !== "https:" || u.username || u.password) throw new IcloudError(400, "Athena only signs in to a calendar server over https");
+  const host = u.hostname.toLowerCase();
+  const start = u.pathname === "/" || u.pathname === "" ? `${u.origin}/.well-known/caldav` : u.toString();
+  return { name, account: "account", start, allows: (h) => h.toLowerCase() === host };
+}
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
@@ -38,7 +72,7 @@ export const davRetryWaits = { ms: [500, 1500] };
 
 export const NEW_PASSWORD = "Make a new app-specific password";
 
-/** iCloud said no, or didn't answer. `needsOwner`: only the owner can fix it (a new password). */
+/** The server said no, or didn't answer. `needsOwner`: only the owner can fix it (a new password). */
 export class IcloudError extends Error {
   constructor(
     readonly status: number,
@@ -51,29 +85,36 @@ export class IcloudError extends Error {
   }
 }
 
+/** The same error under its general name. */
+export { IcloudError as DavError };
+
 /** Is this an address Athena may send the password to? */
-export function icloudHost(service: DavService, url: string): boolean {
+export function davHost(server: DavServer, url: string): boolean {
   try {
     const u = new URL(url);
-    return u.protocol === "https:" && (u.port === "" || u.port === "443") && HOSTS[service].test(u.hostname) && !u.username && !u.password;
+    return u.protocol === "https:" && (u.port === "" || u.port === "443") && server.allows(u.hostname) && !u.username && !u.password;
   } catch {
     return false;
   }
 }
 
-function refused(status: number): IcloudError {
+/** Is this one of iCloud's own addresses for the service? */
+export const icloudHost = (service: DavService, url: string): boolean => davHost(ICLOUD[service], url);
+
+function refused(status: number, server: DavServer): IcloudError {
+  const name = server.name;
   if (status === 401) return new IcloudError(401, NEW_PASSWORD, true);
-  if (status === 403) return new IcloudError(403, "iCloud turned that down. Check iCloud is on for this Apple ID.");
-  if (status === 404) return new IcloudError(404, "iCloud can't find that");
-  if (status === 429 || status >= 500) return new IcloudError(status, "iCloud isn't answering right now. Try again in a few minutes.", false, true);
-  return new IcloudError(status, `iCloud refused that (${status})`);
+  if (status === 403) return new IcloudError(403, server === ICLOUD.caldav || server === ICLOUD.carddav ? "iCloud turned that down. Check iCloud is on for this Apple ID." : `${name} turned that down. Check the account can use its calendars.`);
+  if (status === 404) return new IcloudError(404, `${name} can't find that`);
+  if (status === 429 || status >= 500) return new IcloudError(status, `${name} isn't answering right now. Try again in a few minutes.`, false, true);
+  return new IcloudError(status, `${name} refused that (${status})`);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function readCapped(res: Response): Promise<string> {
+async function readCapped(res: Response, name: string): Promise<string> {
   const length = Number(res.headers.get("content-length"));
-  if (length > MAX_BYTES) throw new IcloudError(413, "iCloud sent more than Athena reads at once");
+  if (length > MAX_BYTES) throw new IcloudError(413, `${name} sent more than Athena reads at once`);
   if (!res.body) return "";
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -84,29 +125,31 @@ async function readCapped(res: Response): Promise<string> {
     size += value.length;
     if (size > MAX_BYTES) {
       await reader.cancel().catch(() => undefined);
-      throw new IcloudError(413, "iCloud sent more than Athena reads at once");
+      throw new IcloudError(413, `${name} sent more than Athena reads at once`);
     }
     chunks.push(value);
   }
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** A signed-in iCloud service: requests carry the Apple ID and password, to iCloud only. */
+/** A signed-in CalDAV or CardDAV service: requests carry the sign-in name and password, to the server's own hosts only. */
 export class DavSession {
   private readonly auth: string;
 
   constructor(
     readonly service: DavService,
     secrets: Pick<ConnectorSecrets, "token" | "username">,
+    readonly server: DavServer = ICLOUD[service],
   ) {
     const user = secrets.username?.trim();
     const password = secrets.token?.trim();
-    if (!user || !password) throw new IcloudError(401, "Add your Apple ID and an app-specific password", true);
+    if (!user || !password) throw new IcloudError(401, server === ICLOUD[service] ? "Add your Apple ID and an app-specific password" : "Add your username and an app password", true);
     this.auth = `Basic ${Buffer.from(`${user}:${password.replace(/\s+/g, "")}`, "utf8").toString("base64")}`;
   }
 
+  /** The server's origin, for resolving addresses. */
   get origin(): string {
-    return START[this.service];
+    return new URL(this.server.start).origin;
   }
 
   /** One request. 207 and 2xx come back as text; anything else is thrown as an IcloudError. */
@@ -144,7 +187,7 @@ export class DavSession {
   ): Promise<{ status: number; text: string; url: string; etag?: string }> {
     let at = url;
     for (let attempt = 0, hops = 0; ; ) {
-      if (!icloudHost(this.service, at)) throw new IcloudError(400, "Athena only talks to iCloud's own servers");
+      if (!davHost(this.server, at)) throw new IcloudError(400, `Athena only talks to ${this.server.name}'s own servers`);
       const headers: Record<string, string> = { Authorization: this.auth, "User-Agent": "Athena" };
       if (opts.body !== undefined) headers["Content-Type"] = opts.contentType ?? "application/xml; charset=utf-8";
       if (opts.depth !== undefined) headers.Depth = String(opts.depth);
@@ -158,17 +201,17 @@ export class DavSession {
           await sleep(davRetryWaits.ms[attempt++]);
           continue;
         }
-        throw new IcloudError(503, "iCloud isn't answering right now. Try again in a few minutes.", false, true);
+        throw new IcloudError(503, `${this.server.name} isn't answering right now. Try again in a few minutes.`, false, true);
       }
       if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
         const next = new URL(res.headers.get("location")!, at).toString();
-        if (++hops > 3 || !icloudHost(this.service, next)) throw new IcloudError(502, "iCloud pointed Athena somewhere it won't send your password");
+        if (++hops > 3 || !davHost(this.server, next)) throw new IcloudError(502, `${this.server.name} pointed Athena somewhere it won't send your password`);
         at = next;
         continue;
       }
-      if (res.ok) return { status: res.status, text: await readCapped(res), url: at, etag: res.headers.get("etag") ?? undefined };
+      if (res.ok) return { status: res.status, text: await readCapped(res, this.server.name), url: at, etag: res.headers.get("etag") ?? undefined };
       await res.body?.cancel().catch(() => undefined);
-      const err = refused(res.status);
+      const err = refused(res.status, this.server);
       if (err.retryable && attempt < davRetryWaits.ms.length) {
         await sleep(davRetryWaits.ms[attempt++]);
         continue;
@@ -306,17 +349,17 @@ export interface DavHome {
  * PROPFINDs; the first proves the Apple ID and password work.
  */
 export async function discover(session: DavSession): Promise<DavHome> {
-  const start = `${session.origin}/`;
-  const [me] = await session.multistatus("PROPFIND", start, PRINCIPAL, 0);
+  const { name, account } = session.server;
+  const [me] = await session.multistatus("PROPFIND", session.server.start, PRINCIPAL, 0);
   const principalHref = hrefOf(me?.props.get("current-user-principal"));
-  if (!principalHref) throw new IcloudError(502, "iCloud didn't say whose account this is");
+  if (!principalHref) throw new IcloudError(502, `${name} didn't say whose account this is`);
   const principal = session.resolve(principalHref, me.href);
   const [p] = await session.multistatus("PROPFIND", principal, HOME[session.service], 0);
   const homeHref = hrefOf(p?.props.get(session.service === "caldav" ? "calendar-home-set" : "addressbook-home-set"));
-  if (!homeHref) throw new IcloudError(502, session.service === "caldav" ? "iCloud has no calendars for this Apple ID" : "iCloud has no contacts for this Apple ID");
+  if (!homeHref) throw new IcloudError(502, `${name} has no ${session.service === "caldav" ? "calendars" : "contacts"} for this ${account}`);
   let home = session.resolve(homeHref, principal);
   if (!home.endsWith("/")) home += "/";
-  if (!icloudHost(session.service, home)) throw new IcloudError(502, "iCloud pointed Athena somewhere it won't send your password");
+  if (!davHost(session.server, home)) throw new IcloudError(502, `${name} pointed Athena somewhere it won't send your password`);
   const emails = findAll(p.props.get("calendar-user-address-set"), "href")
     .map((h) => h.text.trim())
     .filter((h) => /^mailto:/i.test(h))

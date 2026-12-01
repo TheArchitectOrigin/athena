@@ -14,6 +14,8 @@ import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
 import { presetOrder } from "./sources/order";
 import type { GoogleProvider } from "../sources/_shared/google/api";
+import { DRAFT_SOURCES, draftScopeOf } from "./capabilities/mail";
+import { CALENDAR_SOURCES, calendarWriteScope, canMove, rsvpScopeOf, writesEvents } from "./capabilities/calendar";
 
 export type ConnectorAuthType = "oauth" | "token" | "none";
 export type RecipeId = "calendar-meetings" | "calendar-sync" | "email-digest" | "work-activity" | "life-log" | "plays-watches" | "work-sync" | "home" | "custom";
@@ -185,95 +187,41 @@ export interface PresetSetup {
   heads_up?: string;
 }
 
-export { GMAIL_READ_SCOPE } from "../sources/_shared/google/api";
-/**
- * Google has no drafts-only permission: gmail.compose also allows sending.
- * Athena asks for it only when you turn on drafts for an account, uses it
- * only for create_draft, and mcp-client's callTool refuses every send tool.
+export { GMAIL_READ_SCOPE, GMAIL_DRAFT_SCOPE } from "../sources/_shared/google/api";
+export { OUTLOOK_DRAFT_SCOPE } from "./presets/microsoft";
+export { FASTMAIL_DRAFT_MARKER } from "./presets/fastmail";
+
+/*
+ * Drafts, answering invites and adding and moving events: each source says in its manifest whether it can, and
+ * which permission its switch asks for (lib/capabilities/mail.ts, calendar.ts). The tools each may call, and the
+ * switch that allows them, are a closed map in lib/capabilities/writes.ts.
  */
-export const GMAIL_DRAFT_SCOPE = "https://www.googleapis.com/auth/gmail.compose";
+export { canDraft, DRAFT_SOURCES, draftScopeOf } from "./capabilities/mail";
+export {
+  canMove,
+  canRsvp,
+  CREATE_TOOL,
+  EVENTS_SWITCH,
+  FREE_BUSY_TOOL,
+  MOVE_MARKER,
+  MOVE_TOOL,
+  RSVP_TOOL,
+  rsvpScopeOf,
+  UNDO_CREATE_TOOL,
+  writesEvents,
+} from "./capabilities/calendar";
 
-/**
- * Outlook's draft permission. Like Google's, it's wider than drafts: it also
- * covers moving and deleting mail (not sending, which is Mail.Send, never
- * asked for). Athena uses it only for create_draft, and microsoft-graph.ts
- * refuses any write but a new draft or a draft reply (isDraftCreate).
- */
-export const OUTLOOK_DRAFT_SCOPE = "Mail.ReadWrite";
+/** @deprecated Read draftScopeOf (lib/capabilities/mail.ts). Each source's drafts permission, from the registry. */
+export const DRAFT_SCOPE: Readonly<Record<string, string>> = Object.fromEntries(DRAFT_SOURCES.map((id) => [id, draftScopeOf(id)!]));
+/** @deprecated Read rsvpScopeOf (lib/capabilities/calendar.ts). Each source's answering permission, from the registry. */
+export const RSVP_SCOPE: Readonly<Record<string, string>> = Object.fromEntries(CALENDAR_SOURCES.flatMap((id) => (rsvpScopeOf(id) ? [[id, rsvpScopeOf(id)!]] : [])));
+/** @deprecated Read writesEvents (lib/capabilities/calendar.ts). The sources that add and move events, from the registry. */
+export const MOVE_PROVIDERS: readonly string[] = CALENDAR_SOURCES.filter(writesEvents);
 
-/** The mail accounts drafts can be saved to, and the permission each needs. */
-/**
- * Fastmail has no OAuth scopes: its API token either has "Make changes" or
- * it doesn't. This word in the account's scope is Athena's own switch; the
- * token's permission is Fastmail's, and a read-only token is refused there.
- */
-export const FASTMAIL_DRAFT_MARKER = "drafts";
-
-export const DRAFT_SCOPE: Readonly<Record<string, string>> = { gmail: GMAIL_DRAFT_SCOPE, "outlook-mail": OUTLOOK_DRAFT_SCOPE, fastmail: FASTMAIL_DRAFT_MARKER };
-export const DRAFT_PROVIDERS = ["gmail", "outlook-mail", "fastmail"] as const;
-
-/** Has this account been given draft access (lib/drafts.ts)? */
-export function canDraft(c: { provider: string; scope: string }): boolean {
-  const scope = DRAFT_SCOPE[c.provider];
-  return !!scope && c.scope.split(/\s+/).includes(scope);
-}
-
-/**
- * "Let Athena answer invites": the one calendar write (lib/rsvp.ts). Each
- * permission also covers editing events, so it's asked for only when you
- * turn this on, and Athena uses it only for respond_to_event: Google's
- * attendee patch for your own reply, or Microsoft's accept, tentativelyAccept
- * and decline. google-api.ts and microsoft-graph.ts refuse anything else.
- * iCloud: add its provider and permission here once its branch lands.
- */
-export const RSVP_SCOPE: Readonly<Record<string, string>> = {
-  "google-calendar": "https://www.googleapis.com/auth/calendar.events",
-  "outlook-calendar": "Calendars.ReadWrite",
-  // iCloud has no OAuth scopes: Athena's own marker, kept in `scope` beside the calendars switched off (lib/presets/apple.ts).
-  "icloud-calendar": "athena:answer-invites",
-};
-/** The tool that sends your answer to an invite (google-calendar.ts, microsoft-calendar.ts). */
-export const RSVP_TOOL = "respond_to_event";
-
-/** Has this calendar account been allowed to answer invites? */
-export function canRsvp(c: { provider: string; scope: string }): boolean {
-  const scope = RSVP_SCOPE[c.provider];
-  return !!scope && c.scope.split(/\s+/).includes(scope);
-}
-
-/**
- * "Let Athena add and update events" (lib/scheduling.ts): its own switch,
- * kept in `scope` as Athena's marker on every calendar provider. It was
- * "Let Athena move events you organise" and keeps that marker, so an account
- * that had moving on now has adding on too. On Google and Outlook it needs
- * the same write permission as answering invites (RSVP_SCOPE), which
- * oauthScope adds at sign-in, so switching it on doesn't turn on answering.
- * move_event changes only an event's start and end, and only one the owner
- * organises; create_event adds one event with a fixed set of fields; and
- * undo_create_event deletes only an event Athena added (calendar_creates).
- * google-api.ts, microsoft-graph.ts, icloud-move.ts and icloud-create.ts
- * check the exact request.
- */
-export const MOVE_MARKER = "athena:move-events";
-export const MOVE_TOOL = "move_event";
-export const CREATE_TOOL = "create_event";
-/** Undo of create_event: deletes one event, only one Athena added. */
-export const UNDO_CREATE_TOOL = "undo_create_event";
-export const EVENTS_SWITCH = "Let Athena add and update events";
-/** Guests' busy times (Google freeBusy, Graph getSchedule): a read, busy or free only. */
-export const FREE_BUSY_TOOL = "free_busy";
 /** Accounts whose history Athena loads when they're connected (netlify/lib/connectors/backfill.ts; backfill.test.ts checks the adapters agree). */
 export const HISTORY_LOADS: readonly string[] = [
   ...SOURCE_MANIFESTS.filter((m) => m.loadsHistory).map((m) => m.id),
 ];
-
-
-export const MOVE_PROVIDERS = ["google-calendar", "outlook-calendar", "icloud-calendar"] as const;
-
-/** Has this calendar account been allowed to add events and move ones the owner organises ("Let Athena add and update events")? */
-export function canMove(c: { provider: string; scope: string }): boolean {
-  return (MOVE_PROVIDERS as readonly string[]).includes(c.provider) && c.scope.split(/\s+/).includes(MOVE_MARKER);
-}
 
 /**
  * The scope sent to the provider at sign-in and renewal: Athena's own
@@ -282,8 +230,8 @@ export function canMove(c: { provider: string; scope: string }): boolean {
  */
 export function oauthScope(c: { provider: string; scope: string }): string {
   const parts = c.scope.split(/\s+/).filter((s) => s && !s.startsWith("athena:"));
-  const write = RSVP_SCOPE[c.provider];
-  if (canMove(c) && write && !write.startsWith("athena:") && !parts.includes(write)) parts.push(write);
+  const write = calendarWriteScope(c.provider);
+  if (canMove(c) && write && !parts.includes(write)) parts.push(write);
   return parts.join(" ");
 }
 

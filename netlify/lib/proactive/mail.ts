@@ -13,9 +13,9 @@ import { listConnectors } from "../../../lib/connectors";
 import { resolvePerson } from "../../../lib/memory";
 import { callTool, openConnector } from "../connectors/mcp-client";
 import { parseAddress } from "../connectors/gmail-drafts";
+import { isMailSource } from "../../../lib/capabilities/mail";
 import type { SentThread } from "../../../lib/proactive/types";
 
-const MAIL = new Set(["gmail", "outlook-mail", "fastmail"]);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** A search_threads result (THREAD_VIEW_SUMMARY) → threads whose latest message is the owner's. */
@@ -51,7 +51,7 @@ export function sentThreads(text: string, connector: { id: string; created_at?: 
 }
 
 export async function loadSentMail(): Promise<SentThread[]> {
-  const accounts = (await listConnectors()).filter((c) => MAIL.has(c.provider) && c.status === "connected" && c.allowed_tools.includes("search_threads"));
+  const accounts = (await listConnectors()).filter((c) => isMailSource(c.provider) && c.status === "connected" && c.allowed_tools.includes("search_threads"));
   const out: SentThread[] = [];
   for (const c of accounts) {
     const open = await openConnector(c.id).catch(() => null);

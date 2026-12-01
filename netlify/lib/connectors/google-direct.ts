@@ -23,7 +23,7 @@
  * saves a draft. mcp-client's callTool refuses send, reply and forward
  * tools before anything reaches here.
  */
-import { canDraft, canMove, canRsvp, CREATE_TOOL, GOOGLE_API_URL, googleDirect, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL, type GoogleProvider } from "../../../lib/connector-presets";
+import { canMove, canRsvp, GOOGLE_API_URL, googleDirect, RSVP_TOOL, type GoogleProvider } from "../../../lib/connector-presets";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { GoogleApiError, GoogleSession, GoogleTokenError, ToolInputError, DRAFTS_URL, FREEBUSY_URL, apiUrl, authorizationUrl, exchangeCode, type CreateInsert, type DirectTool, type GoogleContext, type MovePatch, type RsvpPatch } from "./google-api";
 import type { DirectAdapter } from "./direct";
@@ -31,6 +31,7 @@ import { GMAIL_TOOLS, gmailPreview, gmailRuleLabels } from "./google-gmail";
 import { mailGuard, skippedCount, type MailAccount } from "./mail-guard";
 import { CALENDAR_TOOLS, chosenGoogleCalendars, googleCalendarChoices } from "./google-calendar";
 import { once, type CalendarChoice } from "./calendar-choice";
+import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
 
 export interface GoogleDirect {
   tools: DirectTool[];
@@ -42,15 +43,15 @@ export interface GoogleDirect {
   mail?: MailAccount;
 }
 
-/** The calendar writes behind "Let Athena add and update events" (canMove). */
-export const EVENT_WRITES = new Set([MOVE_TOOL, CREATE_TOOL, UNDO_CREATE_TOOL]);
+/** The calendar writes behind "Let Athena add and update events" (lib/capabilities/writes.ts). */
+export const EVENT_WRITES = new Set(WRITE_CAPABILITIES["calendar.write"].tools);
 
 /** The tools an account offers: create_draft only once drafts are on for it. */
 export function directTools(connector: Pick<Connector, "provider" | "scope">): DirectTool[] {
-  if (connector.provider === "gmail") return GMAIL_TOOLS.filter((t) => t.name !== "create_draft" || canDraft(connector));
+  if (connector.provider === "gmail") return GMAIL_TOOLS.filter((t) => offersTool(connector, t.name));
   // respond_to_event only once "Let Athena answer invites" is on for it; move_event only with "Let Athena add and update events";
   // create_event and undo_create_event go with it.
-  if (connector.provider === "google-calendar") return CALENDAR_TOOLS.filter((t) => (t.name !== RSVP_TOOL || canRsvp(connector)) && (!EVENT_WRITES.has(t.name) || canMove(connector)));
+  if (connector.provider === "google-calendar") return CALENDAR_TOOLS.filter((t) => offersTool(connector, t.name));
   return [];
 }
 
@@ -113,7 +114,7 @@ export async function openGoogle(connector: Connector, secrets: ConnectorSecrets
   return {
     tools,
     calendars: provider === "google-calendar" ? () => googleCalendarChoices(ctx, connector.calendars) : undefined,
-    mail: provider === "gmail" ? { labels: () => gmailRuleLabels(ctx), preview: (rules) => gmailPreview(ctx, rules), skipped: () => skippedCount(ctx.mail) } : undefined,
+    mail: provider === "gmail" ? { labels: () => gmailRuleLabels(ctx), preview: (rules) => gmailPreview(ctx, rules), skipped: () => skippedCount(ctx.mail), guard: ctx.mail } : undefined,
     async call(name, args) {
       const tool = tools.find((t) => t.name === name);
       if (!tool) return { text: `${name} isn't one of this account's tools`, isError: true };

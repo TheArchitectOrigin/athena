@@ -26,6 +26,7 @@
  * has none. That's how Trakt's line for a Netflix episode joins it.
  */
 import { swapJournalSection } from "./checkin-journal";
+import { CALENDAR_SOURCES } from "./capabilities/calendar";
 import { randomUUID } from "node:crypto";
 import { blindIndexes, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { isEncryptedPlaceholder } from "./encrypted";
@@ -998,7 +999,8 @@ async function eventsOn(date: string, tz: string): Promise<DayEvent[]> {
 async function calendarLabelList(): Promise<string[]> {
   const rows = await q<{ label: string }>(
     `SELECT label FROM collections WHERE lookahead_days > 0 AND label <> ''
-     UNION SELECT account_label FROM connectors WHERE provider IN ('google-calendar', 'outlook-calendar', 'icloud-calendar') AND account_label <> ''`,
+     UNION SELECT account_label FROM connectors WHERE provider = ANY($1::text[]) AND account_label <> ''`,
+    [[...CALENDAR_SOURCES]],
   );
   return calendarLabelOrder(rows.map((r) => r.label));
 }

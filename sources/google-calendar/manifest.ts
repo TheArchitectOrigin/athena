@@ -1,6 +1,7 @@
 // Google Calendar: Google's REST API (netlify/lib/connectors/google-direct.ts), or Google's MCP server when the account is switched to it. Answering invites and adding or moving events go through the API only.
 import { defineSource } from "../../lib/sources/types";
-import { GOOGLE_API_URL } from "../_shared/google/api";
+import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
+import { CALENDAR_WRITE_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
 
 export default defineSource({
   id: "google-calendar",
@@ -17,7 +18,11 @@ export default defineSource({
     { id: "oauth", auth: "oauth", via: "direct", provides: ["calendar", "calendar.rsvp", "calendar.write"] },
     { id: "mcp", auth: "oauth", via: "mcp", oauthRoute: "mcp", provides: ["calendar"] },
   ],
-  capabilities: { calendar: {}, "calendar.rsvp": {}, "calendar.write": { freeBusy: true } },
+  capabilities: {
+    calendar: { name: "Google Calendar", choiceStorage: "chosen-on", dayLink: "https://calendar.google.com/calendar/r/day/{date}" } satisfies CalendarOptions,
+    "calendar.rsvp": { scope: CALENDAR_WRITE_SCOPE, canClearAnswer: true, sendsPendingOnEnable: false } satisfies CalendarRsvpOptions,
+    "calendar.write": { freeBusy: true, scope: CALENDAR_WRITE_SCOPE } satisfies CalendarWriteOptions,
+  },
   scope: "https://www.googleapis.com/auth/calendar.readonly",
   needsOwnClient: true,
   ownClientLabel: "Google",

@@ -1,6 +1,6 @@
 /**
- * lib/drafts.ts's MailPort, through the account's own Gmail or Outlook
- * connection with its stored sign-in (Google's Gmail API directly,
+ * The mail.drafts contract's MailPort (lib/capabilities/mail.ts), through
+ * any mail account's own connection with its stored sign-in (Google's Gmail API directly,
  * google-direct.ts; Google's Gmail MCP server for an account switched to it;
  * or Microsoft Graph, microsoft-direct.ts, whose tools share Gmail's names
  * and shapes): get_thread to read what a to-do came from, search_threads and
@@ -9,7 +9,7 @@
  * outright, and create_draft only ever runs for an account with drafts on.
  */
 
-import type { MailPort, GmailThread } from "../../../lib/drafts";
+import { mailName, type MailPort, type MailThreadText as GmailThread } from "../../../lib/capabilities/mail";
 import { AthenaInputError } from "../../../lib/db";
 import { callTool, classifyFailure, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
 
@@ -78,7 +78,6 @@ export function ownMessages(text: string): string[] {
     .reverse();
 }
 
-const providerName = (p: string) => (p === "outlook-mail" ? "Outlook" : p === "fastmail" ? "Fastmail" : "Gmail");
 
 export const mailPort: MailPort = {
   async readThread(connectorId, threadId) {
@@ -99,9 +98,9 @@ export const mailPort: MailPort = {
         ...(draft.replyToMessageId ? { replyToMessageId: draft.replyToMessageId } : {}),
       });
       if (r.isError) {
-        const where = providerName(open.connector.provider);
-        // Fastmail's own words already say what to do (a token without Make changes).
-        if (open.connector.provider === "fastmail") throw new AthenaInputError(r.text.slice(0, 300));
+        const where = mailName(open.connector.provider);
+        // A source that signs in with a token says itself what to do (Fastmail: a token without Make changes).
+        if (open.connector.auth_type !== "oauth") throw new AthenaInputError(r.text.slice(0, 300));
         throw new AthenaInputError(
           /scope|permission|insufficient|forbidden|403/i.test(r.text)
             ? `${where} hasn't given Athena draft access for ${open.connector.name} yet. Turn drafts off and on again in Sources, and finish signing in.`
