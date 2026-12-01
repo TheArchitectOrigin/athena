@@ -1,20 +1,52 @@
 /**
- * The server side of a source (sources/<id>/server.ts): the adapter that signs in to it and reads it. Server only.
+ * The server side of a source (sources/<id>/server.ts): the adapter that signs in to it and reads it, and the
+ * capabilities it implements. Server only.
  *
- * While a capability has no contract yet (lib/capabilities/), a source's server module only names its adapter
- * (netlify/lib/connectors/direct.ts DirectAdapter). Sources reached only through MCP, a file or email have no
- * server module.
+ * A capability's contract lives in lib/capabilities/<name>.ts. Its server half adds the implementation's shape to
+ * CapabilityImplementations below, by declaration merging from its own file:
+ *
+ *   declare module "../../netlify/lib/sources" {
+ *     interface CapabilityImplementations { energy: EnergySource }
+ *   }
+ *
+ * From then on defineServer requires an implementation of that capability from every source whose connections
+ * provide it, and refuses one from a source that doesn't. A capability with no entry here is a tag: nothing is
+ * required. Sources reached only through MCP, a file or email have no server module unless they implement one.
  */
-import type { SourceManifest } from "../../lib/sources/types";
+import type { CapabilityId, SourceManifest } from "../../lib/sources/types";
 import type { DirectAdapter } from "./connectors/direct";
+
+/** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */
+export interface CapabilityImplementations {}
+
+/** The capabilities any of a manifest's connections provide. */
+type Provided<M> = M extends { connections: ReadonlyArray<{ provides: ReadonlyArray<infer C> }> } ? C : never;
+/** Of those, the ones whose contract has landed (and so must be implemented). */
+type RequiredCaps<M> = Extract<Provided<M>, keyof CapabilityImplementations>;
 
 export interface SourceServer {
   /** The manifest's id. */
   id: string;
   /** The adapter for the source's direct connections. Several sources may share one (Google's serves Gmail and Calendar). */
   adapter?: DirectAdapter;
+  /** The capabilities it implements, by id. */
+  capabilities?: Partial<{ [K in keyof CapabilityImplementations]: CapabilityImplementations[K] }>;
 }
 
-export function defineServer(manifest: Pick<SourceManifest, "id">, server: Omit<SourceServer, "id">): SourceServer {
-  return { id: manifest.id, ...server };
+type ServerInput<M> = {
+  adapter?: DirectAdapter;
+} & ([RequiredCaps<M>] extends [never]
+  ? { capabilities?: { [id: string]: never } }
+  : { capabilities: { [K in RequiredCaps<M>]: CapabilityImplementations[K] } });
+
+export function defineServer<const M extends Pick<SourceManifest, "id" | "connections">>(manifest: M, server: ServerInput<M>): SourceServer {
+  return { id: manifest.id, ...(server as Omit<SourceServer, "id">) };
 }
+
+/** A source's implementation of one capability, or undefined when it has none. */
+export function capabilityOf<K extends keyof CapabilityImplementations>(server: SourceServer | undefined, id: K): CapabilityImplementations[K] | undefined {
+  return server?.capabilities?.[id] as CapabilityImplementations[K] | undefined;
+}
+
+/** Re-exported for capability files that only need the id type. */
+export type { CapabilityId };
