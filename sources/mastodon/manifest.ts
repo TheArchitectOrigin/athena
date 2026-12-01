@@ -1,0 +1,24 @@
+// Mastodon: the owner's posts and replies on any server, with a read-only access token (netlify/lib/connectors/mastodon-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+import { MASTODON_SCOPE } from "../../lib/presets/reading-social";
+
+export default defineSource({
+  id: "mastodon",
+  label: "Mastodon",
+  tagline: "Your posts, on any server",
+  icon: "chat",
+  category: "social",
+  order: 680,
+  regions: "*",
+  // The owner's own server, named by their profile link: any public host.
+  hosts: ["*"],
+  url: "",
+  urlHint: "https://mastodon.social/@you",
+  auth: "token",
+  connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
+  capabilities: { plays: { kinds: ["posted"] } },
+  scope: MASTODON_SCOPE,
+  readTools: ["my_posts"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: "Your profile link tells Athena which server you're on. It reads your own posts and replies, not boosts or private mentions.",
+});

@@ -1,0 +1,25 @@
+// Withings: the owner's weight, activity and sleep, signed in with the owner's own Withings app (netlify/lib/connectors/withings-direct.ts). Figures are sealed.
+import { defineSource } from "../../lib/sources/types";
+import { WITHINGS_API_URL, WITHINGS_SCOPE, SEALED } from "../../lib/presets/health";
+
+export default defineSource({
+  id: "withings",
+  label: "Withings",
+  tagline: "Weight, activity and sleep",
+  icon: "heart",
+  category: "health",
+  order: 620,
+  regions: "*",
+  hosts: ["wbsapi.withings.net"],
+  url: WITHINGS_API_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
+  capabilities: { health: {} },
+  scope: WITHINGS_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Withings",
+  clientIdHint: "Client ID",
+  readTools: ["body_measures", "daily_activity", "daily_sleep", "day_summary"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: `Make a Withings app once at developer.withings.com/dashboard. Athena reads your weight and body measures, daily activity and sleep. ${SEALED}`,
+});

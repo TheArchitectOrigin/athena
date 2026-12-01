@@ -1,0 +1,25 @@
+// Reddit: the owner's own posts, comments, saves and upvotes, signed in with their own Reddit app (netlify/lib/connectors/reddit-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+import { REDDIT_API_URL, REDDIT_SCOPE } from "../../lib/presets/api-b";
+
+export default defineSource({
+  id: "reddit",
+  label: "Reddit",
+  tagline: "Your posts, comments and saves",
+  icon: "chat",
+  category: "social",
+  order: 540,
+  regions: "*",
+  hosts: ["oauth.reddit.com", "www.reddit.com"],
+  url: REDDIT_API_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] }],
+  capabilities: { plays: { kinds: ["posted", "saved"] } },
+  scope: REDDIT_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Reddit",
+  clientIdHint: "Under your app's name",
+  readTools: ["my_posts", "my_comments", "my_saved", "my_upvoted"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: "Make a Reddit app once, free. At reddit.com/prefs/apps choose Create app, pick web app, name it Athena and paste the redirect URI above. Copy the code under the app's name into Client ID, and the secret into Secret. Reddit now checks new apps by hand, so it may take a few weeks before sign-in works. Athena reads only your own posts, comments, saves and upvotes. It never opens your messages.",
+});

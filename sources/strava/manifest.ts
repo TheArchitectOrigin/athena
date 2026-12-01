@@ -1,0 +1,25 @@
+// Strava: the owner's runs and rides, signed in with the owner's own Strava app (netlify/lib/connectors/strava-direct.ts). Figures are sealed.
+import { defineSource } from "../../lib/sources/types";
+import { STRAVA_API_URL, STRAVA_SCOPE, SEALED } from "../../lib/presets/health";
+
+export default defineSource({
+  id: "strava",
+  label: "Strava",
+  tagline: "Your runs and rides",
+  icon: "flag",
+  category: "health",
+  order: 600,
+  regions: "*",
+  hosts: ["www.strava.com"],
+  url: STRAVA_API_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
+  capabilities: { health: {} },
+  scope: STRAVA_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Strava",
+  clientIdHint: "Client ID, a number",
+  readTools: ["activities", "day_summary"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: `Make a Strava app once at strava.com/settings/api. You need a Strava subscription for that. Athena reads your activities, private ones too, and never posts. ${SEALED}`,
+});
