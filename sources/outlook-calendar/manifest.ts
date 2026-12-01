@@ -1,0 +1,25 @@
+// Outlook Calendar: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_CALENDAR_SCOPE } from "../../lib/presets/microsoft";
+
+export default defineSource({
+  id: "outlook-calendar",
+  label: "Outlook Calendar",
+  tagline: "Events, attendees and descriptions",
+  icon: "calendar",
+  category: "email-calendar",
+  order: 480,
+  regions: "*",
+  hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
+  url: MICROSOFT_GRAPH_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["calendar", "calendar.rsvp", "calendar.write"] }],
+  capabilities: { calendar: {}, "calendar.rsvp": {}, "calendar.write": { freeBusy: true } },
+  scope: OUTLOOK_CALENDAR_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Microsoft",
+  readTools: ["list_events", "get_event", "search_events", "list_calendars"],
+  recipes: ["calendar-meetings", "calendar-sync", "custom"],
+  clientIdHint: CLIENT_ID_HINT,
+  help: `If you registered Athena for Outlook, paste the same ID and secret. If not, register it once, free. ${ENTRA_STEPS} Athena can read your calendar but never change it.`,
+});

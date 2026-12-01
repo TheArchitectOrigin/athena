@@ -1,0 +1,28 @@
+// Gmail: Google's REST API (netlify/lib/connectors/google-direct.ts), or Google's MCP server when the account is switched to it.
+import { defineSource } from "../../lib/sources/types";
+import { GMAIL_READ_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
+
+export default defineSource({
+  id: "gmail",
+  label: "Gmail",
+  tagline: "Search and read your email",
+  icon: "mail",
+  category: "email-calendar",
+  order: 0,
+  regions: "*",
+  hosts: ["gmail.googleapis.com", "oauth2.googleapis.com"],
+  url: GOOGLE_API_URL.gmail,
+  auth: "oauth",
+  connections: [
+    { id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] },
+    { id: "mcp", auth: "oauth", via: "mcp", oauthRoute: "mcp", provides: ["mail", "mail.drafts"] },
+  ],
+  capabilities: { mail: { vocabulary: "labels" }, "mail.drafts": {} },
+  scope: GMAIL_READ_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Google",
+  readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
+  recipes: ["email-digest", "custom"],
+  help:
+    "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project. In that project, turn on the Gmail API, create an OAuth client (type “Web application”), add the redirect URI above, and paste the client's ID and secret. One client works for all your Google accounts. Athena asks for read-only access.",
+});

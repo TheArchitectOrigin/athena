@@ -1,0 +1,25 @@
+// Outlook mail: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";
+
+export default defineSource({
+  id: "outlook-mail",
+  label: "Outlook",
+  tagline: "Search and read your email",
+  icon: "mail",
+  category: "email-calendar",
+  order: 470,
+  regions: "*",
+  hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
+  url: MICROSOFT_GRAPH_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] }],
+  capabilities: { mail: { vocabulary: "folders" }, "mail.drafts": {} },
+  scope: OUTLOOK_MAIL_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Microsoft",
+  readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
+  recipes: ["email-digest", "custom"],
+  clientIdHint: CLIENT_ID_HINT,
+  help: `Register Athena with Microsoft once, free. ${ENTRA_STEPS} One registration covers Outlook Calendar and all your Microsoft accounts. Athena can read your mail but never send, move or delete it.`,
+});

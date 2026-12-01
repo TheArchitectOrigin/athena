@@ -1,0 +1,47 @@
+// Todoist: its hosted MCP server when signed in; its API with a personal token (netlify/lib/connectors/todoist-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "todoist",
+  label: "Todoist",
+  tagline: "Tasks, projects and what you've finished",
+  icon: "checklist",
+  category: "projects",
+  order: 120,
+  regions: "*",
+  hosts: ["api.todoist.com"],
+  url: "https://ai.todoist.net/mcp",
+  auth: "oauth",
+  altAuth: ["token"],
+  connections: [
+    { id: "oauth", auth: "oauth", via: "mcp", provides: [] },
+    { id: "token", auth: "token", via: "direct", provides: ["tasks", "habits"] },
+  ],
+  capabilities: { tasks: {}, habits: {} },
+  scope: "",
+  readTools: [
+    "find-tasks",
+    "find-tasks-by-date",
+    "find-completed-tasks",
+    "find-projects",
+    "find-sections",
+    "find-comments",
+    "find-labels",
+    "find-filters",
+    "find-activity",
+    "find-project-collaborators",
+    "get-overview",
+    "get-productivity-stats",
+    "get-project-activity-stats",
+    "user-info",
+    "search",
+    "fetch",
+    // With a personal API token, Athena calls Todoist itself (netlify/lib/connectors/todoist-direct.ts).
+    "routines_on",
+    "completed_tasks",
+    "completed_events",
+  ],
+  aliases: ["habits", "routines", "recurring tasks"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist → Settings → Integrations → Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day.",
+});

@@ -1,0 +1,31 @@
+// Slack: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "slack",
+  label: "Slack",
+  tagline: "Search channels and read threads",
+  icon: "inbox",
+  category: "chat",
+  order: 40,
+  regions: "*",
+  hosts: [],
+  url: "https://mcp.slack.com/mcp",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "",
+  readTools: [
+    "slack_search_public",
+    "slack_search_public_and_private",
+    "slack_read_channel",
+    "slack_read_thread",
+    "slack_search_channels",
+    "slack_search_users",
+    "slack_read_user_profile",
+    "slack_list_user_channels",
+    "slack_read_canvas",
+  ],
+  recipes: ["work-activity", "custom"],
+  help: "Slack's hosted MCP server. If your workspace requires a registered Slack app, add its client ID and secret under “Your own sign-in client”.",
+});

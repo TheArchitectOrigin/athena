@@ -1,0 +1,48 @@
+// PostHog: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "posthog",
+  label: "PostHog",
+  tagline: "Dashboards, insights and feature flags",
+  icon: "graph",
+  category: "engineering",
+  order: 170,
+  regions: "*",
+  hosts: [],
+  // mode=tools lists each tool on its own (the default is one catch-all `exec`);
+  // readonly=true is PostHog's documented read-only mode.
+  url: "https://mcp.posthog.com/mcp?mode=tools&readonly=true",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "",
+  readTools: [
+    "docs-search",
+    "organizations-get",
+    "projects-get",
+    "user-get",
+    "dashboards-get-all",
+    "dashboard-get",
+    "insights-list",
+    "insight-get",
+    "query-trends",
+    "query-funnel",
+    "query-retention",
+    "query-paths",
+    "query-stickiness",
+    "query-error-tracking-issues-list",
+    "query-error-tracking-issue",
+    "feature-flag-get-all",
+    "feature-flag-get-definition",
+    "experiment-list",
+    "experiment-get",
+    "experiment-results-get",
+    "surveys-get-all",
+    "survey-get",
+    "annotations-list",
+    "web-analytics-weekly-digest",
+  ],
+  recipes: ["custom"],
+  help: "Signs in with your PostHog account. Athena connects in PostHog's read-only mode.",
+});

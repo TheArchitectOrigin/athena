@@ -1,5 +1,5 @@
 /**
- * Service marks for the presets in lib/presets/business.ts, keyed by preset id.
+ * Service marks for the meetings, chat, docs, sales and automation sources (sources/<id>/), keyed by source id.
  * Inline SVG strings, merged into brand-logo.ts's MARKS. Same rules as
  * there: drawn inline, nothing fetched; the service's own colours where they
  * are fixed, currentColor where the mark is monochrome. Simplified to read
