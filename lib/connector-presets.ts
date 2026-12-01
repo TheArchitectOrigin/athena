@@ -8,12 +8,8 @@
  */
 
 import type { AddressFields } from "./address-fields";
-import { WORK_PRESETS } from "./presets/work";
-import { BUSINESS_PRESETS } from "./presets/business";
-import { MICROSOFT_PRESETS, microsoftDirect } from "./presets/microsoft";
 import { API_PRESETS, apiADirect } from "./presets/api";
 import { API_B_PRESETS, apiBDirect } from "./presets/api-b";
-import { APPLE_PRESETS, appleDirect } from "./presets/apple";
 import { HEALTH_PRESETS, healthDirect } from "./presets/health";
 import { MEDIA_TRAVEL_PRESETS, mediaTravelDirect } from "./presets/media-travel";
 import { NETFLIX_PRESETS, netflixDirect } from "./presets/netflix";
@@ -24,12 +20,11 @@ import { FLIGHTS_PRESETS, flightsDirect } from "./presets/flights";
 import { LIVE_TRAVEL_PRESETS, liveTravelDirect } from "./presets/live-travel";
 import { CAR_PRESETS, carDirect } from "./presets/car";
 import { HOME_PRESETS, homeDirect } from "./presets/home";
-import { FASTMAIL_PRESETS, fastmailDirect } from "./presets/fastmail";
-import { DOCUMENTS_PRESETS, documentsDirect } from "./presets/documents";
 import { LIFE_B_PRESETS, lifeBDirect } from "./presets/life-b";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
 import { presetOrder } from "./sources/order";
+import type { GoogleProvider } from "../sources/_shared/google/api";
 
 export type ConnectorAuthType = "oauth" | "token" | "none";
 export type RecipeId = "calendar-meetings" | "calendar-sync" | "email-digest" | "work-activity" | "life-log" | "plays-watches" | "work-sync" | "home" | "custom";
@@ -201,7 +196,7 @@ export interface PresetSetup {
   heads_up?: string;
 }
 
-export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+export { GMAIL_READ_SCOPE } from "../sources/_shared/google/api";
 /**
  * Google has no drafts-only permission: gmail.compose also allows sending.
  * Athena asks for it only when you turn on drafts for an account, uses it
@@ -305,13 +300,7 @@ export function oauthScope(c: { provider: string; scope: string }): string {
   return parts.join(" ");
 }
 
-export type GoogleProvider = "gmail" | "google-calendar";
-
-/** Google's REST APIs, which Gmail and Google Calendar accounts call directly by default. */
-export const GOOGLE_API_URL: Record<GoogleProvider, string> = {
-  gmail: "https://gmail.googleapis.com/gmail/v1",
-  "google-calendar": "https://www.googleapis.com/calendar/v3",
-};
+export { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
 
 /** Google's MCP servers, for an account switched to them (`oauth.google_route`). */
 export const GOOGLE_MCP_URL: Record<GoogleProvider, string> = {
@@ -335,7 +324,7 @@ export function googleDirect(c: { provider: string; auth_type: string; oauth?: C
 
 /** Does Athena call the service's own API for this account, rather than an MCP server? (netlify/lib/connectors/direct.ts) */
 export function directApi(c: { provider: string; auth_type: string; oauth?: ConnectorOAuthSettings | null }): boolean {
-  return sourceDirect(c) || googleDirect(c) || microsoftDirect(c) || apiADirect(c) || apiBDirect(c) || appleDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || carDirect(c) || documentsDirect(c) || lifeBDirect(c) || homeDirect(c) || fastmailDirect(c);
+  return sourceDirect(c) || apiADirect(c) || apiBDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || carDirect(c) || lifeBDirect(c) || homeDirect(c);
 }
 
 /** A source in sources/ whose connection for this account goes straight to the service's API. */
@@ -343,159 +332,6 @@ function sourceDirect(c: { provider: string; auth_type: string; oauth?: Connecto
   const m = SOURCE_MANIFESTS.find((s) => s.id === c.provider);
   return !!m && connectionFor(m, c)?.via === "direct";
 }
-
-/**
- * Presets live in one file per area so parallel work never edits the same
- * list: lib/presets/*.ts each export an array, joined below in this order,
- * always before "Other MCP server", which stays last.
- */
-const CORE_PRESETS: ConnectorPreset[] = [
-  {
-    id: "gmail",
-    label: "Gmail",
-    tagline: "Search and read your email",
-    icon: "mail",
-    category: "email-calendar",
-    url: GOOGLE_API_URL.gmail,
-    auth: "oauth",
-    scope: GMAIL_READ_SCOPE,
-    needsOwnClient: true,
-    ownClientLabel: "Google",
-    readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
-    recipes: ["email-digest", "custom"],
-    help:
-      "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project. In that project, turn on the Gmail API, create an OAuth client (type “Web application”), add the redirect URI above, and paste the client's ID and secret. One client works for all your Google accounts. Athena asks for read-only access.",
-  },
-  {
-    id: "google-calendar",
-    label: "Google Calendar",
-    tagline: "Events, attendees and descriptions",
-    icon: "calendar",
-    category: "email-calendar",
-    url: GOOGLE_API_URL["google-calendar"],
-    auth: "oauth",
-    scope: "https://www.googleapis.com/auth/calendar.readonly",
-    needsOwnClient: true,
-    ownClientLabel: "Google",
-    readTools: ["list_events", "get_event", "search_events", "list_calendars"],
-    recipes: ["calendar-meetings", "calendar-sync", "custom"],
-    help:
-      "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project, the same one as for Gmail if you have it. In that project, turn on the Google Calendar API, add the redirect URI above to the client, and paste the client's ID and secret. Athena asks for read-only access.",
-  },
-  {
-    id: "granola",
-    label: "Granola",
-    tagline: "Meeting notes and transcripts",
-    icon: "note",
-    category: "meetings",
-    url: "https://mcp.granola.ai/mcp",
-    auth: "oauth",
-    scope: "",
-    readTools: [
-      "list_meetings",
-      "search_meetings",
-      "get_meetings",
-      "get_meeting_transcript",
-      "search_transcripts",
-      "list_meeting_folders",
-      "query_granola_meetings",
-    ],
-    recipes: ["calendar-meetings", "custom"],
-    help: "Meeting notes and transcripts. Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs.",
-  },
-  {
-    id: "linear",
-    label: "Linear",
-    tagline: "Issues, projects and cycles",
-    icon: "project",
-    category: "projects",
-    url: "https://mcp.linear.app/mcp",
-    auth: "oauth",
-    altAuth: ["token"],
-    scope: "",
-    readTools: [
-      "list_issues",
-      "get_issue",
-      "list_comments",
-      "list_projects",
-      "get_project",
-      "list_teams",
-      "get_team",
-      "list_users",
-      "get_user",
-      "list_cycles",
-      "list_documents",
-      "get_document",
-      "list_issue_statuses",
-      "list_issue_labels",
-      "list_milestones",
-      "get_milestone",
-    ],
-    recipes: ["work-activity", "work-sync", "custom"],
-    help: "Signs in with your Linear account. You can paste a personal API key instead.",
-  },
-  {
-    id: "slack",
-    label: "Slack",
-    tagline: "Search channels and read threads",
-    icon: "inbox",
-    category: "chat",
-    url: "https://mcp.slack.com/mcp",
-    auth: "oauth",
-    scope: "",
-    readTools: [
-      "slack_search_public",
-      "slack_search_public_and_private",
-      "slack_read_channel",
-      "slack_read_thread",
-      "slack_search_channels",
-      "slack_search_users",
-      "slack_read_user_profile",
-      "slack_list_user_channels",
-      "slack_read_canvas",
-    ],
-    recipes: ["work-activity", "custom"],
-    help: "Slack's hosted MCP server. If your workspace requires a registered Slack app, add its client ID and secret under “Your own sign-in client”.",
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    tagline: "Pull requests, commits and issues",
-    icon: "folder",
-    category: "engineering",
-    url: "https://api.githubcopilot.com/mcp/",
-    auth: "token",
-    altAuth: ["oauth"],
-    scope: "",
-    readTools: [
-      "get_me",
-      "list_pull_requests",
-      "pull_request_read",
-      "search_pull_requests",
-      "list_commits",
-      "get_commit",
-      "list_issues",
-      "issue_read",
-      "search_issues",
-      "list_branches",
-    ],
-    recipes: ["work-activity", "work-sync", "custom"],
-    help: "GitHub's hosted MCP server. Paste a fine-grained personal access token with read-only access to the repositories you want collected.",
-  },
-  {
-    id: "notion",
-    label: "Notion",
-    tagline: "Search and read pages and databases",
-    icon: "library",
-    category: "docs",
-    url: "https://mcp.notion.com/mcp",
-    auth: "oauth",
-    scope: "",
-    readTools: ["notion-search", "notion-fetch", "notion-get-users", "notion-get-self", "notion-get-comments", "notion-query-data-sources"],
-    recipes: ["custom"],
-    help: "Signs in with your Notion account and the pages you share with Athena.",
-  },
-];
 
 const CUSTOM_PRESET: ConnectorPreset = {
   id: "custom",
@@ -514,7 +350,7 @@ const CUSTOM_PRESET: ConnectorPreset = {
 };
 
 /** Presets not yet moved into sources/. Each area's list empties as its services move. */
-const LEGACY_PRESETS: ConnectorPreset[] = [...CORE_PRESETS, ...WORK_PRESETS, ...BUSINESS_PRESETS, ...MICROSOFT_PRESETS, ...FASTMAIL_PRESETS, ...API_PRESETS, ...API_B_PRESETS, ...APPLE_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...CAR_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...DOCUMENTS_PRESETS, ...LIFE_B_PRESETS];
+const LEGACY_PRESETS: ConnectorPreset[] = [...API_PRESETS, ...API_B_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...CAR_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...LIFE_B_PRESETS];
 
 /** Every service, in directory order (lib/sources/order.ts), with "Other MCP server" last. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [

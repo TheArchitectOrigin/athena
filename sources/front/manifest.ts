@@ -1,0 +1,40 @@
+// Front: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "front",
+  label: "Front",
+  tagline: "Shared inbox and team comments",
+  icon: "inbox",
+  category: "chat",
+  order: 320,
+  regions: "*",
+  hosts: [],
+  url: "https://mcp.frontapp.com/mcp",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "read",
+  needsOwnClient: true,
+  readTools: [
+    "search_conversations",
+    "read_conversation",
+    "read_message",
+    "get_attachment",
+    "search_message_templates",
+    "list_tags",
+    "search_contacts",
+    "read_contact",
+    "search_accounts",
+    "read_account",
+    "get_my_identity",
+    "list_inboxes",
+    "list_channels",
+    "list_teammates",
+    "list_teams",
+    "list_statuses",
+  ],
+  recipes: ["work-activity", "custom"],
+  help:
+    "Front doesn't let apps register themselves, so you make one. In Front, go to Settings, then Company, then Developer, create an app with the Front MCP feature and the redirect URI above, then paste its client ID and secret. Athena asks for read-only access.",
+});

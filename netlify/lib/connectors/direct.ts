@@ -16,8 +16,6 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import type { StoredTokens } from "./google-api";
 import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
-import { googleAdapter } from "./google-direct";
-import { microsoftAdapter } from "./microsoft-direct";
 import { traktAdapter } from "./trakt-direct";
 import { youtubeAdapter } from "./youtube-direct";
 import { letterboxdAdapter } from "./feeds-letterboxd";
@@ -26,7 +24,6 @@ import { redditAdapter } from "./reddit-direct";
 import { spotifyAdapter } from "./spotify-direct";
 import { lastfmAdapter } from "./lastfm-direct";
 import { steamAdapter } from "./steam-direct";
-import { icloudAdapter } from "./icloud-direct";
 import { stravaAdapter } from "./strava-direct";
 import { ouraAdapter } from "./oura-direct";
 import { withingsAdapter } from "./withings-direct";
@@ -45,16 +42,13 @@ import { habitifyAdapter } from "./habitify-direct";
 import { monzoAdapter } from "./monzo-direct";
 import { starlingAdapter } from "./starling-direct";
 import { octopusAdapter } from "./octopus-direct";
-import { todoistAdapter } from "./todoist-direct";
 import { flightsAdapter } from "./flights-direct";
 import { liveTravelAdapter } from "./live-travel-direct";
 import { carAdapter } from "./car-direct";
-import { googleDocsAdapter } from "./google-docs";
 import { listenbrainzAdapter } from "./listenbrainz-direct";
 import { raindropAdapter } from "./raindrop-direct";
 import { eventbriteAdapter } from "./eventbrite-direct";
 import { homeConnectAdapter } from "./homeconnect-direct";
-import { fastmailAdapter } from "./fastmail-direct";
 import { SOURCE_SERVERS } from "../../../sources/server";
 
 /** A tool as the account offers it: what Claude reads and what the owner sees. */
@@ -138,8 +132,6 @@ export interface DirectAdapter {
 
 /** Adapters not yet named by a source in sources/. Each line goes when its source moves. */
 const LEGACY_ADAPTERS: DirectAdapter[] = [
-  googleAdapter,
-  microsoftAdapter,
   // Life log (Trakt, YouTube, Letterboxd, Goodreads: trakt-direct.ts, youtube-direct.ts, feeds-*.ts).
   traktAdapter,
   youtubeAdapter,
@@ -150,8 +142,6 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   spotifyAdapter,
   lastfmAdapter,
   steamAdapter,
-  // iCloud Calendar and Contacts, over CalDAV and CardDAV (icloud-direct.ts).
-  icloudAdapter,
   // Health (Strava, Oura, Withings: strava-direct.ts, oura-direct.ts, withings-direct.ts).
   stravaAdapter,
   ouraAdapter,
@@ -177,24 +167,18 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   monzoAdapter,
   starlingAdapter,
   octopusAdapter,
-  // Todoist with a personal token (todoist-direct.ts); signed in with OAuth it stays on the hosted MCP server.
-  todoistAdapter,
   // Live flight times (OpenSky: flights-direct.ts). No tools: Athena asks them itself (live-flights.ts).
   flightsAdapter,
   // Live travel keys (Google Maps routes, TfL, National Rail: live-travel-direct.ts). No tools: Athena asks them itself (live-travel.ts, directions.ts).
   liveTravelAdapter,
   // The car (DVLA, DVSA MOT history: car-direct.ts). No tools: the car sync asks them itself (car-api.ts).
   carAdapter,
-  // Google Docs: "Send to Google Docs" only, drive.file. No tools: Athena writes to it itself (google-docs.ts, lib/documents.ts).
-  googleDocsAdapter,
   // More of the Life log, from the connectors audit (listenbrainz-direct.ts, raindrop-direct.ts, eventbrite-direct.ts).
   listenbrainzAdapter,
   raindropAdapter,
   eventbriteAdapter,
   // Home appliances (homeconnect-direct.ts): read-only, and looked at every 15 minutes by home/appliance-sync.ts.
   homeConnectAdapter,
-  // Fastmail email over JMAP with an API token (fastmail-direct.ts): read-only, Gmail's tool names.
-  fastmailAdapter,
 ];
 
 /** Every adapter: the ones sources/ names (sources/server.ts), then the rest. One adapter may serve several sources. */

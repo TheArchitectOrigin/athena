@@ -1,0 +1,31 @@
+// Google Docs: "Send to Google Docs" only, with drive.file (netlify/lib/connectors/google-docs.ts).
+import { defineSource } from "../../lib/sources/types";
+import { DRIVE_FILE_SCOPE, GOOGLE_DOCS_URL } from "../../lib/presets/documents";
+
+export default defineSource({
+  id: "google-docs",
+  label: "Google Docs",
+  tagline: "Send notes to new docs",
+  icon: "note",
+  category: "docs",
+  order: 870,
+  regions: "*",
+  hosts: ["docs.googleapis.com", "www.googleapis.com", "oauth2.googleapis.com"],
+  aliases: ["google drive", "drive", "docs", "gdocs", "export", "share a note"],
+  url: GOOGLE_DOCS_URL,
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["documents"] }],
+  capabilities: { documents: {} },
+  scope: DRIVE_FILE_SCOPE,
+  needsOwnClient: true,
+  ownClientLabel: "Google",
+  readTools: [],
+  recipes: [],
+  help:
+    "Athena makes a folder called Athena in your Drive and puts each note you send there as a new doc. It asks only for drive.file, so it can see and change the files it made and nothing else in your Drive. Use the same OAuth client as Gmail: turn on the Google Docs API and the Google Drive API in its project.",
+  live: {
+    meta: "Notes you send",
+    foot: "Athena can see and change only the docs it made, in its Athena folder.",
+    added: { title: "Send notes to Google Docs", sentence: "Open a note and choose Send to Google Docs. The doc goes in an Athena folder in your Drive." },
+  },
+});

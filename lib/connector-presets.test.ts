@@ -32,8 +32,8 @@ test("no known-read tool is named like a write", () => {
       if (!allowed.has(`${p.id}:${t}`)) assert.notEqual(classifyTool("custom", t), "write", `${p.id}: ${t} looks like a write`);
 });
 
-// ---------- Work presets (lib/presets/work.ts) ----------
-import { WORK_PRESETS } from "./presets/work";
+// ---------- Work presets (projects, engineering and design: sources/<id>/) ----------
+const WORK_PRESETS = ["atlassian", "asana", "clickup", "monday", "trello", "todoist", "gitlab", "sentry", "netlify", "supabase", "posthog", "neon", "buildkite", "datadog", "miro"].map(presetFor);
 import { WORK_MARKS } from "../app/src/components/brand-marks/work";
 
 test("work presets: right categories, a mark each, and a read-only default allowlist", () => {
@@ -70,8 +70,8 @@ test("work presets: requested scopes are read-only and marks fetch nothing", () 
   }
 });
 
-// ---- Business services (lib/presets/business.ts) ----
-import { BUSINESS_PRESETS } from "./presets/business";
+// ---- Business services (meetings, chat, docs, sales and automation: sources/<id>/) ----
+const BUSINESS_PRESETS = ["zoom", "fireflies", "tldv", "fellow", "krisp", "circleback", "otter", "fathom", "readai", "calendly", "front", "missive", "dropbox", "box", "airtable", "coda", "hubspot", "attio", "close", "intercom", "gorgias", "helpscout", "zapier", "make", "activepieces"].map(presetFor);
 import { BUSINESS_MARKS } from "../app/src/components/brand-marks/business";
 import { ICON_FALLBACK } from "../app/src/components/brand-logo";
 

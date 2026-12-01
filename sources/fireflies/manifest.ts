@@ -1,0 +1,40 @@
+// Fireflies: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "fireflies",
+  label: "Fireflies",
+  tagline: "Meeting transcripts and summaries",
+  icon: "mic",
+  category: "meetings",
+  order: 230,
+  regions: "*",
+  hosts: [],
+  url: "https://api.fireflies.ai/mcp",
+  auth: "oauth",
+  altAuth: ["token"],
+  connections: [
+    { id: "oauth", auth: "oauth", via: "mcp", provides: [] },
+    { id: "token", auth: "token", via: "mcp", provides: [] },
+  ],
+  capabilities: {},
+  scope: "",
+  readTools: [
+    "fireflies_get_transcripts",
+    "fireflies_get_transcript",
+    "fireflies_get_summary",
+    "fireflies_get_active_meetings",
+    "fireflies_get_analytics",
+    "fireflies_list_channels",
+    "fireflies_get_channel",
+    "fireflies_get_soundbites",
+    "fireflies_get_transcript_parts",
+    "fireflies_get_user",
+    "fireflies_get_usergroups",
+    "fireflies_get_user_contacts",
+    "fireflies_search",
+    "fireflies_fetch",
+  ],
+  recipes: ["calendar-meetings", "custom"],
+  help: "Signs in with your Fireflies account. Or paste an API key from Settings > Developer settings.",
+});

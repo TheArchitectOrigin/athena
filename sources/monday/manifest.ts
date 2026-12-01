@@ -1,0 +1,37 @@
+// monday.com: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "monday",
+  label: "monday.com",
+  tagline: "Boards and their updates",
+  icon: "project",
+  category: "projects",
+  order: 100,
+  regions: "*",
+  hosts: [],
+  url: "https://mcp.monday.com/mcp",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "",
+  readTools: [
+    "search",
+    "get_board_info",
+    "get_board_schema",
+    "get_board_items_page",
+    "get_full_board_data",
+    "get_board_activity",
+    "get_updates",
+    "get_user_context",
+    "list_users_and_teams",
+    "list_workspaces",
+    "workspace_info",
+    "read_docs",
+    "get_form",
+    "get_sprints_metadata",
+    "get_sprint_summary",
+  ],
+  recipes: ["work-activity", "custom"],
+  help: "Signs in with your monday.com account. You choose which workspaces Athena can see.",
+});

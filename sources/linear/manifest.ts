@@ -1,0 +1,42 @@
+// Linear: its hosted MCP server. The work sync counts issues from its tools (netlify/lib/connectors/work-sync.ts).
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "linear",
+  label: "Linear",
+  tagline: "Issues, projects and cycles",
+  icon: "project",
+  category: "projects",
+  order: 30,
+  regions: "*",
+  hosts: [],
+  url: "https://mcp.linear.app/mcp",
+  auth: "oauth",
+  altAuth: ["token"],
+  connections: [
+    { id: "oauth", auth: "oauth", via: "mcp", provides: ["work"] },
+    { id: "token", auth: "token", via: "mcp", provides: ["work"] },
+  ],
+  capabilities: { work: { kinds: ["issues"] } },
+  scope: "",
+  readTools: [
+    "list_issues",
+    "get_issue",
+    "list_comments",
+    "list_projects",
+    "get_project",
+    "list_teams",
+    "get_team",
+    "list_users",
+    "get_user",
+    "list_cycles",
+    "list_documents",
+    "get_document",
+    "list_issue_statuses",
+    "list_issue_labels",
+    "list_milestones",
+    "get_milestone",
+  ],
+  recipes: ["work-activity", "work-sync", "custom"],
+  help: "Signs in with your Linear account. You can paste a personal API key instead.",
+});
