@@ -40,20 +40,12 @@ import { mastodonAdapter } from "./mastodon-direct";
 import { whoopAdapter } from "./whoop-direct";
 import { polarAdapter } from "./polar-direct";
 import { netflixAdapter } from "./netflix-history";
-import { swarmAdapter } from "./swarm-direct";
-import { habitifyAdapter } from "./habitify-direct";
-import { monzoAdapter } from "./monzo-direct";
-import { starlingAdapter } from "./starling-direct";
-import { octopusAdapter } from "./octopus-direct";
 import { todoistAdapter } from "./todoist-direct";
-import { flightsAdapter } from "./flights-direct";
-import { liveTravelAdapter } from "./live-travel-direct";
 import { carAdapter } from "./car-direct";
 import { googleDocsAdapter } from "./google-docs";
 import { listenbrainzAdapter } from "./listenbrainz-direct";
 import { raindropAdapter } from "./raindrop-direct";
 import { eventbriteAdapter } from "./eventbrite-direct";
-import { homeConnectAdapter } from "./homeconnect-direct";
 import { fastmailAdapter } from "./fastmail-direct";
 import { SOURCE_SERVERS } from "../../../sources/server";
 
@@ -170,19 +162,8 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   polarAdapter,
   // Netflix: import-only, nothing to call (netflix-history.ts).
   netflixAdapter,
-  // Places and travel (Swarm: swarm-direct.ts).
-  swarmAdapter,
-  // Habits, money and home (habitify-direct.ts, monzo-direct.ts, starling-direct.ts, octopus-direct.ts). Money and home are read by money-sync.ts, never by Claude.
-  habitifyAdapter,
-  monzoAdapter,
-  starlingAdapter,
-  octopusAdapter,
   // Todoist with a personal token (todoist-direct.ts); signed in with OAuth it stays on the hosted MCP server.
   todoistAdapter,
-  // Live flight times (OpenSky: flights-direct.ts). No tools: Athena asks them itself (live-flights.ts).
-  flightsAdapter,
-  // Live travel keys (Google Maps routes, TfL, National Rail: live-travel-direct.ts). No tools: Athena asks them itself (live-travel.ts, directions.ts).
-  liveTravelAdapter,
   // The car (DVLA, DVSA MOT history: car-direct.ts). No tools: the car sync asks them itself (car-api.ts).
   carAdapter,
   // Google Docs: "Send to Google Docs" only, drive.file. No tools: Athena writes to it itself (google-docs.ts, lib/documents.ts).
@@ -191,8 +172,6 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   listenbrainzAdapter,
   raindropAdapter,
   eventbriteAdapter,
-  // Home appliances (homeconnect-direct.ts): read-only, and looked at every 15 minutes by home/appliance-sync.ts.
-  homeConnectAdapter,
   // Fastmail email over JMAP with an API token (fastmail-direct.ts): read-only, Gmail's tool names.
   fastmailAdapter,
 ];
