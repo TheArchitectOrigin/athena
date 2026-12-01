@@ -15,5 +15,5 @@ export default defineFileSource({
     accepts: { ext: ["opml", "xml"], mime: ["text/xml", "text/x-opml", "application/xml"] },
     card: { name: "Overcast", tagline: "Podcasts you've played, from a file", aliases: "podcast podcasts listening episodes opml", unit: ["episode", "episodes"], order: 30 },
   },
-  help: "No sign-in. At overcast.fm, open Account and download the OPML with everything, then import it here.",
+  help: "Nothing to connect. The Overcast app can't export, so download the extended OPML under Export at overcast.fm, then import it here.",
 });

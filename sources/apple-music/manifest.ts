@@ -22,5 +22,5 @@ export default defineFileSource({
       sample: "A year and a half of listening, with a sample file",
     },
   },
-  help: "No sign-in. Ask for a copy of your data at privacy.apple.com, choose Apple Media Services, and import the zip Apple sends.",
+  help: "No sign-in. Request a copy of your data at privacy.apple.com, tick Apple Media Services, and import the zip Apple sends.",
 });

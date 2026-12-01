@@ -768,7 +768,8 @@ export async function parseAmazonExport(files: Array<{ name: string; text: strin
         const ep = tidy(cell(r, episode), 200);
         const se = cell(r, season) ? (/^\d+$/.test(cell(r, season)) ? `Season ${cell(r, season)}` : tidy(cell(r, season), 40)) : split.season;
         const show = !!(ep || se);
-        const subtitle = [se, ep].filter(Boolean).join(" · ") || undefined;
+        // " - ", as Days stores it: " · " is Days' own separator (the server's check would change it anyway).
+        const subtitle = [se, ep].filter(Boolean).join(" - ") || undefined;
         const a = cell(r, asin).toUpperCase();
         const key = a || nameKey(`${split.title} ${se ?? ""} ${ep}`);
         addMedia(day, { source: "prime_video", key, title: split.title, ...(subtitle ? { subtitle } : {}), ...(Number.isFinite(seconds) && seconds > 0 ? { minutes: seconds / 60 } : {}), ...(show ? { show: true } : {}) });

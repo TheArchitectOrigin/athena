@@ -22,5 +22,5 @@ export default defineFileSource({
       sample: "Series and films, with a sample file",
     },
   },
-  help: "No sign-in. Ask the BBC for your personal data from your BBC account settings, and import the file it sends.",
+  help: "No sign-in. In your BBC account settings, choose Download your data, then import the file the BBC sends.",
 });

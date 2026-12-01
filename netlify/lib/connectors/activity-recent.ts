@@ -15,7 +15,9 @@
  *  - Steam: `<day>:<app id>`, minutes from the game's total the day before.
  *  - Lichess, Chess.com: `chess:<day>`, one entry a site a day.
  *  - Raindrop.io, Eventbrite: the history load's (backfill-tools.ts).
- *  - Habitify: `<habit id>:<day>`; Todoist: `<task id>:<day>`.
+ *  - Habitify and Todoist: the habits contract's `<day>:<habit or task id>`
+ *    (lib/capabilities/habits.ts). A day written before as `<id>:<day>`
+ *    keeps that id (media-sync.ts keepOldHabitIds).
  *  - Reddit: the post or comment's link; saved and upvoted
  *    `saved:<link>`, `upvoted:<link>`, on the day first seen.
  *  - Bluesky, Mastodon: the post's link; a busy day's count `posts:<day>`.
@@ -34,6 +36,7 @@ import { addDays, zonedToday } from "../../../lib/dates";
 import { matchKey, readRating, type EntryInput } from "../../../lib/days";
 import { HealthInputError, readHealthDay, type HealthDay, type HealthSource } from "../../../lib/health";
 import type { WatchReadInput } from "../../../lib/watch-read-sync";
+import { habitEntry } from "../../../lib/capabilities/habits";
 import { eventbriteRows, raindropRows } from "./backfill-tools";
 import type { DirectAccount } from "./direct";
 import type { ChessGame } from "./lichess-direct";
@@ -324,13 +327,13 @@ export const eventbriteRecent = activity({
 
 // ---------- Habits ----------
 
-/** Habitify: one habit entry per habit a day, done (1) or not (0), its note as given. */
+/** Habitify: one habit entry per habit a day, done (1) or not (0), its note as given, under the habits contract's id. */
 export function habitifyRows(date: string, rows: Row[]): Dated[] {
   return rows.flatMap((h) => {
     const id = str(h.habit_id);
     const name = str(h.name);
     if (!id || !name) return [];
-    return [{ date, entry: { kind: "habit", source: "habitify", external_id: `${id}:${date}`, title: name, count: h.done === true ? 1 : 0, group: "habits", ...(str(h.note) ? { note: str(h.note) } : {}) } as EntryInput }];
+    return [{ date, entry: habitEntry("habitify", date, { key: id, name, done: h.done === true, note: str(h.note) }) }];
   });
 }
 
@@ -340,11 +343,11 @@ export function todoistRows(date: string, rows: Row[]): Dated[] {
     const id = str(t.task_id);
     const name = str(t.name);
     if (!id || !name) return [];
-    return [{ date, entry: clean({ kind: "habit", source: "todoist", external_id: `${id}:${date}`, title: name, group: "habits", at: str(t.at) }) }];
+    return [{ date, entry: habitEntry("todoist", date, { key: id, name, done: true, at: str(t.at) }) }];
   });
 }
 
-const habits = (source: "habitify" | "todoist", tool: string, map: (date: string, rows: Row[]) => Dated[], withhold: string[]) =>
+const habits = (source: string, tool: string, map: (date: string, rows: Row[]) => Dated[], withhold: string[]) =>
   activity({
   source,
   tools: [tool],

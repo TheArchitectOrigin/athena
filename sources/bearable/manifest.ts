@@ -15,5 +15,5 @@ export default defineFileSource({
     accepts: { ext: ["csv"], mime: ["text/csv"] },
     card: { name: "Bearable", tagline: "Mood, symptoms and factors, from a file", aliases: "mood energy symptoms health habits factors", unit: ["day", "days"], order: 20 },
   },
-  help: "No sign-in. In Bearable, open Settings, then Export data, and import the CSV here.",
+  help: "No sign-in. In Bearable, open Settings, export your data as CSV and import it here.",
 });

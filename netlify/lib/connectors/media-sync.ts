@@ -38,7 +38,7 @@ import { getConnector, getConnectorWithSecrets, listCollections, listConnectors,
 import { getOwnerTimeZone, q } from "../../../lib/db";
 import { addDays, zonedToInstant, zonedToday } from "../../../lib/dates";
 import type { HealthDay } from "../../../lib/health";
-import { entriesInRange, matchKey, MAX_ENTRIES_PER_WRITE, readRating, sameThing, touchDays, writeEntries, type DayEntry, type EntryInput } from "../../../lib/days";
+import { entriesInRange, extKeys, matchKey, MAX_ENTRIES_PER_WRITE, readRating, sameThing, touchDays, writeEntries, type DayEntry, type EntryInput } from "../../../lib/days";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { WAIT_AFTER_LIMIT_MS, WAIT_AFTER_TROUBLE_MS } from "./backfill";
 import { emptyHours, foldHours } from "../../../lib/day-hours";
@@ -199,6 +199,26 @@ export function recentFor(connector: Pick<Connector, "provider" | "auth_type" | 
     if (r) return r;
   }
   return directFor(connector)?.recent;
+}
+
+/**
+ * Habit days written before the habits contract's one id scheme (Habitify and Todoist wrote `<id>:<day>`; the contract
+ * says `<day>:<id>`) keep their ids, so a day the check reads again isn't written twice.
+ */
+export async function keepOldHabitIds(entries: Array<{ date: string; entry: EntryInput }>): Promise<Array<{ date: string; entry: EntryInput }>> {
+  const habits = entries.filter((e) => e.entry.kind === "habit" && e.entry.external_id.startsWith(`${e.date}:`));
+  if (!habits.length) return entries;
+  const rows = await q<{ source: string; ext_key: string }>(`SELECT source, ext_key FROM day_entries WHERE kind = 'habit' AND source = ANY($1::text[]) AND date = ANY($2::date[])`, [
+    [...new Set(habits.map((e) => e.entry.source))],
+    [...new Set(habits.map((e) => e.date))],
+  ]);
+  if (!rows.length) return entries;
+  const have = new Set(rows.map((r) => `${r.source}\u0000${r.ext_key}`));
+  return entries.map((e) => {
+    if (!habits.includes(e)) return e;
+    const old = `${e.entry.external_id.slice(e.date.length + 1)}:${e.date}`;
+    return extKeys(e.entry.source, old).some((k) => have.has(`${e.entry.source}\u0000${k}`)) ? { ...e, entry: { ...e.entry, external_id: old } } : e;
+  });
 }
 
 /** Does it write everything the Life log would for this source? */
@@ -367,6 +387,7 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
         st.plays = Object.fromEntries(Object.entries(f.held).filter(([d]) => d >= keepFrom));
       }
       if (r.drop?.length) await dropOwn(r.drop, opts.source);
+      entries = await keepOldHabitIds(entries);
       const w = await writeRecent(entries, r.watchRead, { source: opts.source, runId: opts.runId, today, sinceDay });
       if (r.health?.length) await saveHealth(r.health, { tz, now: new Date(clock()), lifeLogSource: opts.lifeLogSource });
       if (isWhole(sync)) {
@@ -496,7 +517,6 @@ export function countNew(tally: Tally[], counted: Record<string, [number, string
 
 /** Remove this collection's own entries of a source and kind on a day that aren't kept (a busy day's single posts, once its count entry is written). */
 async function dropOwn(drops: NonNullable<RecentRead["drop"]>, collection: string): Promise<void> {
-  const { extKeys } = await import("../../../lib/days");
   for (const d of drops) {
     const keep = d.keep.flatMap((id) => extKeys(d.source, id));
     const gone = await q<{ id: string }>(
