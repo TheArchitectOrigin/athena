@@ -34,8 +34,11 @@
  *     it's done already.
  *  4b. Sunday from 18:00: one push for the weekly review. Its words are the
  *     Week in review's own headline (lib/week-push.ts), opening that page.
- *  4c. Regular payments (lib/recurring.ts): a push when one costs more than
- *     last time, or an expected one didn't come. Names only; under Reminders.
+ *  4c. Regular payments (lib/recurring.ts): a card and push when one costs
+ *     more than last time, or an expected one didn't come. Names only; each a
+ *     signal under its own switch (cap:transactions:price_rise, :missed).
+ *  4d. Signals (lib/proactive/signals.ts): what sources and capabilities
+ *     reported (payments, account alerts), through the gate until they pass.
  *  5. Purchases delivered (or returned, refunded, cancelled) 30 days ago are
  *     archived, never deleted.
  *
@@ -117,7 +120,8 @@ import {
 } from "../../lib/briefing";
 import { weekPushHeadline } from "../../lib/week-push";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
-import { LEGACY_PAYMENT_PREFIXES, dayKept, eveningPrompt, inQuietHours, isEveningTime, paymentNudges, rekeyLegacyPayment, type SeenToday } from "../../lib/nudges";
+import { LEGACY_PAYMENT_PREFIXES, PAYMENT_RULE, dayKept, eveningPrompt, inQuietHours, isEveningTime, paymentNudges, rekeyLegacyPayment, type SeenToday } from "../../lib/nudges";
+import { deliverSignals, signal } from "../../lib/proactive/signals";
 import { blindIndexes, currentKeyId } from "../../lib/data-box";
 import { seenEvents } from "../../lib/week-review";
 import { regularPayments } from "../../lib/money";
@@ -458,23 +462,37 @@ export async function runReminders(now: Date = new Date(), origin: string | unde
   }
 
   // ---------- 4c. Regular payments: a price that went up, a payment that didn't come (lib/recurring.ts) ----------
-  // Under the Reminders switch, from the briefing's time. Names only: the amounts stay on the Money page.
-  // reminder_log is readable, so its key is a blind index of the merchant, never the name.
+  // From the briefing's time, each once (reminder_log, keyed by a blind index of the merchant, never the name). Each
+  // is a signal (lib/proactive/signals.ts) under cap:transactions:price_rise or :missed, so it's a Home card as well
+  // as a push, goes through the gate (quiet hours, the day's limit), and follows its banks' switches.
   await sealLegacyPaymentKeys();
-  if (canPush && prefs.reminders && !quiet && isBriefingTime(now, tz)) {
+  if (isBriefingTime(now, tz)) {
     const sentMoney: string[] = [];
     const list = await regularPayments(today).then((r) => r.items, () => []);
     for (const n of paymentNudges(list, today, merchantIndexes)) {
       if (!(await claimIndexedReminder(n.tag, n.older))) continue;
-      try {
-        await sendToAll({ title: n.title, body: n.body, url: n.url, tag: n.tag });
-        sentMoney.push(n.kind);
-      } catch (error) {
-        await releaseReminder(n.tag);
-        console.error("Athena reminders: payment nudge failed", error);
-      }
+      const kept = await signal({
+        rule: PAYMENT_RULE[n.kind],
+        key: n.tag,
+        title: n.title,
+        body: n.body,
+        why: [n.kind === "price_up" ? "The latest payment was higher than the one before." : "It's usually paid by now, and nothing has gone out.", "The amounts are on the Money page."],
+        url: n.url,
+        sources: n.sources,
+        expires_at: zonedToInstant(n.until, "00:00", tz).toISOString(),
+      });
+      if (kept) sentMoney.push(n.kind);
+      else await releaseReminder(n.tag);
     }
-    report.payments = sentMoney;
+    if (sentMoney.length) report.payments = sentMoney;
+  }
+
+  // ---------- 4d. Signals from sources and capabilities (lib/proactive/signals.ts): pending ones through the gate ----------
+  try {
+    const signals = await deliverSignals(now, tz, { canPush, send: (m) => sendToAll(m), quiet: prefs.quiet });
+    if (signals.sent || signals.held) report.signals = signals;
+  } catch (error) {
+    console.error("Athena reminders: signals failed", error);
   }
 
   // ---------- 5. Purchases that arrived (or were returned) 30 days ago quietly leave ----------

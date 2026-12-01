@@ -12,10 +12,12 @@
  */
 import { zonedParts } from "../dates";
 import { inQuietHours, type QuietHours } from "../nudges";
-import { RULE_IDS, TRAVEL_MODES, type Nudge, type RuleId, type TravelMode } from "./types";
+import { RULE_IDS, TRAVEL_MODES, type CapRuleId, type CoreRuleId, type Nudge, type RuleId, type SourceRuleId, type TravelMode } from "./types";
+import { EXTRA_RULE, defaultOn, isCoreRule, registeredRule, sourceOfRule, sourceRule, uncapped } from "./registry";
 
 export interface ProactivePrefs {
-  rules: Record<RuleId, boolean>;
+  /** Athena's own rules, always present; `cap:` and `source:` switches only once set (registry.ts has their defaults). */
+  rules: Record<CoreRuleId, boolean> & Partial<Record<CapRuleId | SourceRuleId, boolean>>;
   /** Most nudges in a day, across every rule. */
   cap: number;
   /** Working days before a sent email counts as unanswered. */
@@ -30,9 +32,9 @@ export const MAX_TRAVEL_CHOICES = 50;
 const isMode = (v: unknown): v is TravelMode => typeof v === "string" && (TRAVEL_MODES as readonly string[]).includes(v);
 const EVENT_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
-/** Meeting prep, awaiting reply, the owner's own routines, Team assistants and flows, and the car (the owner added it) are on; the rest wait for the owner to try them. */
+/** Meeting prep, awaiting reply, the owner's own routines, Team assistants and flows, and renewals the owner added are on; the rest wait for the owner to try them. */
 export const DEFAULT_PROACTIVE: ProactivePrefs = {
-  rules: { meeting_prep: true, after_meeting: false, awaiting_reply: true, leave_by: false, day_plan: false, weekly_plan: false, drift: false, routine: true, watch_tonight: false, car: true, team: true, flow: true },
+  rules: { meeting_prep: true, after_meeting: false, awaiting_reply: true, leave_by: false, day_plan: false, weekly_plan: false, drift: false, routine: true, watch_tonight: false, due_soon: true, team: true, flow: true },
   cap: 4,
   reply_days: 3,
   travel_mode: "transit",
@@ -45,6 +47,9 @@ export function readProactive(raw: unknown): ProactivePrefs {
   const rules = { ...DEFAULT_PROACTIVE.rules };
   const given = r.rules && typeof r.rules === "object" ? (r.rules as Record<string, unknown>) : {};
   for (const id of RULE_IDS) if (typeof given[id] === "boolean") rules[id] = given[id] as boolean;
+  // Capability and source switches are kept as stored, declared now or not, so one turned off stays off when its
+  // source is removed and added back.
+  for (const [k, v] of Object.entries(given)) if (EXTRA_RULE.test(k) && typeof v === "boolean") rules[k as CapRuleId] = v;
   const int = (v: unknown, lo: number, hi: number, fb: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : fb);
   const byEvent: Record<string, TravelMode> = {};
   if (r.travel_by_event && typeof r.travel_by_event === "object") for (const [k, v] of Object.entries(r.travel_by_event as Record<string, unknown>)) if (EVENT_ID.test(k) && isMode(v)) byEvent[k] = v;
@@ -65,9 +70,9 @@ export function mergeProactive(current: ProactivePrefs, patch: unknown): Proacti
   if (p.rules !== undefined) {
     if (!p.rules || typeof p.rules !== "object") throw new Error("rules: an object of switches");
     for (const [k, v] of Object.entries(p.rules as Record<string, unknown>)) {
-      if (!(RULE_IDS as readonly string[]).includes(k)) throw new Error(`rules: no rule called ${k}`);
+      if (!registeredRule(k)) throw new Error(`rules: no rule called ${k}`);
       if (typeof v !== "boolean") throw new Error(`rules.${k}: true or false`);
-      next.rules[k as RuleId] = v;
+      (next.rules as Record<string, boolean>)[k] = v;
     }
   }
   if (p.cap !== undefined) {
@@ -98,6 +103,23 @@ export function mergeProactive(current: ProactivePrefs, patch: unknown): Proacti
     for (const k of keys.slice(0, Math.max(0, keys.length - MAX_TRAVEL_CHOICES))) delete next.travel_by_event[k];
   }
   return next;
+}
+
+/** Whether a switch is on: as the owner set it, else its default (core rules always have a value). */
+export function ruleOn(prefs: Pick<ProactivePrefs, "rules">, id: RuleId): boolean {
+  const v = (prefs.rules as Record<string, boolean | undefined>)[id];
+  return typeof v === "boolean" ? v : isCoreRule(id) ? (DEFAULT_PROACTIVE.rules[id] ?? false) : defaultOn(id);
+}
+
+/**
+ * Whether a nudge's switches let it speak: its source's own switch, then its rule's; for a capability's
+ * notification about data from several sources, at least one of those sources still on.
+ */
+export function switchedOn(prefs: Pick<ProactivePrefs, "rules">, n: Pick<Nudge, "rule" | "sources">): boolean {
+  const key = sourceOfRule(n.rule);
+  if (key && !ruleOn(prefs, sourceRule(key))) return false;
+  if (!ruleOn(prefs, n.rule)) return false;
+  return !n.sources?.length || n.sources.some((k) => ruleOn(prefs, sourceRule(k)));
 }
 
 /** Rules that only speak in working hours. */
@@ -150,7 +172,7 @@ export function gate(candidates: Nudge[], s: GateState): { pass: Nudge[]; held: 
   let made = s.madeToday;
   for (const n of candidates) {
     const until = s.mutes.get(n.rule);
-    const reason: HeldReason | null = !s.prefs.rules[n.rule]
+    const reason: HeldReason | null = !switchedOn(s.prefs, n)
       ? "off"
       : until && Date.parse(until) > s.now.getTime()
         ? "muted"
@@ -160,7 +182,7 @@ export function gate(candidates: Nudge[], s: GateState): { pass: Nudge[]; held: 
             ? "expired"
             : quietFor(n.rule, s.now, s.tz, s.working, s.quiet)
               ? "quiet"
-              : made >= s.prefs.cap
+              : made >= s.prefs.cap && !uncapped(n.rule)
                 ? "cap"
                 : null;
     if (reason) {
@@ -168,7 +190,8 @@ export function gate(candidates: Nudge[], s: GateState): { pass: Nudge[]; held: 
       continue;
     }
     keys.add(n.key);
-    made++;
+    // An account alert doesn't use up the day's room.
+    if (!uncapped(n.rule)) made++;
     pass.push(n);
   }
   return { pass, held };
@@ -181,7 +204,7 @@ export function gate(candidates: Nudge[], s: GateState): { pass: Nudge[]; held: 
  */
 export function prepWillSpeak(startsAt: string, s: Omit<GateState, "seen">): boolean {
   const until = s.mutes.get("meeting_prep");
-  if (!s.prefs.rules.meeting_prep || (until && Date.parse(until) > s.now.getTime())) return false;
+  if (!ruleOn(s.prefs, "meeting_prep") || (until && Date.parse(until) > s.now.getTime())) return false;
   if (s.madeToday >= s.prefs.cap) return false;
   return !quietFor("meeting_prep", new Date(Date.parse(startsAt) - 15 * 60_000), s.tz, s.working, s.quiet);
 }

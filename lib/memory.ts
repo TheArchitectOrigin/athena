@@ -48,6 +48,7 @@ import {
 } from "./db";
 import { PlaceholderWrite, type IndexPurpose } from "./data-box";
 import { isEncryptedPlaceholder } from "./encrypted";
+import { dueKeyPrefix } from "./proactive/due-keys";
 import { addDays, daysBetween, isValidDate, isValidTimeZone, upcomingOccurrences, zonedToInstant, zonedToday } from "./dates";
 import { headline, parseQuery, score, type SearchField } from "./text-search";
 import { saveBooking, savePurchase, type BookingInput, type PurchaseInput } from "./trips";
@@ -1343,6 +1344,10 @@ export interface Asset {
   renews_on: string | null;
   remind_days_before: number[];
   notes: string;
+  /** The source that wrote it, by storage key (dvla, dvsa_mot), or null when added by hand (migration 0099). Due soon follows that source's switch. */
+  source_id: string | null;
+  /** Its own switch: off, Due soon says nothing about it (the briefing still lists it). */
+  notify: boolean;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -1356,10 +1361,16 @@ export interface AssetInput {
   renews_on?: string | null;
   remind_days_before?: number[];
   notes?: string;
+  notify?: boolean;
+  /**
+   * The source writing it (a storage key: lib/sources/types.ts). Set by Athena's own syncs, once, when they make
+   * the item; the REST API and MCP tools never pass it, so an item edited by hand can't claim a source.
+   */
+  source_id?: string;
 }
 
 const ASSET_COLUMNS = `id, name, kind, provider, to_char(renews_on, 'YYYY-MM-DD') AS renews_on, remind_days_before, notes,
-  archived_at, created_at, updated_at`;
+  source_id, notify, archived_at, created_at, updated_at`;
 
 export async function getAsset(id: string, opts: { includeArchived?: boolean } = {}): Promise<Asset | null> {
   const [row] = await q<Asset>(`SELECT ${ASSET_COLUMNS} FROM assets WHERE id = $1 AND ($2::boolean OR archived_at IS NULL)`, [
@@ -1374,14 +1385,17 @@ export async function upsertAsset(input: AssetInput): Promise<Asset> {
   const kind = oneOf(input.kind, ASSET_KINDS, "kind");
   const renews = localDate(input.renews_on, "renewal date");
   const remind = remindDays(input.remind_days_before);
+  if (input.notify !== undefined && typeof input.notify !== "boolean") throw new AthenaInputError("notify: true or false");
+  if (input.source_id !== undefined && !/^[a-z_]{2,30}$/.test(input.source_id)) throw new AthenaInputError("source_id: a source's storage key");
   const s = await sealer();
   if (input.id) {
+    const before = renews !== undefined || input.notify === false ? await getAsset(input.id, { includeArchived: true }) : null;
     const [row] = await q<{ id: string }>(
       `UPDATE assets SET
          name = COALESCE($2, name), kind = COALESCE($3, kind), provider = COALESCE($4, provider),
          renews_on = CASE WHEN $5::boolean THEN $6::date ELSE renews_on END,
          remind_days_before = COALESCE($7::int[], remind_days_before), notes = COALESCE($8, notes),
-         updated_at = now()
+         notify = COALESCE($9::boolean, notify), updated_at = now()
        WHERE id = $1 RETURNING id`,
       [
         input.id,
@@ -1392,16 +1406,22 @@ export async function upsertAsset(input: AssetInput): Promise<Asset> {
         renews ?? null,
         remind ?? null,
         s.maybe(input.notes ?? null),
+        input.notify ?? null,
       ],
     );
     if (!row) throw new AthenaInputError(`Item ${input.id} not found`, 404);
+    // A new date, or its switch turned off: Due soon's cards about it go (lib/proactive/due.ts).
+    if (before && ((renews !== undefined && renews !== before.renews_on) || (input.notify === false && before.notify))) {
+      const { closeNudgesLike } = await import("./proactive/store");
+      await closeNudgesLike(dueKeyPrefix(row.id));
+    }
     return (await getAsset(row.id, { includeArchived: true }))!;
   }
   if (!input.name?.trim()) throw new AthenaInputError("A new item needs a name");
   const [row] = await q<{ id: string }>(
-    `INSERT INTO assets (name, kind, provider, renews_on, remind_days_before, notes)
-     VALUES ($1, $2, $3, $4::date, COALESCE($5::int[], '{30,7,0}'), $6) RETURNING id`,
-    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? "")],
+    `INSERT INTO assets (name, kind, provider, renews_on, remind_days_before, notes, notify, source_id)
+     VALUES ($1, $2, $3, $4::date, COALESCE($5::int[], '{30,7,0}'), $6, COALESCE($7::boolean, true), $8) RETURNING id`,
+    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? ""), input.notify ?? null, input.source_id ?? null],
   );
   return (await getAsset(row.id))!;
 }

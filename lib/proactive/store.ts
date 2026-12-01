@@ -6,7 +6,8 @@
 import { AthenaInputError, q, qRaw } from "../db";
 import { sealText } from "../data-box";
 import { DEFAULT_PROACTIVE, PROACTIVE_KEY, mergeProactive, readProactive, type ProactivePrefs } from "./gate";
-import { RULE_IDS, type Nudge, type RuleId } from "./types";
+import { type Nudge, type RuleId } from "./types";
+import { CAP_NOTIFICATIONS, registeredRule, unmutable } from "./registry";
 
 /** "Fewer like this" lasts a month; the rule's switch in Settings stays as it was. */
 export const MUTE_DAYS = 30;
@@ -70,12 +71,24 @@ function present(r: Row): StoredNudge | null {
 // ---------- switches ----------
 
 export async function loadProactivePrefs(): Promise<ProactivePrefs> {
+  let prefs: ProactivePrefs;
   try {
     const [row] = await qRaw<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [PROACTIVE_KEY]);
-    return readProactive(row?.value);
+    prefs = readProactive(row?.value);
   } catch {
-    return readProactive(null);
+    prefs = readProactive(null);
   }
+  return withPaymentStart(prefs);
+}
+
+/** The payment notifications came under the Reminders switch: until the owner sets them, they start from its value. */
+export const PAYMENT_RULES = ["cap:transactions:price_rise", "cap:transactions:missed"] as const;
+async function withPaymentStart(prefs: ProactivePrefs): Promise<ProactivePrefs> {
+  if (PAYMENT_RULES.every((id) => typeof prefs.rules[id] === "boolean")) return prefs;
+  const reminders = await import("../push").then((m) => m.loadNotificationPrefs()).then((p) => p.reminders, () => true);
+  const rules = { ...prefs.rules };
+  for (const id of PAYMENT_RULES) if (typeof rules[id] !== "boolean") rules[id] = reminders;
+  return { ...prefs, rules };
 }
 
 export async function saveProactivePrefs(patch: unknown): Promise<ProactivePrefs> {
@@ -102,18 +115,19 @@ export async function loadMutes(): Promise<Map<RuleId, string>> {
   return new Map(rows.map((r) => [r.rule, iso(r.muted_until)!]));
 }
 
-export const isRule = (v: unknown): v is RuleId => typeof v === "string" && (RULE_IDS as readonly string[]).includes(v);
+export const isRule = (v: unknown): v is RuleId => typeof v === "string" && registeredRule(v);
 
-/** "Fewer like this": the rule says nothing for MUTE_DAYS. */
+/** "Fewer like this": the rule says nothing for MUTE_DAYS. An account alert can only be switched off. */
 export async function muteRule(rule: unknown, now = new Date()): Promise<{ rule: RuleId; muted_until: string }> {
-  if (!isRule(rule)) throw new AthenaInputError(`rule: one of ${RULE_IDS.join(", ")}`);
+  if (!isRule(rule)) throw new AthenaInputError("rule: a notification's id, as Settings → Notifications lists them");
+  if (unmutable(rule)) throw new AthenaInputError("Account alerts can't be paused. Switch them off in Settings → Notifications");
   const until = new Date(now.getTime() + MUTE_DAYS * 86_400_000).toISOString();
   await qRaw(`INSERT INTO nudge_mutes (rule, muted_until) VALUES ($1, $2) ON CONFLICT (rule) DO UPDATE SET muted_until = EXCLUDED.muted_until, created_at = now()`, [rule, until]);
   return { rule, muted_until: until };
 }
 
 export async function unmuteRule(rule: unknown): Promise<void> {
-  if (!isRule(rule)) throw new AthenaInputError(`rule: one of ${RULE_IDS.join(", ")}`);
+  if (!isRule(rule)) throw new AthenaInputError("rule: a notification's id, as Settings → Notifications lists them");
   await qRaw(`DELETE FROM nudge_mutes WHERE rule = $1`, [rule]);
 }
 
@@ -126,8 +140,10 @@ export async function seenKeys(keys: string[]): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key));
 }
 
+/** Nudges made on this day that count towards the cap (an account alert doesn't). */
 export async function madeOn(day: string): Promise<number> {
-  const [row] = await qRaw<{ n: number }>(`SELECT count(*)::int AS n FROM nudges WHERE local_day = $1::date`, [day]);
+  const free = CAP_NOTIFICATIONS.filter((c) => c.uncapped).map((c) => c.id);
+  const [row] = await qRaw<{ n: number }>(`SELECT count(*)::int AS n FROM nudges WHERE local_day = $1::date AND rule <> ALL($2::text[])`, [day, free]);
   return row?.n ?? 0;
 }
 
@@ -148,7 +164,7 @@ export async function recordNudge(n: Nudge, day: string, now = new Date()): Prom
   return row ? present(row) : null;
 }
 
-/** Close the live nudges whose key starts with this (a car's MOT renewed, a vehicle taken off: lib/car-sync.ts). */
+/** Close the live nudges whose key starts with this (a renewal's date moved: `due:<asset>:`, lib/memory.ts, lib/car-sync.ts). */
 export async function closeNudgesLike(prefix: string, now = new Date()): Promise<void> {
   const like = prefix.replace(/[\\%_]/g, (c) => `\\${c}`) + "%";
   await qRaw(`UPDATE nudges SET dismissed_at = $2 WHERE dismissed_at IS NULL AND key LIKE $1`, [like, now.toISOString()]);

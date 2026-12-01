@@ -730,10 +730,15 @@ async function saveRecurringStore(store: RecurringStore): Promise<void> {
  */
 export async function refreshRecurring(today: string, opts: { mandates?: Mandate[] } = {}): Promise<number> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
-  const [store, { days }] = await Promise.all([loadRecurringStore().catch(() => ({ ...EMPTY_STORE })), readMoneyDays(addDays(today, -RECURRING_HISTORY_DAYS), today)]);
+  const [store, { days }] = await Promise.all([loadRecurringStore().catch(() => ({ ...EMPTY_STORE })), readDays<MoneyDayFigures>("money", addDays(today, -RECURRING_HISTORY_DAYS), today)]);
   const mandates = opts.mandates ?? store.mandates;
+  // Each payment keeps the source it came from, so its notifications follow that source's switch (lib/proactive/).
+  const merged = [...days].flatMap(([date, list]) => {
+    const d = mergeMoney(list.map((x) => ({ ...x, payments: x.payments.map((p) => ({ ...p, source: x.source })) })));
+    return d ? [{ date, currency: d.currency, payments: d.payments }] : [];
+  });
   const items = detectRecurring(
-    [...days].map(([date, d]) => ({ date, currency: d.currency, payments: d.payments })),
+    merged,
     today,
     { mandates },
   );

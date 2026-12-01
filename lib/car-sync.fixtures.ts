@@ -9,7 +9,7 @@ import type { CarAsset, CarPorts, Lookup } from "./car-sync";
 export interface MemoryCar {
   ports: CarPorts;
   state: () => CarState;
-  assets: Map<string, CarAsset & { provider: string; notes: string; remind_days_before: number[] }>;
+  assets: Map<string, CarAsset & { provider: string; notes: string; remind_days_before: number[]; source_id: string }>;
   closed: string[];
   calls: { ves: string[]; mot: string[] };
 }

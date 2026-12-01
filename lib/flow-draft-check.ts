@@ -113,7 +113,8 @@ export function fitTrigger(raw: unknown): FlowTrigger | null {
       if (days === null || days < 0 || days > FLOW_LIMITS.waitDays) return null;
       const match = clip(str(raw.match), 120);
       const eventKind = lower(raw.event_kind);
-      return { kind: "before", what: "date", days, at: cleanTime(raw.at) ?? "09:00", ...(eventKind ? { eventKind } : {}), ...(match ? { match } : {}) };
+      const source = lower(raw.source);
+      return { kind: "before", what: "date", days, at: cleanTime(raw.at) ?? "09:00", ...(eventKind ? { eventKind } : {}), ...(match ? { match } : {}), ...(source && /^[a-z_]{2,30}$/.test(source) ? { source } : {}) };
     }
     default:
       return null;

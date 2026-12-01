@@ -9,9 +9,19 @@
  */
 import type { AvatarSpec } from "../team-types";
 
-/** team: a Team assistant ran (lib/team-run.ts), or ran one of its flows; flow: a plain flow's card (lib/flow-effects.ts); routine: one of Ask's routines ran (lib/routine-run.ts); watch_tonight: picks for a free evening (lib/watch-tonight.ts). */
-export type RuleId = "meeting_prep" | "after_meeting" | "awaiting_reply" | "leave_by" | "day_plan" | "weekly_plan" | "drift" | "routine" | "watch_tonight" | "car" | "team" | "flow";
-export const RULE_IDS: readonly RuleId[] = ["meeting_prep", "after_meeting", "awaiting_reply", "leave_by", "day_plan", "weekly_plan", "drift", "routine", "watch_tonight", "car", "team", "flow"];
+/**
+ * Athena's own rules, each with a switch in Settings → Notifications. team: a Team assistant ran (lib/team-run.ts),
+ * or ran one of its flows; flow: a plain flow's card (lib/flow-effects.ts); routine: one of Ask's routines ran
+ * (lib/routine-run.ts); watch_tonight: picks for a free evening (lib/watch-tonight.ts); due_soon: a Life admin
+ * renewal you added by hand (due.ts; one a source wrote follows that source's `source:<key>:dues`).
+ */
+export type CoreRuleId = "meeting_prep" | "after_meeting" | "awaiting_reply" | "leave_by" | "day_plan" | "weekly_plan" | "drift" | "routine" | "watch_tonight" | "due_soon" | "team" | "flow";
+export const RULE_IDS: readonly CoreRuleId[] = ["meeting_prep", "after_meeting", "awaiting_reply", "leave_by", "day_plan", "weekly_plan", "drift", "routine", "watch_tonight", "due_soon", "team", "flow"];
+/** A capability's notification, declared once for every source of it (registry.ts): `cap:transactions:price_rise`. */
+export type CapRuleId = `cap:${string}:${string}`;
+/** A source's own switch (`source:dvla`) or one of its notifications (`source:dvla:dues`), by storage key. */
+export type SourceRuleId = `source:${string}`;
+export type RuleId = CoreRuleId | CapRuleId | SourceRuleId;
 
 /** How the owner gets to an event: Leave by's default (Settings → Notifications) and each event's own choice. */
 export type TravelMode = "transit" | "drive" | "walk" | "cycle";
@@ -56,6 +66,11 @@ export interface Nudge {
   assistant?: { id: string; name: string; avatar: AvatarSpec };
   /** When it stops being useful (a card leaves Home, a late push isn't sent). */
   expires_at: string;
+  /**
+   * The sources (storage keys) its data came from, for a capability's notification: it's held only when every one
+   * of their switches is off, so a payment seen at two banks speaks while either is on.
+   */
+  sources?: string[];
 }
 
 /** Everything a rule may read. Times are ISO instants; dates YYYY-MM-DD in the owner's zone. */
@@ -91,8 +106,8 @@ export interface ProactiveInput {
   travel: Record<string, { minutes: number; mode: TravelMode; from: string; disruption?: string | null; source?: "tfl" | "google" | "estimate" | "none"; rechecked?: boolean } | undefined>;
   /** Keys of things the owner closed: a dismissed nudge, a thread marked done. */
   closed: Set<string>;
-  /** The car's MOT and tax dates (lib/car.ts carDues): a label and a date, never a registration. */
-  cars?: import("../car").CarDue[];
+  /** Life admin renewals with a date in the next while, for Due soon (due.ts). Never a registration. */
+  dues?: DueInput[];
   /** Something to watch tonight: whether the evening is clear, and picks from the owner's own list (lib/watch-tonight.ts). */
   tonight?: { free: boolean; picks: import("../watch-tonight").WatchPick[] };
 }
@@ -144,4 +159,20 @@ export interface SentThread {
   /** Labels on any message (CATEGORY_PROMOTIONS, …) and the recipients' addresses. */
   labels: string[];
   backfilled?: boolean;
+}
+
+/** A Life admin renewal as Due soon reads it (load.ts). */
+export interface DueInput {
+  asset_id: string;
+  /** The item's own name ("Passport", "Ford Focus MOT"). */
+  name: string;
+  renews_on: string;
+  /** Days before to speak, from the item ([30, 7, 0]). */
+  remind: number[];
+  /** The source that wrote it, by storage key, or null for one added by hand or from email. */
+  source: string | null;
+  /** Which of the source's due kinds it is ("inspection", "tax"), when the source's sync says. */
+  due_kind?: string;
+  /** What it's about, in the source's terms ("Ford Focus"), when the source's sync says. */
+  label?: string;
 }

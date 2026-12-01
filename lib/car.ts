@@ -14,7 +14,9 @@
  * settings row (lib/car-store.ts), goes only to those two APIs, and never
  * into a renewal's name, a push or a log line.
  */
-import { addDays, daysBetween } from "./dates";
+import { daysBetween } from "./dates";
+import { CAR_PROVIDERS } from "./presets/car";
+import { storageKeyOf } from "./sources/types";
 
 // ---------- DVLA Vehicle Enquiry ----------
 
@@ -182,20 +184,25 @@ export interface WantedRenewal {
   name: string;
   renews_on: string;
   provider: string;
+  /** The source that supplies the date, by storage key: set on the renewal once, when it's made. */
+  source_id: string;
 }
+
+/** The two registers' storage keys (sources/dvla, sources/dvsa-mot). */
+const [DVLA, DVSA] = CAR_PROVIDERS.map(storageKeyOf);
 
 /** The note on each renewal Athena keeps. Says the dates come from the record, not the owner. */
 export const RENEWAL_NOTE = "Athena keeps this date in step with the government record once a day.";
-/** The briefing mentions these on the day itself; the car nudges speak at about 30 and 7 days. */
-export const RENEWAL_REMIND_DAYS = [0];
+/** Due soon speaks 30 days before, 7 days before and on the day (lib/proactive/due.ts); the briefing lists it on each. */
+export const RENEWAL_REMIND_DAYS = [30, 7, 0];
 
 /** The renewals a vehicle should have: "Ford Focus MOT", "Ford Focus tax". */
 export function wantedRenewals(v: CarVehicle, label = vehicleLabel(v)): WantedRenewal[] {
   const out: WantedRenewal[] = [];
   const mot = motDue(v);
-  if (mot) out.push({ what: "mot", name: `${label} MOT`, renews_on: mot, provider: v.mot ? "DVSA" : "DVLA" });
+  if (mot) out.push({ what: "mot", name: `${label} MOT`, renews_on: mot, provider: v.mot ? "DVSA" : "DVLA", source_id: v.mot ? DVSA : DVLA });
   const tax = taxDue(v);
-  if (tax) out.push({ what: "tax", name: `${label} tax`, renews_on: tax, provider: "DVLA" });
+  if (tax) out.push({ what: "tax", name: `${label} tax`, renews_on: tax, provider: "DVLA", source_id: DVLA });
   return out;
 }
 
@@ -291,33 +298,15 @@ export function carCard(v: CarVehicle, today: string, label = vehicleLabel(v)): 
   };
 }
 
-// ---------- nudges ----------
+// ---------- Due soon (lib/proactive/due.ts) ----------
 
-/** What the car nudge reads: one line per date, no registration. */
-export interface CarDue {
-  vehicle_id: string;
-  label: string;
-  what: CarWhat;
-  due: string;
-}
+/** The source's due kind for each of a car's dates (sources/dvla/manifest.ts `dues`). */
+export const DUE_KIND: Record<CarWhat, string> = { mot: "inspection", tax: "tax" };
 
-export function carDues(state: CarState): CarDue[] {
+/** Each car renewal's asset id → which date it is and the car's label, for Due soon's words. Never the registration. */
+export function carDueKinds(state: CarState): Map<string, { due_kind: string; label: string }> {
   const labels = vehicleLabels(state.vehicles);
-  return state.vehicles.flatMap((v) => wantedRenewals(v, labels.get(v.id)).map((r) => ({ vehicle_id: v.id, label: labels.get(v.id)!, what: r.what, due: r.renews_on })));
-}
-
-/** Which nudge a date is in for: about 30 days out (8 to 30), then the last week (0 to 7). */
-export function carNudgeStage(today: string, due: string): 30 | 7 | null {
-  const n = daysBetween(today, due);
-  if (n < 0 || n > 30) return null;
-  return n <= 7 ? 7 : 30;
-}
-
-/** The nudge key: a new date (renewed) is a new key, so the old card goes and nothing more is said until it's close again. */
-export const carNudgeKey = (d: Pick<CarDue, "vehicle_id" | "what" | "due">, stage: 30 | 7) => `car:${d.vehicle_id}:${d.what}:${d.due}:${stage}`;
-export const carNudgePrefix = (vehicleId: string, what?: CarWhat) => `car:${vehicleId}:${what ? `${what}:` : ""}`;
-
-/** When a stage's card leaves Home: the 30-day one when the last week starts, the 7-day one the day after it's due. */
-export function carNudgeEnds(due: string, stage: 30 | 7): string {
-  return stage === 30 ? addDays(due, -7) : addDays(due, 1);
+  const out = new Map<string, { due_kind: string; label: string }>();
+  for (const v of state.vehicles) for (const what of ["mot", "tax"] as CarWhat[]) if (v.assets[what]) out.set(v.assets[what]!, { due_kind: DUE_KIND[what], label: labels.get(v.id)! });
+  return out;
 }

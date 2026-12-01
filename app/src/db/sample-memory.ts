@@ -416,8 +416,8 @@ export function sampleAssets(): Asset[] {
     a(2, "Netflix", "subscription", 4, "Netflix", "", [3]),
     a(3, "Passport", "passport", 26, "HM Passport Office", "Renewals take about three weeks."),
     // The sample car's two, kept in step by the car sync (lib/car-sync.ts sampleVehicle).
-    a(4, "Ford Focus MOT", "vehicle", 21, "DVSA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS),
-    a(8, "Ford Focus tax", "vehicle", 143, "DVLA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS),
+    { ...a(4, "Ford Focus MOT", "vehicle", 21, "DVSA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvsa_mot" },
+    { ...a(8, "Ford Focus tax", "vehicle", 143, "DVLA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvla" },
     a(5, "Boiler service", "home", 120, "British Gas"),
     a(6, "Dishwasher warranty", "warranty", 300, "Bosch"),
     a(7, "Driving licence", "licence", 2400, "DVLA", "", [60, 14]),

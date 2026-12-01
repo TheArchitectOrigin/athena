@@ -43,7 +43,7 @@ export function carPorts(lookups: { ves: (reg: string) => Promise<Lookup<unknown
       return a ? { id: a.id, name: a.name, renews_on: a.renews_on, archived_at: a.archived_at } : null;
     },
     async createAsset(input) {
-      const a = await upsertAsset({ name: input.name, kind: "vehicle", provider: input.provider, renews_on: input.renews_on, notes: input.notes, remind_days_before: input.remind_days_before });
+      const a = await upsertAsset({ name: input.name, kind: "vehicle", provider: input.provider, renews_on: input.renews_on, notes: input.notes, remind_days_before: input.remind_days_before, source_id: input.source_id });
       return { id: a.id };
     },
     async updateAsset(id, patch) {

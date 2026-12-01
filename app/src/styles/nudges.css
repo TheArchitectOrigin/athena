@@ -16,6 +16,9 @@
  * controls under each rule (.nudge-extra) line up with its description.
  */
 .row.nudge-row {
+  /* .row's grid, not Home's flex: every switch sits at the card's right edge, however short its line. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
 }
@@ -75,4 +78,41 @@
 
 .reminders__choose {
   align-self: flex-start;
+}
+
+/* From your sources, About your accounts: a card each. */
+.nudge-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* A source's notifications, under its own switch: lined up with its name, no tile of their own. */
+.row.nudge-row--sub {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: calc(var(--space-md) + 34px + var(--space-sm));
+}
+
+.row.nudge-row--sub .row__title {
+  font-weight: 500;
+}
+
+/* The source is off: what's under it can't speak, so it reads as asleep. */
+.nudge-row--sub.is-off .row__body {
+  opacity: 0.5;
+}
+
+.nudge-row--sub.is-off .switch {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* A capability's heading row ("Payments"): no switch, its own notifications under it. */
+.row.nudge-row--head {
+  cursor: default;
+}
+
+/* Home's rows draw a full-width border (proactive.css); here .row's inset line is the only one. */
+.row.nudge-row + .row.nudge-row {
+  border-top: 0;
 }

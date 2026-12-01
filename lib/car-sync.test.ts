@@ -18,8 +18,8 @@ test("adding a car makes its MOT and tax renewals once, named by the car, never 
   assert.equal(v.registration, "AB12CDE");
   assert.deepEqual(car.calls.ves, ["AB12CDE"]);
   const items = [...car.assets.values()];
-  assert.deepEqual(items.map((a) => [a.name, a.renews_on, a.provider]), [["Blue Ford MOT", "2026-12-01", "DVLA"], ["Blue Ford tax", "2027-04-01", "DVLA"]]);
-  assert.deepEqual(items[0].remind_days_before, [0]);
+  assert.deepEqual(items.map((a) => [a.name, a.renews_on, a.provider, a.source_id]), [["Blue Ford MOT", "2026-12-01", "DVLA", "dvla"], ["Blue Ford tax", "2027-04-01", "DVLA", "dvla"]]);
+  assert.deepEqual(items[0].remind_days_before, [30, 7, 0], "Due soon speaks 30 days before, 7 days before and on the day");
   for (const a of items) assert.ok(!a.name.includes("AB12"));
   // Again the same day, and adding the same plate again: no second read, no duplicates.
   await refreshCars(TODAY, car.ports);
@@ -38,7 +38,7 @@ test("a date that moves updates the same renewal and closes that date's nudges",
   await refreshCars("2026-11-11", car.ports);
   assert.equal(car.assets.size, 2);
   assert.equal(car.assets.get(motId)!.renews_on, "2027-12-01");
-  assert.deepEqual(car.closed, [`car:${car.state().vehicles[0].id}:mot:`]);
+  assert.deepEqual(car.closed, [`due:${motId}:`]);
 });
 
 test("SORN archives the tax renewal; a car taken off archives both and closes its nudges", async () => {
@@ -53,8 +53,23 @@ test("SORN archives the tax renewal; a car taken off archives both and closes it
   await removeVehicle(id, car.ports);
   assert.ok(car.assets.get(mot!)!.archived_at);
   assert.deepEqual(car.state().vehicles, []);
-  assert.ok(car.closed.includes(`car:${id}:`));
+  assert.ok(car.closed.includes(`due:${mot}:`) && car.closed.includes(`due:${tax}:`));
   await assert.rejects(removeVehicle(id, car.ports), (e: unknown) => e instanceof CarInputError && e.status === 404);
+});
+
+test("a renewal keeps the source that first wrote it: a DVSA key added later doesn't move its switch", async () => {
+  let withMot = false;
+  const car = memoryCar({ ves: ves(), mot: async () => (withMot ? { ok: MOT_SAMPLE } : { none: true }) });
+  await addVehicle("AB12CDE", TODAY, car.ports);
+  const motId = car.state().vehicles[0].assets.mot!;
+  assert.equal(car.assets.get(motId)!.source_id, "dvla");
+  withMot = true;
+  await refreshCars(TODAY, car.ports, { force: true });
+  assert.equal(car.assets.get(motId)!.source_id, "dvla");
+  // A car added with DVSA's history gets its MOT date from DVSA.
+  const other = memoryCar({ ves: ves(), mot: async () => ({ ok: MOT_SAMPLE }) });
+  await addVehicle("CD34EFG", TODAY, other.ports);
+  assert.equal(other.assets.get(other.state().vehicles[0].assets.mot!)!.source_id, "dvsa_mot");
 });
 
 test("an item the owner archived stays archived", async () => {

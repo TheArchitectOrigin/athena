@@ -394,6 +394,10 @@ export interface Asset {
   renews_on: string | null;
   remind_days_before: number[];
   notes: string;
+  /** Its own Due soon switch (lib/memory.ts): off, only the morning briefing lists it. */
+  notify?: boolean;
+  /** The source that keeps its date, by storage key (dvla), or null when added by hand. */
+  source_id?: string | null;
   archived_at?: string | null;
   created_at: string;
   updated_at: string;

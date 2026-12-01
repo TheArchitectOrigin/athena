@@ -16,6 +16,8 @@ import close from "./close/manifest";
 import coda from "./coda/manifest";
 import datadog from "./datadog/manifest";
 import dropbox from "./dropbox/manifest";
+import dvla from "./dvla/manifest";
+import dvsa_mot from "./dvsa-mot/manifest";
 import eventbrite from "./eventbrite/manifest";
 import fastmail from "./fastmail/manifest";
 import fathom from "./fathom/manifest";
@@ -90,4 +92,4 @@ import youtube from "./youtube/manifest";
 import zapier from "./zapier/manifest";
 import zoom from "./zoom/manifest";
 
-export const SOURCE_MANIFESTS: readonly SourceManifest[] = [activepieces, airtable, asana, atlassian, attio, bluesky, box, buildkite, calendly, chesscom, circleback, clickup, close, coda, datadog, dropbox, eventbrite, fastmail, fathom, fellow, fireflies, front, github, gitlab, gmail, goodreads, google_calendar, google_docs, google_routes, gorgias, granola, habitify, helpscout, home_connect, hubspot, icloud_calendar, icloud_contacts, intercom, jellyfin, krisp, lastfm, letterboxd, lichess, linear, listenbrainz, make, mastodon, miro, missive, monday, monzo, national_rail, neon, netflix, netlify, notion, octopus, opensky, otter, oura, outlook_calendar, outlook_mail, plex, polar, posthog, raindrop, readai, readwise, readwise_reader, reddit, sentry, slack, spotify, starling, steam, strava, supabase, swarm, tfl, tldv, todoist, trakt, trello, tripit, whoop, withings, youtube, zapier, zoom];
+export const SOURCE_MANIFESTS: readonly SourceManifest[] = [activepieces, airtable, asana, atlassian, attio, bluesky, box, buildkite, calendly, chesscom, circleback, clickup, close, coda, datadog, dropbox, dvla, dvsa_mot, eventbrite, fastmail, fathom, fellow, fireflies, front, github, gitlab, gmail, goodreads, google_calendar, google_docs, google_routes, gorgias, granola, habitify, helpscout, home_connect, hubspot, icloud_calendar, icloud_contacts, intercom, jellyfin, krisp, lastfm, letterboxd, lichess, linear, listenbrainz, make, mastodon, miro, missive, monday, monzo, national_rail, neon, netflix, netlify, notion, octopus, opensky, otter, oura, outlook_calendar, outlook_mail, plex, polar, posthog, raindrop, readai, readwise, readwise_reader, reddit, sentry, slack, spotify, starling, steam, strava, supabase, swarm, tfl, tldv, todoist, trakt, trello, tripit, whoop, withings, youtube, zapier, zoom];

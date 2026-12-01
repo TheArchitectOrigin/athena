@@ -16,7 +16,6 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import type { StoredTokens } from "./google-api";
 import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
-import { carAdapter } from "./car-direct";
 import { SOURCE_SERVERS } from "../../../sources/server";
 
 /** A tool as the account offers it: what Claude reads and what the owner sees. */
@@ -99,10 +98,7 @@ export interface DirectAdapter {
 }
 
 /** Adapters not yet named by a source in sources/. Each line goes when its source moves. */
-const LEGACY_ADAPTERS: DirectAdapter[] = [
-  // The car (DVLA, DVSA MOT history: car-direct.ts). No tools: the car sync asks them itself (car-api.ts).
-  carAdapter,
-];
+const LEGACY_ADAPTERS: DirectAdapter[] = [];
 
 /** Every adapter: the ones sources/ names (sources/server.ts), then the rest. One adapter may serve several sources. */
 export const DIRECT_ADAPTERS: DirectAdapter[] = [...new Set([...SOURCE_SERVERS.flatMap((s) => (s.adapter ? [s.adapter] : [])), ...LEGACY_ADAPTERS])];

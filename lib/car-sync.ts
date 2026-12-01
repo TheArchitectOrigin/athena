@@ -14,7 +14,6 @@ import { addDays } from "./dates";
 import {
   RENEWAL_NOTE,
   RENEWAL_REMIND_DAYS,
-  carNudgePrefix,
   normaliseRegistration,
   readMot,
   readVes,
@@ -26,6 +25,7 @@ import {
   type MotHistory,
   type VesVehicle,
 } from "./car";
+import { dueKeyPrefix } from "./proactive/due-keys";
 
 /** What a lookup answered. `none`: that source isn't set up (no key), so its last answer is kept as it is. */
 export type Lookup<T> = { ok: T } | { notFound: true } | { error: string } | { none: true };
@@ -43,7 +43,8 @@ export interface CarPorts {
   ves(registration: string): Promise<Lookup<unknown>>;
   mot(registration: string): Promise<Lookup<unknown>>;
   getAsset(id: string): Promise<CarAsset | null>;
-  createAsset(input: { name: string; renews_on: string; provider: string; notes: string; remind_days_before: number[] }): Promise<{ id: string }>;
+  /** source_id is set here once: a renewal keeps the source that first wrote it, so its switch never moves. */
+  createAsset(input: { name: string; renews_on: string; provider: string; notes: string; remind_days_before: number[]; source_id: string }): Promise<{ id: string }>;
   updateAsset(id: string, patch: { name?: string; renews_on?: string }): Promise<void>;
   archiveAsset(id: string): Promise<void>;
   /** Close the live nudges whose key starts with this (lib/proactive/store.ts). */
@@ -100,13 +101,13 @@ export async function syncRenewals(v: CarVehicle, label: string, ports: CarPorts
     if (!want) {
       // SORN, or no date any more: the renewal goes, and so do its nudges.
       if (have && !have.archived_at) await ports.archiveAsset(have.id);
-      if (id) await ports.closeNudges(carNudgePrefix(v.id, what));
+      if (id) await ports.closeNudges(dueKeyPrefix(id));
       delete assets[what];
       continue;
     }
     if (!have) {
       // New, or the row is gone: make it once and remember it.
-      assets[what] = (await ports.createAsset({ name: want.name, renews_on: want.renews_on, provider: want.provider, notes: RENEWAL_NOTE, remind_days_before: RENEWAL_REMIND_DAYS })).id;
+      assets[what] = (await ports.createAsset({ name: want.name, renews_on: want.renews_on, provider: want.provider, notes: RENEWAL_NOTE, remind_days_before: RENEWAL_REMIND_DAYS, source_id: want.source_id })).id;
       continue;
     }
     // An item the owner archived stays archived: Athena doesn't bring it back.
@@ -116,7 +117,7 @@ export async function syncRenewals(v: CarVehicle, label: string, ports: CarPorts
     if (have.name !== want.name) patch.name = want.name;
     if (Object.keys(patch).length) await ports.updateAsset(have.id, patch);
     // Renewed (the date moved): what was said about the old date goes quiet.
-    if (patch.renews_on) await ports.closeNudges(carNudgePrefix(v.id, what));
+    if (patch.renews_on) await ports.closeNudges(dueKeyPrefix(have.id));
   }
   return { ...v, assets };
 }
@@ -158,8 +159,8 @@ export async function removeVehicle(id: string, ports: CarPorts): Promise<CarSta
   for (const assetId of Object.values(v.assets)) {
     const a = assetId ? await ports.getAsset(assetId) : null;
     if (a && !a.archived_at) await ports.archiveAsset(a.id);
+    if (assetId) await ports.closeNudges(dueKeyPrefix(assetId));
   }
-  await ports.closeNudges(carNudgePrefix(v.id));
   const next = { vehicles: state.vehicles.filter((x) => x.id !== id) };
   await ports.save(next);
   return next;

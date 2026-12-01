@@ -9,7 +9,6 @@
 
 import type { AddressFields } from "./address-fields";
 import { netflixDirect } from "./presets/netflix";
-import { CAR_PRESETS, carDirect } from "./presets/car";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
 import { presetOrder } from "./sources/order";
@@ -311,7 +310,7 @@ export function googleDirect(c: { provider: string; auth_type: string; oauth?: C
 
 /** Does Athena call the service's own API for this account, rather than an MCP server? (netlify/lib/connectors/direct.ts) */
 export function directApi(c: { provider: string; auth_type: string; oauth?: ConnectorOAuthSettings | null }): boolean {
-  return sourceDirect(c) || netflixDirect(c) || carDirect(c);
+  return sourceDirect(c) || netflixDirect(c);
 }
 
 /** A source in sources/ whose connection for this account goes straight to the service's API. */
@@ -337,7 +336,7 @@ const CUSTOM_PRESET: ConnectorPreset = {
 };
 
 /** Presets not yet moved into sources/. Each area's list empties as its services move. */
-const LEGACY_PRESETS: ConnectorPreset[] = [...CAR_PRESETS];
+const LEGACY_PRESETS: ConnectorPreset[] = [];
 
 /** Every service, in directory order (lib/sources/order.ts), with "Other MCP server" last. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [

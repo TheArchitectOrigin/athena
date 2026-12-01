@@ -3,6 +3,8 @@
 import type { SourceServer } from "../netlify/lib/sources";
 import bluesky from "./bluesky/server";
 import chesscom from "./chesscom/server";
+import dvla from "./dvla/server";
+import dvsa_mot from "./dvsa-mot/server";
 import eventbrite from "./eventbrite/server";
 import fastmail from "./fastmail/server";
 import gmail from "./gmail/server";
@@ -46,4 +48,4 @@ import whoop from "./whoop/server";
 import withings from "./withings/server";
 import youtube from "./youtube/server";
 
-export const SOURCE_SERVERS: readonly SourceServer[] = [bluesky, chesscom, eventbrite, fastmail, gmail, goodreads, google_calendar, google_docs, google_routes, habitify, home_connect, icloud_calendar, icloud_contacts, jellyfin, lastfm, letterboxd, lichess, listenbrainz, mastodon, monzo, national_rail, netflix, octopus, opensky, oura, outlook_calendar, outlook_mail, plex, polar, raindrop, readwise, reddit, spotify, starling, steam, strava, swarm, tfl, todoist, trakt, tripit, whoop, withings, youtube];
+export const SOURCE_SERVERS: readonly SourceServer[] = [bluesky, chesscom, dvla, dvsa_mot, eventbrite, fastmail, gmail, goodreads, google_calendar, google_docs, google_routes, habitify, home_connect, icloud_calendar, icloud_contacts, jellyfin, lastfm, letterboxd, lichess, listenbrainz, mastodon, monzo, national_rail, netflix, octopus, opensky, oura, outlook_calendar, outlook_mail, plex, polar, raindrop, readwise, reddit, spotify, starling, steam, strava, swarm, tfl, todoist, trakt, tripit, whoop, withings, youtube];

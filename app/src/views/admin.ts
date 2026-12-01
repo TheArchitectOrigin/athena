@@ -30,6 +30,12 @@ function shortDay(date: string, today: string): string {
   );
 }
 
+export const COPY = {
+  notify: "Notify me",
+  notifyOn: "On each of these days",
+  notifyOff: "Only in the morning briefing",
+} as const;
+
 const REMIND = [
   { days: 30, label: "Month before" },
   { days: 7, label: "Week before" },
@@ -61,6 +67,14 @@ export function openAssetSheet(initial: Asset | null): void {
     })
   );
   const notes = autoTextarea(initial?.notes ?? "", { name: "notes", placeholder: "How to renew, who to call", "aria-label": "Notes" }, 44);
+  // Its own Due soon switch: on, a notification on each remind day; off, only the morning briefing lists it.
+  const notify = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": COPY.notify }) as HTMLInputElement;
+  notify.checked = initial?.notify !== false;
+  const notifyWords = h("span", {}, notify.checked ? COPY.notifyOn : COPY.notifyOff);
+  notify.addEventListener("change", () => {
+    notifyWords.textContent = notify.checked ? COPY.notifyOn : COPY.notifyOff;
+    if (rec) save({ notify: notify.checked });
+  });
 
   let saving: Promise<void> = Promise.resolve();
   function save(patch: Partial<Asset>) {
@@ -82,7 +96,7 @@ export function openAssetSheet(initial: Asset | null): void {
   renews.addEventListener("change", () => rec && save({ renews_on: renews.value || null }));
   notes.addEventListener("change", () => rec && save({ notes: notes.value }));
 
-  const fields = h("div", { class: "card card--flush fields" }, field("Kind", kind), field("With", provider), field("Renews", renews), field("Remind me", remindRow), field("Notes", notes));
+  const fields = h("div", { class: "card card--flush fields" }, field("Kind", kind), field("With", provider), field("Renews", renews), field("Remind me", remindRow), field(COPY.notify, h("label", { class: "prop__inline" }, notify, notifyWords)), field("Notes", notes));
   fields.children[3].classList.add("prop--stack");
   // The owner's own fields follow the built-in ones once the item exists.
   const custom = customFieldsSection("asset");
@@ -105,6 +119,7 @@ export function openAssetSheet(initial: Asset | null): void {
         provider: provider.value.trim(),
         renews_on: renews.value || null,
         remind_days_before: remind,
+        notify: notify.checked,
         notes: notes.value,
       });
       await custom.commit(created.id);
@@ -145,7 +160,7 @@ export function renderAdmin(ctx: { go: (view: ViewId) => void }): { el: HTMLElem
       title: "Life admin",
       count,
       actions: [add],
-      lede: "Everything that renews or expires. Athena reminds you before each one, in the morning briefing.",
+      lede: "Everything that renews or expires. Athena reminds you before each one, in the morning briefing and with a notification.",
     }),
     cars,
     list

@@ -9,7 +9,7 @@ import type { AthenaEvent } from "../db";
 import type { PushPayload } from "../push";
 import type { QuietHours } from "../nudges";
 import { zonedToday } from "../dates";
-import { gate, prepWillSpeak } from "./gate";
+import { gate, prepWillSpeak, ruleOn } from "./gate";
 import { nudgeUrl } from "./urls";
 import { loadProactiveInput, type LoadOptions } from "./load";
 import { closedKeys, loadMutes, loadProactivePrefs, madeOn, markPushed, recordNudge, seenKeys } from "./store";
@@ -31,7 +31,7 @@ export { nudgeUrl };
 
 export async function runProactive(now: Date, tz: string, deps: ProactiveDeps): Promise<{ made: Array<{ rule: RuleId; pushed: boolean }>; held: Record<string, number>; prepped: string[] }> {
   const [prefs, mutes, closed] = await Promise.all([loadProactivePrefs(), loadMutes(), closedKeys()]);
-  const live = (r: RuleId) => prefs.rules[r] && !(mutes.get(r) && Date.parse(mutes.get(r)!) > now.getTime());
+  const live = (r: RuleId) => ruleOn(prefs, r) && !(mutes.get(r) && Date.parse(mutes.get(r)!) > now.getTime());
   const report = { made: [] as Array<{ rule: RuleId; pushed: boolean }>, held: {} as Record<string, number>, prepped: [] as string[] };
   if (!Object.keys(prefs.rules).some((r) => live(r as RuleId))) return report;
 
