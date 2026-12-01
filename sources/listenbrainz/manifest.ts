@@ -1,0 +1,26 @@
+// ListenBrainz: every song the owner has listened to, from their public listens; no key (netlify/lib/connectors/listenbrainz-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "listenbrainz",
+  label: "ListenBrainz",
+  tagline: "Every song you've listened to",
+  icon: "music",
+  category: "entertainment",
+  order: 880,
+  regions: "*",
+  hosts: ["api.listenbrainz.org"],
+  aliases: ["scrobbles", "music history", "MusicBrainz"],
+  url: "",
+  urlHint: "Your ListenBrainz username",
+  address: { section: "Your ListenBrainz", label: "Username", missing: "Add your ListenBrainz username.", text: true },
+  auth: "none",
+  connections: [{ id: "profile", auth: "none", via: "direct", provides: ["plays"] }],
+  capabilities: { plays: { kinds: ["listened"] } },
+  loadsHistory: true,
+  scope: "",
+  readTools: ["list_listens"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  saves: [{ title: "What you listened to", sub: "On your days, one line per album or artist" }],
+  help: "Type your ListenBrainz username. Listens on ListenBrainz are public, so Athena needs no key: it reads the same list anyone can see on your profile. It never submits a listen.",
+});

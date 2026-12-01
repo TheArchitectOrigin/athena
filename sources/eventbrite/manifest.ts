@@ -1,0 +1,34 @@
+// Eventbrite: events the owner booked tickets for, read with their own private token (netlify/lib/connectors/eventbrite-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+import { EVENTBRITE_API_URL } from "../../lib/presets/life-b";
+
+export default defineSource({
+  id: "eventbrite",
+  label: "Eventbrite",
+  tagline: "Events you've booked tickets for",
+  icon: "ticket",
+  category: "travel",
+  order: 900,
+  regions: "*",
+  hosts: ["www.eventbriteapi.com"],
+  aliases: ["tickets", "events", "gigs", "talks"],
+  url: EVENTBRITE_API_URL,
+  auth: "token",
+  connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
+  capabilities: { plays: {} },
+  loadsHistory: true,
+  scope: "",
+  readTools: ["list_orders"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  saves: [{ title: "Events you went to", sub: "On your days, with the venue's name" }],
+  setup: {
+    minutes: 3,
+    steps: [
+      { title: "Open Eventbrite's API keys page", sub: "Sign in with the account you buy tickets with.", open: "https://www.eventbrite.com/platform/api-keys" },
+      { title: "Create an API key", sub: "Fill in the short form; any app name and website will do. Then open the key." },
+    ],
+    paste: { title: "Paste the private token here", sub: "Not the API key or client secret: the one labelled Private token." },
+    heads_up: "Eventbrite's private token works for your whole account, so keep it to yourself. Athena only reads your ticket orders, and never buys, cancels or changes anything.",
+  },
+  help: "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never reads the price, your address or anything about other guests.",
+});

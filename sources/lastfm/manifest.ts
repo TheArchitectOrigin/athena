@@ -1,0 +1,23 @@
+// Last.fm: every song the owner has scrobbled, read with their own API key (netlify/lib/connectors/lastfm-direct.ts).
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "lastfm",
+  label: "Last.fm",
+  tagline: "Every song you've scrobbled",
+  icon: "music",
+  category: "entertainment",
+  order: 560,
+  regions: "*",
+  hosts: ["ws.audioscrobbler.com"],
+  url: "",
+  urlHint: "https://www.last.fm/user/yourname",
+  auth: "token",
+  connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
+  capabilities: { plays: { kinds: ["listened"] } },
+  loadsHistory: true,
+  scope: "",
+  readTools: ["list_scrobbles", "top_artists"],
+  recipes: ["life-log", "plays-watches", "custom"],
+  help: "Put your profile address in URL. For Token, open last.fm/api/account/create, name the app Athena and copy the API key. If Hide recent listening is on in Last.fm's privacy settings, Athena can't see what you play.",
+});

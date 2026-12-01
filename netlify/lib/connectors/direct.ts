@@ -18,28 +18,7 @@ import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
 import { googleAdapter } from "./google-direct";
 import { microsoftAdapter } from "./microsoft-direct";
-import { traktAdapter } from "./trakt-direct";
-import { youtubeAdapter } from "./youtube-direct";
-import { letterboxdAdapter } from "./feeds-letterboxd";
-import { goodreadsAdapter } from "./feeds-goodreads";
-import { redditAdapter } from "./reddit-direct";
-import { spotifyAdapter } from "./spotify-direct";
-import { lastfmAdapter } from "./lastfm-direct";
-import { steamAdapter } from "./steam-direct";
 import { icloudAdapter } from "./icloud-direct";
-import { stravaAdapter } from "./strava-direct";
-import { ouraAdapter } from "./oura-direct";
-import { withingsAdapter } from "./withings-direct";
-import { tripitAdapter } from "./tripit-direct";
-import { plexAdapter } from "./plex-direct";
-import { jellyfinAdapter } from "./jellyfin-direct";
-import { chesscomAdapter } from "./chesscom-direct";
-import { readwiseAdapter } from "./readwise-direct";
-import { blueskyAdapter } from "./bluesky-direct";
-import { mastodonAdapter } from "./mastodon-direct";
-import { whoopAdapter } from "./whoop-direct";
-import { polarAdapter } from "./polar-direct";
-import { netflixAdapter } from "./netflix-history";
 import { swarmAdapter } from "./swarm-direct";
 import { habitifyAdapter } from "./habitify-direct";
 import { monzoAdapter } from "./monzo-direct";
@@ -50,9 +29,6 @@ import { flightsAdapter } from "./flights-direct";
 import { liveTravelAdapter } from "./live-travel-direct";
 import { carAdapter } from "./car-direct";
 import { googleDocsAdapter } from "./google-docs";
-import { listenbrainzAdapter } from "./listenbrainz-direct";
-import { raindropAdapter } from "./raindrop-direct";
-import { eventbriteAdapter } from "./eventbrite-direct";
 import { homeConnectAdapter } from "./homeconnect-direct";
 import { fastmailAdapter } from "./fastmail-direct";
 import { SOURCE_SERVERS } from "../../../sources/server";
@@ -140,36 +116,8 @@ export interface DirectAdapter {
 const LEGACY_ADAPTERS: DirectAdapter[] = [
   googleAdapter,
   microsoftAdapter,
-  // Life log (Trakt, YouTube, Letterboxd, Goodreads: trakt-direct.ts, youtube-direct.ts, feeds-*.ts).
-  traktAdapter,
-  youtubeAdapter,
-  letterboxdAdapter,
-  goodreadsAdapter,
-  // Life log (Reddit, Spotify, Last.fm, Steam: reddit-direct.ts, spotify-direct.ts, lastfm-direct.ts, steam-direct.ts).
-  redditAdapter,
-  spotifyAdapter,
-  lastfmAdapter,
-  steamAdapter,
   // iCloud Calendar and Contacts, over CalDAV and CardDAV (icloud-direct.ts).
   icloudAdapter,
-  // Health (Strava, Oura, Withings: strava-direct.ts, oura-direct.ts, withings-direct.ts).
-  stravaAdapter,
-  ouraAdapter,
-  withingsAdapter,
-  // Media, chess and travel (plex-direct.ts, jellyfin-direct.ts, lichess-direct.ts, chesscom-direct.ts, tripit-direct.ts).
-  plexAdapter,
-  jellyfinAdapter,
-  chesscomAdapter,
-  tripitAdapter,
-  // Life log (Readwise, Bluesky, Mastodon: readwise-direct.ts, bluesky-direct.ts, mastodon-direct.ts).
-  readwiseAdapter,
-  blueskyAdapter,
-  mastodonAdapter,
-  // Whoop and Polar (whoop-direct.ts, polar-direct.ts).
-  whoopAdapter,
-  polarAdapter,
-  // Netflix: import-only, nothing to call (netflix-history.ts).
-  netflixAdapter,
   // Places and travel (Swarm: swarm-direct.ts).
   swarmAdapter,
   // Habits, money and home (habitify-direct.ts, monzo-direct.ts, starling-direct.ts, octopus-direct.ts). Money and home are read by money-sync.ts, never by Claude.
@@ -187,10 +135,6 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   carAdapter,
   // Google Docs: "Send to Google Docs" only, drive.file. No tools: Athena writes to it itself (google-docs.ts, lib/documents.ts).
   googleDocsAdapter,
-  // More of the Life log, from the connectors audit (listenbrainz-direct.ts, raindrop-direct.ts, eventbrite-direct.ts).
-  listenbrainzAdapter,
-  raindropAdapter,
-  eventbriteAdapter,
   // Home appliances (homeconnect-direct.ts): read-only, and looked at every 15 minutes by home/appliance-sync.ts.
   homeConnectAdapter,
   // Fastmail email over JMAP with an API token (fastmail-direct.ts): read-only, Gmail's tool names.

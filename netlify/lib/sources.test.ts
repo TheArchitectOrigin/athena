@@ -15,7 +15,8 @@ test("direct connections reach their source's adapter; MCP ones reach none", () 
       if (c.via === "direct") {
         assert.ok(server?.adapter, `${m.id}: a direct connection needs sources/${m.id}/server.ts with an adapter`);
         assert.equal(a, server!.adapter, `${m.id}/${c.id}: reaches its own adapter`);
-      } else assert.equal(a, undefined, `${m.id}/${c.id}: ${c.via} reaches no adapter`);
+      } else if (c.via === "import" && server?.adapter) assert.equal(a, server.adapter, `${m.id}/${c.id}: an import account reaches its own adapter`);
+      else assert.equal(a, undefined, `${m.id}/${c.id}: ${c.via} reaches no adapter`);
     }
   }
   for (const s of SOURCE_SERVERS) assert.ok(SOURCE_MANIFESTS.some((m) => m.id === s.id), `${s.id}: server module without a manifest`);

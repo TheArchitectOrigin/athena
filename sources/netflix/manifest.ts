@@ -1,0 +1,23 @@
+// Netflix: import only. Netflix shares no viewing history with apps, so the owner downloads it (Viewing activity →
+// Download all) and imports the CSV (app/src/components/netflix-import.ts). Athena never calls Netflix.
+import { defineSource } from "../../lib/sources/types";
+import { NETFLIX_URL } from "../../lib/presets/netflix";
+
+export default defineSource({
+  id: "netflix",
+  label: "Netflix",
+  tagline: "What you've watched, from a file",
+  icon: "tv",
+  category: "entertainment",
+  order: 740,
+  regions: "*",
+  hosts: [],
+  url: NETFLIX_URL,
+  auth: "none",
+  connections: [{ id: "file", auth: "none", via: "import", provides: ["plays", "library"] }],
+  capabilities: { plays: { kinds: ["watched"] }, library: {} },
+  scope: "",
+  readTools: [],
+  recipes: ["life-log"],
+  help: "No sign-in. Netflix doesn't share your viewing history with apps, so you download it from Netflix and import it here, once for each profile.",
+});

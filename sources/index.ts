@@ -1,5 +1,30 @@
 // Written by `npm run sources:index` from the folders in sources/: every source's manifest. Don't edit by hand.
 import type { SourceManifest } from "../lib/sources/types";
+import bluesky from "./bluesky/manifest";
+import chesscom from "./chesscom/manifest";
+import eventbrite from "./eventbrite/manifest";
+import goodreads from "./goodreads/manifest";
+import jellyfin from "./jellyfin/manifest";
+import lastfm from "./lastfm/manifest";
+import letterboxd from "./letterboxd/manifest";
 import lichess from "./lichess/manifest";
+import listenbrainz from "./listenbrainz/manifest";
+import mastodon from "./mastodon/manifest";
+import netflix from "./netflix/manifest";
+import oura from "./oura/manifest";
+import plex from "./plex/manifest";
+import polar from "./polar/manifest";
+import raindrop from "./raindrop/manifest";
+import readwise from "./readwise/manifest";
+import readwise_reader from "./readwise-reader/manifest";
+import reddit from "./reddit/manifest";
+import spotify from "./spotify/manifest";
+import steam from "./steam/manifest";
+import strava from "./strava/manifest";
+import trakt from "./trakt/manifest";
+import tripit from "./tripit/manifest";
+import whoop from "./whoop/manifest";
+import withings from "./withings/manifest";
+import youtube from "./youtube/manifest";
 
-export const SOURCE_MANIFESTS: readonly SourceManifest[] = [lichess];
+export const SOURCE_MANIFESTS: readonly SourceManifest[] = [bluesky, chesscom, eventbrite, goodreads, jellyfin, lastfm, letterboxd, lichess, listenbrainz, mastodon, netflix, oura, plex, polar, raindrop, readwise, readwise_reader, reddit, spotify, steam, strava, trakt, tripit, whoop, withings, youtube];
