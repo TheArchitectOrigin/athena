@@ -6,7 +6,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Anthropic, RateLimited } from "./ai";
-import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, QUICK_TOOL_NAMES, quickEligible, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
+import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, LOADED_TOOL_NAMES, noChangeLine, QUICK_TOOL_NAMES, quickEligible, refusedToolSearch, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
 import type { Step } from "./steps";
 import { forgetRefused } from "./ask-tool-pick";
 import { systemText } from "./llm/shared";
@@ -118,6 +118,48 @@ test("the quick path finishing with nothing done goes to the whole loop too", as
   assert.equal(reply.text, "Done properly.");
 });
 
+test("a change that made nothing says why, in the tool's own words", () => {
+  assert.equal(noChangeLine(JSON.stringify({ done: "Already on the list", already_on_the_list: ["milk", "eggs"] })), "Already on the list: milk and eggs.");
+  assert.equal(noChangeLine(JSON.stringify({ done: "No change: the reminder is already tomorrow, 09:00", id: "r1" })), "No change: the reminder is already tomorrow, 09:00.");
+  assert.equal(noChangeLine(JSON.stringify({ done: "There's already a “Wines” type." })), "There's already a “Wines” type.");
+  assert.equal(noChangeLine(JSON.stringify({ queued: "Add milk" })), null);
+  assert.equal(noChangeLine("not json"), null);
+});
+
+test("tool search: the usual tools are loaded, the rest and every account's load when searched for", async () => {
+  const account: SourceAccount = {
+    key: "gmail",
+    name: "Gmail",
+    kind: "email",
+    tools: [{ name: "search_threads", description: "Search email threads.", input_schema: { type: "object", properties: { query: { type: "string" } } } }],
+    call: async () => ({ text: "", isError: false, links: [] }),
+  };
+  const sources: AnswerDeps["sources"] = { open: async () => ({ accounts: [account], skipped: [], close: async () => undefined }) };
+  const m = scripted([[answer({ text: "Nothing new.", general: true })]]);
+  await answerQuestion("What did Elena email about?", deps(m.client, false, sources), opts);
+  const tools = m.tools(0);
+  const byName = (n: string) => tools.find((t) => t.name === n)!;
+  for (const n of ["search_athena", "find_people", "add_todo", "answer"]) assert.equal(byName(n).defer_loading, undefined, `${n} is loaded`);
+  for (const n of ["log_health", "save_booking", "gmail__search_threads"]) assert.equal(byName(n).defer_loading, true, `${n} loads when searched for`);
+  assert.equal(tools.filter((t) => t.defer_loading && t.cache_control).length, 0, "no cache marker on a deferred tool");
+  assert.ok(tools.find((t) => t.cache_control)!.name === [...tools].reverse().find((t) => !t.defer_loading && LOADED_TOOL_NAMES.has(String(t.name)))!.name, "the marker is on the last loaded tool of Athena's");
+  assert.deepEqual(tools.at(-1), { type: "tool_search_tool_bm25_20251119", name: "tool_search_tool_bm25" });
+  assert.match(systemText(m.sent[0].system), /tool_search_tool_bm25/);
+});
+
+test("tool search refused by the provider: every tool is loaded, and it isn't offered again", async () => {
+  const refused = Object.assign(new Error("400 tools.91: Unknown tool type: tool_search_tool_bm25_20251119"), { status: 400 });
+  const m = scripted([refused, [answer({ text: "Done.", general: true })]]);
+  const reply = await answerQuestion("What should I pack for Lisbon?", deps(m.client, false), opts);
+  assert.equal(reply.text, "Done.");
+  assert.ok(!m.toolNames(1).includes("tool_search_tool_bm25"));
+  assert.equal(m.tools(1).filter((t) => t.defer_loading).length, 0);
+  const n = scripted([[answer({ text: "Again.", general: true })]]);
+  await answerQuestion("What should I pack for Rome?", deps(n.client, false), opts);
+  assert.ok(!n.toolNames(0).includes("tool_search_tool_bm25"), "remembered");
+  assert.ok(refusedToolSearch(refused) && !refusedToolSearch(Object.assign(new Error("400 tools.3.custom.input_schema: invalid"), { status: 400 })));
+});
+
 test("only a plain request takes the quick path", () => {
   const flags = { request: true, unattended: false, planMode: "auto" as const };
   assert.equal(quickEligible("Add milk to the shopping", {}, flags), true);
@@ -197,8 +239,9 @@ test("a web search is offered while the switch is on, shown as a step, and its p
   ]);
   const steps: Step[] = [];
   const reply = await answerQuestion("How long does a UK passport renewal take right now?", deps(m.client, true), { ...opts, onStep: (s) => steps.push(s) });
-  const tool = m.tools(0).at(-1)!;
+  const tool = m.tools(0).find((t) => t.name === "web_search")!;
   assert.deepEqual(tool, { type: "web_search_20250305", name: "web_search", max_uses: 3 });
+  assert.deepEqual(m.tools(0).at(-1), { type: "tool_search_tool_bm25_20251119", name: "tool_search_tool_bm25" }, "tool search comes after it");
   assert.match(systemText(m.sent[0].system), /What goes in a web search: the public subject of the question and nothing else/);
   assert.deepEqual(reply.sources, [{ n: 1, kind: "web", id: null, url: page.url, title: page.title, date: null, account: null }]);
   assert.equal(reply.text, "Renewals take up to three weeks [1].");
@@ -239,7 +282,7 @@ test("three web searches at most across an answer: the tool is gone once they're
     [answer({ text: "Done [1].", general: true, sources: [{ ref: "https://example.org/3", title: "", date: "" }] })],
   ]);
   const reply = await answerQuestion("Compare the three newest phones", deps(m.client, true), opts);
-  assert.equal(m.tools(1).at(-1)!.max_uses, 1, "one search left");
+  assert.equal(m.tools(1).find((t) => t.name === "web_search")!.max_uses, 1, "one search left");
   assert.ok(!m.toolNames(2).includes("web_search"));
   assert.equal(m.sent[1].messages.at(-1)!.role, "assistant", "a paused turn carries on without a new user message");
   assert.equal(reply.sources[0].url, "https://example.org/3");
