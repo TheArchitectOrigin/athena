@@ -15,6 +15,7 @@ export default defineSource({
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["places"] }],
   capabilities: { places: { kinds: ["checkin"] } },
+  panels: ["timeline"],
   scope: "",
   needsOwnClient: true,
   ownClientLabel: "Foursquare",

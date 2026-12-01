@@ -16,6 +16,7 @@ export default defineSource({
   auth: "none",
   connections: [{ id: "file", auth: "none", via: "import", provides: ["plays", "library"] }],
   capabilities: { plays: { kinds: ["watched"] }, library: {} },
+  panels: ["viewing-history"],
   scope: "",
   readTools: [],
   recipes: ["life-log"],

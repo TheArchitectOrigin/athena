@@ -98,6 +98,11 @@ export interface SourceManifest extends ConnectorPreset {
   hosts: string[];
   /** Read history on connect (netlify/lib/connectors/backfill.ts); the adapter has a `backfill`. */
   loadsHistory?: boolean;
+  /**
+   * Panels on the account's page that only this source has (app/src/components/account-panels.ts SOURCE_PANELS):
+   * "playlists", "watch-history". Panels for a capability come from `connections` and need no flag.
+   */
+  panels?: string[];
   /** Dates it keeps in Life admin, by kind ("inspection", "tax"). */
   dues?: Record<string, DueKind>;
   notifications?: SourceNotification[];

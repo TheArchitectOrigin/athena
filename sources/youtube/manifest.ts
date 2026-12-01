@@ -15,6 +15,7 @@ export default defineSource({
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] }],
   capabilities: { plays: {}, library: {} },
+  panels: ["watch-history"],
   loadsHistory: true,
   scope: YOUTUBE_READ_SCOPE,
   needsOwnClient: true,
