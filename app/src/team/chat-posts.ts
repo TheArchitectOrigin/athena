@@ -11,7 +11,7 @@ import { showToast } from "../components/toast";
 import { whoMark } from "../components/ask-who";
 import { answer, assignmentsChanged, downloadDocument, go, sendBack } from "../db/assignments";
 import { getThread, requestOpen, saveThread } from "../db/ask-threads";
-import { loadDocumentAccounts, PROVIDER_NAME, sendToDocuments, type DocumentProvider } from "../db/documents";
+import { documentsProviders, loadDocumentAccounts, PROVIDER_NAME, sendToDocuments, type DocumentProvider } from "../db/documents";
 import { renderAvatarTile } from "./avatar";
 import { answerBy, FORMAT_NAME, guestLine, ownerAnswers, sizeWords } from "./assign-words";
 import type { Assignment, AssignmentStage, DocumentFile, Handoff, StageAnswer, StageQuestion, StageWho } from "../../../lib/assignment-types";
@@ -252,12 +252,13 @@ export function documentCard(title: string, noteId: string | null, files: readon
     if (!on || menu.childElementCount) return;
     const accounts = await loadDocumentAccounts().catch(() => []);
     const have = new Set(accounts.map((x) => x.provider));
-    const items = (["google-docs", "notion"] as DocumentProvider[]).map((to) => {
+    const items = documentsProviders().map((p): HTMLButtonElement => {
+      const to: DocumentProvider = p.id;
       const b = h("button", { class: "btn btn--soft btn--sm", type: "button" }, PROVIDER_NAME[to]) as HTMLButtonElement;
       b.addEventListener("click", () => void sendTo(to, b));
       return b;
     });
-    menu.replaceChildren(...items, have.size ? "" : h("p", { class: "doc__hint" }, "Connect Google Docs or Notion in Settings → Sources first."));
+    menu.replaceChildren(...items, have.size ? "" : h("p", { class: "doc__hint" }, `Connect ${documentsProviders().map((p) => p.label).join(" or ")} in Settings → Sources first.`));
   });
 
   return h(

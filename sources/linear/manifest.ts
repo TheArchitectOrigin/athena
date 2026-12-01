@@ -1,5 +1,6 @@
-// Linear: its hosted MCP server. The work sync counts issues from its tools (netlify/lib/connectors/work-sync.ts).
+// Linear: its hosted MCP server. The work sync counts issues from its tools (`work` in server.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { WorkInfo } from "../../lib/capabilities/work";
 
 export default defineSource({
   id: "linear",
@@ -17,7 +18,7 @@ export default defineSource({
     { id: "oauth", auth: "oauth", via: "mcp", provides: ["work"] },
     { id: "token", auth: "token", via: "mcp", provides: ["work"] },
   ],
-  capabilities: { work: { kinds: ["issues"] } },
+  capabilities: { work: { kinds: ["issues"] } satisfies WorkInfo },
   scope: "",
   readTools: [
     "list_issues",

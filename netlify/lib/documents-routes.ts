@@ -13,16 +13,17 @@
  *
  *   GET   /api/documents/accounts            { accounts }: where a note can be sent
  *   GET   /api/documents?note_id=            { exports }: where this note went
- *   POST  /api/documents                     { note_id, to: "google-docs"|"notion", connector_id? } → { export, updated, account }
- *   POST  /api/documents/:id/undo            → export (trashes the doc, or clears the Notion page)
- *   GET   /api/documents/notion/:account     { enabled, parent }
- *   PUT   /api/documents/notion/:account     { parent: { id, title } | null } → { enabled, parent }
- *   GET   /api/documents/notion/:account/pages?q=   { pages }: for the parent picker
+ *   POST  /api/documents                     { note_id, to: a documents provider ("google-docs", "notion"), connector_id? } → { export, updated, account }
+ *   POST  /api/documents/:id/undo            → export (trashes the doc, or moves the Notion page under Removed by Athena)
+ *   GET   /api/documents/:provider/:account  { enabled, parent }: a provider that needs a parent page (Notion)
+ *   PUT   /api/documents/:provider/:account  { parent: { id, title } | null } → { enabled, parent }
+ *   GET   /api/documents/:provider/:account/pages?q=   { pages }: for the parent picker
  */
 import { AthenaInputError } from "../../lib/db";
 import { archiveTemplate, createTemplate, exportTemplateFor, findTemplate, listTemplates, restoreTemplate, templateZip, updateTemplate } from "../../lib/templates-db";
 import { fillFromAthena, prepareSuggestions } from "../../lib/template-fill";
-import { documentAccounts, documentPorts, isDocumentProvider, listExports, notionWriteState, sendNote, setNotionParent, undoExport } from "../../lib/documents";
+import { documentAccounts, documentProviderIds, isDocumentProvider, listExports, parentState, searchParents, sendNote, setParent, undoExport } from "../../lib/documents";
+import { documentsProvider } from "../../lib/capabilities/documents";
 
 type Reply = (data: unknown, status?: number) => Response;
 
@@ -106,22 +107,22 @@ export async function handleDocumentRoutes(req: Request, url: URL, segments: str
       const note = id(b, "note_id");
       const to = b.to;
       if (!note) throw new AthenaInputError("Which note?");
-      if (!isDocumentProvider(to)) throw new AthenaInputError("Send it to google-docs or notion");
+      if (!isDocumentProvider(to)) throw new AthenaInputError(`Send it to ${documentProviderIds().join(" or ")}`);
       return reply(await sendNote(note, to, { connectorId: id(b, "connector_id") ?? undefined }), 201);
     }
     return reply({ error: "Method not allowed" }, 405);
   }
   if (second === "accounts" && !third && req.method === "GET") return reply({ accounts: await documentAccounts() });
   if (UUID_RE.test(second) && third === "undo" && req.method === "POST") return reply(await undoExport(second));
-  if (second === "notion" && third && UUID_RE.test(third)) {
-    if (!fourth && req.method === "GET") return reply(await notionWriteState(third));
+  if (documentsProvider(second)?.needsParent && third && UUID_RE.test(third)) {
+    if (!fourth && req.method === "GET") return reply(await parentState(third));
     if (!fourth && req.method === "PUT") {
       const b = await body(req);
       const p = b.parent as { id?: unknown; title?: unknown } | null | undefined;
       if (p !== null && (typeof p !== "object" || typeof p?.id !== "string")) throw new AthenaInputError("parent is { id, title } or null");
-      return reply(await setNotionParent(third, p ? { id: p.id as string, title: typeof p.title === "string" ? p.title : "" } : null));
+      return reply(await setParent(third, p ? { id: p.id as string, title: typeof p.title === "string" ? p.title : "" } : null));
     }
-    if (fourth === "pages" && req.method === "GET") return reply({ pages: await (await documentPorts()).notion.search(third, url.searchParams.get("q") ?? "") });
+    if (fourth === "pages" && req.method === "GET") return reply({ pages: await searchParents(third, url.searchParams.get("q") ?? "") });
   }
   return reply({ error: "Not found" }, 404);
 }

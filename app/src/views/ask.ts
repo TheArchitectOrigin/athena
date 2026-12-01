@@ -143,6 +143,7 @@ import { thinkingModel, visionWarning, visionWords, type VisionWarning } from ".
 import { loadModels } from "../db/models";
 import { CANT_CHANGE, PICTURE_SETTING, PICTURES_OFF_TEXT } from "../../../lib/picture-words";
 import { clockTime } from "../lib/clock";
+import { OPEN_IN } from "../db/documents";
 
 export interface AskContext {
   openNote: (note: Note) => void;
@@ -823,7 +824,7 @@ function changeRow(c: AssistantChange, i: number, m: Acting, ctx: AskContext, re
   // Opening an archived item would only say it's archived, so an undone creation stops opening.
   const canOpen = !!c.open && !(undone && c.action === "created");
   const main = canOpen
-    ? h("button", { class: "change__main", type: "button", "aria-label": doc ? `${doc.provider === "notion" ? "Open in Notion" : "Open in Docs"}: ${c.title}` : `Open ${c.title}` }, lead, body)
+    ? h("button", { class: "change__main", type: "button", "aria-label": doc ? `${OPEN_IN[doc.provider] ?? "Open"}: ${c.title}` : `Open ${c.title}` }, lead, body)
     : h("div", { class: "change__main" }, lead, body);
   if (canOpen) main.addEventListener("click", () => void openChange(c, ctx));
 
@@ -842,7 +843,7 @@ function changeRow(c: AssistantChange, i: number, m: Acting, ctx: AskContext, re
   // A doc or page says where it opens, beside Undo.
   const openIn =
     doc && !undone
-      ? h("a", { class: "btn btn--soft btn--sm change__open", href: doc.url, target: "_blank", rel: "noopener noreferrer" }, doc.provider === "notion" ? "Open in Notion" : "Open in Docs")
+      ? h("a", { class: "btn btn--soft btn--sm change__open", href: doc.url, target: "_blank", rel: "noopener noreferrer" }, OPEN_IN[doc.provider] ?? "Open")
       : null;
   return h("div", { class: `change${undone ? " is-undone" : ""}${openIn ? " change--doc" : ""}`, style: `--i:${i}` }, main, openIn, trailing);
 }

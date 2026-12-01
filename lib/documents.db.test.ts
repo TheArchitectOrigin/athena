@@ -23,8 +23,7 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
   const { qRaw, upsertPerson, upsertEvent, linkEntities, createNote, getNote } = await import("./db");
   const { logInteraction, upsertCommitment } = await import("./memory");
   const { createConnector, setConnectorStatus } = await import("./connectors");
-  const { setDocumentPorts } = await import("./documents");
-  const { makeDocumentPorts } = await import("../netlify/lib/connectors/documents-port");
+  const { setDocumentsIo } = await import("./documents");
   const { runAssistantTool, applyUndo } = await import("./assistant");
   const { callNotionWrite } = await import("../netlify/lib/connectors/mcp-client");
 
@@ -161,7 +160,7 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
       },
       close: async () => undefined,
     }) as never;
-  setDocumentPorts(makeDocumentPorts({ fetch: fakeFetch, openNotion: fakeOpen }));
+  setDocumentsIo({ fetch: fakeFetch, open: fakeOpen });
 
   // Off until a parent is picked: no Notion account to send to.
   assert.deepEqual(
@@ -275,5 +274,5 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
   await applyUndo(made.undo);
   assert.equal(await getNote(made.id), null, "the filled note is archived");
 
-  setDocumentPorts(null);
+  setDocumentsIo(null);
 });

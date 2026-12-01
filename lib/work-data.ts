@@ -7,6 +7,7 @@
 import { q } from "./db";
 import { listConnectors } from "./connectors";
 import { readWorkItems, type WorkItem } from "./work";
+import { workKindsOf, type WorkKind } from "./capabilities/work";
 import { dayOf, noteKind, noteOpen, projectDetail, workPage, type WorkData, type WorkNote, type WorkProjectDetail } from "./work-stats";
 
 /** Work activity's notes in the last 90 days: what shipped, what was decided, what's stuck. */
@@ -23,11 +24,12 @@ export async function workNotes(tz: string, limit = 40): Promise<WorkNote[]> {
   });
 }
 
-/** Which work accounts are connected, so Code shows before the first PR arrives. */
-async function connected(): Promise<{ linear: boolean; github: boolean }> {
+/** Which kinds of work a connected account counts, so Code shows before the first PR arrives. From the registry. */
+async function connected(): Promise<Partial<Record<WorkKind, boolean>>> {
   const all = await listConnectors().catch(() => []);
-  const on = (p: string) => all.some((c) => c.provider === p && c.status !== "needs_auth");
-  return { linear: on("linear"), github: on("github") };
+  const out: Partial<Record<WorkKind, boolean>> = {};
+  for (const c of all) if (c.status !== "needs_auth") for (const k of workKindsOf(c.provider)) out[k] = true;
+  return out;
 }
 
 export async function workData(period: string | null, today: string, tz: string, opts: { items?: WorkItem[] } = {}): Promise<WorkData> {
@@ -37,7 +39,7 @@ export async function workData(period: string | null, today: string, tz: string,
 
 /** One project: its sheet, with Athena's own project of the same name when there is one. */
 export async function workProject(name: string, today: string, tz: string): Promise<WorkProjectDetail | null> {
-  const { items } = await readWorkItems({ source: "linear" });
+  const { items } = await readWorkItems({ kind: "issue" });
   const p = projectDetail(items, name, today, tz);
   if (!p) return null;
   const [own] = await q<{ id: string }>(`SELECT id FROM projects WHERE lower(name) = lower($1) AND archived_at IS NULL LIMIT 1`, [name]).catch(() => []);

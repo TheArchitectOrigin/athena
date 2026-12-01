@@ -40,6 +40,7 @@ import { listPurchases, listTrips } from "./trips";
 import { bookingName, purchaseName, tripLabel } from "./trip-text";
 import { readWorkItems, type WorkIssue, type WorkItem } from "./work";
 import { workData, workNotes } from "./work-data";
+import { workSources } from "./capabilities/work";
 import { dayOf, projectDetail } from "./work-stats";
 
 /** What a ref can point at. The first six are the answer's old kinds; goal, trip and purchase open their sheets; watch is a Watch & read title. */
@@ -542,7 +543,7 @@ export class ReadTools {
     const tz = this.opts.tz;
     const { items } = await readWorkItems();
     const notes = await workNotes(tz, 20);
-    if (!items.length && !notes.length) return "Athena hasn't counted any of the owner's work yet. Your work, counted reads Linear and GitHub once it's turned on in Sources.";
+    if (!items.length && !notes.length) return `Athena hasn't counted any of the owner's work yet. Your work, counted reads ${workSources().map((s) => s.label).join(" and ")} once it's turned on in Sources.`;
     if (input.project) {
       const p = projectDetail(items, input.project, this.today, tz);
       if (!p) return `None of the owner's issues are in a project called ${JSON.stringify(input.project)}.`;
@@ -551,9 +552,9 @@ export class ReadTools {
     }
     const d = await workData(input.period ?? "month", this.today, tz, { items });
     const ref = this.opts.cite("work", d.period.id, `Work · ${d.period.label}`, this.today);
-    const open = items.filter((i): i is WorkIssue => i.source === "linear" && !i.completed && !i.canceled).sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""));
+    const open = items.filter((i): i is WorkIssue => i.kind === "issue" && !i.completed && !i.canceled).sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""));
     const inPeriod = (at?: string) => !!at && dayOf(at, tz) >= d.period.from && dayOf(at, tz) <= d.period.to;
-    const closed = items.filter((i): i is WorkIssue => i.source === "linear" && inPeriod(i.completed) && !i.canceled);
+    const closed = items.filter((i): i is WorkIssue => i.kind === "issue" && inPeriod(i.completed) && !i.canceled);
     const noteRefs = d.notes.slice(0, 12).map((n) => ({ ref: this.opts.cite("note", n.id, n.title, n.date), kind: n.kind, ...(n.kind === "stuck" ? { open: n.open } : {}), title: n.title, date: n.date }));
     return this.out({
       ref,

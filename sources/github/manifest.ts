@@ -1,5 +1,6 @@
-// GitHub: its hosted MCP server. The work sync counts pull requests and reviews from its tools (netlify/lib/connectors/work-sync.ts).
+// GitHub: its hosted MCP server. The work sync counts pull requests and reviews from its tools (`work` in server.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { WorkInfo } from "../../lib/capabilities/work";
 
 export default defineSource({
   id: "github",
@@ -17,7 +18,7 @@ export default defineSource({
     { id: "token", auth: "token", via: "mcp", provides: ["work"] },
     { id: "oauth", auth: "oauth", via: "mcp", provides: ["work"] },
   ],
-  capabilities: { work: { kinds: ["code-reviews"] } },
+  capabilities: { work: { kinds: ["code-reviews"] } satisfies WorkInfo },
   scope: "",
   readTools: [
     "get_me",

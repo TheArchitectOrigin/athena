@@ -64,7 +64,7 @@ test("the app never imports a source's server code, and manifests import nothing
  * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
  * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.
  */
-const ALLOWANCE = 1453;
+const ALLOWANCE = 1395;
 test("provider ids named outside sources/ never go up", () => {
   const counted = PRESET_ORDER.filter((id) => !["custom", "make", "box", "close", "front", "neon", "monday", "linear"].includes(id));
   const pattern = new RegExp(`["'\`](${counted.map((id) => id.replace(/[-]/g, "\\-")).join("|")})["'\`]`, "g");

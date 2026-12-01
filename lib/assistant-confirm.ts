@@ -12,6 +12,7 @@
  * when the owner taps Add or Save (lib/ask-logging.ts LogCard).
  */
 import type { MessageDraft } from "./drafts";
+import { documentsName, documentsProvider } from "./capabilities/documents";
 import { logWords, type LogCard } from "./ask-logging";
 
 /**
@@ -35,8 +36,8 @@ export type ConfirmCard<Draft = MessageDraft> =
     }
   /** draft_message, an email with a Drafts account: written, not saved anywhere. The owner reads it and saves it. */
   | { kind: "draft"; draft: Draft; title: string; to: string; drafts_in: string }
-  /** send_note: nothing is made in Google Docs or Notion until the owner taps Send. */
-  | { kind: "send_note"; note_id: string; title: string; to: "google-docs" | "notion"; updates: boolean }
+  /** send_note: nothing is made in Google Docs, Notion or any documents provider until the owner taps Send. `to` is its provider id. */
+  | { kind: "send_note"; note_id: string; title: string; to: string; updates: boolean }
   /** log_spending, log_health, log_day_entry, log_meter_reading: nothing is saved until the owner taps it. */
   | LogCard;
 
@@ -44,7 +45,6 @@ export type ConfirmCard<Draft = MessageDraft> =
 export const WAITING = "Ready for the owner to confirm in the app. Nothing has been sent or saved yet: say it's ready to confirm, never that it's done.";
 
 const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
-const DOCS = { "google-docs": "Google Docs", notion: "Notion" } as const;
 
 /** "Fri 13 Nov, 10:00" for a timed event (in `tz`, or the device's zone), "Fri 13 Nov" for a day. */
 function when(card: Extract<ConfirmCard<unknown>, { kind: "rsvp" }>, tz?: string): string {
@@ -67,6 +67,6 @@ export function confirmWords(card: ConfirmCard<unknown>, tz?: string): { title: 
   if (card.kind === "draft") {
     return { title: card.title, meta: `Email to ${firstName(card.to)} · not in ${card.drafts_in} Drafts yet`, action: "Read…", label: `Email to ${card.to}, waiting for you` };
   }
-  const where = DOCS[card.to];
-  return { title: card.title, meta: card.updates ? `Updates the copy in ${where}` : `Makes a new ${card.to === "notion" ? "page" : "doc"} in ${where}`, action: card.updates ? "Update" : "Send", label: `Send ${card.title} to ${where}` };
+  const where = documentsName(card.to);
+  return { title: card.title, meta: card.updates ? `Updates the copy in ${where}` : `Makes a new ${documentsProvider(card.to)?.noun ?? "doc"} in ${where}`, action: card.updates ? "Update" : "Send", label: `Send ${card.title} to ${where}` };
 }

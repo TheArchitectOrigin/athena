@@ -97,9 +97,9 @@ export interface DocsAccount {
   request(req: GoogleDocsRequest, owned: ReadonlySet<string>): Promise<Record<string, unknown>>;
 }
 
-/** A signed-in Google Docs account, ready for docsRequest. */
-export async function openDocsAccount(connectorId: string, fetcher: typeof fetch = fetch): Promise<DocsAccount> {
-  const found = await getConnectorWithSecrets(connectorId);
+/** A signed-in Google Docs account, ready for docsRequest. `find` reads the stored sign-in (a test passes its own). */
+export async function openDocsAccount(connectorId: string, fetcher: typeof fetch = fetch, find: typeof getConnectorWithSecrets = getConnectorWithSecrets): Promise<DocsAccount> {
+  const found = await find(connectorId);
   if (!found || found.connector.provider !== "google-docs") throw new AthenaInputError("That isn't a Google Docs account");
   if (!found.secrets.tokens) throw new AthenaInputError(`Sign in to ${found.connector.name} in Sources first`);
   const session = new GoogleSession(found.connector, found.secrets);

@@ -19,6 +19,7 @@ import { runCollection, saveCollection } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import { activityNoun, collectionTitle, fits, whatItSaves, whenPhrase } from "../lib/collection-words";
 import { directApi, presetFor, RECIPES } from "../../../lib/connector-presets";
+import { workCountsWords, workKindsOf } from "../../../lib/capabilities/work";
 import type { Collection, ConnectorsState, RecipeId } from "../types";
 
 export interface ConnectedContext {
@@ -150,7 +151,7 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
       "section",
       { class: "acct-offer", "aria-labelledby": "acct-ws-title" },
       h("p", { class: "acct-offer__title", id: "acct-ws-title" }, into ? `Add it to ${title(into)}?` : OFFER["work-sync"]),
-      h("p", { class: "acct-offer__sentence" }, `Athena counts ${offered.provider === "github" ? "the pull requests you opened, merged and reviewed" : "the issues you closed"} on ${offered.name} for the Work page. Only your own work is kept.`),
+      h("p", { class: "acct-offer__sentence" }, `Athena counts ${workCountsWords(workKindsOf(offered.provider))} on ${offered.name} for the Work page. Only your own work is kept.`),
       go
     );
     go.addEventListener("click", async () => {

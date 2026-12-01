@@ -231,7 +231,7 @@ export interface Change {
     | { kind: "note" | "person" | "commitment" | "reading" | "kind" | "trip" | "purchase" | "recipe" | "routine" | "skill" | "saved" | FieldOpenKind; id: string }
     | { kind: "draft"; draft: EmailDraft }
     /** A Google Doc or Notion page Athena made (lib/documents.ts): opens outside Athena. */
-    | { kind: "doc"; provider: "google-docs" | "notion"; url: string }
+    | { kind: "doc"; provider: string; url: string }
     | null;
   /** null when there's nothing of Athena's to undo (an email draft lives in Gmail, or nowhere yet). */
   undo: Undo | null;

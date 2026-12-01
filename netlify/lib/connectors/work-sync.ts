@@ -1,31 +1,25 @@
 /**
- * Your work, counted: a collection with no model.
- * Each run calls the work accounts' own read tools with fixed arguments
- * (callTool, never Claude) and stores only the owner's own activity in
- * work_items (lib/work.ts), sealed:
+ * Your work, counted: a collection with no model. Each run calls the work
+ * accounts' own read tools with fixed arguments (callTool, never Claude) and
+ * stores only the owner's own activity in work_items (lib/work.ts), sealed.
  *
- *  - Linear: issues assigned to the owner (list_issues, assignee "me"),
- *    checked against the owner's own id (get_user "me"): id, title, project,
- *    team, state, created, started and completed times, estimate.
- *  - GitHub: pull requests the owner opened, and other people's they
- *    reviewed or merged (search_pull_requests), with the owner's login from
- *    get_me: repo, number, title, opened and merged times, and how many
- *    reviews it got (pull_request_read get_reviews, a count, no names), when
- *    the owner first reviewed it, or (pull_request_read get) that the owner
- *    was the one who merged it. Search has no "merged by" filter, so merged
- *    PRs involving the owner are each checked, and kept only when they were.
- *  - Linear's tools say who an issue is assigned to but not who closed it,
- *    so an issue closed by the owner but assigned to someone else isn't
- *    counted: finding one would mean reading the whole team's issues.
+ * Every source that provides `work` (lib/capabilities/work.ts) is read the
+ * same way: its sources/<id>/server.ts says which tools it needs, which
+ * streams it reads, who the owner is (me) and how to read one page of a
+ * stream (read), with its own parser. Linear reads issues assigned to the
+ * owner; GitHub reads pull requests the owner opened, reviewed or merged for
+ * someone else. This file is the driver and names no source.
  *
- * Nothing about anyone else is stored: work-parse.ts drops a teammate's
- * issue and a PR's author before saving. Ask reads other people's work live
- * from the same accounts and keeps nothing (lib/answer.ts).
+ * Nothing about anyone else is stored: each source's parser drops a
+ * teammate's issue and a PR's author before saving, and lib/work.ts refuses a
+ * record the contract refuses. Ask reads other people's work live from the
+ * same accounts and keeps nothing (lib/answer.ts).
  *
  * As Plays and watches does (media-sync.ts):
- *  - State per account in settings (`work_sync.<id>`): the newest change
- *    seen, a read left part-way (the page to carry on from), a lease and a
- *    wait. Times and cursors only.
+ *  - State per account in settings (`work_sync.<id>`): for each stream, the
+ *    newest change seen, a read left part-way (the cursor to carry on from)
+ *    and the source's own memory; a lease and a wait. Times, cursors and
+ *    hashes only.
  *  - Each run reads from the start of yesterday or two hours before the
  *    newest change seen, whichever is earlier, so an issue closed late or a
  *    review that arrived after the PR changed is still counted. The first run
@@ -39,20 +33,28 @@
 import { getConnector, listCollections, type Collection, type Connector, type RunStatsJson } from "../../../lib/connectors";
 import { getOwnerTimeZone, qRaw } from "../../../lib/db";
 import { addDays, zonedToInstant, zonedToday } from "../../../lib/dates";
-import { readWorkItems, saveWorkItems, workKey, type WorkItem, type WorkPr } from "../../../lib/work";
+import { readWorkItems, saveWorkItems, workKey, type WorkItem } from "../../../lib/work";
+import type { WorkSource } from "../../../lib/capabilities/work.server";
+import { storageKeyOf } from "../../../lib/sources/types";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
 import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
 import { waitAfter } from "./media-sync";
-import { githubMe, githubMergedBy, githubPrs, githubReviews, linearIssues, linearMe, ShapeUnknown } from "./work-parse";
+import { ShapeUnknown } from "./work-parse";
 import { errorDetail } from "../../../lib/error-detail";
 
 export const RECIPE = "work-sync";
-/** The accounts it reads. */
-export const WORK_PROVIDERS = ["linear", "github"] as const;
-/** The reads each needs (all of `needs`; `extra` adds review counts). */
-export const WORK_TOOLS: Record<(typeof WORK_PROVIDERS)[number], { needs: string[]; extra: string[] }> = {
-  linear: { needs: ["get_user", "list_issues"], extra: [] },
-  github: { needs: ["get_me", "search_pull_requests"], extra: ["pull_request_read"] },
-};
+/** Each provider's `work`, from the registry (sources/<id>/server.ts); a test can add its own. */
+let extraSources: Record<string, WorkSource> = {};
+export function useWorkSources(sources: Record<string, WorkSource> | null): void {
+  extraSources = sources ?? {};
+}
+
+/** The `work` implementation for a provider, or undefined when it counts none. */
+export function workSourceFor(provider: string): WorkSource | undefined {
+  return extraSources[provider] ?? capabilityOf(SOURCE_SERVERS.find((s) => s.id === provider), "work");
+}
+
 /** How far before the newest change a read starts. */
 export const OVERLAP_MS = 2 * 60 * 60_000;
 /** The first run reads back this far. */
@@ -60,18 +62,15 @@ export const FIRST_DAYS = 365;
 /** Pages one stream reads in a run. */
 export const MAX_PAGES = 10;
 export const PAGE_SIZE = 50;
-/** Review lookups in one run, across the account's PRs. */
-export const MAX_REVIEW_READS = 60;
+/** Extra lookups (a review count, who merged it) in one run, across the account's streams. */
+export const MAX_LOOKUPS = 60;
 /** Each account's share of a run. */
 export const PER_ACCOUNT_MS = 2 * 60_000;
-
-type Provider = (typeof WORK_PROVIDERS)[number];
-const isWork = (p: string): p is Provider => (WORK_PROVIDERS as readonly string[]).includes(p);
 
 /** A read left part-way: where it started and the page to carry on from. */
 interface Pending {
   since: string;
-  /** Linear's cursor, or GitHub's next page number. */
+  /** The source's cursor for the next page. */
   at: string;
 }
 
@@ -79,7 +78,7 @@ export interface StreamState {
   /** The newest change seen (ISO). */
   last?: string;
   pending?: Pending;
-  /** Merged: PRs checked and found merged by someone else, as a hash of the id → its updated time, so they aren't asked about again until they change. */
+  /** The source's memory between runs (WorkReadContext.memo): a hash of an id → a time. */
   not_mine?: Record<string, string>;
 }
 
@@ -132,14 +131,15 @@ export function readPlan(st: StreamState, nowMs: number, yesterdayMs: number): A
 
 /** Is this an account the work sync reads? */
 export function countsWork(connector: Pick<Connector, "provider">): boolean {
-  return isWork(connector.provider);
+  return !!workSourceFor(connector.provider);
 }
 
 /** Does the owner allow the reads it needs? */
 export function allowsWork(connector: Pick<Connector, "provider" | "allowed_tools">): boolean {
-  if (!isWork(connector.provider)) return false;
+  const source = workSourceFor(connector.provider);
+  if (!source) return false;
   const allowed = new Set(connector.allowed_tools ?? []);
-  return WORK_TOOLS[connector.provider].needs.every((t) => allowed.has(t));
+  return source.needs.every((t) => allowed.has(t));
 }
 
 /** Is it switched on: in an enabled Your work, counted collection. */
@@ -188,7 +188,8 @@ export async function syncWork(connectorId: string, opts: WorkSyncOptions): Prom
   const iso = (ms = clock()) => new Date(ms).toISOString();
   const none = (state: WorkSyncResult["state"], extra: Partial<WorkSyncResult> = {}): WorkSyncResult => ({ state, issues: 0, prs: 0, updated: 0, read: 0, ...extra });
   const connector = await getConnector(connectorId).catch(() => null);
-  if (!connector || !isWork(connector.provider) || !allowsWork(connector)) return none("off");
+  const source = connector ? workSourceFor(connector.provider) : undefined;
+  if (!connector || !source || !allowsWork(connector)) return none("off");
   // Switched off: no collection reads it, so nothing is opened or called.
   if (!workSyncOn(connectorId, await listCollections())) return none("off");
   const stored = await getWorkSync(connectorId);
@@ -208,24 +209,30 @@ export async function syncWork(connectorId: string, opts: WorkSyncOptions): Prom
     if (r.isError) throw toolError(r.text);
     return r.text;
   };
-  const save = (items: WorkItem[]) => saveWorkItems(items);
   const over = () => clock() - started > opts.budgetMs;
+  const key = storageKeyOf(connector.provider);
+  let known: Promise<Map<string, WorkItem>> | null = null;
+  const lookups = { left: MAX_LOOKUPS };
 
   try {
     open = await (opts.open ?? opener)(connectorId);
-    if (connector.provider === "linear") {
-      const me = linearMe(await call("get_user", { query: "me" }));
-      const st = (streams.issues ??= {});
+    const me = await source.me(call);
+    for (const stream of source.streams(allowed)) {
+      const st = (streams[stream] ??= {});
+      const memo = st.not_mine ?? {};
+      const ctx = { call, allowed, me, lookups, over, memo, key: (id: string) => workKey(key, id), known: () => (known ??= readWorkItems({ source: key }).then((r) => new Map(r.items.map((i) => [i.id, i])))) };
       // A read left part-way first (older changes), then the recent ones.
       const runs = readPlan(st, started, yesterday);
       delete st.pending;
       for (const r of runs) {
         let cursor = r.at;
         for (let n = 0; n < MAX_PAGES; n++) {
-          const page = linearIssues(await call("list_issues", { assignee: "me", updatedAt: r.since, orderBy: "updatedAt", limit: PAGE_SIZE, includeArchived: true, ...(cursor ? { cursor } : {}) }), me);
+          const page = await source.read(ctx, { stream, since: r.since, cursor, size: PAGE_SIZE });
+          for (const i of page.items) if (i.source !== key) throw new Error(`${connector.provider} returned work from ${i.source}`);
           out.read += page.read;
-          const w = await save(page.issues);
-          out.issues += w.created;
+          const w = await saveWorkItems(page.items);
+          out.issues += w.issues;
+          out.prs += w.prs;
           out.updated += w.updated;
           if (page.newest && (!st.last || page.newest > st.last)) st.last = page.newest;
           cursor = page.next;
@@ -238,74 +245,7 @@ export async function syncWork(connectorId: string, opts: WorkSyncOptions): Prom
         // Stopped part-way: carried on next run, before anything newer (which the next run's recent read covers).
         if (st.pending || over()) break;
       }
-    } else {
-      const me = githubMe(await call("get_me", {}));
-      const known = new Map((await readWorkItems({ source: "github" })).items.map((i) => [i.id, i as WorkPr]));
-      let reviewReads = 0;
-      const canReview = allowed.has("pull_request_read");
-      for (const role of ["opened", "reviewed", "merged"] as const) {
-        // Who merged it is only in pull_request_read: without it, merges for others aren't read at all.
-        if (role === "merged" && !canReview) continue;
-        const st = (streams[role] ??= {});
-        const runs = readPlan(st, started, yesterday).map((r) => ({ ...r, page: Number(r.at) || 1 }));
-        delete st.pending;
-        for (const r of runs) {
-          const day = r.since.slice(0, 10);
-          const query =
-            role === "opened" ? `is:pr author:${me.login} updated:>=${day}` : role === "reviewed" ? `is:pr reviewed-by:${me.login} -author:${me.login} updated:>=${day}` : `is:pr is:merged involves:${me.login} -author:${me.login} updated:>=${day}`;
-          for (let p = r.page; p < r.page + MAX_PAGES; p++) {
-            const page = githubPrs(await call("search_pull_requests", { query, sort: "updated", order: "desc", perPage: PAGE_SIZE, page: p }), me, role);
-            out.read += page.read;
-            const items: WorkPr[] = [];
-            for (const pr of page.prs) {
-              const before = known.get(pr.id);
-              if (role === "merged") {
-                // Kept only once the PR itself says the owner merged it; checked again only when it changed.
-                if (before && before.updated === pr.updated) {
-                  items.push(before);
-                  continue;
-                }
-                const k = workKey("github", pr.id);
-                if (pr.updated && st.not_mine?.[k] === pr.updated) continue;
-                if (reviewReads >= MAX_REVIEW_READS || over()) continue;
-                reviewReads++;
-                const [owner, repo] = pr.repo.split("/");
-                const m = githubMergedBy(await call("pull_request_read", { method: "get", owner, repo, pullNumber: pr.number }), me);
-                if (!m.mine) {
-                  if (pr.updated) (st.not_mine ??= {})[k] = pr.updated;
-                  continue;
-                }
-                const item: WorkPr = { ...pr, merged: m.at };
-                items.push(item);
-                known.set(item.id, item);
-                if (pr.updated && (!st.last || pr.updated > st.last)) st.last = pr.updated;
-                continue;
-              }
-              const fresh = !before || before.updated !== pr.updated || (role === "opened" ? before.reviews === undefined : before.reviewed_at === undefined);
-              let item: WorkPr = { ...pr, ...(before?.reviews !== undefined ? { reviews: before.reviews } : {}), ...(before?.reviewed_at ? { reviewed_at: before.reviewed_at } : {}) };
-              if (fresh && canReview && reviewReads < MAX_REVIEW_READS && !over()) {
-                reviewReads++;
-                const [owner, repo] = pr.repo.split("/");
-                const rv = githubReviews(await call("pull_request_read", { method: "get_reviews", owner, repo, pullNumber: pr.number, perPage: 100 }), me);
-                item = role === "opened" ? { ...item, reviews: rv.others } : { ...item, ...(rv.mine_first ? { reviewed_at: rv.mine_first } : {}) };
-              }
-              items.push(item);
-              known.set(item.id, item);
-              if (pr.updated && (!st.last || pr.updated > st.last)) st.last = pr.updated;
-            }
-            const w = await save(items);
-            out.prs += w.created;
-            out.updated += w.updated;
-            const more = page.read >= PAGE_SIZE && (page.total === undefined || p * PAGE_SIZE < page.total);
-            if (!more) break;
-            if (over() || p === r.page + MAX_PAGES - 1) {
-              st.pending = { since: r.since, at: String(p + 1) };
-              break;
-            }
-          }
-          if (st.pending || over()) break;
-        }
-      }
+      if (Object.keys(memo).length) st.not_mine = memo;
     }
     // Keep a week of "not mine" checks: older ones fall out of every read window anyway.
     for (const st of Object.values(streams)) if (st.not_mine) st.not_mine = Object.fromEntries(Object.entries(st.not_mine).filter(([, u]) => Date.parse(u) > clock() - 8 * 86_400_000));
@@ -370,7 +310,7 @@ export async function runWorkSync(collection: Pick<Collection, "connector_ids">,
       continue;
     }
     if (!allowsWork(c)) {
-      notes.push(`${c.name}: allow ${WORK_TOOLS[c.provider as Provider].needs.join(" and ")} under What Athena can read`);
+      notes.push(`${c.name}: allow ${workSourceFor(c.provider)!.needs.join(" and ")} under What Athena can read`);
       continue;
     }
     const r = await syncWork(id, { ...opts, budgetMs: PER_ACCOUNT_MS }).catch((error): WorkSyncResult => {
@@ -390,7 +330,7 @@ export async function runWorkSync(collection: Pick<Collection, "connector_ids">,
   }
   const stats: RunStatsJson = { issues_new: total.issues, prs_new: total.prs, work_updated: total.updated, accounts_checked: checked, waiting: notes.length, ...(blocked.length ? { blocked_by: blocked } : {}) };
   const summary = [workSyncLine(total), ...notes].join(". ");
-  if (!accounts) return { status: "failed", summary: "", error: "None of the accounts is Linear or GitHub. Add one of them.", stats };
+  if (!accounts) return { status: "failed", summary: "", error: "None of these accounts has issues or pull requests Athena can count. Add one that does.", stats };
   if (!checked && failed) return { status: "failed", summary, error: notes.join(". "), stats };
   if (!checked && blocked.length === accounts) return { status: "failed", summary, error: "Every account needs signing in again.", stats };
   return { status: "succeeded", summary, stats };

@@ -94,6 +94,7 @@ function sampleItems(): WorkItem[] {
       const round = Math.floor(nth / p.titles.length);
       const title = `${p.titles[nth % p.titles.length]}${TWISTS[round] ?? ` (round ${round + 1})`}`;
       items.push({
+        kind: "issue",
         source: "linear",
         id: `sample-issue-${n}`,
         identifier: `ENG-${1200 + n}`,
@@ -116,17 +117,17 @@ function sampleItems(): WorkItem[] {
       const hours = rnd() < 0.6 ? 0.3 + rnd() * 5 : rnd() < 0.8 ? 6 + rnd() * 40 : 48 + rnd() * 140;
       const merged = plusHours(opened, hours);
       const live = merged.slice(0, 10) > t;
-      items.push({ source: "github", id: `${REPOS[pr % 3]}#${3400 + pr}`, repo: REPOS[pr % 3 === 2 && rnd() < 0.6 ? 0 : pr % 3], number: 3400 + pr, title: "A change", role: "opened", opened, ...(live ? {} : { merged }), updated: live ? opened : merged, reviews: Math.floor(rnd() * 3) });
+      items.push({ kind: "pr", source: "github", id: `${REPOS[pr % 3]}#${3400 + pr}`, repo: REPOS[pr % 3 === 2 && rnd() < 0.6 ? 0 : pr % 3], number: 3400 + pr, title: "A change", role: "opened", opened, ...(live ? {} : { merged }), updated: live ? opened : merged, reviews: Math.floor(rnd() * 3) });
       pr++;
     }
     // Merging a teammate's now and then.
     if (rnd() < 0.12) {
-      items.push({ source: "github", id: `app/api#${5100 + pr}:merged`, repo: "app/api", number: 5100 + pr, title: "A teammate's change", role: "merged", merged: at(d, 15 + Math.floor(rnd() * 3)) });
+      items.push({ kind: "pr", source: "github", id: `app/api#${5100 + pr}:merged`, repo: "app/api", number: 5100 + pr, title: "A teammate's change", role: "merged", merged: at(d, 15 + Math.floor(rnd() * 3)) });
       pr++;
     }
     // Reviewing other people's.
     if (rnd() < 0.55) {
-      items.push({ source: "github", id: `app/api#${5100 + pr}`, repo: "app/api", number: 5100 + pr, title: "A teammate's change", role: "reviewed", reviewed_at: at(d, 11 + Math.floor(rnd() * 5)) });
+      items.push({ kind: "pr", source: "github", id: `app/api#${5100 + pr}`, repo: "app/api", number: 5100 + pr, title: "A teammate's change", role: "reviewed", reviewed_at: at(d, 11 + Math.floor(rnd() * 5)) });
       pr++;
     }
   }
@@ -152,7 +153,7 @@ const items = () => {
 };
 
 export function sampleWork(period: string | null): WorkData {
-  return workPage({ items: items(), notes: sampleNotes(), today: today(), tz: TZ, period, connected: { linear: true, github: true } });
+  return workPage({ items: items(), notes: sampleNotes(), today: today(), tz: TZ, period, connected: { issues: true, "code-reviews": true } });
 }
 
 export function sampleWorkProject(name: string): WorkProjectDetail | null {
