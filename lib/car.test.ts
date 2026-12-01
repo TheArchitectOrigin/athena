@@ -1,10 +1,8 @@
 // Run: npx tsx --test lib/car.test.ts
-// The car's pure parts: reading DVLA and DVSA answers (shapes from their published specs), the card, and the nudges' timing.
+// The car's pure parts: reading DVLA and DVSA answers (shapes from their published specs), the card, and Due soon's words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carCard, carDues, carNudgeKey, carNudgeStage, motDue, normaliseRegistration, plainAdvisory, readMot, readVes, showRegistration, taxDue, vehicleLabel, vehicleLabels, wantedRenewals, type CarVehicle } from "./car";
-import { carDue } from "./proactive/rules";
-import type { ProactiveInput } from "./proactive/types";
+import { carCard, carDueKinds, motDue, normaliseRegistration, plainAdvisory, readMot, readVes, showRegistration, taxDue, vehicleLabel, vehicleLabels, wantedRenewals, type CarVehicle } from "./car";
 import { MOT_SAMPLE, NEW_REG_SAMPLE, VES_SAMPLE } from "./car.fixtures";
 
 const vehicle = (over: Partial<CarVehicle> = {}): CarVehicle => ({ id: "v1", registration: "AA51AAA", added_on: "2026-11-01", fetched_on: "2026-11-10", ves: null, mot: null, assets: {}, ...over });
@@ -98,50 +96,11 @@ test("the card: status, last test, mileage trend and the latest test's advisorie
   assert.deepEqual(card.sources, { dvla: true, mot: true });
 });
 
-const input = (today: string, cars: ProactiveInput["cars"]): ProactiveInput => ({
-  now: new Date(`${today}T09:00:00Z`),
-  tz: "Europe/London",
-  today,
-  working: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:30" },
-  events: [],
-  sent: [],
-  todos: [],
-  goals: [],
-  sleep: null,
-  habits: [],
-  travel: {},
-  closed: new Set(),
-  cars,
-});
-
-test("nudge timing: nothing beyond 30 days, one about 30 days out, one in the last week, nothing once it's passed", () => {
-  assert.equal(carNudgeStage("2026-11-10", "2026-12-11"), null);
-  assert.equal(carNudgeStage("2026-11-10", "2026-12-10"), 30);
-  assert.equal(carNudgeStage("2026-11-10", "2026-11-18"), 30);
-  assert.equal(carNudgeStage("2026-11-10", "2026-11-17"), 7);
-  assert.equal(carNudgeStage("2026-11-10", "2026-11-10"), 7);
-  assert.equal(carNudgeStage("2026-11-10", "2026-11-09"), null);
-  const due = { vehicle_id: "v1", label: "Ford Focus", what: "mot" as const, due: "2026-12-01" };
-  const [n] = carDue(input("2026-11-10", [due]));
-  assert.equal(n.rule, "car");
-  assert.equal(n.key, carNudgeKey(due, 30));
-  assert.equal(n.title, "MOT runs out in 21 days");
-  assert.equal(n.body, "Ford Focus: the MOT ends on 1 December. Book a test before then.");
-  assert.equal(n.expires_at, "2026-11-24T00:00:00.000Z", "the 30-day card goes when the last week starts");
-  const [week] = carDue(input("2026-11-25", [due]));
-  assert.equal(week.key, carNudgeKey(due, 7));
-  assert.notEqual(week.key, n.key);
-  assert.equal(carDue(input("2026-10-31", [due])).length, 0);
-  const [tax] = carDue(input("2026-11-30", [{ ...due, what: "tax" }]));
-  assert.equal(tax.title, "Car tax due tomorrow");
-  for (const x of [n, week, tax]) assert.ok(!/AA51/.test(`${x.title} ${x.body} ${x.why.join(" ")} ${x.prompt}`), "no registration in a nudge");
-});
-
-test("nudges go quiet once renewed: the new date is far off, and a new date is a new key", () => {
-  const before = { vehicle_id: "v1", label: "Ford Focus", what: "tax" as const, due: "2026-11-20" };
-  const after = { ...before, due: "2027-11-20" };
-  assert.equal(carDue(input("2026-11-15", [after])).length, 0);
-  assert.notEqual(carNudgeKey(before, 7), carNudgeKey(after, 7));
-  const dues = carDues({ vehicles: [vehicle({ ves: { make: "FORD", colour: "BLUE", year: 2019, fuel: null, tax_status: "SORN", tax_due: "2026-11-20", mot_status: "Valid", mot_expiry: "2026-11-25" } })] });
-  assert.deepEqual(dues.map((d) => d.what), ["mot"], "SORN: no tax nudge");
+test("Due soon's words for each car renewal: which date it is and the car's label, never the registration", () => {
+  const v = vehicle({ assets: { mot: "a-mot", tax: "a-tax" }, ves: { make: "FORD", colour: "BLUE", year: 2019, fuel: null, tax_status: "Taxed", tax_due: "2026-11-20", mot_status: "Valid", mot_expiry: "2026-11-25" } });
+  const kinds = carDueKinds({ vehicles: [v] });
+  assert.deepEqual(Object.fromEntries(kinds), { "a-mot": { due_kind: "inspection", label: "Blue Ford" }, "a-tax": { due_kind: "tax", label: "Blue Ford" } });
+  for (const k of kinds.values()) assert.ok(!k.label.includes("AA51"));
+  // SORN: no tax date, so no tax renewal.
+  assert.deepEqual(wantedRenewals(vehicle({ ves: { ...v.ves!, tax_status: "SORN" } })).map((r) => r.what), ["mot"]);
 });

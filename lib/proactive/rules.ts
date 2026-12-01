@@ -6,9 +6,9 @@
  * seeing this?", which only opens in the app.
  */
 import { addDays, daysBetween, zonedParts, zonedToInstant } from "../dates";
-import { carNudgeEnds, carNudgeKey, carNudgeStage } from "../car";
+import { dueSoon } from "./due";
 import { shortNightUnder } from "../briefing-writer";
-import { NO_DRIVE_TIME, type InputEvent, type Nudge, type NudgeAction, type ProactiveInput, type RuleId, type SentThread, type TravelMode } from "./types";
+import { NO_DRIVE_TIME, type InputEvent, type Nudge, type NudgeAction, type CoreRuleId, type ProactiveInput, type RuleId, type SentThread, type TravelMode } from "./types";
 import { clip, clock, dayMonth, duration, firstNameOf, hhmm, names, numberWord, onDay, weekdayOf } from "./words";
 
 const MIN = 60_000;
@@ -454,40 +454,8 @@ export function watchTonight(input: ProactiveInput): Nudge[] {
   ];
 }
 
-// ---------- The car: MOT and tax, about 30 days and 7 days before (lib/car.ts) ----------
-
-/** One nudge per date and stage. A renewed date is a new key, and the sync closes the old card (lib/car-sync.ts). */
-export function carDue(input: ProactiveInput): Nudge[] {
-  return (input.cars ?? []).flatMap((d) => {
-    const stage = carNudgeStage(input.today, d.due);
-    if (!stage) return [];
-    const n = daysBetween(input.today, d.due);
-    const when = n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
-    const on = n === 0 ? "today" : n === 1 ? "tomorrow" : `on ${dayMonth(d.due)}`;
-    const mot = d.what === "mot";
-    return [
-      {
-        rule: "car" as const,
-        key: carNudgeKey(d, stage),
-        title: mot ? `MOT runs out ${when}` : `Car tax due ${when}`,
-        body: mot ? `${d.label}: the MOT ends ${on}. Book a test before then.` : `${d.label}: the tax is due ${on}. Renew it online before then.`,
-        why: [
-          `The government record for the ${d.label} says the ${mot ? "MOT ends" : "tax is due"} on ${dayMonth(d.due)}.`,
-          "Athena checks it once a day. When it's renewed, the new date shows up and this goes quiet.",
-          "You hear about it roughly 30 days before, and again in the last week.",
-        ],
-        context: `${d.label}: ${mot ? "MOT ends" : "tax due"} ${dayMonth(d.due)}.`,
-        prompt: mot ? `Help me book an MOT for the ${d.label}` : `What do I need to renew the tax on the ${d.label}?`,
-        about: [],
-        actions: [],
-        expires_at: zonedToInstant(carNudgeEnds(d.due, stage), "00:00", input.tz).toISOString(),
-      },
-    ];
-  });
-}
-
 export function allNudges(input: ProactiveInput, opts: { replyDays: number; live?: (rule: RuleId) => boolean }): Nudge[] {
-  const byRule: Record<RuleId, () => Nudge[]> = {
+  const byRule: Record<CoreRuleId, () => Nudge[]> = {
     leave_by: () => leaveBy(input),
     meeting_prep: () => meetingPrep(input),
     after_meeting: () => afterMeeting(input),
@@ -496,7 +464,8 @@ export function allNudges(input: ProactiveInput, opts: { replyDays: number; live
     weekly_plan: () => weeklyPlan(input),
     drift: () => drift(input),
     watch_tonight: () => watchTonight(input),
-    car: () => carDue(input),
+    // Every Life admin renewal: each speaks under its source's switch or "Renewals you added" (gate.ts).
+    due_soon: () => dueSoon(input),
     // Routines come from their own runs (lib/routine-run.ts), through the same gate.
     routine: () => [],
     // Team assistants' runs come from lib/team-run.ts, through the same gate.
@@ -504,5 +473,6 @@ export function allNudges(input: ProactiveInput, opts: { replyDays: number; live
     // Plain flows' cards come from their runs (lib/flow-effects.ts), through the same gate.
     flow: () => [],
   };
-  return (Object.entries(byRule) as Array<[RuleId, () => Nudge[]]>).flatMap(([rule, f]) => (opts.live && !opts.live(rule) ? [] : f()));
+  // Due soon isn't one switch: the gate checks each renewal's own (its source's, or "Renewals you added").
+  return (Object.entries(byRule) as Array<[RuleId, () => Nudge[]]>).flatMap(([rule, f]) => (opts.live && rule !== "due_soon" && !opts.live(rule) ? [] : f()));
 }

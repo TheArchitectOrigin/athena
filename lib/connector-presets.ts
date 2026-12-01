@@ -22,7 +22,6 @@ import { READING_SOCIAL_PRESETS, readingSocialDirect } from "./presets/reading-s
 import { LIFE_PRESETS, lifeDirect } from "./presets/life";
 import { FLIGHTS_PRESETS, flightsDirect } from "./presets/flights";
 import { LIVE_TRAVEL_PRESETS, liveTravelDirect } from "./presets/live-travel";
-import { CAR_PRESETS, carDirect } from "./presets/car";
 import { HOME_PRESETS, homeDirect } from "./presets/home";
 import { FASTMAIL_PRESETS, fastmailDirect } from "./presets/fastmail";
 import { DOCUMENTS_PRESETS, documentsDirect } from "./presets/documents";
@@ -335,7 +334,7 @@ export function googleDirect(c: { provider: string; auth_type: string; oauth?: C
 
 /** Does Athena call the service's own API for this account, rather than an MCP server? (netlify/lib/connectors/direct.ts) */
 export function directApi(c: { provider: string; auth_type: string; oauth?: ConnectorOAuthSettings | null }): boolean {
-  return sourceDirect(c) || googleDirect(c) || microsoftDirect(c) || apiADirect(c) || apiBDirect(c) || appleDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || carDirect(c) || documentsDirect(c) || lifeBDirect(c) || homeDirect(c) || fastmailDirect(c);
+  return sourceDirect(c) || googleDirect(c) || microsoftDirect(c) || apiADirect(c) || apiBDirect(c) || appleDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || documentsDirect(c) || lifeBDirect(c) || homeDirect(c) || fastmailDirect(c);
 }
 
 /** A source in sources/ whose connection for this account goes straight to the service's API. */
@@ -514,7 +513,7 @@ const CUSTOM_PRESET: ConnectorPreset = {
 };
 
 /** Presets not yet moved into sources/. Each area's list empties as its services move. */
-const LEGACY_PRESETS: ConnectorPreset[] = [...CORE_PRESETS, ...WORK_PRESETS, ...BUSINESS_PRESETS, ...MICROSOFT_PRESETS, ...FASTMAIL_PRESETS, ...API_PRESETS, ...API_B_PRESETS, ...APPLE_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...CAR_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...DOCUMENTS_PRESETS, ...LIFE_B_PRESETS];
+const LEGACY_PRESETS: ConnectorPreset[] = [...CORE_PRESETS, ...WORK_PRESETS, ...BUSINESS_PRESETS, ...MICROSOFT_PRESETS, ...FASTMAIL_PRESETS, ...API_PRESETS, ...API_B_PRESETS, ...APPLE_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...DOCUMENTS_PRESETS, ...LIFE_B_PRESETS];
 
 /** Every service, in directory order (lib/sources/order.ts), with "Other MCP server" last. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [

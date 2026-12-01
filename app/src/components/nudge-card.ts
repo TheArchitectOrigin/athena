@@ -12,7 +12,7 @@ import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { openAskOnNudge } from "../lib/ask-nudge";
 import { dismissNudge, fetchNudges, markNudgeApplied, muteRule, unmuteRule, type AppNudge, type NudgeAction } from "../db/nudges";
-import { RULES } from "../lib/nudge-rules";
+import { RULES, ruleInfo } from "../lib/nudge-rules";
 import { NO_DRIVE_TIME } from "../../../lib/proactive/types";
 import { teamNudgeFrom, teamNudgeName } from "../lib/team-nudge";
 import { renderAvatarTile } from "../team/avatar";
@@ -27,12 +27,11 @@ import { clockTime } from "../lib/clock";
 export { RULES };
 
 /** A nudge's kind: its rule, or for a Team assistant's (rule 'team', which the rules list doesn't have) "From <Name>". */
-function ruleOf(n: AppNudge): { name: string; icon: IconName } {
+function ruleOf(n: AppNudge): { name: string; icon: IconName; what: string } {
   // A teammate's card always says who it's from, whether or not the rules list has "team" yet.
   const name = teamNudgeName(n as unknown as { rule: string } & Record<string, unknown>);
-  if (name) return { name: `From ${name}`, icon: "team" };
-  const rule = RULES[n.rule] as { name: string; icon: IconName } | undefined;
-  return rule ?? { name: "From your team", icon: "team" };
+  if (name) return { name: `From ${name}`, icon: "team", what: `nudges from ${name}` };
+  return ruleInfo(n.rule);
 }
 
 /** The tile leading a card: the assistant's avatar on a team nudge with one, else the rule's icon. */
@@ -65,7 +64,7 @@ export function openWhy(n: AppNudge, opts: { onMuted?: () => void } = {}): void 
   const body = h(
     "div",
     { class: "why" },
-    h("p", { class: "why__lede" }, n.rule === "routine" ? `${rule.name}. You asked for this on a schedule.` : n.rule === "team" ? `${rule.name}. You set up when it runs.` : n.rule === "watch_tonight" ? `${rule.name}. From your own watchlist, ranked against what you rate highly.` : n.rule === "car" ? `${rule.name}. From your car's government record, checked once a day.` : `${rule.name}. Athena noticed this in your own calendar, mail, to-dos, habits and health.`),
+    h("p", { class: "why__lede" }, n.rule === "routine" ? `${rule.name}. You asked for this on a schedule.` : n.rule === "team" ? `${rule.name}. You set up when it runs.` : n.rule === "watch_tonight" ? `${rule.name}. From your own watchlist, ranked against what you rate highly.` : n.rule === "due_soon" ? `${rule.name}. From the date you gave it in Life admin.` : n.rule.startsWith("source:") ? `From ${rule.name}. It keeps the date in Life admin up to date.` : n.rule.startsWith("cap:") ? `${rule.name}. From your own accounts.` : `${rule.name}. Athena noticed this in your own calendar, mail, to-dos, habits and health.`),
     h("ul", { class: "why__list" }, ...n.why.map((line) => h("li", {}, line))),
     h("p", { class: "why__note" }, "Only you see this. The notification on your lock screen leaves out what people wrote and anything about your health."),
     planner ? h("p", { class: "why__note" }, planner) : null,
@@ -85,7 +84,7 @@ export function openWhy(n: AppNudge, opts: { onMuted?: () => void } = {}): void 
       await muteRule(n.rule);
       sheet.close();
       opts.onMuted?.();
-      showToast(`No ${rule.name.toLowerCase()} nudges for 30 days`, {
+      showToast(`No ${rule.what} for 30 days`, {
         icon: "bell",
         action: { label: "Undo", run: () => void unmuteRule(n.rule).then(() => opts.onMuted?.()) },
       });

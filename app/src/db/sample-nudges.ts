@@ -16,6 +16,9 @@ const clock = (iso: string) => clockTime(iso);
 const hhmm = clock;
 const weekday = (daysAgo: number) => new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date(Date.now() - daysAgo * 86_400_000));
 
+/** The sample owner's connected sources with notifications of their own: the made-up car's two registers. */
+export const SAMPLE_SOURCES = ["dvla", "dvsa-mot"] as const;
+
 /** `drive`: the sample owner set "How you usually travel" to drive (Settings → Notifications), and sample mode has no Google Maps key. */
 export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
   // A meeting a quarter of an hour from now, on the quarter hour.
@@ -54,19 +57,20 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
     : [];
   return [
     ...drive,
+    // Due soon, for the sample car's MOT (DVSA keeps that date: db/sample-memory.ts). Its words as lib/proactive/due.ts makes them.
     {
       ...base,
       id: "5a3e0000-0000-4000-8000-00000000d005",
-      rule: "car",
-      key: "car:sample-car:mot:sample:30",
-      title: "MOT runs out in 21 days",
-      body: `Ford Focus: the MOT ends on ${motDay}. Book a test before then.`,
+      rule: "source:dvsa_mot:dues",
+      key: "due:sample-mot:21:30",
+      title: "MOT is due in 21 days",
+      body: `Ford Focus: MOT is due on ${motDay}.`,
       why: [
-        `The government record for the Ford Focus says the MOT ends on ${motDay}.`,
-        "Athena checks it once a day. When it's renewed, the new date shows up and this goes quiet.",
-        "You hear about it roughly 30 days before, and again in the last week.",
+        `Life admin has the MOT for the Ford Focus due on ${motDay}.`,
+        "DVSA MOT history keeps the date up to date. When it's renewed, the new date shows up and this goes quiet.",
+        "You'll hear about it again 7 days before and on the day.",
       ],
-      context: `Ford Focus: MOT ends ${motDay}.`,
+      context: `Ford Focus: MOT due ${motDay}.`,
       prompt: "Help me book an MOT for the Ford Focus",
       about: [],
       actions: [],

@@ -39,6 +39,8 @@ export interface RecurringInputPayment {
   category: MoneyCategory;
   /** "debit": a direct debit (Monzo's bacs scheme, Starling's DIRECT_DEBIT source). Absent: a card payment. */
   kind?: "debit";
+  /** The source it came from, by storage key (monzo, or manual for one added by hand). */
+  source?: string;
 }
 
 export interface RecurringInputDay {
@@ -87,6 +89,8 @@ export interface RegularPayment {
   mandate?: true;
   /** The last few payments, oldest first, for the page's little row of beats. */
   recent: Array<{ on: string; amount: number }>;
+  /** The sources its recent payments came from, by storage key, for the notifications' switches. Absent on lists worked out before. */
+  sources?: string[];
 }
 
 export const CONFIDENCE_CUT = 0.7;
@@ -219,6 +223,7 @@ interface Hit {
   category: MoneyCategory;
   debit: boolean;
   raw: string;
+  source?: string;
 }
 
 const looselySame = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
@@ -242,7 +247,7 @@ export function detectRecurring(days: Iterable<RecurringInputDay>, today: string
       if (!key) continue;
       const id = `${d.currency}|${key}`;
       const g = groups.get(id) ?? { currency: d.currency, key, hits: [] };
-      g.hits.push({ on: d.date, amount: p.amount, category: p.category, debit: p.kind === "debit", raw: p.merchant.trim() });
+      g.hits.push({ on: d.date, amount: p.amount, category: p.category, debit: p.kind === "debit", raw: p.merchant.trim(), ...(p.source ? { source: p.source } : {}) });
       groups.set(id, g);
     }
   }
@@ -344,6 +349,7 @@ function assess(key: string, currency: string, all: Hit[], today: string, mandat
     ...(missed ? { missed } : {}),
     ...(mandate ? { mandate: true as const } : {}),
     recent: hits.slice(-6).map((h) => ({ on: h.on, amount: h.amount })),
+    ...(hits.some((h) => h.source) ? { sources: [...new Set(hits.flatMap((h) => (h.source ? [h.source] : [])))].sort() } : {}),
   };
 }
 

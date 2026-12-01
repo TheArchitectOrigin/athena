@@ -48,7 +48,6 @@ import { octopusAdapter } from "./octopus-direct";
 import { todoistAdapter } from "./todoist-direct";
 import { flightsAdapter } from "./flights-direct";
 import { liveTravelAdapter } from "./live-travel-direct";
-import { carAdapter } from "./car-direct";
 import { googleDocsAdapter } from "./google-docs";
 import { listenbrainzAdapter } from "./listenbrainz-direct";
 import { raindropAdapter } from "./raindrop-direct";
@@ -183,8 +182,6 @@ const LEGACY_ADAPTERS: DirectAdapter[] = [
   flightsAdapter,
   // Live travel keys (Google Maps routes, TfL, National Rail: live-travel-direct.ts). No tools: Athena asks them itself (live-travel.ts, directions.ts).
   liveTravelAdapter,
-  // The car (DVLA, DVSA MOT history: car-direct.ts). No tools: the car sync asks them itself (car-api.ts).
-  carAdapter,
   // Google Docs: "Send to Google Docs" only, drive.file. No tools: Athena writes to it itself (google-docs.ts, lib/documents.ts).
   googleDocsAdapter,
   // More of the Life log, from the connectors audit (listenbrainz-direct.ts, raindrop-direct.ts, eventbrite-direct.ts).

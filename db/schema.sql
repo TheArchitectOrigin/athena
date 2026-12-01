@@ -382,6 +382,10 @@ CREATE TABLE assets (
   remind_days_before INT[] NOT NULL DEFAULT '{30,7,0}',
   notes TEXT NOT NULL DEFAULT '',
   sensitive_blob_id UUID REFERENCES sensitive_blobs(id) ON DELETE SET NULL,
+  -- Which source wrote it (0099): its storage key ("dvla", "dvsa_mot"), plain like connectors.provider. NULL: by hand.
+  source_id TEXT CONSTRAINT assets_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  -- Its own switch (0099): off, Due soon says nothing about it.
+  notify BOOLEAN NOT NULL DEFAULT true,
   archived_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -1402,7 +1406,8 @@ CREATE INDEX IF NOT EXISTS team_triggers_kind_idx ON team_triggers (kind) WHERE 
 -- unprocessed rows to triggers; rows are kept for 7 days.
 CREATE TABLE IF NOT EXISTS team_events (
   id BIGSERIAL PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('collected', 'saved', 'note')),
+  -- 'signal' (0100): a source's or capability's signal (lib/proactive/signals.ts), kept in its sealed facets.
+  kind TEXT NOT NULL CONSTRAINT team_events_kind_check CHECK (kind IN ('collected', 'saved', 'note', 'signal')),
   ref_id TEXT,
   ref_kind TEXT,
   facets JSONB NOT NULL DEFAULT '{}',

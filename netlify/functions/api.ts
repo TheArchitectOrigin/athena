@@ -813,6 +813,8 @@ function assetInput(body: Record<string, unknown>): AssetInput {
     renews_on: nullableStr(body, "renews_on"),
     remind_days_before: numberArray(body.remind_days_before),
     notes: str(body, "notes"),
+    // The renewal's own Due soon switch (Life admin's form). source_id is never taken from a caller.
+    notify: typeof body.notify === "boolean" ? body.notify : undefined,
   };
 }
 

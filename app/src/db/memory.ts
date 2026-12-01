@@ -283,6 +283,8 @@ export async function saveAsset(input: Partial<Asset>, id?: string): Promise<Ass
     renews_on: null,
     remind_days_before: [30, 7, 0],
     notes: "",
+    notify: true,
+    source_id: null,
     archived_at: null,
     created_at: nowIso(),
     updated_at: nowIso(),

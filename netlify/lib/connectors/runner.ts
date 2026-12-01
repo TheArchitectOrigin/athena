@@ -77,6 +77,8 @@ import {
   type ArchivableKind,
   type PageType,
 } from "../../../lib/db";
+import { createHash } from "node:crypto";
+import { signal } from "../../../lib/proactive/signals";
 import { addFact, ASSET_KINDS, findAsset, logInteraction, propose, upsertAsset, upsertCommitment, type AssetKind } from "../../../lib/memory";
 import { emailIdOf, mailFrom, type SuggestionEmail } from "../../../lib/suggestion-similar";
 import { MAIL_PROVIDERS } from "../../../lib/suggestion-ignore";
@@ -85,7 +87,7 @@ import { saveReceipt } from "../../../lib/receipts-save";
 import { RECEIPT_TOOL, receiptInput } from "./receipt-tool";
 import { BOOKING_LABEL, PURCHASE_LABEL, purchaseName, tripLabel } from "../../../lib/trip-text";
 import { collectionSource, presetFor } from "../../../lib/connector-presets";
-import { addDays, isValidDate, zonedParts, zonedToday } from "../../../lib/dates";
+import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "../../../lib/dates";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../../lib/push";
 import { inQuietHours } from "../../../lib/nudges";
 import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
@@ -1935,15 +1937,26 @@ async function notifyNeedsSignIn(connectorIds: Array<{ id: string; name: string 
   }
 }
 
-/** A security or account alert from email, pushed once (not in quiet hours: the to-do is waiting either way). Never throws. */
+/**
+ * A security or account alert from email: a signal under cap:mail:account_alert (lib/proactive/signals.ts), once
+ * per email. The gate holds it for quiet hours and sends it after; the day's limit and "Fewer like this" don't
+ * apply. Its key is a hash of the email's reference, never the reference. Never throws.
+ */
 async function alertPush(ref: string, title: string, tz: string): Promise<void> {
   try {
-    if (!(await pushConfigured())) return;
-    if (inQuietHours(new Date(), tz, (await loadNotificationPrefs()).quiet)) return;
     if (!(await claimReminder(`email-alert:${ref}`))) return;
-    await sendToAll({ title: "Account alert", body: title, url: "/#/loops", tag: `email-alert-${ref.slice(-40)}` });
+    const now = new Date();
+    await signal({
+      rule: "cap:mail:account_alert",
+      key: `alert:${createHash("sha256").update(ref).digest("base64url").slice(0, 22)}`,
+      title: "Account alert",
+      body: title,
+      why: ["An email about one of your accounts looked like a sign-in or security alert.", "It's on your to-do list too, so you can check it and tick it off."],
+      url: "/#/loops",
+      expires_at: zonedToInstant(addDays(zonedToday(now, tz), 2), "00:00", tz).toISOString(),
+    });
   } catch {
-    // The to-do is saved; a push that fails is only a missed nudge.
+    // The to-do is saved; a signal that fails is only a missed nudge.
   }
 }
 

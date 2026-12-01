@@ -334,9 +334,13 @@ export interface RegularForNudge {
   cadence: "weekly" | "monthly" | "yearly";
   rise?: { on: string };
   missed?: { due_on: string };
+  /** The sources its payments came from, by storage key: the notification follows their switches. */
+  sources?: string[];
 }
 
 export type PaymentNudgeKind = "price_up" | "missed";
+/** Each kind's notification switch (lib/proactive/registry.ts). */
+export const PAYMENT_RULE: Record<PaymentNudgeKind, "cap:transactions:price_rise" | "cap:transactions:missed"> = { price_up: "cap:transactions:price_rise", missed: "cap:transactions:missed" };
 
 const dayWords = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
@@ -349,6 +353,9 @@ export interface PaymentNudge {
   tag: string;
   /** The same key under data keys from before a rotation: a nudge sent then isn't sent again. */
   older: string[];
+  sources: string[];
+  /** The day it stops being news: a rise after a week, a missed payment once the next is due. */
+  until: string;
 }
 
 /** reminder_log keys from before merchants were indexed: "regular-up:<merchant>:<date>", the merchant readable. */
@@ -374,16 +381,17 @@ export function rekeyLegacyPayment(key: string, index: (merchant: string) => str
  */
 export function paymentNudges(list: RegularForNudge[], today: string, index: (merchant: string) => string[]): PaymentNudge[] {
   const out: PaymentNudge[] = [];
-  const add = (kind: PaymentNudgeKind, legacy: string, title: string, body: string) => {
+  const add = (r: RegularForNudge, kind: PaymentNudgeKind, legacy: string, title: string, body: string, until: string) => {
     const [tag, ...older] = rekeyLegacyPayment(legacy, index);
-    if (tag) out.push({ kind, title, body, url: "/#/money", tag, older });
+    if (tag) out.push({ kind, title, body, url: "/#/money", tag, older, sources: r.sources ?? [], until });
   };
   for (const r of list) {
     if (r.rise && r.rise.on <= today && r.rise.on >= addDays(today, -7)) {
-      add("price_up", `regular-up:${r.key}:${r.rise.on}`, `${r.name} costs more now`, "The latest payment was higher than the one before. Open Money to see both prices.");
+      add(r, "price_up", `regular-up:${r.key}:${r.rise.on}`, `${r.name} costs more now`, "The latest payment was higher than the one before. Open Money to see both prices.", addDays(r.rise.on, 8));
     }
     if (r.missed) {
-      add("missed", `regular-missed:${r.key}:${r.missed.due_on}`, `No payment to ${r.name} yet`, `It was due around ${dayWords(r.missed.due_on)}. If you've cancelled it, there's nothing to do.`);
+      const step = r.cadence === "weekly" ? 7 : r.cadence === "monthly" ? 28 : 365;
+      add(r, "missed", `regular-missed:${r.key}:${r.missed.due_on}`, `No payment to ${r.name} yet`, `It was due around ${dayWords(r.missed.due_on)}. If you've cancelled it, there's nothing to do.`, addDays(r.missed.due_on, step));
     }
   }
   return out;
