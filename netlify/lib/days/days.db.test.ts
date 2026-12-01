@@ -26,6 +26,7 @@ const RUN = "00000000-0000-0000-0000-0000000000aa";
 test("Days: a Life log run, imports, health, places, conversion, Ask and search, and one whole busy day", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = (await import("../../functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
+  const { handleImportRoute } = await import("./import-route");
   const { AthenaWriter } = await import("../connectors/runner");
   const { qRaw, q, createNote } = await import("../../../lib/db");
   const { answerQuestion } = await import("../../../lib/answer");
@@ -64,7 +65,8 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
   const routes = async (method: string, path: string, body?: unknown) => {
     const u = new URL(`https://athena.test/api${path}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
+    const segments = u.pathname.split("/").filter(Boolean);
+      const res = (segments[1] === "import" ? await handleImportRoute(req, u, segments, (d, s = 200) => Response.json(d, { status: s })) : await handleConnectorRoutes(req, u, segments, (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
     return { status: res.status, json: JSON.parse(await res.text()) };
   };
 
@@ -77,11 +79,11 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
 
     // ---- Netflix: the import writes entries, one per episode and film ----
     const netflixDays = [{ day: DAY, watched: [{ title: "Severance", season: "Season 2", episodes: ["Who Is Alive?", "Chikhai Bardo"] }, { title: "Roma" }] }];
-    let r = await routes("POST", `/connectors/${nf.id}/viewing`, { days: netflixDays, file: { items: 3, days: 1 } });
+    let r = await routes("POST", `/import/netflix?account=${nf.id}`, { days: netflixDays, file: { items: 3, days: 1 } });
     assert.equal(r.status, 200, JSON.stringify(r.json));
     assert.deepEqual({ ...r.json, watch_read: undefined }, { days_created: 1, days_updated: 0, days_unchanged: 0, days_skipped: 0, added: 3, added_films: 1, watch_read: undefined });
     // The same file again: nothing.
-    r = await routes("POST", `/connectors/${nf.id}/viewing`, { days: netflixDays, file: { items: 3, days: 1 } });
+    r = await routes("POST", `/import/netflix?account=${nf.id}`, { days: netflixDays, file: { items: 3, days: 1 } });
     assert.deepEqual([r.json.days_unchanged, r.json.added], [1, 0]);
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes`))[0].n, 0, "no day note");
 
@@ -247,7 +249,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     // Idempotent: nothing more to do, and the Netflix import of that day finds its episode already there.
     assert.equal((await call("GET", "/days/convert")).json.notes, 0);
     assert.deepEqual((await call("POST", "/days/convert")).json.converted, 0);
-    r = await routes("POST", `/connectors/${nf.id}/viewing`, { days: [{ day: OLD, watched: [{ title: "Slow Horses", season: "S4", episodes: ["Hello Goodbye"] }] }] });
+    r = await routes("POST", `/import/netflix?account=${nf.id}`, { days: [{ day: OLD, watched: [{ title: "Slow Horses", season: "S4", episodes: ["Hello Goodbye"] }] }] });
     assert.equal(r.json.added, 0, "the converted episode is the import's episode");
     // A run's own entry for a converted line takes over from it.
     const takeover = JSON.parse(await writer.run("athena_day_entry", { date: OLD, entries: [{ kind: "listened", source: "lastfm", external_id: "blackstar-2026-10-01", title: "Blackstar", subtitle: "David Bowie", count: 7, minutes: 41 }] }));

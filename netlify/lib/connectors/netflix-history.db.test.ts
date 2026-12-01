@@ -14,6 +14,7 @@ if (url) {
 
 const setup = async () => {
   const { handleConnectorRoutes } = await import("./routes");
+  const { handleImportRoute } = await import("../days/import-route");
   const { qRaw } = await import("../../../lib/db");
   for (const t of ["custom_values", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
@@ -25,7 +26,8 @@ const setup = async () => {
     const u = new URL(`https://athena.test/api${path}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     try {
-      const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
+      const segments = u.pathname.split("/").filter(Boolean);
+      const res = (segments[1] === "import" ? await handleImportRoute(req, u, segments, (d, s = 200) => Response.json(d, { status: s })) : await handleConnectorRoutes(req, u, segments, (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
       return { status: res.status, json: JSON.parse(await res.text()) };
     } catch (error) {
       return { status: (error as { status?: number }).status ?? 400, json: { error: (error as Error).message } };
@@ -46,6 +48,9 @@ const PROFILE_ONE = [
 // A second profile: one episode in common on the 14th, one it watched alone.
 const PROFILE_TWO = ["Title,Date", '"Slow Horses: Season 4: Cleaners","14/03/2024"', '"Slow Horses: Season 4: Hello Goodbye","14/03/2024"'].join("\n");
 
+// The import's GET also says the owner's zone and today; these checks are about where the days go.
+const pick = (j: Record<string, unknown>) => ({ collection: j.collection, source: j.source, last_import: j.last_import });
+
 test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & read filled, idempotent", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = await setup();
   const { AthenaWriter } = await import("./runner");
@@ -65,17 +70,17 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   const gr = (await api("POST", "/connectors", { provider: "goodreads", name: "Goodreads", account_label: "personal", url: "https://www.goodreads.com/user/show/12345-jordan" })).json;
 
   // Only Netflix accounts have it.
-  assert.equal((await api("GET", `/connectors/${gr.id}/viewing`)).status, 404);
-  assert.equal((await api("GET", `/connectors/${nf.id}/library`)).status, 404);
+  assert.equal((await api("GET", `/import/netflix?account=${gr.id}`)).status, 404);
+  assert.equal((await api("GET", `/import/goodreads?account=${nf.id}`)).status, 404);
 
   // No Life log yet: the days wait under the source one would get.
-  assert.deepEqual((await api("GET", `/connectors/${nf.id}/viewing`)).json, { collection: null, source: "life-log-personal", last_import: null });
+  assert.deepEqual(pick((await api("GET", `/import/netflix?account=${nf.id}`)).json), { collection: null, source: "life-log-personal", last_import: null });
   const life = (await api("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [gr.id], schedule: "daily", run_at: "23:30" })).json;
-  assert.deepEqual((await api("GET", `/connectors/${nf.id}/viewing`)).json, { collection: { id: life.id, name: "Life log" }, source: life.source, last_import: null });
+  assert.deepEqual(pick((await api("GET", `/import/netflix?account=${nf.id}`)).json), { collection: { id: life.id, name: "Life log" }, source: life.source, last_import: null });
 
   // Bad input is refused before anything is written.
   for (const days of [[], [{ day: "2024-03-14", watched: [] }], [{ day: "14/03/2024", watched: [{ title: "Roma" }] }], [{ day: "2024-03-14", watched: [{ title: "" }] }], [{ day: "2024-03-14", watched: [{ title: "X", episodes: [] }] }]]) {
-    assert.equal((await api("POST", `/connectors/${nf.id}/viewing`, { days })).status, 400, JSON.stringify(days));
+    assert.equal((await api("POST", `/import/netflix?account=${nf.id}`, { days })).status, 400, JSON.stringify(days));
   }
 
   // A Life log run already wrote 14 March from Trakt: two episodes of Slow Horses, rated, and a book.
@@ -100,7 +105,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   const days = N.groupViewsByDay(one.views);
   assert.deepEqual(days.map((d) => d.day), ["2023-05-01", "2023-05-02", "2024-03-13", "2024-03-14"]);
   const file = { items: one.views.length, days: days.length };
-  const first = await api("POST", `/connectors/${nf.id}/viewing`, { days, file });
+  const first = await api("POST", `/import/netflix?account=${nf.id}`, { days, file });
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 3, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 6, added_films: 2, watch_read: { created: 2, updated: 1 } });
 
@@ -142,7 +147,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   assert.deepEqual(JSON.parse(await save14()).unchanged, 3);
 
   // The same file again: nothing.
-  const again = await api("POST", `/connectors/${nf.id}/viewing`, { days, file });
+  const again = await api("POST", `/import/netflix?account=${nf.id}`, { days, file });
   assert.deepEqual(again.json, { days_created: 0, days_updated: 0, days_unchanged: 4, days_skipped: 0, added: 0, added_films: 0, watch_read: { created: 0, updated: 0 } });
   assert.deepEqual((await items()).map((r) => [r.title, r.status]), wr.map((r) => [r.title, r.status]));
 
@@ -150,7 +155,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   await upsertReadingItem({ id: wr.find((r) => r.title === "Slow Horses")!.id, status: "done" });
   // A second profile: only its new episode is added.
   const two = N.groupViewsByDay(N.parseViewingActivity(PROFILE_TWO, { locale: "en-GB" }).views);
-  const second = await api("POST", `/connectors/${nf.id}/viewing`, { days: two, file: { items: 2, days: 1 } });
+  const second = await api("POST", `/import/netflix?account=${nf.id}`, { days: two, file: { items: 2, days: 1 } });
   assert.deepEqual(second.json, { days_created: 0, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 1, added_films: 0, watch_read: { created: 0, updated: 0 } });
   assert.ok((await entriesOn("2024-03-14")).some((e) => e.source === "netflix" && e.subtitle === "S4 · Cleaners"));
   assert.equal((await items()).length, 4);
@@ -159,12 +164,12 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   // An entry the owner hid stays hidden.
   const { hideEntry } = await import("../../../lib/days");
   await hideEntry((await entriesOn("2024-03-13"))[0].id);
-  const hidden = await api("POST", `/connectors/${nf.id}/viewing`, { days: [{ day: "2024-03-13", watched: [{ title: "Slow Horses", season: "S4", episodes: ["Identity Theft"] }] }] });
+  const hidden = await api("POST", `/import/netflix?account=${nf.id}`, { days: [{ day: "2024-03-13", watched: [{ title: "Slow Horses", season: "S4", episodes: ["Identity Theft"] }] }] });
   assert.equal(hidden.json.days_skipped, 1);
   assert.deepEqual(await entriesOn("2024-03-13"), []);
 
   // Every device sees when it last imported.
-  const last = (await api("GET", `/connectors/${nf.id}/viewing`)).json.last_import;
+  const last = (await api("GET", `/import/netflix?account=${nf.id}`)).json.last_import;
   assert.equal(last.items, 2);
   assert.ok(Date.now() - Date.parse(last.at) < 60_000);
 });

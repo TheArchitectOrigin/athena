@@ -15,6 +15,7 @@ if (url) {
 
 test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log runs", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { handleConnectorRoutes } = await import("./routes");
+  const { handleImportRoute } = await import("../days/import-route");
   const { AthenaWriter } = await import("./runner");
   const C = await import("../../../lib/connectors");
   const { qRaw, q, archiveEntity } = await import("../../../lib/db");
@@ -32,7 +33,8 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
     const u = new URL(`https://athena.test/api${path}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     try {
-      const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
+      const segments = u.pathname.split("/").filter(Boolean);
+      const res = (segments[1] === "import" ? await handleImportRoute(req, u, segments, (d, s = 200) => Response.json(d, { status: s })) : await handleConnectorRoutes(req, u, segments, (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
       return { status: res.status, json: JSON.parse(await res.text()) };
     } catch (error) {
       return { status: (error as { status?: number }).status ?? 400, json: { error: (error as Error).message } };
@@ -43,21 +45,23 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   const gmail = (await api("POST", "/connectors", { provider: "gmail", name: "Gmail", account_label: "personal", client_id: "1-g.apps.googleusercontent.com", client_secret: "GOCSPX-g" })).json;
 
   // Only YouTube accounts have it.
-  assert.equal((await api("GET", `/connectors/${gmail.id}/watch-history`)).status, 404);
+  assert.equal((await api("GET", `/import/youtube?account=${gmail.id}`)).status, 404);
 
   // No Life log yet: the days go where a personal one would put them.
-  let target = await api("GET", `/connectors/${yt.id}/watch-history`);
+  let target = await api("GET", `/import/youtube?account=${yt.id}`);
   assert.equal(target.status, 200);
+  assert.match(target.json.today, /^\d{4}-\d{2}-\d{2}$/, "the owner's today, which the file is read up to");
+  delete target.json.today;
   assert.deepEqual(target.json, { tz: "Europe/London", collection: null, metric: "videos_watched_day_personal", source: "life-log-personal", last_import: null });
 
   const life = (await api("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [yt.id], schedule: "daily", run_at: "23:30" })).json;
-  target = await api("GET", `/connectors/${yt.id}/watch-history`);
+  target = await api("GET", `/import/youtube?account=${yt.id}`);
   assert.deepEqual(target.json.collection, { id: life.id, name: "Life log" });
 
   // Bad input is refused before anything is written.
-  assert.equal((await api("POST", `/connectors/${yt.id}/watch-history`, { days: [{ day: "2026-02-30", videos: [{ id: "aaaaaaaaaa1" }] }] })).status, 400);
-  assert.equal((await api("POST", `/connectors/${yt.id}/watch-history`, { days: [{ day: "2026-07-03", videos: [{ id: "nope" }] }] })).status, 400);
-  assert.equal((await api("POST", `/connectors/${yt.id}/watch-history`, { days: [] })).status, 400);
+  assert.equal((await api("POST", `/import/youtube?account=${yt.id}`, { days: [{ day: "2026-02-30", videos: [{ id: "aaaaaaaaaa1" }] }] })).status, 400);
+  assert.equal((await api("POST", `/import/youtube?account=${yt.id}`, { days: [{ day: "2026-07-03", videos: [{ id: "nope" }] }] })).status, 400);
+  assert.equal((await api("POST", `/import/youtube?account=${yt.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
   const parsed = T.parseWatchHistory(readFileSync(new URL("../../../lib/fixtures/takeout-watch-history.json", import.meta.url), "utf8"));
@@ -71,7 +75,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_entry", { date: "2026-07-03", entries: [severance] });
   await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_line", { date: "2026-07-03", line: "Severance" });
 
-  const first = await api("POST", `/connectors/${yt.id}/watch-history`, { days, metrics: true });
+  const first = await api("POST", `/import/youtube?account=${yt.id}`, { days, metrics: true });
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 2, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 4, added_tracks: 1 });
 
@@ -103,7 +107,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   ]);
 
   // The same file again adds nothing, and no metric is doubled.
-  const again = await api("POST", `/connectors/${yt.id}/watch-history`, { days, metrics: true });
+  const again = await api("POST", `/import/youtube?account=${yt.id}`, { days, metrics: true });
   assert.deepEqual(again.json, { days_created: 0, days_updated: 0, days_unchanged: 3, days_skipped: 0, added: 0, added_tracks: 0 });
   assert.equal((await qRaw(`SELECT 1 FROM metrics WHERE metric LIKE 'videos_watched_day%'`)).length, 3);
 
@@ -120,12 +124,12 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   const { hideEntry } = await import("../../../lib/days");
   await hideEntry(jan15.entries[0].id);
   const later = days.map((d) => (d.day === "2026-01-15" ? { ...d, videos: [{ ...d.videos[0], count: 2 }] } : d));
-  const third = await api("POST", `/connectors/${yt.id}/watch-history`, { days: later, metrics: false });
+  const third = await api("POST", `/import/youtube?account=${yt.id}`, { days: later, metrics: false });
   assert.deepEqual(third.json, { days_created: 0, days_updated: 0, days_unchanged: 2, days_skipped: 1, added: 0, added_tracks: 0 });
 
   // A newer export with one more play updates that entry's count.
   const jul4 = days.find((d) => d.day === "2026-07-04")!;
-  const fourth = await api("POST", `/connectors/${yt.id}/watch-history`, { days: [{ ...jul4, videos: [{ ...jul4.videos[0], count: 2 }] }] });
+  const fourth = await api("POST", `/import/youtube?account=${yt.id}`, { days: [{ ...jul4, videos: [{ ...jul4.videos[0], count: 2 }] }] });
   assert.deepEqual(fourth.json, { days_created: 0, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 0, added_tracks: 0 });
   assert.equal((await dayOf("2026-07-04")).entries[0].count, 2);
 });

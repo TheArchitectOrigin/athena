@@ -25,6 +25,7 @@
  * A run that rewrites the day keeps the lines (`keepNetflix`, through
  * keepImported).
  */
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 export type DateOrder = "dmy" | "mdy" | "ymd";
 
@@ -463,7 +464,8 @@ function rangeOf(runLine: string): string | undefined {
   return m[2] && m[2] !== m[1] ? `E${Number(m[1])}–E${Number(m[2])}` : `E${Number(m[1])}`;
 }
 
-const SOURCE_NAMES: Record<string, string> = { "trakt.tv": "Trakt", "letterboxd.com": "Letterboxd" };
+/** The service a link is on, by the hosts its manifest's library links name ("trakt.tv" is Trakt's). */
+const serviceOf = (host: string) => SOURCE_MANIFESTS.find((m) => m.capabilities.library?.links?.hosts.includes(host))?.label;
 
 /** The run line's link (not Netflix's), as "[Trakt](…)". */
 function linkOf(runLine: string): string | undefined {
@@ -475,7 +477,7 @@ function linkOf(runLine: string): string | undefined {
       continue;
     }
     if (host.endsWith("netflix.com")) continue;
-    return `[${SOURCE_NAMES[host] ?? host}](${m[1]})`;
+    return `[${serviceOf(host) ?? host}](${m[1]})`;
   }
   return undefined;
 }
