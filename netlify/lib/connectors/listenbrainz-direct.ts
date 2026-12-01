@@ -16,8 +16,6 @@
 import type { Connector } from "../../../lib/connectors";
 import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "../../../lib/presets/life-b";
 import { arg, clean } from "./google-api";
-import { listenbrainzBackfill } from "./backfill-tools";
-import { listenbrainzRecent } from "./media-recent";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { chessUsername } from "./lichess-direct";
 import {
@@ -172,8 +170,6 @@ export const listenbrainzAdapter: DirectAdapter = {
   serverInfo: () => ({ website_url: "https://listenbrainz.org/" }),
   open: (connector) => openListenbrainz(connector),
   checkAddress: listenbrainzAddress,
-  backfill: listenbrainzBackfill,
-  recent: listenbrainzRecent,
   accountProblem: (e) => lifeAccountProblem("listenbrainz", e),
   failure: (e) => lifeFailure("listenbrainz", e),
 };

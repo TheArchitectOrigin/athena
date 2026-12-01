@@ -38,7 +38,6 @@ import {
   type LifeTool,
   type TokenEndpoint,
 } from "./lifelog-b-http";
-import { redditRecent } from "./activity-recent";
 
 export const REDDIT_AUTHORIZE_URL = "https://www.reddit.com/api/v1/authorize";
 export const REDDIT_TOKEN_URL = "https://www.reddit.com/api/v1/access_token";
@@ -278,7 +277,6 @@ export async function exchangeRedditCode(input: { code: string; redirectUri: str
 export const redditAdapter: DirectAdapter = {
   id: "reddit",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: redditRecent,
   handles: (c) => c.provider === "reddit" && c.auth_type === "oauth",
   tools: () => REDDIT_TOOLS,
   serverInfo: () => ({ website_url: "https://www.reddit.com/" }),

@@ -22,12 +22,7 @@
  *                                               (PATCH `mail_rules` saves them, sealed)
  *   GET    /api/connectors/:id/mail/labels      the account's labels or folders a rule can name
  *   POST   /api/connectors/:id/mail/preview     { rules } → the last 24 hours under them, and the busiest senders (counts only)
- *   GET    /api/connectors/:id/watch-history    YouTube only: the owner's zone and the Life log the days go into
- *   POST   /api/connectors/:id/watch-history    YouTube only: { days, metrics, file } from a Takeout file, folded into the Life log
- *   GET    /api/connectors/:id/library          Goodreads only: the Life log the books go into, and the last import
- *   POST   /api/connectors/:id/library          Goodreads only: { days, metrics, file } from an Export library CSV, under Read
- *   GET    /api/connectors/:id/viewing          Netflix only: the Life log the days go into, and the last import
- *   POST   /api/connectors/:id/viewing          Netflix only: { days, file } from a viewing activity CSV, under Watched
+ *   (an account's file import, Netflix's, Goodreads' or YouTube's: /api/import/:source?account=<id>, netlify/lib/days/import-route.ts)
  *   GET    /api/connectors/:id/backfill         accounts with history: how far loading it has got (backfill.ts), and a Takeout import that covers more
  *   POST   /api/connectors/:id/backfill         load the account's history again, from the newest page
  *   GET    /api/collections                     list (with current_run and last_run)
@@ -96,10 +91,8 @@ import { icloudCalendarChoices } from "./icloud-direct";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";
-import { historyTarget, importDays, lastImport, readDays, rememberImport } from "./youtube-history";
+import { lastImport } from "./youtube-history";
 import { backfillStatus, forgetHistory, getBackfill, startBackfill } from "./backfill";
-import { importBooks, libraryTarget, readBookDays, rememberImportedBooks } from "./goodreads-library";
-import { importViewing, readViewingDays, viewingTarget } from "./netflix-history";
 import { sendPendingAnswers } from "../../../lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
@@ -625,19 +618,6 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       }
       return json({ error: "Not found" }, 404);
     }
-    if (segments.length === 4 && third === "watch-history") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "youtube") return json({ error: "Not found" }, 404);
-      const target = await historyTarget(c);
-      if (m === "GET") return json({ tz: target.tz, collection: target.collection, metric: target.metric, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const r = await importDays(target, readDays(b.days), { metrics: b.metrics !== false });
-        await rememberImport(c.id, b.file);
-        return json(r);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
     if (segments.length === 4 && third === "backfill") {
       const c = await getConnector(second);
       if (!c) return json({ error: "Not found" }, 404);
@@ -649,34 +629,6 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       if (m === "POST") {
         await startBackfill(c.id, siteOrigin(origin), { again: true });
         return json({ ...(await backfillStatus(c)), takeout }, 202);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
-    if (segments.length === 4 && third === "library") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "goodreads") return json({ error: "Not found" }, 404);
-      const target = await libraryTarget(c);
-      if (m === "GET") return json({ tz: target.tz, collection: target.collection, metric: target.metric, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const days = readBookDays(b.days);
-        const r = await importBooks(target, days, { metrics: b.metrics !== false });
-        await rememberImportedBooks(c.id, days);
-        await rememberImport(c.id, b.file);
-        return json(r);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
-    if (segments.length === 4 && third === "viewing") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "netflix") return json({ error: "Not found" }, 404);
-      const target = await viewingTarget(c);
-      if (m === "GET") return json({ collection: target.collection, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const r = await importViewing(target, readViewingDays(b.days));
-        await rememberImport(c.id, b.file);
-        return json(r);
       }
       return json({ error: "Method not allowed" }, 405);
     }

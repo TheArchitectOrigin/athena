@@ -10,135 +10,27 @@
  *    and named, never fatal.
  *
  * Every allowed read tool is offered: for the services Athena knows, the
- * ones that help answer a question come first (searching and reading), then
- * the rest of the account's allowlist. Each account also says when Athena
+ * ones that help answer a question come first (searching and reading, its
+ * manifest's `ask.tools`), then the rest of the account's allowlist. Each account also says when Athena
  * started collecting from it, so the model knows to search the account
  * itself for anything older.
  *
- * Life log accounts (Trakt, YouTube, Letterboxd, Goodreads, Reddit, Spotify,
- * Last.fm, Steam, Readwise, Bluesky, Mastodon) return JSON lists with a link per item: each link is named
- * for what it is (a film, an episode, a track…), and a Reddit item marked
+ * Life log accounts (a manifest with `ask.item`) return JSON lists with a
+ * link per item: each link is named for what it is (a film, an episode, a
+ * track…), and where the manifest says `hidesNsfw` (Reddit) an item marked
  * nsfw reaches Claude and the app by its community only, as in the Life log.
  */
 
 import type { ExternalKind, LinkInfo, OpenSources, SourceAccount, SourcesPort, SourceTool } from "../../../lib/answer";
 import { listConnectors, offeredInAsk, type Connector } from "../../../lib/connectors";
+import { askOf } from "../../../lib/capabilities/plays-registry";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type ListedTool, type OpenConnector } from "./mcp-client";
-
-/** The tools worth offering for a question, best first; each must also be on the account's allowlist. */
-const ANSWER_TOOLS: Record<string, string[]> = {
-  granola: ["search_meetings", "get_meetings", "search_transcripts", "get_meeting_transcript", "list_meetings"],
-  gmail: ["search_threads", "get_thread"],
-  "google-calendar": ["search_events", "list_events", "get_event"],
-  "outlook-mail": ["search_threads", "get_thread"],
-  fastmail: ["search_threads", "get_thread"],
-  "outlook-calendar": ["search_events", "list_events", "get_event"],
-  "icloud-calendar": ["search_events", "list_events", "get_event"],
-  "icloud-contacts": ["search_contacts", "get_contact"],
-  slack: ["slack_search_public_and_private", "slack_search_public", "slack_read_thread", "slack_read_channel"],
-  linear: ["list_issues", "get_issue", "list_comments", "list_documents", "get_document"],
-  github: ["search_issues", "search_pull_requests", "issue_read", "pull_request_read"],
-  notion: ["notion-search", "notion-fetch"],
-  // Life log: what was done (history, diary, plays) before lists of what's planned or ranked.
-  trakt: ["list_history", "list_in_progress", "list_ratings", "list_watchlist"],
-  youtube: ["list_liked_videos", "list_playlists", "list_playlist_videos", "list_subscriptions"],
-  letterboxd: ["list_diary"],
-  goodreads: ["list_books"],
-  reddit: ["my_posts", "my_comments", "my_saved", "my_upvoted"],
-  spotify: ["recently_played", "saved_tracks", "saved_albums", "top_items"],
-  lastfm: ["list_scrobbles", "top_artists"],
-  steam: ["recently_played", "played_games"],
-  plex: ["watch_history"],
-  jellyfin: ["watch_history"],
-  lichess: ["list_games"],
-  chesscom: ["list_games"],
-  tripit: ["list_trips"],
-  readwise: ["search_highlights", "list_highlights"],
-  bluesky: ["my_posts"],
-  mastodon: ["my_posts"],
-  listenbrainz: ["list_listens"],
-  raindrop: ["search_bookmarks", "list_bookmarks"],
-  eventbrite: ["list_orders"],
-};
-
-const KIND: Record<string, ExternalKind> = {
-  granola: "meeting",
-  gmail: "email",
-  "google-calendar": "event",
-  "outlook-mail": "email",
-  fastmail: "email",
-  "outlook-calendar": "event",
-  "icloud-calendar": "event",
-  // A contact has no link to open; "page" until Ask has a kind for people outside Athena.
-  "icloud-contacts": "page",
-  slack: "message",
-  // A Life log account's usual item; each link is named for itself (itemKinds).
-  trakt: "episode",
-  youtube: "video",
-  letterboxd: "film",
-  goodreads: "book",
-  reddit: "post",
-  spotify: "track",
-  lastfm: "track",
-  steam: "game",
-  plex: "episode",
-  jellyfin: "episode",
-  lichess: "game",
-  chesscom: "game",
-  // A trip has no kind of its own in Ask yet.
-  tripit: "event",
-  readwise: "book",
-  bluesky: "post",
-  mastodon: "post",
-  listenbrainz: "track",
-  raindrop: "page",
-  eventbrite: "event",
-};
 
 type Obj = Record<string, unknown>;
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
-/** What one Life log item is, from its fields; null when it's something else (a playlist, a channel). */
-function lifeKind(provider: string, o: Obj, link: string): ExternalKind | null {
-  switch (provider) {
-    case "trakt":
-      return o.kind === "episode" ? "episode" : o.kind === "film" ? "film" : o.kind === "show" || o.kind === "season" ? "show" : null;
-    case "youtube":
-      return /youtube\.com\/watch\?/.test(link) ? "video" : null;
-    case "letterboxd":
-      return "film";
-    case "goodreads":
-      return "book";
-    case "reddit":
-      return o.kind === "comment" ? "comment" : o.kind === "post" ? "post" : null;
-    case "spotify":
-    case "lastfm":
-      return o.track ? "track" : o.album ? "album" : o.artist ? "artist" : null;
-    case "steam":
-    case "lichess":
-    case "chesscom":
-      return "game";
-    case "plex":
-    case "jellyfin":
-      return o.kind === "film" ? "film" : o.kind === "episode" ? "episode" : null;
-    case "tripit":
-      return "event";
-    case "readwise":
-      // A book's own link, or a highlight's (search results name their book's kind).
-      return o.kind === "book" || o.kind === undefined ? "book" : o.kind === "post" ? "post" : "page";
-    case "bluesky":
-    case "mastodon":
-      return o.kind === "reply" ? "comment" : "post";
-    case "listenbrainz":
-      return o.track ? "track" : null;
-    case "raindrop":
-      return "page";
-    case "eventbrite":
-      return "event";
-    default:
-      return null;
-  }
-}
+/** What one Life log item is, from its fields and link (its manifest's `ask.item`); null when it's something else (a playlist, a channel). */
+const lifeKind = (provider: string, o: Obj, link: string): ExternalKind | null => askOf(provider)?.item?.(o, link) ?? null;
 
 /** An NSFW Reddit item, by its community only: "Post in r/…". */
 const nsfwTitle = (o: Obj) => `${o.kind === "comment" ? "Comment" : "Post"} in ${str(o.community) ?? "Reddit"}`;
@@ -197,18 +89,17 @@ function items(text: string): Obj[] {
  */
 export function itemKinds(provider: string, text: string): Record<string, LinkInfo> {
   const out: Record<string, LinkInfo> = {};
-  if (!LIFE.has(provider)) return out;
+  const ask = askOf(provider);
+  if (!ask?.item) return out;
   for (const o of items(text)) {
     const link = str(o.link);
     if (!link?.startsWith("https://")) continue;
     const kind = lifeKind(provider, o, link) ?? "page";
-    if (provider === "reddit" && o.nsfw === true) out[bareRedditLink(link)] = { kind, title: nsfwTitle(o) };
+    if (ask.hidesNsfw && o.nsfw === true) out[bareRedditLink(link)] = { kind, title: nsfwTitle(o) };
     else out[link] = { kind };
   }
   return out;
 }
-
-const LIFE = new Set(["trakt", "youtube", "letterboxd", "goodreads", "reddit", "spotify", "lastfm", "steam", "readwise", "bluesky", "mastodon", "plex", "jellyfin", "lichess", "chesscom", "tripit", "listenbrainz", "raindrop", "eventbrite"]);
 
 /**
  * A Reddit permalink carries the post's title as a slug (/comments/<id>/<title_words>/).
@@ -232,7 +123,7 @@ const nsfwOnly = (o: Obj): Obj => {
  * loses the item the cut fell in, which may be NSFW without saying so yet.
  */
 export function withoutNsfw(provider: string, text: string): string {
-  if (provider !== "reddit") return text;
+  if (!askOf(provider)?.hidesNsfw) return text;
   const body = parse(text);
   if (body !== undefined) {
     if (!text.includes('"nsfw"')) return text;
@@ -357,7 +248,7 @@ async function openAll(deps: AnswerSourceDeps, timeoutMs: number, only?: Readonl
         return;
       }
       // The best tools for a question first, then everything else the owner allowed.
-      const preferred = ANSWER_TOOLS[c.provider] ?? [];
+      const preferred = askOf(c.provider)?.tools ?? [];
       const rank = (name: string) => (preferred.includes(name) ? preferred.indexOf(name) : preferred.length);
       const listed = [...ready.listed].sort((a, b) => rank(a.name) - rank(b.name));
       if (!listed.length) return;
@@ -373,7 +264,7 @@ async function openAll(deps: AnswerSourceDeps, timeoutMs: number, only?: Readonl
       accounts.push({
         key,
         name,
-        kind: KIND[c.provider] ?? "page",
+        kind: askOf(c.provider)?.kind ?? "page",
         tools,
         connector: { id: c.id, provider: c.provider, since: collectedSince(c) },
         async call(tool, args, ms) {

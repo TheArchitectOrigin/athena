@@ -144,7 +144,6 @@ export function goodreadsRows(shelf: Shelf, rows: Row[]): { entries: Dated[]; wa
 export const goodreadsRecent = activity({
   source: "goodreads",
   tools: ["list_books"],
-  whole: true,
   streams: (account) =>
     [
         stream("shelves", ["list_books"], async (since) => {
@@ -178,7 +177,6 @@ export const readwiseRecent = activity({
   source: "readwise",
   tools: ["list_highlights"],
   withhold: ["search_highlights"],
-  whole: true,
   streams: (account) =>
     [
         stream("highlights", ["list_highlights"], async (since) => {
@@ -232,7 +230,6 @@ export const steamRecent = activity({
   source: "steam",
   tools: ["played_games"],
   withhold: ["recently_played"],
-  whole: true,
   streams: (account) =>
     [
         stream("played", ["played_games"], async (since, ctx) => {
@@ -276,7 +273,6 @@ const chess = (source: "lichess" | "chesscom") =>
   activity({
   source,
   tools: ["list_games"],
-  whole: true,
   streams: (account) =>
     [
         stream("games", ["list_games"], async (since, ctx) => {
@@ -301,7 +297,6 @@ export const raindropRecent = activity({
   source: "raindrop",
   tools: ["list_bookmarks"],
   withhold: ["search_bookmarks"],
-  whole: true,
   streams: (account) =>
     [
         stream("bookmarks", ["list_bookmarks"], async (since) => {
@@ -317,7 +312,6 @@ const EVENT_SLACK_MS = 2 * 86_400_000;
 export const eventbriteRecent = activity({
   source: "eventbrite",
   tools: ["list_orders"],
-  whole: true,
   streams: (account) =>
     [
         stream("orders", ["list_orders"], async (since, ctx) => {
@@ -355,7 +349,6 @@ const habits = (source: "habitify" | "todoist", tool: string, map: (date: string
   source,
   tools: [tool],
   withhold,
-  whole: true,
   streams: (account) =>
     [
         stream("habits", [tool], async (since, ctx) => {
@@ -404,7 +397,6 @@ export function redditSaved(r: Row, how: "saved" | "upvoted", today: string): Da
 export const redditRecent = activity({
   source: "reddit",
   tools: ["my_posts", "my_comments", "my_saved", "my_upvoted"],
-  whole: true,
   streams(account) {
     const posted = (tool: string) =>
       stream(tool, [tool], async (since) => {
@@ -481,7 +473,6 @@ const social = (source: "bluesky" | "mastodon") =>
   activity({
   source,
   tools: ["my_posts"],
-  whole: true,
   streams: (account) =>
     [
         stream("posts", ["my_posts"], async (since, ctx) => {

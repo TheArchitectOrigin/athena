@@ -23,6 +23,7 @@ export default defineSource({
   ownClientLabel: "Google",
   readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
   recipes: ["email-digest", "custom"],
+  ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help:
     "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project. In that project, turn on the Gmail API, create an OAuth client (type “Web application”), add the redirect URI above, and paste the client's ID and secret. One client works for all your Google accounts. Athena asks for read-only access.",
 });

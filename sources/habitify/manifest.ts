@@ -14,7 +14,7 @@ export default defineSource({
   url: HABITIFY_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["habits"] }],
-  capabilities: { habits: {} },
+  capabilities: { habits: { skips: true, whole: true } },
   scope: "",
   aliases: ["habit tracker", "streaks", "routines"],
   readTools: ["habits_on", "habit_logs"],
@@ -27,5 +27,6 @@ export default defineSource({
     ],
     paste: { title: "Paste the key here", sub: "Athena only reads your habits. It never ticks one off or changes a goal." },
   },
+  activity: "your habits",
   help: "Athena reads each day's habits from Habitify: done, skipped or missed, and how far you got on a counted goal. They show as chips on each day.",
 });

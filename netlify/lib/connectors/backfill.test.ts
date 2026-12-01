@@ -135,10 +135,11 @@ test("YouTube streams: likes follow page tokens; playlists go through each list,
   await assert.rejects(playlists.page("{not json"), /lost its place/);
 });
 
-test("Trakt and YouTube offer a history load; a service without one doesn't", () => {
-  assert.ok(directFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as never)?.backfill);
-  assert.ok(directFor({ provider: "youtube", auth_type: "oauth", oauth: {} } as never)?.backfill);
-  assert.equal(directFor({ provider: "netflix", auth_type: "none", oauth: {} } as never)?.backfill, undefined);
+test("Trakt and YouTube offer a history load; a service without one doesn't", async () => {
+  const { backfillFor } = await import("./backfill");
+  assert.ok(backfillFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as never));
+  assert.ok(backfillFor({ provider: "youtube", auth_type: "oauth", oauth: {} } as never));
+  assert.equal(backfillFor({ provider: "netflix", auth_type: "none", oauth: {} } as never), undefined);
 });
 
 test("Last.fm: one listened entry per album a day, and a day split across two pages is still one entry", async () => {
@@ -210,19 +211,26 @@ test("Plex and Jellyfin plays, Letterboxd diary and Spotify saves map to entries
 });
 
 test("the app's list of accounts that load history matches the adapters", async () => {
-  const { HISTORY_LOADS, presetFor } = await import("../../../lib/connector-presets");
-  const { DIRECT_ADAPTERS } = await import("./direct");
-  const withBackfill = DIRECT_ADAPTERS.filter((a) => a.backfill).map((a) => a.id).sort();
+  const { HISTORY_LOADS, presetFor, CONNECTOR_PRESETS } = await import("../../../lib/connector-presets");
+  const { backfillFor } = await import("./backfill");
+  const withBackfill = CONNECTOR_PRESETS.filter((p) => [p.auth, ...(p.altAuth ?? [])].some((auth_type) => backfillFor({ provider: p.id, auth_type, oauth: {} }))).map((p) => p.id).sort();
   assert.deepEqual([...HISTORY_LOADS].sort(), withBackfill);
   for (const p of HISTORY_LOADS) assert.ok(presetFor(p), p);
 });
 
 test("every stream names the reads it needs, and each is one of the account's own tools", async () => {
-  const { DIRECT_ADAPTERS } = await import("./direct");
-  for (const a of DIRECT_ADAPTERS.filter((x) => x.backfill)) {
-    const own = new Set(a.tools({ provider: a.id, scope: "" } as never).map((t) => t.name));
-    assert.ok(a.backfill!.tools.length, a.id);
-    for (const t of a.backfill!.tools) assert.ok(own.has(t), `${a.id}: ${t}`);
+  const { CONNECTOR_PRESETS } = await import("../../../lib/connector-presets");
+  const { backfillFor } = await import("./backfill");
+  const loads = CONNECTOR_PRESETS.flatMap((p) => {
+    const c = { provider: p.id, auth_type: p.auth, oauth: {}, scope: "" };
+    const load = backfillFor(c);
+    return load ? [{ c, load, adapter: directFor(c)! }] : [];
+  });
+  assert.ok(loads.length >= 10, "every source with a history load is checked");
+  for (const { c, load, adapter } of loads) {
+    const own = new Set(adapter.tools(c as never).map((t) => t.name));
+    assert.ok(load.tools.length, c.provider);
+    for (const t of load.tools) assert.ok(own.has(t), `${c.provider}: ${t}`);
   }
   const session = { get: async () => ({ items: [], page: 1, pageCount: 1 }) };
   assert.deepEqual(traktStreams(session as never, TZ).map((s) => s.tools), [["list_history"], ["list_history"], ["list_history"], ["list_ratings"], ["list_watchlist"]]);

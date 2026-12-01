@@ -7,10 +7,8 @@
  * to-read book is a saved entry on the day it was added. Every book also
  * goes into Watch & read with its stars.
  */
-import { AthenaInputError } from "../../../lib/db";
-import { isValidDate } from "../../../lib/dates";
 import { updateConnectorSecrets, type Connector } from "../../../lib/connectors";
-import { bookKey, type DayBook, type LibraryDay } from "../../../lib/goodreads-csv";
+import { bookKey, type LibraryDay } from "../../../lib/goodreads-csv";
 import { goodreadsEntries } from "../../../lib/day-imports";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "./youtube-history";
 import { syncWatchRead } from "../../../lib/watch-read-sync";
@@ -26,37 +24,8 @@ export async function libraryTarget(account: Connector): Promise<HistoryTarget> 
   return { ...t, metric: t.metric.replace(/^videos_watched_day/, BOOKS_METRIC) };
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** The request's days, checked: real dates, Goodreads ids, sensible sizes. */
-export function readBookDays(raw: unknown): LibraryDay[] {
-  if (!Array.isArray(raw) || !raw.length) throw new AthenaInputError("days: send at least one day");
-  if (raw.length > MAX_DAYS) throw new AthenaInputError(`days: at most ${MAX_DAYS} per request`);
-  const seen = new Set<string>();
-  let total = 0;
-  return raw.map((d) => {
-    const day = (d as { day?: unknown })?.day;
-    const books = (d as { books?: unknown })?.books;
-    if (typeof day !== "string" || !isValidDate(day)) throw new AthenaInputError("days: each needs a day (YYYY-MM-DD)");
-    if (seen.has(day)) throw new AthenaInputError(`days: ${day} is in this request twice`);
-    seen.add(day);
-    if (!Array.isArray(books) || !books.length) throw new AthenaInputError(`days: ${day} has no books`);
-    total += books.length;
-    if (total > MAX_BOOKS) throw new AthenaInputError(`days: at most ${MAX_BOOKS} books per request`);
-    return {
-      day,
-      books: books.map((b): DayBook => {
-        const o = (b ?? {}) as Record<string, unknown>;
-        if (typeof o.id !== "string" || !/^\d{1,12}$/.test(o.id)) throw new AthenaInputError(`days: ${day} has a book without a Goodreads id`);
-        const title = str(o.title, 300);
-        if (!title) throw new AthenaInputError(`days: ${day} has a book without a title`);
-        const rating = typeof o.rating === "number" && Number.isInteger(o.rating) && o.rating >= 1 && o.rating <= 5 ? o.rating : 0;
-        return { id: o.id, title, author: str(o.author, 120), rating: o.want === true ? 0 : rating, ...(o.want === true ? { want: true } : {}) };
-      }),
-    };
-  });
-}
-
 export interface LibraryResult extends FoldResult {
   /** Books Days didn't have before. */
   added: number;

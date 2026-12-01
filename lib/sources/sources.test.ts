@@ -2,7 +2,7 @@
 // app kept away from server code, and the count of provider ids named outside sources/ only ever going down.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
@@ -35,7 +35,9 @@ test("every manifest fits storage, the directory and its own connections", () =>
     assert.match(storageKeyOf(m.id), STORAGE_KEY, `${m.id}: its storage key must fit ^[a-z_]{2,30}$`);
     if (PRESET_ORDER.includes(m.id)) assert.equal(m.order, presetOrder(m.id), `${m.id}: order is its place in lib/sources/order.ts`);
     assert.ok(m.connections.length, `${m.id}: at least one connection`);
-    const auths = new Set(m.connections.map((c) => c.auth));
+    // A file connection that needs no account (TfL's journey history beside its key) isn't a way to sign in.
+    const fileOnly = (c: (typeof m.connections)[number]) => c.via === "import" && m.importer?.attach !== "account" && m.connections.some((x) => x.via !== "import");
+    const auths = new Set(m.connections.filter((c) => !fileOnly(c)).map((c) => c.auth));
     assert.deepEqual([...auths].sort(), [...new Set([m.auth, ...(m.altAuth ?? [])])].sort(), `${m.id}: connections cover auth and altAuth`);
     const declared = new Set(Object.keys(m.capabilities));
     for (const c of m.connections)
@@ -46,6 +48,28 @@ test("every manifest fits storage, the directory and its own connections", () =>
     for (const cap of declared) assert.ok(m.connections.some((c) => (c.provides as string[]).includes(cap)), `${m.id}: no connection provides ${cap}`);
     assert.ok(m.regions === "*" || (Array.isArray(m.regions) && m.regions.every((r) => /^[A-Z]{2}$/.test(r))), `${m.id}: regions is "*" or country codes`);
     if (m.connections.some((c) => c.via === "direct")) assert.ok(m.hosts.length, `${m.id}: a direct source lists the hosts it calls`);
+  }
+});
+
+test("every import has a file connection, a card or an account, and one format", () => {
+  const formats = new Set<string>();
+  for (const m of SOURCE_MANIFESTS) {
+    const files = m.connections.filter((c) => c.via === "import");
+    if (m.account === false) {
+      assert.ok(m.importer?.card, `${m.id}: a file format with no account has a card in "Add an account"`);
+      assert.ok(files.length === m.connections.length, `${m.id}: a file format with no account has only file connections`);
+    }
+    if (!m.importer) {
+      assert.equal(files.length, 0, `${m.id}: a file connection needs an importer`);
+      continue;
+    }
+    assert.ok(files.length, `${m.id}: an importer needs a file connection`);
+    assert.ok(!formats.has(m.importer.format), `${m.id}: format ${m.importer.format} is taken`);
+    formats.add(m.importer.format);
+    assert.match(m.importer.format, /^[a-z][a-z_]{1,29}$/, `${m.id}: the format is part of a settings key`);
+    assert.ok(m.importer.accepts.ext.length, `${m.id}: says which files it takes`);
+    assert.ok(!!m.importer.card !== (m.importer.attach === "account"), `${m.id}: an import has a card, or runs from its account, not both`);
+    assert.ok(existsSync(join(ROOT, "sources", m.id, "importer.ts")), `${m.id}: sources/${m.id}/importer.ts`);
   }
 });
 
@@ -64,7 +88,7 @@ test("the app never imports a source's server code, and manifests import nothing
  * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
  * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.
  */
-const ALLOWANCE = 1453;
+const ALLOWANCE = 1315;
 test("provider ids named outside sources/ never go up", () => {
   const counted = PRESET_ORDER.filter((id) => !["custom", "make", "box", "close", "front", "neon", "monday", "linear"].includes(id));
   const pattern = new RegExp(`["'\`](${counted.map((id) => id.replace(/[-]/g, "\\-")).join("|")})["'\`]`, "g");

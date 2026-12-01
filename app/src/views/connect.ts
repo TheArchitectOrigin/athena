@@ -10,6 +10,8 @@ import { brandMark } from "../components/brand-mark";
 import { checkHealth, isApiKey, signIn } from "../db/api";
 import { SIGN_IN_HELP_URL } from "../lib/version";
 import { CONNECTOR_CATEGORIES } from "../../../lib/connector-presets";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { importHome } from "../../../lib/sources/types";
 import { request } from "../db/api";
 import { lastImportTitle, type ImportLine, type ImportMemo } from "../lib/youtube-import-memo";
 import { backfillMark } from "../components/backfill-marks";
@@ -127,6 +129,8 @@ export function renderConnect(onDone: (mode: "connected" | "sample") => void): H
  */
 
 export interface FileImportCard {
+  /** The source it belongs to (sources/<id>/). */
+  source: string;
   format: FileImportFormat;
   name: string;
   tagline: string;
@@ -134,28 +138,29 @@ export interface FileImportCard {
   aliases: string;
   /** For "1,204 habits" on its row: [one, many]. */
   unit: [string, string];
+  /** The directory group it sits in. */
+  home: string;
+  /** Sample mode's line, when it has a sample file. */
+  sample?: string;
 }
 
-// The iPhone-friendly imports first; Loop (Android only) last.
-export const FILE_IMPORTS: FileImportCard[] = [
-  { format: "daylio", name: "Daylio", tagline: "Moods, activities and notes, from a file", aliases: "mood diary journal activities habits", unit: ["entry", "entries"] },
-  { format: "bearable", name: "Bearable", tagline: "Mood, symptoms and factors, from a file", aliases: "mood energy symptoms health habits factors", unit: ["day", "days"] },
-  { format: "overcast", name: "Overcast", tagline: "Podcasts you've played, from a file", aliases: "podcast podcasts listening episodes opml", unit: ["episode", "episodes"] },
-  { format: "tfl", name: "TfL journeys", tagline: "Oyster and contactless history, from a file", aliases: "transport for london oyster contactless tube underground overground bus train journeys commute", unit: ["journey", "journeys"] },
-  { format: "loop", name: "Loop Habit Tracker", tagline: "Habits, from Loop's export", aliases: "habits streaks android checkmarks check-ins", unit: ["check-in", "check-ins"] },
-  { format: "amazon", name: "Amazon", tagline: "Orders, Kindle, Audible and Prime Video, from your data export", aliases: "shopping orders purchases returns kindle audible prime video books audiobooks reading watching", unit: ["thing", "things"] },
-  { format: "apple_music", name: "Apple Music", tagline: "Every song you've played, from your Apple data", aliases: "music listening songs artists itunes apple privacy history", unit: ["play", "plays"] },
-  { format: "spotify_history", name: "Spotify streaming history", tagline: "Every song you've streamed, with times, from your Spotify data", aliases: "spotify music listening songs artists albums extended streaming history privacy", unit: ["play", "plays"] },
-  { format: "iplayer", name: "BBC iPlayer", tagline: "What you've watched, from your BBC account data", aliases: "bbc iplayer tv television programmes watching shows series", unit: ["programme", "programmes"] },
-];
-
-/** Habits and mood go in Batch B's habits group when it's there, under Health until then. */
+/** Habits and mood go in the habits group when it's there, under Health until then. */
 const habitsHome = () => CONNECTOR_CATEGORIES.find((c) => /^habit/.test(c.id))?.id ?? "health";
 
+/**
+ * Every import with a card: from each source's manifest (`importer.card`), in its order. An import that runs against an
+ * account (Netflix, Goodreads, YouTube) is opened from the account instead.
+ */
+export const FILE_IMPORTS: FileImportCard[] = SOURCE_MANIFESTS.filter((m) => m.importer?.card)
+  .sort((a, b) => a.importer!.card!.order - b.importer!.card!.order)
+  .map((m) => {
+    const { card, format } = m.importer!;
+    const home = importHome(m);
+    return { source: m.id, format: format as FileImportFormat, name: card!.name, tagline: card!.tagline, aliases: card!.aliases, unit: card!.unit, home: home === "habits" ? habitsHome() : home, ...(card!.sample ? { sample: card!.sample } : {}) };
+  });
+
 /** The directory group a file import sits in. */
-export function fileImportHome(f: FileImportFormat): string {
-  return f === "amazon" ? "money" : f === "overcast" || f === "apple_music" || f === "iplayer" || f === "spotify_history" ? "entertainment" : f === "tfl" ? "travel" : habitsHome();
-}
+export const fileImportHome = (f: FileImportFormat): string => FILE_IMPORTS.find((c) => c.format === f)?.home ?? "other";
 
 /** This device's note of the last import, for the card's meta. */
 export const fileImportLine = (c: FileImportCard): ImportLine | null => lastImportTitle(`file-${c.format}`, c.unit);
@@ -182,7 +187,7 @@ export function openFileImport(format: FileImportFormat, changed?: () => void): 
 /**
  * Sources' "From files": a row for each app you've imported a file from, with
  * when and how much, and a way to add a newer file. Fills itself from the
- * server (GET /api/days/import); hidden until something's been imported.
+ * server (GET /api/import); hidden until something's been imported.
  */
 export function fileImportsGroup(): { el: HTMLElement; refresh: () => void } {
   const listEl = h("div", { class: "card card--flush list src-list src-files" });
@@ -201,7 +206,7 @@ export function fileImportsGroup(): { el: HTMLElement; refresh: () => void } {
     );
   };
   function refresh() {
-    void request<{ imports: Partial<Record<FileImportFormat, ImportMemo | null>> }>("/days/import")
+    void request<{ imports: Partial<Record<FileImportFormat, ImportMemo | null>> }>("/import")
       .then((r) => {
         const have = FILE_IMPORTS.filter((c) => r.imports?.[c.format]?.at);
         listEl.replaceChildren(...have.map((c) => row(c, r.imports[c.format]!)));
@@ -219,12 +224,8 @@ export function fileImportsGroup(): { el: HTMLElement; refresh: () => void } {
  * Amazon's card, under Sources' sample notice (components/connector-settings.ts).
  */
 export function sampleImportsGroup(): HTMLElement {
-  const SAMPLES: Array<[FileImportFormat, string]> = [
-    ["amazon", "Orders, Kindle, Audible and Prime Video, with a sample export"],
-    ["apple_music", "A year and a half of listening, with a sample file"],
-    ["spotify_history", "Six weeks of plays with their times, with a sample file"],
-    ["iplayer", "Series and films, with a sample file"],
-  ];
+  // The imports that come with a sample file (their manifest's `card.sample`).
+  const SAMPLES: Array<[FileImportFormat, string]> = FILE_IMPORTS.filter((f) => f.sample).map((f) => [f.format, f.sample!]);
   const row = ([format, meta]: [FileImportFormat, string]) => {
     const c = FILE_IMPORTS.find((f) => f.format === format)!;
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": `Try the ${c.name} import with a sample` }, "Try it");

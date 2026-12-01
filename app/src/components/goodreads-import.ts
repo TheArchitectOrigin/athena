@@ -18,6 +18,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { request } from "../db/api";
+import { importPath } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type LibraryBook, type LibraryDay, type LibraryParse } from "../../../lib/goodreads-csv";
 import type { Connector } from "../types";
@@ -27,6 +28,9 @@ import "../styles/goodreads-import.css";
 interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the file is read in them. */
+  tz?: string;
+  today?: string;
 }
 
 interface BatchResult {
@@ -111,7 +115,7 @@ function latest(books: LibraryBook[]): HTMLElement {
 /** `changed`: books were added, so the account page can say when. */
 export function openGoodreadsImport(account: Connector, changed?: () => void): void {
   const body = h("div", { class: "ytimp grimp" });
-  const path = `/connectors/${encodeURIComponent(account.id)}/library`;
+  const path = importPath("goodreads", account.id);
   let target: Target | null = null;
   let targetLoad: Promise<Target | null> | null = null;
   let abort: AbortController | null = null;

@@ -19,8 +19,6 @@ export { YOUTUBE_READ_SCOPE } from "../../../lib/presets/api";
 import { getOwnerTimeZone } from "../../../lib/db";
 import { apiUrl, arg, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession, ToolInputError } from "./google-api";
 import type { DirectAdapter } from "./direct";
-import { youtubeBackfill } from "./youtube-backfill";
-import { youtubeRecent } from "./media-recent";
 import {
   beforeWindow,
   compact,
@@ -221,8 +219,6 @@ export const youtubeAdapter: DirectAdapter = {
   open: (connector, secrets) => openYouTube(connector, secrets),
   authorizationUrl,
   exchangeCode: ({ code, redirectUri, verifier, client }) => exchangeCode({ code, redirectUri, verifier, client }),
-  backfill: youtubeBackfill,
-  recent: youtubeRecent,
   accountProblem: youtubeAccountProblem,
   failure: (e) => serviceFailure("youtube", e),
 };

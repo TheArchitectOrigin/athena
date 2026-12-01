@@ -23,6 +23,9 @@ export default defineSource({
   clientFields: { id: "API key", secret: "API secret" },
   readTools: ["list_trips"],
   recipes: ["life-log", "custom"],
+  ask: { tools: ["list_trips"], kind: "event", item: () => "event" },
+  // Copied into Trips before the glance (tripit-trips.ts): nothing left for Claude.
+  glance: { tools: [], copied: true },
   help: "Make a free TripIt app once and paste its API key and secret. Your trips then appear in Trips. Athena never changes anything in TripIt.",
   saves: [
     { title: "Your trips", sub: "Each flight, stay, train and car hire, in Trips" },

@@ -273,12 +273,14 @@ test("a whole read keeps only what's dated since the cursor, and waits its inter
 });
 
 test("every media source is read whole: the evening run writes nothing for them but the line", async () => {
-  const { directFor } = await import("./direct");
+  const { recentFor } = await import("./media-sync");
+  const { writesWhole } = await import("../../../lib/capabilities/plays-registry");
   for (const provider of ["spotify", "lastfm", "listenbrainz", "trakt", "youtube", "plex", "jellyfin", "letterboxd"]) {
     const auth = provider === "letterboxd" || provider === "listenbrainz" ? "none" : provider === "lastfm" || provider === "plex" || provider === "jellyfin" ? "token" : "oauth";
-    const sync = directFor({ provider, auth_type: auth, oauth: {} } as Connector)?.recent;
-    assert.equal(sync?.whole, true, provider);
+    const sync = recentFor({ provider, auth_type: auth, oauth: {} } as Connector);
+    assert.ok(sync, provider);
+    assert.equal(writesWhole(sync!.source), true, provider);
   }
-  const trakt = directFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as Connector)!.recent!;
+  const trakt = recentFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as Connector)!;
   assert.deepEqual(trakt.tools, ["list_history", "list_ratings", "list_watchlist", "list_in_progress"]);
 });

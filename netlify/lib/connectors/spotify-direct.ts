@@ -17,8 +17,6 @@
 import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../../lib/presets/api-b";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { arg, clean, type StoredTokens } from "./google-api";
-import { spotifyBackfill } from "./backfill-tools";
-import { spotifyRecent } from "./media-recent";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import {
   CURSOR_PROP,
@@ -440,8 +438,6 @@ export async function exchangeSpotifyCode(input: { code: string; redirectUri: st
 }
 
 export const spotifyAdapter: DirectAdapter = {
-  backfill: spotifyBackfill,
-  recent: spotifyRecent,
   id: "spotify",
   handles: (c) => c.provider === "spotify" && c.auth_type === "oauth",
   tools: () => SPOTIFY_TOOLS,

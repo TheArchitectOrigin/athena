@@ -136,7 +136,7 @@ import { saveItem, type SaveRequest } from "../../lib/saved";
 import { captureIsLink, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "../../lib/saved-rules";
 import { getLinkChoices, setLinkChoice } from "../../lib/note-link-choices";
 import { handleDaysRoutes } from "../lib/days/routes";
-import { handleImportRoutes } from "../lib/days/import-routes";
+import { handleImportRoute } from "../lib/days/import-route";
 import { handlePatternsRoutes } from "../lib/patterns/routes";
 import { handleArtRoutes } from "../lib/days-art/routes";
 import { readingArt } from "../../lib/art";
@@ -1927,11 +1927,14 @@ export default async (req: Request, _context: Context) => {
       if (handled) return handled;
     }
 
+    // File imports, one route for every source with an importer (netlify/lib/days/import-route.ts).
+    if (first === "import") {
+      const imported = await handleImportRoute(req, url, segments, (d, s) => json(req, d, s));
+      if (imported) return imported;
+    }
+
     // Days: entries, the line, mood, journal and photos, health and places joined (netlify/lib/days/routes.ts).
     if (first === "days") {
-      // Backfill imports from other apps' files (netlify/lib/days/import-routes.ts).
-      const imported = await handleImportRoutes(req, segments, (d, s) => json(req, d, s));
-      if (imported) return imported;
       const handled = await handleDaysRoutes(req, url, segments, (d, s) => json(req, d, s), _context?.waitUntil?.bind(_context));
       if (handled) return handled;
     }

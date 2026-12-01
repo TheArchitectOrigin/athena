@@ -27,5 +27,6 @@ export default defineSource({
     "slack_read_canvas",
   ],
   recipes: ["work-activity", "custom"],
+  ask: { tools: ["slack_search_public_and_private", "slack_search_public", "slack_read_thread", "slack_read_channel"], kind: "message" },
   help: "Slack's hosted MCP server. If your workspace requires a registered Slack app, add its client ID and secret under “Your own sign-in client”.",
 });

@@ -9,6 +9,7 @@
  * service's own token endpoint). Keys, tokens, request URLs (Last.fm and Steam
  * put the key in the query) and response bodies are never logged.
  */
+import type { SourceId } from "../../../sources/index";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
 import { DEFAULT_TZ, isValidTimeZone, zonedParts, zonedToInstant } from "../../../lib/dates";
 import { ToolInputError, clean, type StoredTokens } from "./google-api";
@@ -16,17 +17,8 @@ import type { DirectAccount, DirectToolInfo } from "./direct";
 import { publicFetch } from "./icons";
 import { bodyUpTo } from "../body-limit";
 
-export type LifeService = "reddit" | "spotify" | "lastfm" | "steam" | "strava" | "oura" | "withings" | "whoop" | "polar" | "readwise" | "bluesky" | "mastodon"
-  // Media, chess and travel (plex-direct.ts, jellyfin-direct.ts, lichess-direct.ts, chesscom-direct.ts, tripit-direct.ts).
-  | "plex" | "jellyfin" | "lichess" | "chesscom" | "tripit" | "swarm"
-  // Habits, money and home (habitify-direct.ts, monzo-direct.ts, starling-direct.ts, octopus-direct.ts).
-  | "habitify" | "monzo" | "starling" | "octopus" | "todoist"
-  // More of the Life log (listenbrainz-direct.ts, raindrop-direct.ts, eventbrite-direct.ts).
-  | "listenbrainz" | "raindrop" | "eventbrite"
-  // Home appliances (homeconnect-direct.ts).
-  | "homeconnect"
-  // Fastmail email over JMAP (fastmail-direct.ts).
-  | "fastmail";
+/** The service a request is for: any source's id (sources/index.ts), or Home Connect's older name. */
+export type LifeService = SourceId | "homeconnect";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 /** The most of one answer Athena reads: a page of history is far smaller; anything bigger is cut off. */

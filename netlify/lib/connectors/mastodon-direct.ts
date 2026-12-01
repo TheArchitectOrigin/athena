@@ -40,7 +40,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { mastodonRecent } from "./activity-recent";
 
 const HELP = "Paste your profile link, like https://mastodon.social/@yourname";
 const BAD_TOKEN =
@@ -300,7 +299,6 @@ export async function openMastodon(connector: Connector, secrets: ConnectorSecre
 export const mastodonAdapter: DirectAdapter = {
   id: "mastodon",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: mastodonRecent,
   handles: (c) => c.provider === "mastodon" && c.auth_type === "token",
   tools: () => MASTODON_TOOLS,
   serverInfo: () => ({ website_url: "https://joinmastodon.org/" }),

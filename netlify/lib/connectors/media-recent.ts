@@ -74,11 +74,12 @@ export function recentToolStream(account: Pick<DirectAccount, "call">, spec: { t
 }
 
 /** Plays (Spotify, Last.fm, ListenBrainz), each with its time, folded by album or artist as the history load folds them. */
-export function recentPlaysStream(account: Pick<DirectAccount, "call">, opts: { tool: string; source: "spotify" | "lastfm" | "listenbrainz"; limit: number }, tz: string): RecentStream {
+export function recentPlaysStream(account: Pick<DirectAccount, "call">, opts: { tool: string; source: string; limit: number; rereads?: boolean }, tz: string): RecentStream {
   return {
     id: "plays",
     tools: [opts.tool],
     music: opts.source,
+    ...(opts.rereads ? { rereads: true } : {}),
     async read(since) {
       const out: RecentRead = { entries: [], plays: [], read: 0 };
       for await (const rows of toolPages(account, opts.tool, { limit: opts.limit }, "items", since)) {
@@ -174,11 +175,12 @@ async function opened(connector: Connector, secrets: ConnectorSecrets): Promise<
   return directFor(connector)!.open(connector, secrets);
 }
 
-const plays = (source: "spotify" | "lastfm" | "listenbrainz", tool: string, limit: number): RecentSync => ({
+/** A music service that keeps every play and takes late ones (Last.fm, ListenBrainz): each check reads again from yesterday. */
+const plays = (source: string, tool: string, limit: number): RecentSync => ({
   source,
   tools: [tool],
   async open(connector, secrets, ctx) {
-    return [recentPlaysStream(await opened(connector, secrets), { tool, source, limit }, ctx.tz)];
+    return [recentPlaysStream(await opened(connector, secrets), { tool, source, limit, rereads: true }, ctx.tz)];
   },
 });
 
@@ -195,7 +197,6 @@ export const spotifyRecent: RecentSync = {
   source: "spotify",
   tools: ["recently_played", "saved_tracks", "saved_albums"],
   withhold: ["top_items", "list_playlists", "list_playlist_tracks"],
-  whole: true,
   async open(connector, secrets, ctx) {
     const account = await opened(connector, secrets);
     return [
@@ -205,11 +206,11 @@ export const spotifyRecent: RecentSync = {
     ];
   },
 };
-export const lastfmRecent: RecentSync = { ...plays("lastfm", "list_scrobbles", 200), withhold: ["top_artists"], whole: true };
-export const listenbrainzRecent: RecentSync = { ...plays("listenbrainz", "list_listens", 100), whole: true };
-export const plexRecent: RecentSync = { ...dated("plex", "watch_history", "items", 100, mediaServerRows("plex")), whole: true };
-export const jellyfinRecent: RecentSync = { ...dated("jellyfin", "watch_history", "items", 100, mediaServerRows("jellyfin")), whole: true };
-export const letterboxdRecent: RecentSync = { ...dated("letterboxd", "list_diary", "films", 50, letterboxdRows), whole: true };
+export const lastfmRecent: RecentSync = { ...plays("lastfm", "list_scrobbles", 200), withhold: ["top_artists"] };
+export const listenbrainzRecent: RecentSync = { ...plays("listenbrainz", "list_listens", 100) };
+export const plexRecent: RecentSync = { ...dated("plex", "watch_history", "items", 100, mediaServerRows("plex")) };
+export const jellyfinRecent: RecentSync = { ...dated("jellyfin", "watch_history", "items", 100, mediaServerRows("jellyfin")) };
+export const letterboxdRecent: RecentSync = { ...dated("letterboxd", "list_diary", "films", 50, letterboxdRows) };
 
 const SIX_HOURS = 6 * 3600_000;
 
@@ -221,7 +222,6 @@ const SIX_HOURS = 6 * 3600_000;
 export const traktRecent: RecentSync = {
   source: "trakt",
   tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"],
-  whole: true,
   async open(connector, secrets, ctx) {
     if (!secrets.tokens) throw new ServiceError("trakt", 401, "Not signed in yet", true);
     const session = new TraktSession(connector, secrets);
@@ -248,7 +248,6 @@ export const traktRecent: RecentSync = {
 export const youtubeRecent: RecentSync = {
   source: "youtube",
   tools: ["list_liked_videos", "list_playlists", "list_playlist_videos", "list_subscriptions"],
-  whole: true,
   async open(connector, secrets, ctx) {
     if (!secrets.tokens) throw new ServiceError("youtube", 401, "Not signed in yet", true);
     const { youtubeGet } = await import("./youtube-direct");

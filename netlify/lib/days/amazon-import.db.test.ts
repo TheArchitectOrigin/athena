@@ -1,4 +1,4 @@
-// Real path for the Amazon export import: /api/days/import/amazon through handleImportRoutes, savePurchase,
+// Real path for the Amazon export import: /api/import/amazon through handleImportRoute, savePurchase,
 // importToDays, watch-read-sync and archive, on Postgres with every migration applied.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/days/amazon-import.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties purchases, Days, Watch & read and finance rows first.
@@ -18,16 +18,16 @@ if (url) {
 const fixtures = join(import.meta.dirname, "../../../lib/fixtures/amazon");
 
 const setup = async () => {
-  const { handleImportRoutes } = await import("./import-routes");
+  const { handleImportRoute } = await import("./import-route");
   const { qRaw, q } = await import("../../../lib/db");
   for (const t of ["purchase_updates", "purchases", "custom_values", "reading_items", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'finance'`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const call = async (method: string, body?: unknown) => {
-    const u = new URL("https://athena.test/api/days/import/amazon");
+    const u = new URL("https://athena.test/api/import/amazon");
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    const res = (await handleImportRoutes(req, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s })))!;
+    const res = (await handleImportRoute(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s })))!;
     return { status: res.status, json: JSON.parse(await res.text()) };
   };
   return { call, qRaw, q };

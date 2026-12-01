@@ -10,6 +10,7 @@
  * details folded, and a quiet footer.
  */
 
+import { importPath } from "../lib/import-target";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
@@ -679,7 +680,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       h(
         "div",
         { class: "card card--flush list" },
-        importRow(icons.clock(), b, "/watch-history", ["video", "videos"], "From a Google Takeout file", "YouTube doesn't share it, so it comes from a file")
+        importRow(icons.clock(), b, ["video", "videos"], "From a Google Takeout file", "YouTube doesn't share it, so it comes from a file")
       )
     );
   }
@@ -690,7 +691,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     b.addEventListener("click", () => void import("./goodreads-import").then((m) => m.openGoodreadsImport(c, () => void ctx.reload())));
     return group(
       "Reading history",
-      h("div", { class: "card card--flush list" }, importRow(icons.book(), b, "/library", ["book", "books"], "From your Goodreads export", "Puts each book on the day you finished it"))
+      h("div", { class: "card card--flush list" }, importRow(icons.book(), b, ["book", "books"], "From your Goodreads export", "Puts each book on the day you finished it"))
     );
   }
 
@@ -703,7 +704,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       h(
         "div",
         { class: "card card--flush list" },
-        importRow(icons.tv(), b, "/viewing", ["episode or film", "episodes and films"], "Import your viewing history", "From a file Netflix lets you download", "Add a newer file or another profile")
+        importRow(icons.tv(), b, ["episode or film", "episodes and films"], "Import your viewing history", "From a file Netflix lets you download", "Add a newer file or another profile")
       )
     );
   }
@@ -719,7 +720,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   }
 
   /** "Imported 7 November · 39,251 videos": this device's copy first, then the server's (the same on every device). */
-  function importRow(icon: SVGElement, button: HTMLElement, path: string, unit: [string, string], idle: string, idleMeta: string, again = "Import a newer export to add what's new"): HTMLElement {
+  function importRow(icon: SVGElement, button: HTMLElement, unit: [string, string], idle: string, idleMeta: string, again = "Import a newer export to add what's new"): HTMLElement {
     const title = h("span", { class: "row__title" });
     const meta = h("span", { class: "row__meta" });
     const paint = (t: ImportLine | null) => {
@@ -727,7 +728,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       meta.textContent = t ? `${t.count} · ${again}` : idleMeta;
     };
     paint(lastImportTitle(c.id, unit));
-    void serverImportTitle(c.id, `/connectors/${encodeURIComponent(c.id)}${path}`, unit).then((t) => t !== undefined && paint(t));
+    void serverImportTitle(c.id, importPath(c.provider, c.id), unit).then((t) => t !== undefined && paint(t));
     return h("div", { class: "row acct-used" }, h("span", { class: "tile tile--sm" }, icon), h("span", { class: "row__body" }, title, meta), button);
   }
 

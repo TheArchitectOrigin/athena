@@ -38,7 +38,7 @@ import { healthLine, loadHealthPrefs, mergeSources, readHealthDays, workoutPhras
 import { placeDays, type PlaceDay } from "./places-visits";
 import { dayHome, dayMoney, loadMoneyPrefs, readHomeDays, readMoneyDays } from "./money";
 import { headline, markMatches, parseQuery, score, type SearchField, type TextQuery } from "./text-search";
-import { toStars, SYNC_SOURCES, type SyncSource } from "./watch-read-sync";
+import { toStars } from "./capabilities/library-registry";
 import {
   DAY_ENTRY_KINDS,
   isDayEntryKind,
@@ -196,8 +196,7 @@ export function unlinkEntry<T extends { title: string; subtitle?: string; note?:
 /** A rating as stars (0.5–5 in halves): a number out of 5, or the source's own words ("8/10", "★★★★½"). */
 export function readRating(v: unknown, source: string): number | undefined {
   if (v === undefined || v === null || v === "") return undefined;
-  const as = (SYNC_SOURCES as readonly string[]).includes(source) ? (source as SyncSource) : "goodreads";
-  return toStars(as, typeof v === "number" || typeof v === "string" ? v : undefined);
+  return toStars(source, typeof v === "number" || typeof v === "string" ? v : undefined);
 }
 
 const positiveInt = (v: unknown, max: number): number | undefined =>

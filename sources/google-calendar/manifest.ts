@@ -23,6 +23,7 @@ export default defineSource({
   ownClientLabel: "Google",
   readTools: ["list_events", "get_event", "search_events", "list_calendars"],
   recipes: ["calendar-meetings", "calendar-sync", "custom"],
+  ask: { tools: ["search_events", "list_events", "get_event"], kind: "event" },
   help:
     "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project, the same one as for Gmail if you have it. In that project, turn on the Google Calendar API, add the redirect URI above to the client, and paste the client's ID and secret. Athena asks for read-only access.",
 });

@@ -21,5 +21,6 @@ export default defineSource({
   clientIdHint: "Client ID",
   readTools: ["body_measures", "daily_activity", "daily_sleep", "day_summary"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your sleep, weight and steps",
   help: `Make a Withings app once at developer.withings.com/dashboard. Athena reads your weight and body measures, daily activity and sleep. ${SEALED}`,
 });

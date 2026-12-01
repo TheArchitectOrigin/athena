@@ -36,7 +36,6 @@ import {
   type LifeService,
   type LifeTool,
 } from "./lifelog-b-http";
-import { lichessRecent } from "./activity-recent";
 
 export const LICHESS_API_URL = "https://lichess.org";
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -269,7 +268,6 @@ export async function openLichess(connector: Pick<Connector, "url">, tz?: string
 export const lichessAdapter: DirectAdapter = {
   id: "lichess",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: lichessRecent,
   handles: (c) => c.provider === "lichess" && c.auth_type === "none",
   tools: () => LICHESS_TOOLS,
   serverInfo: () => ({ website_url: "https://lichess.org/" }),

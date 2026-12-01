@@ -13,7 +13,11 @@ export default defineSource({
   aliases: ["transport for london", "tube", "underground", "line status", "elizabeth line", "overground", "dlr", "journey planner", "leave by"],
   url: "https://api.tfl.gov.uk",
   auth: "token",
-  connections: [{ id: "key", auth: "token", via: "direct", provides: ["transit.route", "transit.lines"] }],
+  connections: [
+    { id: "key", auth: "token", via: "direct", provides: ["transit.route", "transit.lines"] },
+    // Journey history (Oyster and contactless) from a file: no key (sources/tfl/importer.ts).
+    { id: "file", auth: "none", via: "import", provides: [] },
+  ],
   capabilities: { "transit.route": { modes: ["transit"], area: "London" }, "transit.lines": { modes: ["tube", "elizabeth-line", "overground", "dlr"] } },
   scope: "",
   readTools: [],
@@ -25,6 +29,12 @@ export default defineSource({
       { title: "Subscribe to the 500 Requests per min product", sub: "Under Products. Then copy the primary key from your profile." },
     ],
     paste: { title: "Paste the key here", sub: "Athena checks it by reading one line's status." },
+  },
+  entryName: "TfL",
+  importer: {
+    format: "tfl",
+    accepts: { ext: ["csv"], mime: ["text/csv"] },
+    card: { name: "TfL journeys", tagline: "Oyster and contactless history, from a file", aliases: "transport for london oyster contactless tube underground overground bus train journeys commute", unit: ["journey", "journeys"], order: 40 },
   },
   help: "Athena reads which Tube, Elizabeth line, Overground and DLR lines are disrupted, for the briefing and your commute. In London, Leave by asks TfL's Journey Planner how long the trip takes, sending two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
   live: {

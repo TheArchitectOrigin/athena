@@ -32,6 +32,10 @@ import { zonedToday } from "../../../lib/dates";
 import { fillEntryHours, MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "../../../lib/days";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { directFor } from "./direct";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
+import { connectionFor } from "../../../lib/sources/types";
 import { HAND_OFF_MS, handedOff } from "./hand-off";
 import { ServiceError } from "./feeds-shared";
 import { historyTarget } from "./youtube-history";
@@ -129,15 +133,28 @@ export async function forgetHistory(connectorId: string): Promise<void> {
   await q(`DELETE FROM settings WHERE key = $1`, [KEY(connectorId)]);
 }
 
+/**
+ * The history load for this account: its source's `plays` implementation (`library` reads the same streams), when the
+ * account's connection provides it, else what its adapter offers for a kind of data with no contract yet (energy).
+ */
+export function backfillFor(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): HistoryBackfill | undefined {
+  if (!directFor(connector)) return undefined;
+  const m = SOURCE_MANIFESTS.find((x) => x.id === connector.provider);
+  const provides = (m && connectionFor(m, connector)?.provides) ?? [];
+  const server = SOURCE_SERVERS.find((x) => x.id === connector.provider);
+  const own = provides.includes("plays") ? capabilityOf(server, "plays")?.backfill : undefined;
+  return own ?? directFor(connector)?.backfill;
+}
+
 /** Does the owner allow any read this account's load needs? */
 export function allowsAny(connector: Pick<Connector, "provider" | "auth_type" | "oauth" | "allowed_tools">): boolean {
   const allowed = new Set(connector.allowed_tools ?? []);
-  return (directFor(connector)?.backfill?.tools ?? []).some((t) => allowed.has(t));
+  return (backfillFor(connector)?.tools ?? []).some((t) => allowed.has(t));
 }
 
 /** Does this account have history Athena can load? */
 export function canBackfill(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): boolean {
-  return !!directFor(connector)?.backfill;
+  return !!backfillFor(connector);
 }
 
 /** Hand accounts to the background function. Tests replace `send`. */
@@ -174,7 +191,7 @@ export async function startBackfill(connectorId: string, origin: string, opts: {
   const had = await getBackfill(connectorId);
   if (had && !opts.again) return had;
   if (had?.state === "running" && had.lease_until && had.lease_until > now) return had;
-  const unit = directFor(found.connector)?.backfill?.unit;
+  const unit = backfillFor(found.connector)?.unit;
   const base = { started_at: now, updated_at: now, stream: 0, items: 0, added: 0, ...(had?.oldest ? { oldest: had.oldest } : {}), ...(unit ? { unit } : {}) };
   // Nothing it needs is allowed: say so, and start nothing. Allowing a read starts it (routes.ts).
   if (!allowsAny(found.connector)) {
@@ -224,8 +241,8 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
   const started = clock();
   const iso = (ms = clock()) => new Date(ms).toISOString();
   const found = await getConnectorWithSecrets(connectorId);
-  const adapter = found && directFor(found.connector);
-  if (!found || !adapter?.backfill) {
+  const load = found ? backfillFor(found.connector) : undefined;
+  if (!found || !load) {
     console.log(`Athena backfill: skipped, ${!found ? "account not found" : `${found.connector.provider} has no history load`}`);
     return null;
   }
@@ -250,7 +267,7 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
   }
   let streams: BackfillStream[];
   try {
-    streams = await adapter.backfill.open(found.connector, found.secrets, { tz });
+    streams = await load.open(found.connector, found.secrets, { tz });
   } catch (error) {
     await stopped(error);
     return p;
@@ -270,7 +287,7 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
     } else {
       await save({ state: "failed", finished_at: iso(), attempts, error: message, lease_until: undefined });
     }
-    console.error(`Athena backfill (${adapter!.id}): ${owner ? "needs the owner" : "stopped"}${status ? ` (${status})` : ""}`);
+    console.error(`Athena backfill (${found!.connector.provider}): ${owner ? "needs the owner" : "stopped"}${status ? ` (${status})` : ""}`);
   }
 
   try {
@@ -282,12 +299,12 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
       const stream = streams[p.stream];
       const cap = opts.cap ?? stream.cap ?? HISTORY_CAP;
       if (!may(stream) || (p.stream_items ?? 0) >= cap) {
-        console.log(`Athena backfill (${adapter.id}): ${stream.id} ${!may(stream) ? "not allowed under What Athena can read" : "at its cap"}, moving on`);
+        console.log(`Athena backfill (${found.connector.provider}): ${stream.id} ${!may(stream) ? "not allowed under What Athena can read" : "at its cap"}, moving on`);
         await save({ stream: p.stream + 1, cursor: undefined, stream_items: 0, ...(may(stream) ? { capped: true } : {}) });
         continue;
       }
       const page = await stream.page(p.cursor);
-      if (!p.cursor || !page.read) console.log(`Athena backfill (${adapter.id}): ${stream.id} page ${p.cursor ?? "1"} gave ${page.read} item(s)${page.next ? ", more to come" : ", the last page"}`);
+      if (!p.cursor || !page.read) console.log(`Athena backfill (${found.connector.provider}): ${stream.id} page ${p.cursor ?? "1"} gave ${page.read} item(s)${page.next ? ", more to come" : ", the last page"}`);
       const added = await writePage(page, { source: target.source, today });
       const oldest = page.entries.reduce<string | undefined>((o, e) => minDay(o, e.date), page.oldest);
       const next = page.next && page.read > 0 ? page.next : undefined;

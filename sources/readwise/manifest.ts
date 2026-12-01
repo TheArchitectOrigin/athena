@@ -14,9 +14,13 @@ export default defineSource({
   url: READWISE_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
-  capabilities: { plays: { kinds: ["highlight"] } },
+  capabilities: { plays: { kinds: ["highlight"], whole: true, metrics: ["highlights_made_day"] } },
   scope: "",
   readTools: ["list_highlights", "search_highlights"],
   recipes: ["life-log", "plays-watches", "custom"],
+  ask: { tools: ["search_highlights", "list_highlights"], kind: "book", item: (o) => (o.kind === "book" || o.kind === undefined ? "book" : o.kind === "post" ? "post" : "page") },
+  // What reached Readwise since the last run, whichever day it was highlighted (a late Kindle sync counts).
+  glance: { tools: ["list_highlights"], args: { by: "added", text: false } },
+  activity: "how many highlights you made",
   help: "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, never the highlights themselves.",
 });

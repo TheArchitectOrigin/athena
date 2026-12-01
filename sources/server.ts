@@ -1,8 +1,12 @@
 // Written by `npm run sources:index` from the folders in sources/: every source's server module. Server only:
 // the app never imports this file (lib/sources/sources.test.ts). Don't edit by hand.
 import type { SourceServer } from "../netlify/lib/sources";
+import amazon from "./amazon/server";
+import apple_music from "./apple-music/server";
+import bearable from "./bearable/server";
 import bluesky from "./bluesky/server";
 import chesscom from "./chesscom/server";
+import daylio from "./daylio/server";
 import eventbrite from "./eventbrite/server";
 import fastmail from "./fastmail/server";
 import gmail from "./gmail/server";
@@ -14,11 +18,13 @@ import habitify from "./habitify/server";
 import home_connect from "./home-connect/server";
 import icloud_calendar from "./icloud-calendar/server";
 import icloud_contacts from "./icloud-contacts/server";
+import iplayer from "./iplayer/server";
 import jellyfin from "./jellyfin/server";
 import lastfm from "./lastfm/server";
 import letterboxd from "./letterboxd/server";
 import lichess from "./lichess/server";
 import listenbrainz from "./listenbrainz/server";
+import loop from "./loop/server";
 import mastodon from "./mastodon/server";
 import monzo from "./monzo/server";
 import national_rail from "./national-rail/server";
@@ -28,6 +34,7 @@ import opensky from "./opensky/server";
 import oura from "./oura/server";
 import outlook_calendar from "./outlook-calendar/server";
 import outlook_mail from "./outlook-mail/server";
+import overcast from "./overcast/server";
 import plex from "./plex/server";
 import polar from "./polar/server";
 import raindrop from "./raindrop/server";
@@ -46,4 +53,4 @@ import whoop from "./whoop/server";
 import withings from "./withings/server";
 import youtube from "./youtube/server";
 
-export const SOURCE_SERVERS: readonly SourceServer[] = [bluesky, chesscom, eventbrite, fastmail, gmail, goodreads, google_calendar, google_docs, google_routes, habitify, home_connect, icloud_calendar, icloud_contacts, jellyfin, lastfm, letterboxd, lichess, listenbrainz, mastodon, monzo, national_rail, netflix, octopus, opensky, oura, outlook_calendar, outlook_mail, plex, polar, raindrop, readwise, reddit, spotify, starling, steam, strava, swarm, tfl, todoist, trakt, tripit, whoop, withings, youtube];
+export const SOURCE_SERVERS: readonly SourceServer[] = [amazon, apple_music, bearable, bluesky, chesscom, daylio, eventbrite, fastmail, gmail, goodreads, google_calendar, google_docs, google_routes, habitify, home_connect, icloud_calendar, icloud_contacts, iplayer, jellyfin, lastfm, letterboxd, lichess, listenbrainz, loop, mastodon, monzo, national_rail, netflix, octopus, opensky, oura, outlook_calendar, outlook_mail, overcast, plex, polar, raindrop, readwise, reddit, spotify, starling, steam, strava, swarm, tfl, todoist, trakt, tripit, whoop, withings, youtube];

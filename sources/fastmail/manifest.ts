@@ -28,5 +28,6 @@ export default defineSource({
     ],
     paste: { title: "Paste the token here", sub: "Athena reads your mail and never sends, moves or deletes it. You can remove the token in Fastmail at any time." },
   },
+  ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help: "Athena reads your Fastmail email with an API token you make in Fastmail: no app to register. Choose the JMAP protocol and tick Read data. To let Athena save drafts, tick Make changes as well and turn on drafts below; never tick Send email. Athena reads email only, not your calendars or contacts.",
 });

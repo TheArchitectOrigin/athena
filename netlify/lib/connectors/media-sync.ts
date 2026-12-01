@@ -43,6 +43,11 @@ import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync
 import { WAIT_AFTER_LIMIT_MS, WAIT_AFTER_TROUBLE_MS } from "./backfill";
 import { emptyHours, foldHours } from "../../../lib/day-hours";
 import { directFor } from "./direct";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
+import { connectionFor } from "../../../lib/sources/types";
+import { MUSIC_ORDER, writesWhole } from "../../../lib/capabilities/plays-registry";
 import { playSlot } from "./media-recent";
 import { errorDetail } from "../../../lib/error-detail";
 
@@ -112,8 +117,10 @@ export interface RecentStream {
   id: string;
   /** The read tools it stands for: it reads only when the owner allows all of them. */
   tools: string[];
-  /** Music: a Last.fm or ListenBrainz account in the same Life log is read instead (they usually get the same plays). */
-  music?: "lastfm" | "listenbrainz" | "spotify";
+  /** Music, by its source's id: a better-ranked music account in the same Life log is read instead (they usually get the same plays). */
+  music?: string;
+  /** Music the service keeps whole and adds to late (a phone that was offline): every check reads again from yesterday's start. */
+  rereads?: boolean;
   /** Everything since `since` (epoch ms), newest first. */
   read(since: number, ctx?: StreamContext): Promise<RecentRead>;
 }
@@ -126,7 +133,10 @@ export interface RecentSync {
   tools: string[];
   /** The account's other listings, also kept from the evening run (it writes nothing for the source). */
   withhold?: string[];
-  /** The check writes everything the Life log would for this source: the evening run writes no entries or metrics for it, only the day's line. */
+  /**
+   * The check writes everything the Life log would for this source: the evening run writes no entries or metrics for
+   * it, only the day's line. A plays or habits source says so in its manifest (`whole`); this is for the others.
+   */
   whole?: boolean;
   /** A health account: its days are sealed health days, and the evening run gets no athena_health_day for it. */
   health?: boolean;
@@ -174,9 +184,29 @@ async function patchState(connectorId: string, patch: Partial<MediaSyncState>): 
   );
 }
 
+/**
+ * The hourly check for this account: its source's `plays` or `habits` implementation, when the account's connection
+ * provides one (an MCP connection doesn't), else what its adapter offers for a kind of data with no contract yet
+ * (health). Undefined when it has none.
+ */
+export function recentFor(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): RecentSync | undefined {
+  if (!directFor(connector)) return undefined;
+  const m = SOURCE_MANIFESTS.find((x) => x.id === connector.provider);
+  const provides = (m && connectionFor(m, connector)?.provides) ?? [];
+  const server = SOURCE_SERVERS.find((x) => x.id === connector.provider);
+  for (const cap of ["plays", "habits"] as const) {
+    const r = provides.includes(cap) ? capabilityOf(server, cap)?.recent : undefined;
+    if (r) return r;
+  }
+  return directFor(connector)?.recent;
+}
+
+/** Does it write everything the Life log would for this source? */
+const isWhole = (sync: RecentSync) => !!sync.whole || writesWhole(sync.source);
+
 /** Does this account have plays and watches to check? */
 export function checksHourly(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): boolean {
-  return !!directFor(connector)?.recent;
+  return !!recentFor(connector);
 }
 
 const allowedSet = (c: Pick<Connector, "allowed_tools">) => new Set(c.allowed_tools ?? []);
@@ -184,7 +214,7 @@ const allowedSet = (c: Pick<Connector, "allowed_tools">) => new Set(c.allowed_to
 /** Does the owner allow any read the check needs? */
 export function allowsRecent(connector: Pick<Connector, "provider" | "auth_type" | "oauth" | "allowed_tools">): boolean {
   const allowed = allowedSet(connector);
-  return (directFor(connector)?.recent?.tools ?? []).some((t) => allowed.has(t));
+  return (recentFor(connector)?.tools ?? []).some((t) => allowed.has(t));
 }
 
 const checkedBy = (all: Collection[], id: string) => all.filter((c) => c.recipe === RECIPE && c.enabled && c.connector_ids.includes(id));
@@ -194,10 +224,10 @@ export function hourlyOn(connector: Connector, collections: Collection[]): boole
   return checksHourly(connector) && connector.status === "connected" && checkedBy(collections, connector.id).length > 0 && allowsRecent(connector);
 }
 
-/** Music read from somewhere better in the same collection: Last.fm over ListenBrainz over Spotify (recipes.ts). */
+/** Music read from somewhere better in the same collection, by the manifests' music ranks (Last.fm, ListenBrainz, Spotify). */
 function musicElsewhere(own: RecentStream["music"], connector: Connector, accounts: Connector[], mates: ReadonlySet<string>): boolean {
   if (!own) return false;
-  const order = ["lastfm", "listenbrainz", "spotify"];
+  const order = MUSIC_ORDER;
   return accounts.some((a) => a.id !== connector.id && mates.has(a.id) && a.status === "connected" && order.indexOf(a.provider) >= 0 && order.indexOf(a.provider) < order.indexOf(own));
 }
 
@@ -293,7 +323,7 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
   const iso = (ms = clock()) => new Date(ms).toISOString();
   const none = (state: SyncResult["state"], extra: Partial<SyncResult> = {}): SyncResult => ({ state, plays: 0, watches: 0, likes: 0, read: 0, ...extra });
   const found = await getConnectorWithSecrets(connectorId);
-  const sync = found && directFor(found.connector)?.recent;
+  const sync = found && recentFor(found.connector);
   if (!found || !sync || !allowsRecent(found.connector)) return none("off");
   const stored = await getMediaSync(connectorId);
   if (stored?.resume_at && stored.resume_at > iso()) return none("waiting", { message: stored.error, resume_at: stored.resume_at });
@@ -320,7 +350,7 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
       const fromDay = playSlot(from, tz).date;
       let since = stream.music && !st.plays?.[fromDay] ? zonedToInstant(fromDay, "00:00", tz).getTime() : from;
       // Last.fm and ListenBrainz keep everything and take late scrobbles (a phone that was offline): re-read from yesterday's start, which the kept play times make safe to repeat.
-      if (stream.music && stream.music !== "spotify") {
+      if (stream.music && stream.rereads) {
         const back = opts.lookbackMs ? zonedToInstant(playSlot(clock() - opts.lookbackMs, tz).date, "00:00", tz).getTime() : zonedToInstant(addDays(today, -1), "00:00", tz).getTime();
         since = Math.min(since, back);
       }
@@ -339,7 +369,7 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
       if (r.drop?.length) await dropOwn(r.drop, opts.source);
       const w = await writeRecent(entries, r.watchRead, { source: opts.source, runId: opts.runId, today, sinceDay });
       if (r.health?.length) await saveHealth(r.health, { tz, now: new Date(clock()), lifeLogSource: opts.lifeLogSource });
-      if (sync.whole) {
+      if (isWhole(sync)) {
         // Counted once each, however many checks see it: a day's chess count going from 2 to 3 is one new game.
         // Music's plays are counted by the fold above, play by play.
         const n = countNew(r.tally ?? entries.filter((e) => !(r.plays && e.entry.kind === "listened")).map(tallyOf), (st.counted ??= {}), addDays(today, -KEEP_COUNTED_DAYS));
@@ -491,11 +521,11 @@ export async function hourlyAccounts(collection: Pick<Collection, "recipe" | "co
   if (collection.recipe !== "life-log") return out;
   const [accounts, collections] = await Promise.all([listConnectors(), listCollections()]);
   for (const c of accounts) {
-    const sync = directFor(c)?.recent;
+    const sync = recentFor(c);
     if (!sync || !collection.connector_ids.includes(c.id) || !hourlyOn(c, collections)) continue;
     const by = checkedBy(collections, c.id)[0];
     // Every listing it reads, and the account's others for a source it writes whole: Claude gets none of them.
-    out.set(c.id, { ...sync, tools: [...sync.tools, ...(sync.withhold ?? [])], collection: by.source, mates: by.connector_ids, provider: c.provider });
+    out.set(c.id, { ...sync, whole: isWhole(sync), tools: [...sync.tools, ...(sync.withhold ?? [])], collection: by.source, mates: by.connector_ids, provider: c.provider });
   }
   return out;
 }
@@ -505,8 +535,8 @@ export async function activitySources(): Promise<Array<{ source: string; whole: 
   const [accounts, collections] = await Promise.all([listConnectors(), listCollections()]);
   const out = new Map<string, boolean>();
   for (const c of accounts) {
-    const sync = hourlyOn(c, collections) ? directFor(c)?.recent : undefined;
-    if (sync) out.set(sync.source, (out.get(sync.source) ?? false) || !!sync.whole);
+    const sync = hourlyOn(c, collections) ? recentFor(c) : undefined;
+    if (sync) out.set(sync.source, (out.get(sync.source) ?? false) || isWhole(sync));
   }
   return [...out].map(([source, whole]) => ({ source, whole }));
 }
@@ -529,7 +559,7 @@ export async function hourlyNote(sources: string[], from: string, to: string): P
 
 /** Sources the hourly check can write for these accounts, switched on or not: a run never adds a second copy of what it wrote. */
 export function checkedSources(accounts: Array<Pick<Connector, "provider" | "auth_type" | "oauth">>): string[] {
-  return [...new Set(accounts.flatMap((a) => directFor(a)?.recent?.source ?? []))];
+  return [...new Set(accounts.flatMap((a) => recentFor(a)?.source ?? []))];
 }
 
 /** The day's entries for these sources that no run wrote (the hourly check's, the history load's): what a run's entries are checked against. */

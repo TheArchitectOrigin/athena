@@ -21,5 +21,6 @@ export default defineSource({
   clientIdHint: "Client ID",
   readTools: ["sleep", "workouts", "day_summary"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your sleep and workouts",
   help: `Make a Whoop app once at developer-dashboard.whoop.com. Athena reads your sleep and workouts, with each night's recovery. ${SEALED}`,
 });

@@ -29,8 +29,6 @@ import {
   type Window,
 } from "./feeds-shared";
 import { exchangeTraktCode, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./trakt-api";
-import { traktBackfill } from "./trakt-backfill";
-import { traktRecent } from "./media-recent";
 
 interface Ids {
   slug?: string;
@@ -223,8 +221,6 @@ export const traktAdapter: DirectAdapter = {
   noClientSecret: true,
   authorizationUrl: traktAuthorizationUrl,
   exchangeCode: exchangeTraktCode,
-  backfill: traktBackfill,
-  recent: traktRecent,
   accountProblem: traktAccountProblem,
   failure: (e) => serviceFailure("trakt", e),
 };

@@ -35,7 +35,6 @@ import {
   type LifeTool,
   type Window,
 } from "./lifelog-b-http";
-import { readwiseRecent } from "./activity-recent";
 
 const HOSTS = ["readwise.io"];
 const BAD_TOKEN = "Readwise didn't accept the access token. Copy it again at readwise.io/access_token and paste the new one here.";
@@ -312,7 +311,6 @@ export async function openReadwise(_connector: Connector, secrets: ConnectorSecr
 export const readwiseAdapter: DirectAdapter = {
   id: "readwise",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: readwiseRecent,
   handles: (c) => c.provider === "readwise" && c.auth_type === "token",
   tools: () => READWISE_TOOLS,
   serverInfo: () => ({ website_url: "https://readwise.io/" }),

@@ -13,10 +13,8 @@
  * The account itself holds nothing and Athena never calls Netflix: the
  * adapter below only stops the account being treated as an MCP server.
  */
-import { AthenaInputError } from "../../../lib/db";
-import { isValidDate } from "../../../lib/dates";
 import type { Connector } from "../../../lib/connectors";
-import { titleKey, type DayWatch, type NetflixDay } from "../../../lib/netflix-csv";
+import { titleKey, type NetflixDay } from "../../../lib/netflix-csv";
 import { netflixEntries } from "../../../lib/day-imports";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "./youtube-history";
@@ -44,41 +42,8 @@ export async function viewingTarget(account: Connector): Promise<HistoryTarget> 
   return historyTarget(account);
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** The request's days, checked: real dates, titles, sensible sizes. */
-export function readViewingDays(raw: unknown): NetflixDay[] {
-  if (!Array.isArray(raw) || !raw.length) throw new AthenaInputError("days: send at least one day");
-  if (raw.length > MAX_DAYS) throw new AthenaInputError(`days: at most ${MAX_DAYS} per request`);
-  const seen = new Set<string>();
-  let total = 0;
-  return raw.map((d) => {
-    const day = (d as { day?: unknown })?.day;
-    const watched = (d as { watched?: unknown })?.watched;
-    if (typeof day !== "string" || !isValidDate(day)) throw new AthenaInputError("days: each needs a day (YYYY-MM-DD)");
-    if (seen.has(day)) throw new AthenaInputError(`days: ${day} is in this request twice`);
-    seen.add(day);
-    if (!Array.isArray(watched) || !watched.length) throw new AthenaInputError(`days: ${day} has nothing watched`);
-    return {
-      day,
-      watched: watched.map((w): DayWatch => {
-        const o = (w ?? {}) as Record<string, unknown>;
-        const title = str(o.title, 300);
-        if (!title || !titleKey(title)) throw new AthenaInputError(`days: ${day} has something without a title`);
-        if (o.episodes === undefined) {
-          total++;
-          if (total > MAX_ITEMS) throw new AthenaInputError(`days: at most ${MAX_ITEMS} episodes and films per request`);
-          return { title };
-        }
-        if (!Array.isArray(o.episodes) || !o.episodes.length || o.episodes.length > 200) throw new AthenaInputError(`days: ${day} has a show without episodes`);
-        total += o.episodes.length;
-        if (total > MAX_ITEMS) throw new AthenaInputError(`days: at most ${MAX_ITEMS} episodes and films per request`);
-        return { title, season: str(o.season, 40), episodes: o.episodes.map((e) => str(e, 300)) };
-      }),
-    };
-  });
-}
-
 export interface ViewingResult extends FoldResult {
   /** Episodes and films Days didn't have before. */
   added: number;

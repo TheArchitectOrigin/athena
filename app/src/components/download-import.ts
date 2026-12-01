@@ -6,7 +6,7 @@
  * steps between, in the look of the Amazon import (amazon-import.ts), whose
  * styles it reuses.
  *
- * Everything is read on the device. Days go to /api/days/import/<format> in
+ * Everything is read on the device. Days go to /api/import/<source> in
  * whole-day batches, each safe to repeat; the summary's Undo archives what
  * this import added. In sample mode there's no server: the made-up export
  * is read here and the server's answers are worked out here too.
@@ -17,6 +17,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { isSampleMode, request } from "../db/api";
+import { importPath, readZone, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { blobSource, findExportFiles, isZipSource, ZipError } from "../../../lib/apple-music-export";
 import type { SetupStep } from "./setup-steps";
@@ -35,10 +36,6 @@ export const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { da
 /** "45 minutes", "3 hours", "120 hours". */
 export const duration = (minutes: number) => (minutes < 90 ? count(minutes, "minute", "minutes") : count(Math.round(minutes / 60), "hour", "hours"));
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 export const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 const MAX_LOOSE_CSV = 200 * 2 ** 20;
@@ -46,9 +43,12 @@ const MAX_LOOSE_CSV = 200 * 2 ** 20;
 export interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the file is read in them. */
+  tz?: string;
+  today?: string;
 }
 
-/** What the server answers for a batch of days (netlify/lib/days/import-routes.ts DownloadResult). */
+/** What the server answers for a batch of days (netlify/lib/days/importer.ts ImportResult). */
 export interface DaysResult {
   days_created: number;
   days_updated: number;
@@ -159,7 +159,7 @@ export function chips(label: string, names: Array<{ text: string; title?: string
 
 export function openDownloadImport<X>(cfg: DownloadImport<X>, changed?: () => void): void {
   const sample = isSampleMode();
-  const PATH = `/days/import/${cfg.format}`;
+  const PATH = importPath(sourceOfFormat(cfg.format));
   const MEMO = `file-${cfg.format}`;
   const body = h("div", { class: `ytimp grimp nfimp amzimp dlimp dlimp--${cfg.format}` });
   let target: Target | null = null;
@@ -317,7 +317,7 @@ export function openDownloadImport<X>(cfg: DownloadImport<X>, changed?: () => vo
   async function read(texts: Array<{ name: string; text: string }>, busy: ReturnType<typeof busyView>) {
     let parsed: X;
     try {
-      parsed = await cfg.parse(texts, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, today: todayIso(), pause: breathe, progress: (f) => busy.say(cfg.readingLine, 0.5 + f * 0.5) });
+      parsed = await cfg.parse(texts, { ...readZone(await loadTarget()), pause: breathe, progress: (f) => busy.say(cfg.readingLine, 0.5 + f * 0.5) });
     } catch {
       stepsView(PROBLEM.unreadable);
       return;

@@ -30,7 +30,8 @@ import type { EntryInput } from "./days";
 import { episodeHash, titleKey, type NetflixDay } from "./netflix-csv";
 import type { LibraryDay } from "./goodreads-csv";
 import type { TakeoutDay } from "./youtube-takeout";
-import { habitKey, type HabitDay, type HabitMark } from "./loop-csv";
+import type { HabitDay, HabitMark } from "./loop-csv";
+import { HABIT_GROUP, HABIT_KIND, habitEntry as contractHabit, habitKey, SKIPPED_COUNT } from "./capabilities/habits";
 import type { PodcastDay } from "./overcast-opml";
 import type { JourneyDay } from "./tfl-csv";
 import type { MediaDay, MediaSource } from "./amazon-export";
@@ -91,14 +92,9 @@ export function goodreadsEntries(d: LibraryDay): EntryInput[] {
 
 // ---------- Habits, podcasts and journeys (backfill imports) ----------
 
-/** The sources the backfill imports write, as `day_entries.source`. */
-export const HABIT_SOURCES = ["loop", "daylio", "bearable"] as const;
-export type HabitSource = (typeof HABIT_SOURCES)[number];
-
-/** How a habit is stored: a `habit` entry (lib/day-types.ts), in group "habit". */
-export const HABIT_AS = { kind: "habit", group: "habit" } as const satisfies Pick<EntryInput, "kind" | "group">;
-/** A skipped habit's count (migration 0034 allows 0). */
-export const SKIPPED_COUNT = 0;
+/** How a habit is stored: the habits contract's kind and group (lib/capabilities/habits.ts). */
+export const HABIT_AS = { kind: HABIT_KIND, group: HABIT_GROUP } as const satisfies Pick<EntryInput, "kind" | "group">;
+export { SKIPPED_COUNT };
 
 /** The entry's group for a commute, so journeys share one card. */
 export const COMMUTE_GROUP = "commute";
@@ -108,19 +104,12 @@ export const overcastId = (id: string) => `ep:${id}`;
 const journeyKey = (title: string) => habitKey(title).slice(0, 60);
 export const tflId = (day: string, start: string | undefined, title: string, n: number) => `${day}:${start ?? `n${n}`}:${journeyKey(title)}`;
 
-/** A habit done (count 1), or skipped (count 0, note "skipped"). */
-export function habitEntry(source: HabitSource, day: string, h: HabitMark): EntryInput {
-  return {
-    ...HABIT_AS,
-    source,
-    external_id: habitId(day, h.name),
-    title: h.name,
-    ...(h.done ? {} : { count: SKIPPED_COUNT }),
-    ...(h.note ? { note: h.note } : {}),
-  };
+/** A habit done (count 1), or skipped (count 0, note "skipped"), keyed by its name: a file has no habit ids. */
+export function habitEntry(source: string, day: string, h: HabitMark): EntryInput {
+  return contractHabit(source, day, { key: habitKey(h.name), name: h.name, done: h.done, note: h.note });
 }
 
-export const habitEntries = (source: HabitSource) => (d: HabitDay): EntryInput[] => d.habits.map((h) => habitEntry(source, d.day, h));
+export const habitEntries = (source: string) => (d: HabitDay): EntryInput[] => d.habits.map((h) => habitEntry(source, d.day, h));
 
 export function overcastEntries(d: PodcastDay): EntryInput[] {
   return d.episodes.map((e) => ({

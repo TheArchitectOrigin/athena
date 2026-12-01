@@ -15,7 +15,7 @@ export default defineSource({
   url: EVENTBRITE_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
-  capabilities: { plays: {} },
+  capabilities: { plays: { kinds: ["other"], whole: true } },
   loadsHistory: true,
   scope: "",
   readTools: ["list_orders"],
@@ -30,5 +30,9 @@ export default defineSource({
     paste: { title: "Paste the private token here", sub: "Not the API key or client secret: the one labelled Private token." },
     heads_up: "Eventbrite's private token works for your whole account, so keep it to yourself. Athena only reads your ticket orders, and never buys, cancels or changes anything.",
   },
+  ask: { tools: ["list_orders"], kind: "event", item: () => "event" },
+  // Events that happened since: an order bought today for next month is not a day's activity.
+  glance: { tools: ["list_orders"], args: { when: "past" } },
+  activity: "the events you went to",
   help: "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never reads the price, your address or anything about other guests.",
 });

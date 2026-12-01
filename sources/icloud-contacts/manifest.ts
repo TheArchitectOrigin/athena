@@ -21,5 +21,6 @@ export default defineSource({
   readTools: ["search_contacts", "get_contact", "list_contacts"],
   // In a Meetings collection, Contacts fills in each attendee in People (organisation, role, birthday).
   recipes: ["calendar-meetings", "custom"],
+  ask: { tools: ["search_contacts", "get_contact"], kind: "page" },
   help: `${ICLOUD_HELP} Athena can read your contacts but never change them.`,
 });

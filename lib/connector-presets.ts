@@ -339,9 +339,9 @@ const CUSTOM_PRESET: ConnectorPreset = {
 /** Presets not yet moved into sources/. Each area's list empties as its services move. */
 const LEGACY_PRESETS: ConnectorPreset[] = [...CAR_PRESETS];
 
-/** Every service, in directory order (lib/sources/order.ts), with "Other MCP server" last. */
+/** Every service with an account, in directory order (lib/sources/order.ts), with "Other MCP server" last. A file format with no account (`account: false`) has its importer's card instead. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [
-  ...[...LEGACY_PRESETS.map((p) => ({ p, order: presetOrder(p.id) })), ...SOURCE_MANIFESTS.map((m) => ({ p: m as ConnectorPreset, order: m.order }))]
+  ...[...LEGACY_PRESETS.map((p) => ({ p, order: presetOrder(p.id) })), ...SOURCE_MANIFESTS.filter((m) => m.account !== false).map((m) => ({ p: m as ConnectorPreset, order: m.order }))]
     .sort((a, b) => a.order - b.order)
     .map((x) => x.p),
   CUSTOM_PRESET,

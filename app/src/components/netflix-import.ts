@@ -19,6 +19,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { request } from "../db/api";
+import { importPath, readZone } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import {
   batchNetflixDays,
@@ -39,6 +40,9 @@ import "../styles/netflix-import.css";
 interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the file is read in them. */
+  tz?: string;
+  today?: string;
 }
 
 interface BatchResult {
@@ -56,10 +60,6 @@ const n = (x: number) => x.toLocaleString("en-GB");
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
 const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 /** "1,240 episodes and 38 films", "1 film", "12 episodes". */
 function watchedText(episodes: number, films: number): string {
@@ -134,7 +134,7 @@ function combine(parses: NetflixParse[]): NetflixParse {
 /** `changed`: something was added, so the account page can say when. */
 export function openNetflixImport(account: Connector, changed?: () => void): void {
   const body = h("div", { class: "ytimp grimp nfimp" });
-  const path = `/connectors/${encodeURIComponent(account.id)}/viewing`;
+  const path = importPath("netflix", account.id);
   let target: Target | null = null;
   let targetLoad: Promise<Target | null> | null = null;
   let abort: AbortController | null = null;
@@ -250,7 +250,7 @@ export function openNetflixImport(account: Connector, changed?: () => void): voi
   function read(texts: string[], order?: DateOrder) {
     let parses: NetflixParse[];
     try {
-      parses = texts.map((t) => parseViewingActivity(t, { locale: navigator.language, order, today: todayIso() }));
+      parses = texts.map((t) => parseViewingActivity(t, { locale: navigator.language, order, today: readZone(target).today }));
     } catch (err) {
       stepsView(FILE_PROBLEM[err instanceof NetflixError ? err.reason : "unreadable"]);
       return;

@@ -21,5 +21,6 @@ export default defineSource({
   clientIdHint: "Client ID, a number",
   readTools: ["activities", "day_summary"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your workouts",
   help: `Make a Strava app once at strava.com/settings/api. You need a Strava subscription for that. Athena reads your activities, private ones too, and never posts. ${SEALED}`,
 });

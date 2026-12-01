@@ -23,7 +23,6 @@ import { zonedParts } from "../../../lib/dates";
 import { ToolInputError, arg, clean } from "./google-api";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, inWindow, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
-import { habitifyRecent } from "./activity-recent";
 
 const HOSTS = ["api.habitify.me"];
 const BAD_KEY = "Habitify didn't accept that API key. Copy it again from Habitify → Settings → API key, and paste it under Edit.";
@@ -185,7 +184,6 @@ export async function openHabitify(_connector: Connector, secrets: ConnectorSecr
 export const habitifyAdapter: DirectAdapter = {
   id: "habitify",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: habitifyRecent,
   handles: (c) => c.provider === "habitify" && c.auth_type === "token",
   tools: () => HABITIFY_TOOLS,
   serverInfo: () => ({ website_url: "https://www.habitify.me/" }),

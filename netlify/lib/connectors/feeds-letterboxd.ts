@@ -6,8 +6,6 @@
  * fetched. The feed holds the latest 50 or so entries, which is plenty for
  * a daily run.
  */
-import { letterboxdBackfill } from "./backfill-tools";
-import { letterboxdRecent } from "./media-recent";
 import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
 import type { Connector } from "../../../lib/connectors";
 import type { DirectAdapter } from "./direct";
@@ -138,8 +136,6 @@ export async function openLetterboxd(connector: Pick<Connector, "url">, opts: { 
 const letterboxdAccountProblem = serviceAccountProblem("letterboxd");
 
 export const letterboxdAdapter: DirectAdapter = {
-  backfill: letterboxdBackfill,
-  recent: letterboxdRecent,
   id: "letterboxd",
   handles: (c) => c.provider === "letterboxd" && c.auth_type === "none",
   tools: () => TOOLS.map(({ run: _run, ...t }) => t),

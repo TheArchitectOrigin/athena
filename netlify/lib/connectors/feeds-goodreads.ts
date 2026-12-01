@@ -39,7 +39,6 @@ import {
   windowSchema,
   type LifeTool,
 } from "./feeds-shared";
-import { goodreadsRecent } from "./activity-recent";
 
 const SHELVES = ["read", "currently-reading", "to-read"] as const;
 type Shelf = (typeof SHELVES)[number];
@@ -255,7 +254,6 @@ const goodreadsAccountProblem = serviceAccountProblem("goodreads");
 export const goodreadsAdapter: DirectAdapter = {
   id: "goodreads",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: goodreadsRecent,
   handles: (c) => c.provider === "goodreads" && c.auth_type === "none",
   tools: () => TOOLS.map(({ run: _run, ...t }) => t),
   serverInfo: () => ({ website_url: "https://www.goodreads.com" }),
