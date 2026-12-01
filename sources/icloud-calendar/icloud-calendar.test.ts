@@ -67,3 +67,21 @@ calendarContract({
     },
   ],
 });
+
+// The DAV session is generic CalDAV: iCloud is one server; any other gets only its own host.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { davHost, davServer, ICLOUD } from "../../netlify/lib/connectors/icloud-dav";
+
+test("CalDAV: a server given by address is sent the password only at its own host, and starts at /.well-known/caldav", () => {
+  const s = davServer("https://cloud.example.com");
+  assert.equal(s.start, "https://cloud.example.com/.well-known/caldav");
+  assert.equal(s.name, "cloud.example.com");
+  assert.ok(davHost(s, "https://cloud.example.com/remote.php/dav/"));
+  assert.ok(!davHost(s, "https://evil.example.net/remote.php/dav/"));
+  assert.ok(!davHost(s, "http://cloud.example.com/"));
+  assert.equal(davServer("https://caldav.example.org/dav/").start, "https://caldav.example.org/dav/");
+  assert.throws(() => davServer("http://cloud.example.com"));
+  assert.ok(davHost(ICLOUD.caldav, "https://p42-caldav.icloud.com/1/calendars/"));
+  assert.ok(!davHost(ICLOUD.caldav, "https://cloud.example.com/"));
+});

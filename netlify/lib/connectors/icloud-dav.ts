@@ -55,14 +55,15 @@ export const ICLOUD: Record<DavService, DavServer> = {
 
 /**
  * Any other CalDAV server, at the https address the owner gives: only that host is sent the password. An address
- * with no path starts at /.well-known/caldav, which the server redirects to its own (RFC 6764).
+ * with no path starts at /.well-known/caldav, which the server redirects to its own (RFC 6764). Messages name it by
+ * `name`, or by its host.
  */
-export function davServer(address: string, name = "your calendar server"): DavServer {
+export function davServer(address: string, name?: string): DavServer {
   const u = new URL(address);
-  if (u.protocol !== "https:" || u.username || u.password) throw new IcloudError(400, "Athena only signs in to a calendar server over https");
+  if (u.protocol !== "https:" || u.username || u.password) throw new IcloudError(400, "Athena only signs in to a calendar server at an https address");
   const host = u.hostname.toLowerCase();
   const start = u.pathname === "/" || u.pathname === "" ? `${u.origin}/.well-known/caldav` : u.toString();
-  return { name, account: "account", start, allows: (h) => h.toLowerCase() === host };
+  return { name: name ?? host, account: "account", start, allows: (h) => h.toLowerCase() === host };
 }
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -104,7 +105,7 @@ export const icloudHost = (service: DavService, url: string): boolean => davHost
 function refused(status: number, server: DavServer): IcloudError {
   const name = server.name;
   if (status === 401) return new IcloudError(401, NEW_PASSWORD, true);
-  if (status === 403) return new IcloudError(403, server === ICLOUD.caldav || server === ICLOUD.carddav ? "iCloud turned that down. Check iCloud is on for this Apple ID." : `${name} turned that down. Check the account can use its calendars.`);
+  if (status === 403) return new IcloudError(403, server === ICLOUD.caldav || server === ICLOUD.carddav ? "iCloud turned that down. Check iCloud is on for this Apple ID." : `${name} turned that down. Check this account has calendars turned on there.`);
   if (status === 404) return new IcloudError(404, `${name} can't find that`);
   if (status === 429 || status >= 500) return new IcloudError(status, `${name} isn't answering right now. Try again in a few minutes.`, false, true);
   return new IcloudError(status, `${name} refused that (${status})`);
@@ -187,7 +188,7 @@ export class DavSession {
   ): Promise<{ status: number; text: string; url: string; etag?: string }> {
     let at = url;
     for (let attempt = 0, hops = 0; ; ) {
-      if (!davHost(this.server, at)) throw new IcloudError(400, `Athena only talks to ${this.server.name}'s own servers`);
+      if (!davHost(this.server, at)) throw new IcloudError(400, this.server === ICLOUD[this.service] ? "Athena only talks to iCloud's own servers" : `Athena only sends your password to ${this.server.name}`);
       const headers: Record<string, string> = { Authorization: this.auth, "User-Agent": "Athena" };
       if (opts.body !== undefined) headers["Content-Type"] = opts.contentType ?? "application/xml; charset=utf-8";
       if (opts.depth !== undefined) headers.Depth = String(opts.depth);
