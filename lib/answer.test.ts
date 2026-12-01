@@ -6,7 +6,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Anthropic, RateLimited } from "./ai";
-import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, QUICK_TOOL_NAMES, quickEligible, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
+import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHistory, noChangeLine, QUICK_TOOL_NAMES, quickEligible, refusedWebSearch, type AnswerDeps, type SourceAccount } from "./answer";
 import type { Step } from "./steps";
 import { forgetRefused } from "./ask-tool-pick";
 import { systemText } from "./llm/shared";
@@ -116,6 +116,14 @@ test("the quick path finishing with nothing done goes to the whole loop too", as
   const reply = await answerQuestion("Add a note about the boiler", deps(m.client, false), opts);
   assert.equal(m.sent.length, 2);
   assert.equal(reply.text, "Done properly.");
+});
+
+test("a change that made nothing says why, in the tool's own words", () => {
+  assert.equal(noChangeLine(JSON.stringify({ done: "Already on the list", already_on_the_list: ["milk", "eggs"] })), "Already on the list: milk and eggs.");
+  assert.equal(noChangeLine(JSON.stringify({ done: "No change: the reminder is already tomorrow, 09:00", id: "r1" })), "No change: the reminder is already tomorrow, 09:00.");
+  assert.equal(noChangeLine(JSON.stringify({ done: "There's already a “Wines” type." })), "There's already a “Wines” type.");
+  assert.equal(noChangeLine(JSON.stringify({ queued: "Add milk" })), null);
+  assert.equal(noChangeLine("not json"), null);
 });
 
 test("only a plain request takes the quick path", () => {

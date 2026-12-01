@@ -2103,6 +2103,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     const outcome = asking ? { kind: "none" as const } : draft.outcome({ hold: !!heldWhy || !!opts.careful });
     let plan: PlanCard | undefined;
     let failed: string | null = null;
+    /** The one change ran and found nothing to do ("Already on the list"): the reply says that, not what the model expected. */
+    let unchanged: string | null = null;
     if (outcome.kind === "run") {
       const by = queuedBy.get(outcome.step.stands_for);
       const start = step && by ? assistantStepStart(by.name, by.input) : null;
@@ -2114,6 +2116,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
       try {
         const content = await session.run(outcome.step.tool, outcome.step.input);
         const made = session.changes.slice(before);
+        if (!made.length) unchanged = noChangeLine(content);
         if (start && by) step!({ id: by.id, text: assistantStepDone(by.name, outcome.step.input, content, made), done: true, acts: true, ...(made.length ? { changes: made } : {}) });
       } catch (error) {
         if (start && by) step!({ id: by.id, text: start, done: true, dropped: true });
@@ -2128,7 +2131,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     }
     // What Ask did: one log for every change, whichever way it came (lib/ask-activity.ts).
     const changes = opts.log === false ? [...session.changes] : await logChanges(session.changes, { source: opts.log ?? "ask", thread_id: opts.thread_id });
-    const acted = changes.length > 0 || !!plan || session.confirm.length > 0 || !!session.scheduling || !!session.lineup || !!session.flow || asking || failed !== null;
+    const acted = changes.length > 0 || !!plan || session.confirm.length > 0 || !!session.scheduling || !!session.lineup || !!session.flow || asking || failed !== null || unchanged !== null;
 
     // What an assistant said when checked with is the owner's own, like one of the Session's look-ups: a reply resting on it needs no other source.
     const finished = finish(answered, { refused, lastText, logsMoney: isSpendingLog(plain), ev, accounts, skipped: opened.skipped, related: first.hits, fromFiles: [...readNames], fromSummaries: !!earlier?.read.length, fromToday: !!today, webOff: !webOn, moneyOff: !money, acted: acted || lookedUp || !!athena.tonight || desk.checked.length > 0 });
@@ -2149,6 +2152,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     const said = !!answered || !!lastText;
     if (asking) Object.assign(finished, { text: prose(session.question) || "Which one?", sources: [], related: [], found: false });
     else if (failed !== null) Object.assign(finished, { text: failed, sources: [], found: false });
+    else if (unchanged !== null) Object.assign(finished, { text: unchanged, sources: [], found: true, general: false });
     else if (text !== null) Object.assign(finished, { text, sources: [], found: false });
     else if (plan && (!said || !finished.text || finished.text === NOTHING)) finished.text = planMode === "propose" ? "Here's what I'd change. Nothing happens until you tap Approve." : "Here's the plan. Nothing changes until you tap Approve.";
     else if (changes.length && !said) Object.assign(finished, { text: "Done.", found: true });
@@ -2200,6 +2204,24 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
   } finally {
     await Promise.race([opened.close().catch(() => undefined), new Promise((r) => setTimeout(r, 1_500))]);
   }
+}
+
+/**
+ * What a change that made nothing said about why, for the reply: its `done` line ("Already on the list"), with the
+ * items that were already there. Null when the result says nothing of the kind. Pure.
+ */
+export function noChangeLine(content: unknown): string | null {
+  if (typeof content !== "string") return null;
+  let result: { done?: unknown; already_on_the_list?: unknown };
+  try {
+    result = JSON.parse(content) as typeof result;
+  } catch {
+    return null;
+  }
+  if (!result || typeof result.done !== "string" || !result.done.trim()) return null;
+  const already = Array.isArray(result.already_on_the_list) ? result.already_on_the_list.filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+  const line = result.done.trim().replace(/[.:]+$/, "");
+  return already.length ? `${line}: ${joinList(already)}.` : `${line}.`;
 }
 
 /** The values a turn gave back, only the keys asked for, each one line and short. Pure. */

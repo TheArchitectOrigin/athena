@@ -350,3 +350,18 @@ test("a question back before a change: the owner picks, and nothing queued is ma
   assert.equal(reply.changes, undefined);
   assert.deepEqual(await counts(), was);
 });
+
+test("an item already on the grocery list: the reply says so, with no change and no 'couldn't find'", { skip }, async () => {
+  const { runAsk } = await import("./answer");
+  const { qRaw } = await import("./db");
+  await qRaw(`DELETE FROM grocery_items`);
+  const add = () => scripted([[call("g1", "add_to_grocery_list", { items: ["Oat milk"] })], [answer({ text: "Added oat milk to your grocery list." })]]);
+  const first = await runAsk("Add oat milk to the shopping", deps(add().client), opts);
+  assert.equal(first.changes?.length, 1);
+  const m = add();
+  const again = await runAsk("Add oat milk to the shopping", deps(m.client), opts);
+  assert.equal(again.text, "Already on the list: Oat milk.");
+  assert.equal(again.found, true);
+  assert.deepEqual(again.changes ?? [], [], "nothing changed, so nothing to undo");
+  assert.equal(again.searched, "");
+});
