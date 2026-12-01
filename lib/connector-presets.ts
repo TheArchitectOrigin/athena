@@ -27,6 +27,9 @@ import { HOME_PRESETS, homeDirect } from "./presets/home";
 import { FASTMAIL_PRESETS, fastmailDirect } from "./presets/fastmail";
 import { DOCUMENTS_PRESETS, documentsDirect } from "./presets/documents";
 import { LIFE_B_PRESETS, lifeBDirect } from "./presets/life-b";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { connectionFor } from "./sources/types";
+import { presetOrder } from "./sources/order";
 
 export type ConnectorAuthType = "oauth" | "token" | "none";
 export type RecipeId = "calendar-meetings" | "calendar-sync" | "email-digest" | "work-activity" | "life-log" | "plays-watches" | "work-sync" | "home" | "custom";
@@ -276,7 +279,11 @@ export const EVENTS_SWITCH = "Let Athena add and update events";
 /** Guests' busy times (Google freeBusy, Graph getSchedule): a read, busy or free only. */
 export const FREE_BUSY_TOOL = "free_busy";
 /** Accounts whose history Athena loads when they're connected (netlify/lib/connectors/backfill.ts; backfill.test.ts checks the adapters agree). */
-export const HISTORY_LOADS = ["trakt", "youtube", "lastfm", "spotify", "plex", "jellyfin", "letterboxd", "listenbrainz", "raindrop", "eventbrite", "octopus"] as const;
+export const HISTORY_LOADS: readonly string[] = [
+  // Presets not yet in sources/; each moves to its manifest's `loadsHistory` when it does.
+  ...["trakt", "youtube", "lastfm", "spotify", "plex", "jellyfin", "letterboxd", "listenbrainz", "raindrop", "eventbrite", "octopus"],
+  ...SOURCE_MANIFESTS.filter((m) => m.loadsHistory).map((m) => m.id),
+];
 
 
 export const MOVE_PROVIDERS = ["google-calendar", "outlook-calendar", "icloud-calendar"] as const;
@@ -328,7 +335,13 @@ export function googleDirect(c: { provider: string; auth_type: string; oauth?: C
 
 /** Does Athena call the service's own API for this account, rather than an MCP server? (netlify/lib/connectors/direct.ts) */
 export function directApi(c: { provider: string; auth_type: string; oauth?: ConnectorOAuthSettings | null }): boolean {
-  return googleDirect(c) || microsoftDirect(c) || apiADirect(c) || apiBDirect(c) || appleDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || carDirect(c) || documentsDirect(c) || lifeBDirect(c) || homeDirect(c) || fastmailDirect(c);
+  return sourceDirect(c) || googleDirect(c) || microsoftDirect(c) || apiADirect(c) || apiBDirect(c) || appleDirect(c) || healthDirect(c) || readingSocialDirect(c) || mediaTravelDirect(c) || netflixDirect(c) || travelDirect(c) || lifeDirect(c) || flightsDirect(c) || liveTravelDirect(c) || carDirect(c) || documentsDirect(c) || lifeBDirect(c) || homeDirect(c) || fastmailDirect(c);
+}
+
+/** A source in sources/ whose connection for this account goes straight to the service's API. */
+function sourceDirect(c: { provider: string; auth_type: string; oauth?: ConnectorOAuthSettings | null }): boolean {
+  const m = SOURCE_MANIFESTS.find((s) => s.id === c.provider);
+  return !!m && connectionFor(m, c)?.via === "direct";
 }
 
 /**
@@ -500,7 +513,16 @@ const CUSTOM_PRESET: ConnectorPreset = {
     "Any remote MCP server that speaks Streamable HTTP. For OAuth, Athena finds the server's sign-in settings and registers itself where it can. Otherwise, add your own client and the provider's URLs under OAuth settings, or use client credentials for server-to-server access. Every tool starts switched off: you choose what Athena may read.",
 };
 
-export const CONNECTOR_PRESETS: ConnectorPreset[] = [...CORE_PRESETS, ...WORK_PRESETS, ...BUSINESS_PRESETS, ...MICROSOFT_PRESETS, ...FASTMAIL_PRESETS, ...API_PRESETS, ...API_B_PRESETS, ...APPLE_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...CAR_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...DOCUMENTS_PRESETS, ...LIFE_B_PRESETS, CUSTOM_PRESET];
+/** Presets not yet moved into sources/. Each area's list empties as its services move. */
+const LEGACY_PRESETS: ConnectorPreset[] = [...CORE_PRESETS, ...WORK_PRESETS, ...BUSINESS_PRESETS, ...MICROSOFT_PRESETS, ...FASTMAIL_PRESETS, ...API_PRESETS, ...API_B_PRESETS, ...APPLE_PRESETS, ...HEALTH_PRESETS, ...READING_SOCIAL_PRESETS, ...MEDIA_TRAVEL_PRESETS, ...NETFLIX_PRESETS, ...TRAVEL_PRESETS, ...FLIGHTS_PRESETS, ...LIVE_TRAVEL_PRESETS, ...CAR_PRESETS, ...LIFE_PRESETS, ...HOME_PRESETS, ...DOCUMENTS_PRESETS, ...LIFE_B_PRESETS];
+
+/** Every service, in directory order (lib/sources/order.ts), with "Other MCP server" last. */
+export const CONNECTOR_PRESETS: ConnectorPreset[] = [
+  ...[...LEGACY_PRESETS.map((p) => ({ p, order: presetOrder(p.id) })), ...SOURCE_MANIFESTS.map((m) => ({ p: m as ConnectorPreset, order: m.order }))]
+    .sort((a, b) => a.order - b.order)
+    .map((x) => x.p),
+  CUSTOM_PRESET,
+];
 
 export function presetFor(id: string): ConnectorPreset {
   return CONNECTOR_PRESETS.find((p) => p.id === id) ?? CUSTOM_PRESET;

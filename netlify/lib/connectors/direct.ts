@@ -33,7 +33,6 @@ import { withingsAdapter } from "./withings-direct";
 import { tripitAdapter } from "./tripit-direct";
 import { plexAdapter } from "./plex-direct";
 import { jellyfinAdapter } from "./jellyfin-direct";
-import { lichessAdapter } from "./lichess-direct";
 import { chesscomAdapter } from "./chesscom-direct";
 import { readwiseAdapter } from "./readwise-direct";
 import { blueskyAdapter } from "./bluesky-direct";
@@ -56,6 +55,7 @@ import { raindropAdapter } from "./raindrop-direct";
 import { eventbriteAdapter } from "./eventbrite-direct";
 import { homeConnectAdapter } from "./homeconnect-direct";
 import { fastmailAdapter } from "./fastmail-direct";
+import { SOURCE_SERVERS } from "../../../sources/server";
 
 /** A tool as the account offers it: what Claude reads and what the owner sees. */
 export interface DirectToolInfo {
@@ -136,7 +136,8 @@ export interface DirectAdapter {
   failure(error: unknown): { status: "needs_auth" | "error"; detail: string } | null;
 }
 
-export const DIRECT_ADAPTERS: DirectAdapter[] = [
+/** Adapters not yet named by a source in sources/. Each line goes when its source moves. */
+const LEGACY_ADAPTERS: DirectAdapter[] = [
   googleAdapter,
   microsoftAdapter,
   // Life log (Trakt, YouTube, Letterboxd, Goodreads: trakt-direct.ts, youtube-direct.ts, feeds-*.ts).
@@ -158,7 +159,6 @@ export const DIRECT_ADAPTERS: DirectAdapter[] = [
   // Media, chess and travel (plex-direct.ts, jellyfin-direct.ts, lichess-direct.ts, chesscom-direct.ts, tripit-direct.ts).
   plexAdapter,
   jellyfinAdapter,
-  lichessAdapter,
   chesscomAdapter,
   tripitAdapter,
   // Life log (Readwise, Bluesky, Mastodon: readwise-direct.ts, bluesky-direct.ts, mastodon-direct.ts).
@@ -196,6 +196,9 @@ export const DIRECT_ADAPTERS: DirectAdapter[] = [
   // Fastmail email over JMAP with an API token (fastmail-direct.ts): read-only, Gmail's tool names.
   fastmailAdapter,
 ];
+
+/** Every adapter: the ones sources/ names (sources/server.ts), then the rest. One adapter may serve several sources. */
+export const DIRECT_ADAPTERS: DirectAdapter[] = [...new Set([...SOURCE_SERVERS.flatMap((s) => (s.adapter ? [s.adapter] : [])), ...LEGACY_ADAPTERS])];
 
 /** The adapter that reaches this account directly, or undefined when it goes through MCP. */
 export function directFor(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): DirectAdapter | undefined {

@@ -1,0 +1,80 @@
+// The source registry (sources/): generated lists up to date, manifests that fit storage and the directory, the
+// app kept away from server code, and the count of provider ids named outside sources/ only ever going down.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
+import { SOURCE_MANIFESTS } from "../../sources/index";
+import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
+import { PRESET_ORDER, presetOrder } from "./order";
+
+const ROOT = join(import.meta.dirname, "..", "..");
+
+function files(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) files(p, out);
+    else if (p.endsWith(".ts")) out.push(p);
+  }
+  return out;
+}
+
+test("sources/index.ts and sources/server.ts match the folders (npm run sources:index)", () => {
+  const folders = sourceFolders();
+  assert.equal(readFileSync(join(ROOT, "sources/index.ts"), "utf8"), renderIndex(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/server.ts"), "utf8"), renderServer(folders));
+});
+
+test("every manifest fits storage, the directory and its own connections", () => {
+  const ids = new Set<string>();
+  for (const m of SOURCE_MANIFESTS) {
+    assert.ok(!ids.has(m.id), `${m.id}: one manifest per id`);
+    ids.add(m.id);
+    assert.match(storageKeyOf(m.id), STORAGE_KEY, `${m.id}: its storage key must fit ^[a-z_]{2,30}$`);
+    if (PRESET_ORDER.includes(m.id)) assert.equal(m.order, presetOrder(m.id), `${m.id}: order is its place in lib/sources/order.ts`);
+    assert.ok(m.connections.length, `${m.id}: at least one connection`);
+    const auths = new Set(m.connections.map((c) => c.auth));
+    assert.deepEqual([...auths].sort(), [...new Set([m.auth, ...(m.altAuth ?? [])])].sort(), `${m.id}: connections cover auth and altAuth`);
+    const declared = new Set(Object.keys(m.capabilities));
+    for (const c of m.connections)
+      for (const cap of c.provides) {
+        assert.ok((CAPABILITY_IDS as readonly string[]).includes(cap), `${m.id}: unknown capability ${cap}`);
+        assert.ok(declared.has(cap), `${m.id}: ${c.id} provides ${cap}, so capabilities lists it`);
+      }
+    for (const cap of declared) assert.ok(m.connections.some((c) => (c.provides as string[]).includes(cap)), `${m.id}: no connection provides ${cap}`);
+    assert.ok(m.regions === "*" || (Array.isArray(m.regions) && m.regions.every((r) => /^[A-Z]{2}$/.test(r))), `${m.id}: regions is "*" or country codes`);
+    if (m.connections.some((c) => c.via === "direct")) assert.ok(m.hosts.length, `${m.id}: a direct source lists the hosts it calls`);
+  }
+});
+
+test("the app never imports a source's server code, and manifests import nothing from the server", () => {
+  for (const f of files(join(ROOT, "app/src"))) {
+    const text = readFileSync(f, "utf8");
+    assert.doesNotMatch(text, /from\s+["'][^"']*sources\/(?:[^"'/]+\/)?server["']/, `${relative(ROOT, f)} imports server code`);
+  }
+  for (const f of files(join(ROOT, "sources")).filter((p) => /\/(manifest|importer)\.ts$/.test(p))) {
+    const text = readFileSync(f, "utf8");
+    assert.doesNotMatch(text, /from\s+["'][^"']*netlify\//, `${relative(ROOT, f)} imports from netlify/`);
+  }
+});
+
+/**
+ * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
+ * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.
+ */
+const ALLOWANCE = 1581;
+test("provider ids named outside sources/ never go up", () => {
+  const counted = PRESET_ORDER.filter((id) => !["custom", "make", "box", "close", "front", "neon", "monday", "linear"].includes(id));
+  const pattern = new RegExp(`["'\`](${counted.map((id) => id.replace(/[-]/g, "\\-")).join("|")})["'\`]`, "g");
+  let n = 0;
+  for (const dir of ["lib", "netlify", "app/src"])
+    for (const f of files(join(ROOT, dir))) {
+      const r = relative(ROOT, f);
+      if (/\.test\.ts$|fixtures|\/sample-|sources-golden|lib\/sources\/order\.ts/.test(r)) continue;
+      n += (readFileSync(f, "utf8").match(pattern) ?? []).length;
+    }
+  console.log(`provider ids outside sources/: ${n}`);
+  assert.ok(n <= ALLOWANCE, `${n} provider ids outside sources/, allowance ${ALLOWANCE}`);
+});

@@ -39,7 +39,7 @@ const WATCHED = [
   { title: "What you watched", sub: "On your days, under Watched" },
   { title: "Films and shows", sub: "In Watch & read, one item each" },
 ];
-const GAMES = [{ title: "Your games", sub: "One line a day: games, wins and rating" }];
+export const GAMES = [{ title: "Your games", sub: "One line a day: games, wins and rating" }];
 
 export const MEDIA_TRAVEL_PRESETS: ConnectorPreset[] = [
   {
@@ -90,22 +90,6 @@ export const MEDIA_TRAVEL_PRESETS: ConnectorPreset[] = [
       paste: { title: "Paste it here" },
       heads_up: "Athena reads only what the server's administrator watches. Anyone else on your server stays private.",
     },
-  },
-  {
-    id: "lichess",
-    label: "Lichess",
-    tagline: "Your games and rating",
-    icon: "game",
-    category: "entertainment",
-    url: "",
-    urlHint: "Your Lichess username",
-    address: { section: "Your Lichess", label: "Username", missing: "Add your Lichess username.", text: true },
-    auth: "none",
-    scope: "",
-    readTools: ["list_games"],
-    recipes: ["life-log", "plays-watches", "custom"],
-    help: "Your games are public on Lichess, so Athena only needs your username.",
-    saves: GAMES,
   },
   {
     id: "chesscom",
