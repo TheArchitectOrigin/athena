@@ -29,11 +29,11 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { POLAR_API_URL, POLAR_SCOPE } from "../../../lib/presets/health";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { stagesOf } from "../../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { POLAR_API_URL, POLAR_SCOPE } from "../../lib/presets/health";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { stagesOf } from "../../lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -51,9 +51,13 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
-import { addDays, newestFirst, pageDays } from "./oura-direct";
-import { polarRecent } from "./activity-recent";
+} from "../../netlify/lib/connectors/lifelog-b-http";
+import { addDays, newestFirst, pageDays } from "../_shared/daily/days";
+import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
+import { daySummary } from "../../lib/capabilities/health";
+import type { HealthImplementation } from "../../lib/capabilities/health.server";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
 
 export const POLAR_AUTHORIZE_URL = "https://flow.polar.com/oauth2/authorization";
 export const POLAR_TOKEN_URL = "https://polarremote.com/v2/oauth2/token";
@@ -542,10 +546,25 @@ export async function exchangePolarCode(input: { code: string; redirectUri: stri
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Polar's day: sleep with Nightly Recharge, steps and exercises. The hourly check reads it (healthRecent); the evening run gets none of these listings. */
+export const polarHealth: HealthImplementation = {
+  tools: ["day_summary"],
+  withhold: ["exercises", "daily_activity", "sleep", "changed_days"],
+  day: daySummary,
+  // The days a watch synced late, when the owner allows it: asking clears Polar's list.
+  async lateDays(account, { allowed }) {
+    if (!allowed.has("changed_days")) return [];
+    const r = await account.call("changed_days", {});
+    if (r.isError) return [];
+    const items = (JSON.parse(r.text) as { items?: unknown }).items;
+    return Array.isArray(items) ? items.filter((d): d is string => typeof d === "string") : [];
+  },
+};
+
 export const polarAdapter: DirectAdapter = {
   id: "polar",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: polarRecent,
+  recent: healthRecent(storageKeyOf(manifest.id), polarHealth),
   handles: (c) => c.provider === "polar" && c.auth_type === "oauth",
   tools: () => POLAR_TOOLS,
   serverInfo: () => ({ website_url: "https://flow.polar.com/" }),

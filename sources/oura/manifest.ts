@@ -1,5 +1,6 @@
-// Oura: the owner's sleep and readiness, signed in with the owner's own Oura app (netlify/lib/connectors/oura-direct.ts). Figures are sealed.
+// Oura: the owner's sleep and readiness, signed in with the owner's own Oura app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
+import type { HealthCapability } from "../../lib/capabilities/health";
 import { OURA_API_URL, OURA_SCOPE, SEALED } from "../../lib/presets/health";
 
 export default defineSource({
@@ -14,7 +15,13 @@ export default defineSource({
   url: OURA_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
-  capabilities: { health: {} },
+  capabilities: {
+    health: {
+      metrics: { sleep: 10, steps: 20, workouts: 50, nutrition: 20, mind: 20 },
+      // Coffee and alcohol from its tags; mindful minutes from its meditation and breathing sessions.
+      notes: { nutrition: { chosen: "Oura counts coffee and alcohol from your tags. Calories and water still come from Apple Health." } },
+    } satisfies HealthCapability,
+  },
   scope: OURA_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Oura",

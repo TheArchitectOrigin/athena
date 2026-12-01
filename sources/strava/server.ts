@@ -1,6 +1,6 @@
-// Strava's adapter (netlify/lib/connectors/strava-direct.ts).
+// Strava: its adapter (./adapter.ts) and the health capability (lib/capabilities/health.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { stravaAdapter } from "../../netlify/lib/connectors/strava-direct";
+import { stravaAdapter, stravaHealth } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: stravaAdapter });
+export default defineServer(manifest, { adapter: stravaAdapter, capabilities: { health: stravaHealth } });

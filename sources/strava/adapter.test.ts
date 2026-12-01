@@ -1,12 +1,14 @@
-// Run: npx tsx --test netlify/lib/connectors/strava-direct.test.ts
+// Run: npx tsx --test sources/strava/adapter.test.ts
 // Strava over API v3, with fetch stubbed and recorded replies (shapes as www.strava.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { exchangeStravaCode, openStrava, stravaAdapter, stravaAuthorizationUrl } from "./strava-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { exchangeStravaCode, openStrava, stravaAdapter, stravaAuthorizationUrl, stravaHealth } from "./adapter";
+import { healthContract } from "../../lib/capabilities/health.test-kit";
+import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };
 const realFetch = globalThis.fetch;
@@ -207,4 +209,30 @@ test("an unticked activity box on Strava's consent page is caught at sign-in", a
   routes = [at("/oauth/token", { access_token: "a9", refresh_token: "r9", expires_in: 21600, scope: "read" })];
   const error = await exchangeStravaCode({ code: "c", client: { client_id: "1", client_secret: "s" } }).catch((e) => e);
   assert.equal(directFailure(error)?.status, "needs_auth");
+});
+
+// ---------- The health contract (lib/capabilities/health.test-kit.ts) ----------
+
+healthContract("Strava", {
+  manifest,
+  implementation: stravaHealth,
+  today: "2026-11-07",
+  fixtures: () => {
+    routes = [at("/api/v3/athlete", ATHLETE), at("/api/v3/athlete/activities", [RIDE, RUN]), at("/api/v3/activities/1001", { calories: 612 }), at("/api/v3/activities/1002", {})];
+  },
+  refused: () => {
+    routes = [() => ({ status: 401, body: { message: "Authorization Error" } })];
+  },
+  open: () => openStrava(connector, secrets(), "Europe/London"),
+  days: [
+    {
+      date: "2026-11-06",
+      expect: {
+        workouts: [
+          { type: "trail run", minutes: 43, distance_m: 8123, kcal: 612, start: "07:12", name: "Morning Run", elevation_m: 64 },
+          { type: "ride", minutes: 60, distance_m: 20510, start: "18:30", name: "Evening Ride", elevation_m: 64 },
+        ],
+      },
+    },
+  ],
 });

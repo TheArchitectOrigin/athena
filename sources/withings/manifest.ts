@@ -1,5 +1,6 @@
-// Withings: the owner's weight, activity and sleep, signed in with the owner's own Withings app (netlify/lib/connectors/withings-direct.ts). Figures are sealed.
+// Withings: the owner's weight, activity and sleep, signed in with the owner's own Withings app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
+import type { HealthCapability } from "../../lib/capabilities/health";
 import { WITHINGS_API_URL, WITHINGS_SCOPE, SEALED } from "../../lib/presets/health";
 
 export default defineSource({
@@ -14,7 +15,9 @@ export default defineSource({
   url: WITHINGS_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
-  capabilities: { health: {} },
+  capabilities: {
+    health: { metrics: { sleep: 40, steps: 40, weight: 10 } } satisfies HealthCapability,
+  },
   scope: WITHINGS_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Withings",

@@ -1,6 +1,6 @@
-// Polar's adapter (netlify/lib/connectors/polar-direct.ts).
+// Polar: its adapter (./adapter.ts) and the health capability (lib/capabilities/health.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { polarAdapter } from "../../netlify/lib/connectors/polar-direct";
+import { polarAdapter, polarHealth } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: polarAdapter });
+export default defineServer(manifest, { adapter: polarAdapter, capabilities: { health: polarHealth } });

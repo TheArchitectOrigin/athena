@@ -19,9 +19,10 @@
  *  - Reddit: the post or comment's link; saved and upvoted
  *    `saved:<link>`, `upvoted:<link>`, on the day first seen.
  *  - Bluesky, Mastodon: the post's link; a busy day's count `posts:<day>`.
- *  - Health: no entries. Each account's day_summary goes to the sealed
- *    health days (lib/health.ts), the last 3 days every check, and for
- *    Polar the days changed_days names.
+ *  - Health: no entries. Each health account's day() (its source's
+ *    HealthImplementation, lib/capabilities/health.ts) goes to the sealed
+ *    health days (lib/health.ts): the last 3 days every check, and the
+ *    days the source says changed late.
  *
  * Other people's names and words never reach an entry: chess opponents and
  * comment text are dropped, @handles are taken out of the owner's own
@@ -32,7 +33,7 @@ import { createHash } from "node:crypto";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { addDays, zonedToday } from "../../../lib/dates";
 import { matchKey, readRating, type EntryInput } from "../../../lib/days";
-import { HealthInputError, readHealthDay, type HealthDay, type HealthSource } from "../../../lib/health";
+import { checkHealthDay, LATE_DAYS_BACK, type HealthDay, type HealthImplementation, type HealthSource } from "../../../lib/capabilities/health";
 import type { WatchReadInput } from "../../../lib/watch-read-sync";
 import { eventbriteRows, raindropRows } from "./backfill-tools";
 import type { DirectAccount } from "./direct";
@@ -504,18 +505,8 @@ export const mastodonRecent = social("mastodon");
 
 // ---------- Health days ----------
 
-/** day_summary's answer as a health day, or null when it has no figures (nothing worn, nothing logged) or won't read. */
-export function healthDayOf(raw: unknown, source: HealthSource, today: string): HealthDay | null {
-  if (!raw || typeof raw !== "object") return null;
-  try {
-    const day = readHealthDay({ ...(raw as Row), source }, { today, source });
-    const { date: _d, source: _s, workouts, ...rest } = day;
-    return Object.keys(rest).length || workouts?.length ? day : null;
-  } catch (error) {
-    if (error instanceof HealthInputError) return null;
-    throw error;
-  }
-}
+/** A source's answer for a day as a health day, or null when it has no figures (nothing worn, nothing logged) or won't read. */
+export const healthDayOf = (raw: unknown, source: HealthSource, today: string): HealthDay | null => checkHealthDay(raw, source, today);
 
 /** What a health day counts as in the run's line: each workout, and a day with other figures. Hashes only. */
 export function healthTally(day: HealthDay): Tally[] {
@@ -525,30 +516,30 @@ export function healthTally(day: HealthDay): Tally[] {
   return out;
 }
 
-const health = (source: HealthSource & ("strava" | "oura" | "withings" | "whoop" | "polar"), withhold: string[]) =>
+/**
+ * The hourly check for a health account: the last HEALTH_DAYS days and any the source says changed late, each
+ * through its day() and checkHealthDay, sealed as health days. `source` is the storage key.
+ */
+export const healthRecent = (source: HealthSource, impl: HealthImplementation) =>
   activity({
   source,
-  tools: ["day_summary"],
-  withhold,
+  tools: impl.tools,
+  withhold: impl.withhold,
   whole: true,
   health: true,
   streams: (account) =>
     [
-        stream("days", ["day_summary"], async (since, ctx) => {
+        stream("days", impl.tools, async (since, ctx) => {
           const today = zonedToday(new Date(ctx.now), ctx.tz);
           const days = new Set(daysFrom(Math.min(since, ctx.now - (HEALTH_DAYS - 1) * 86_400_000), ctx));
           for (let i = 0; i < HEALTH_DAYS; i++) days.add(addDays(today, -i));
-          // Polar: the days a watch synced late, when the owner allows it (asking clears Polar's list).
-          if (source === "polar" && ctx.allowed.has("changed_days")) {
-            const r = await account.call("changed_days", {});
-            if (!r.isError) for (const d of ((JSON.parse(r.text) as Row).items as unknown[] | undefined) ?? []) if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today && d >= addDays(today, -28)) days.add(d);
-          }
+          for (const d of (await impl.lateDays?.(account, { today, allowed: ctx.allowed })) ?? [])
+            if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today && d >= addDays(today, -LATE_DAYS_BACK)) days.add(d);
           const out: RecentRead = { entries: [], health: [], tally: [], read: 0 };
           for (const date of [...days].sort()) {
-            const r = await account.call("day_summary", { date });
-            if (r.isError) throw new Error(r.text.slice(0, 300));
+            const raw = await impl.day(account, date);
             out.read++;
-            const day = healthDayOf(JSON.parse(r.text), source, today);
+            const day = healthDayOf(raw, source, today);
             if (!day) continue;
             out.health!.push(day);
             out.tally!.push(...healthTally(day));
@@ -557,9 +548,3 @@ const health = (source: HealthSource & ("strava" | "oura" | "withings" | "whoop"
         }),
       ],
 });
-
-export const stravaRecent = health("strava", ["activities"]);
-export const ouraRecent = health("oura", ["daily_sleep", "daily_readiness", "daily_activity", "workouts", "sessions", "tags"]);
-export const withingsRecent = health("withings", ["body_measures", "daily_activity", "daily_sleep"]);
-export const whoopRecent = health("whoop", ["sleep", "workouts"]);
-export const polarRecent = health("polar", ["exercises", "daily_activity", "sleep", "changed_days"]);

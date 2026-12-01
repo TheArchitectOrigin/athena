@@ -14,10 +14,10 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { STRAVA_API_URL, STRAVA_SCOPE } from "../../../lib/presets/health";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { ToolInputError, arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { STRAVA_API_URL, STRAVA_SCOPE } from "../../lib/presets/health";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -37,8 +37,12 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
-import { stravaRecent } from "./activity-recent";
+} from "../../netlify/lib/connectors/lifelog-b-http";
+import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
+import { daySummary } from "../../lib/capabilities/health";
+import type { HealthImplementation } from "../../lib/capabilities/health.server";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
 
 export const STRAVA_AUTHORIZE_URL = "https://www.strava.com/oauth/authorize";
 export const STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token";
@@ -296,10 +300,17 @@ export async function exchangeStravaCode(input: { code: string; client: { client
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Strava's day: its activities as workouts. The hourly check reads it (healthRecent); the evening run gets none of these listings. */
+export const stravaHealth: HealthImplementation = {
+  tools: ["day_summary"],
+  withhold: ["activities"],
+  day: daySummary,
+};
+
 export const stravaAdapter: DirectAdapter = {
   id: "strava",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: stravaRecent,
+  recent: healthRecent(storageKeyOf(manifest.id), stravaHealth),
   handles: (c) => c.provider === "strava" && c.auth_type === "oauth",
   tools: () => STRAVA_TOOLS,
   serverInfo: () => ({ website_url: "https://www.strava.com/" }),

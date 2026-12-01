@@ -1,14 +1,12 @@
 /**
- * Health services (Strava, Oura, Withings, Whoop, Polar) reached through their own APIs. Figures are sealed (docs: security/encryption).
- * Each service's manifest is in sources/<id>/; this file keeps what its adapter and manifest share.
+ * Health services reached through their own APIs. Figures are sealed (docs: security/encryption).
+ * Each service is a folder in sources/<id>/ (manifest, adapter, and its health capability); this file keeps what
+ * an adapter and its manifest share.
  *
- * None runs an MCP server, so Athena calls each API itself
- * (netlify/lib/connectors/{strava,oura,withings,whoop,polar}-direct.ts), reads only. Each
- * signs in with the owner's own app. Tools return the day's figures to the
- * Life log run, which hands them to athena_health_day to seal; nothing here
- * stores them.
+ * None runs an MCP server, so Athena calls each API itself (sources/<id>/adapter.ts), reads only. Each signs in
+ * with the owner's own app. The hourly check (or a Life log run, through athena_health_day) seals each day's
+ * figures (lib/capabilities/health.ts); nothing here stores them.
  */
-export type HealthProvider = "strava" | "oura" | "withings" | "whoop" | "polar";
 
 export const STRAVA_API_URL = "https://www.strava.com/api/v3";
 export const OURA_API_URL = "https://api.ouraring.com/v2";

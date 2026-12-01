@@ -1,13 +1,15 @@
-// Run: npx tsx --test netlify/lib/connectors/oura-direct.test.ts
+// Run: npx tsx --test sources/oura/adapter.test.ts
 // Oura over API v2, with fetch stubbed and recorded replies (shapes as api.ouraring.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
-import { readHealthDay } from "../../../lib/health";
+import { readHealthDay } from "../../lib/health";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { daysOf, openOura, ouraAdapter, ouraAuthorizationUrl, tagKind } from "./oura-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { daysOf, openOura, ouraAdapter, ouraAuthorizationUrl, tagKind, ouraHealth } from "./adapter";
+import { healthContract } from "../../lib/capabilities/health.test-kit";
+import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };
 const realFetch = globalThis.fetch;
@@ -276,4 +278,26 @@ test("tag codes: only a plainly named caffeine or alcohol code counts", () => {
   assert.deepEqual(["tag_generic_caffeine", "tag_generic_coffee", "tag_caffeine", "caffeine"].map(k), ["caffeine", "caffeine", "caffeine", "caffeine"]);
   assert.deepEqual(["tag_generic_alcohol", "tag_alcohol", "tag_generic_wine"].map(k), ["alcohol", "alcohol", "alcohol"]);
   assert.deepEqual(["tag_generic_nocaffeine", "tag_generic_no_caffeine", "tag_alcohol_free", "tag_generic_no_alcohol", "custom", null, "tag_generic_late_meal", "tag_generic_caffeine_sensitivity"].map(k), [null, null, null, null, null, null, null, null]);
+});
+
+// ---------- The health contract (lib/capabilities/health.test-kit.ts) ----------
+
+healthContract("Oura", {
+  manifest,
+  implementation: ouraHealth,
+  today: "2026-11-07",
+  fixtures: () => {
+    routes = ALL;
+  },
+  refused: () => {
+    routes = [() => ({ status: 401, body: { detail: "Unauthorized" } })];
+  },
+  open: () => openOura(connector, secrets(), "Europe/London"),
+  days: [
+    {
+      date: "2026-11-06",
+      expect: { sleep_minutes: 421, sleep_stages: { deep: 90, core: 231, rem: 100, awake: 47, in_bed: 468 }, steps: 9876, active_minutes: 60, resting_hr: 52, mindful_minutes: 15, caffeine_mg: 190, caffeine_last: "15:40", caffeine_after_14_mg: 95, alcohol_drinks: 2, workouts: [{ type: "cycling", minutes: 55, distance_m: 18000, kcal: 411, start: "17:00" }] },
+    },
+    { date: "2026-10-01", expect: null },
+  ],
 });

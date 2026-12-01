@@ -20,11 +20,11 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { WITHINGS_API_URL, WITHINGS_SCOPE } from "../../../lib/presets/health";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { stagesOf } from "../../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { WITHINGS_API_URL, WITHINGS_SCOPE } from "../../lib/presets/health";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { stagesOf } from "../../lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -43,10 +43,14 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
-import { addDays, newestFirst, pageDays } from "./oura-direct";
-import { zonedParts } from "../../../lib/dates";
-import { withingsRecent } from "./activity-recent";
+} from "../../netlify/lib/connectors/lifelog-b-http";
+import { addDays, newestFirst, pageDays } from "../_shared/daily/days";
+import { zonedParts } from "../../lib/dates";
+import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
+import { daySummary } from "../../lib/capabilities/health";
+import type { HealthImplementation } from "../../lib/capabilities/health.server";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
 
 export const WITHINGS_AUTHORIZE_URL = "https://account.withings.com/oauth2_user/authorize2";
 export const WITHINGS_TOKEN_URL = `${WITHINGS_API_URL}/v2/oauth2`;
@@ -402,10 +406,17 @@ export async function exchangeWithingsCode(input: { code: string; redirectUri: s
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Withings's day: sleep, steps and the day's last weigh-in. The hourly check reads it (healthRecent); the evening run gets none of these listings. */
+export const withingsHealth: HealthImplementation = {
+  tools: ["day_summary"],
+  withhold: ["body_measures", "daily_activity", "daily_sleep"],
+  day: daySummary,
+};
+
 export const withingsAdapter: DirectAdapter = {
   id: "withings",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: withingsRecent,
+  recent: healthRecent(storageKeyOf(manifest.id), withingsHealth),
   handles: (c) => c.provider === "withings" && c.auth_type === "oauth",
   tools: () => WITHINGS_TOOLS,
   serverInfo: () => ({ website_url: "https://www.withings.com/" }),

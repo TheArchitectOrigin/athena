@@ -1,5 +1,6 @@
-// Whoop: the owner's sleep and recovery, signed in with the owner's own Whoop app (netlify/lib/connectors/whoop-direct.ts). Figures are sealed.
+// Whoop: the owner's sleep and recovery, signed in with the owner's own Whoop app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
+import type { HealthCapability } from "../../lib/capabilities/health";
 import { WHOOP_API_URL, WHOOP_SCOPE, SEALED } from "../../lib/presets/health";
 
 export default defineSource({
@@ -14,7 +15,9 @@ export default defineSource({
   url: WHOOP_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
-  capabilities: { health: {} },
+  capabilities: {
+    health: { metrics: { sleep: 20, workouts: 30 } } satisfies HealthCapability,
+  },
   scope: WHOOP_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Whoop",

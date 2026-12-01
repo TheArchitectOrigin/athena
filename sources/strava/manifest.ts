@@ -1,5 +1,6 @@
-// Strava: the owner's runs and rides, signed in with the owner's own Strava app (netlify/lib/connectors/strava-direct.ts). Figures are sealed.
+// Strava: the owner's runs and rides, signed in with the owner's own Strava app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
+import type { HealthCapability } from "../../lib/capabilities/health";
 import { STRAVA_API_URL, STRAVA_SCOPE, SEALED } from "../../lib/presets/health";
 
 export default defineSource({
@@ -14,7 +15,9 @@ export default defineSource({
   url: STRAVA_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
-  capabilities: { health: {} },
+  capabilities: {
+    health: { metrics: { workouts: 20 }, notes: { workouts: { alongside: "Strava adds its names, climbs and routes." } } } satisfies HealthCapability,
+  },
   scope: STRAVA_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Strava",

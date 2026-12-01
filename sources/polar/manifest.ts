@@ -1,5 +1,6 @@
-// Polar: the owner's training and sleep, signed in with the owner's own Polar app (netlify/lib/connectors/polar-direct.ts). Figures are sealed.
+// Polar: the owner's training and sleep, signed in with the owner's own Polar app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
+import type { HealthCapability } from "../../lib/capabilities/health";
 import { POLAR_API_URL, POLAR_SCOPE, SEALED } from "../../lib/presets/health";
 
 export default defineSource({
@@ -14,7 +15,9 @@ export default defineSource({
   url: POLAR_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
-  capabilities: { health: {} },
+  capabilities: {
+    health: { metrics: { sleep: 30, steps: 30, workouts: 40 }, notes: { sleep: { chosen: "Polar doesn't share resting heart rate, so the next app fills it in." } } } satisfies HealthCapability,
+  },
   scope: POLAR_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Polar",

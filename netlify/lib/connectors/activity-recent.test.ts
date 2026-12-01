@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as A from "./activity-recent";
+import { polarHealth } from "../../../sources/polar/adapter";
 import { METRICS, metricsFor } from "./activity-metrics";
 import { eventbriteRows, raindropRows } from "./backfill-tools";
 import { activityLine, countNew, tallyOf, wordOf, type RecentRead, type RecentStream, type StreamContext } from "./media-sync";
@@ -207,18 +208,18 @@ test("Social: each day from the cursor is read whole with date", async () => {
 
 // ---------- Health ----------
 
-test("Health: the last 3 days every check, Polar's changed days when allowed, sealed days only (no entries), empty days skipped", async () => {
+test("Health: the last 3 days every check, the source's late days (Polar's changed days, when allowed), sealed days only (no entries), empty days skipped", async () => {
   const acct = fake((n, a) =>
     n === "changed_days" ? { items: ["2026-11-01", "2026-11-12"] } : a.date === "2026-11-11" ? { date: a.date, source: "polar", sleep_minutes: 420, workouts: [{ type: "run", minutes: 30, start: "07:00" }] } : { date: a.date, source: "polar", workouts: [] },
   );
-  const r = await all(A.polarRecent, acct)[0].read(NOW - 3600_000, ctx({}, ["day_summary", "changed_days"]));
+  const r = await all(A.healthRecent("polar", polarHealth), acct)[0].read(NOW - 3600_000, ctx({}, ["day_summary", "changed_days"]));
   assert.deepEqual(acct.calls.map((c) => c.args.date ?? c.name), ["changed_days", "2026-11-01", "2026-11-10", "2026-11-11", "2026-11-12"]);
   assert.deepEqual(r.entries, []);
   assert.deepEqual(r.health, [{ date: "2026-11-11", source: "polar", sleep_minutes: 420, workouts: [{ type: "run", minutes: 30, start: "07:00" }] }]);
   assert.deepEqual(r.tally!.map((t) => t.word), ["workout", "health day"]);
   // Without changed_days allowed, Polar's new-data list is left alone.
   const quiet = fake((_n, a) => ({ date: a.date, source: "polar" }));
-  await all(A.polarRecent, quiet)[0].read(NOW - 3600_000, ctx({}, ["day_summary"]));
+  await all(A.healthRecent("polar", polarHealth), quiet)[0].read(NOW - 3600_000, ctx({}, ["day_summary"]));
   assert.ok(!quiet.calls.some((c) => c.name === "changed_days"));
   assert.equal(A.healthDayOf({ date: "2026-11-12", nonsense: 1 }, "oura", "2026-11-12"), null, "a day that won't read is skipped, not saved");
 });

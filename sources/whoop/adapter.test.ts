@@ -1,13 +1,15 @@
-// Run: npx tsx --test netlify/lib/connectors/whoop-direct.test.ts
+// Run: npx tsx --test sources/whoop/adapter.test.ts
 // Whoop over API v2, with fetch stubbed and recorded replies (shapes as api.prod.whoop.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { mergeSources, readHealthDay, healthLine, CAN_SEND, readPrefs, isHealthLine as H_isLine, withoutHealth as withoutHealthText } from "../../../lib/health";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { exchangeWhoopCode, openWhoop, whoopAdapter, whoopAuthorizationUrl } from "./whoop-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
+import { mergeSources, readHealthDay, healthLine, CAN_SEND, readPrefs, isHealthLine as H_isLine, withoutHealth as withoutHealthText } from "../../lib/health";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { exchangeWhoopCode, openWhoop, whoopAdapter, whoopAuthorizationUrl, whoopHealth } from "./adapter";
+import { healthContract } from "../../lib/capabilities/health.test-kit";
+import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };
 const realFetch = globalThis.fetch;
@@ -252,4 +254,34 @@ test("a refused app, a missing scope and Whoop's limit each say what to do; erro
   assert.deepEqual(directFailure(limited), { status: "error", detail: "Whoop is limiting how often Athena can ask right now. Try again in a few minutes." });
   assert.equal(calls.length, 3, "429 retried twice");
   assert.doesNotMatch(JSON.stringify([directFailure(refused), directFailure(scope), directFailure(limited)]), /\d{2,}/);
+});
+
+// ---------- The health contract (lib/capabilities/health.test-kit.ts) ----------
+
+healthContract("Whoop", {
+  manifest,
+  implementation: whoopHealth,
+  today: "2026-11-07",
+  fixtures: () => {
+    routes = [at("/recovery", page([RECOVERY])), at("/activity/sleep", page([NAP, NIGHT])), at("/activity/workout", page([LIFT, RUN]))];
+  },
+  refused: () => {
+    routes = [() => ({ status: 401, body: { message: "Authorization was not valid" } })];
+  },
+  open: () => openWhoop(connector, secrets(), "Europe/London"),
+  days: [
+    {
+      date: "2026-11-06",
+      expect: {
+        sleep_minutes: 450,
+        sleep_stages: { deep: 111, core: 235, rem: 104, awake: 34, in_bed: 484 },
+        resting_hr: 51,
+        recovery: 68,
+        workouts: [
+          { type: "running", minutes: 43, distance_m: 8034, kcal: 560, start: "07:31", elevation_m: 41 },
+          { type: "weightlifting", minutes: 45, kcal: 250, start: "17:30" },
+        ],
+      },
+    },
+  ],
 });

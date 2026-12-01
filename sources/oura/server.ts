@@ -1,6 +1,6 @@
-// Oura's adapter (netlify/lib/connectors/oura-direct.ts).
+// Oura: its adapter (./adapter.ts) and the health capability (lib/capabilities/health.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { ouraAdapter } from "../../netlify/lib/connectors/oura-direct";
+import { ouraAdapter, ouraHealth } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: ouraAdapter });
+export default defineServer(manifest, { adapter: ouraAdapter, capabilities: { health: ouraHealth } });

@@ -101,6 +101,7 @@ import { homeAccounts } from "../home/home-accounts";
 import { syncPlaylists } from "./playlist-sync";
 import { isSealedSync } from "../../../lib/presets/life";
 import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
+import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
 import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";
 import { runWorkSync } from "./work-sync";
 import { runCalendarSync, withoutCoveredSync } from "./calendar-sync";
@@ -716,7 +717,7 @@ const WATCH_READ_TOOL: Anthropic.Tool = {
 };
 
 
-/** Health figures: only from a health account (Strava, Oura, Withings, Whoop, Polar), and only through this tool (lib/health.ts). */
+/** Health figures: only from a health account (a source that provides `health`) or the Shortcut, and only through this tool (lib/health.ts). */
 const HEALTH_DAY_TOOL: Anthropic.Tool = {
   name: "athena_health_day",
   description:
@@ -725,7 +726,7 @@ const HEALTH_DAY_TOOL: Anthropic.Tool = {
     type: "object",
     properties: {
       date: { type: "string", description: "The day, YYYY-MM-DD in the owner's time zone." },
-      source: { type: "string", enum: ["apple_health", "strava", "oura", "withings", "whoop", "polar"], description: "The account the figures come from." },
+      source: { type: "string", enum: [...HEALTH_DAY_SOURCES], description: "The account the figures come from." },
       sleep_minutes: { type: "number", description: "Minutes asleep the night that ended this morning." },
       sleep_stages: {
         type: "object",

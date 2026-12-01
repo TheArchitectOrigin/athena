@@ -20,11 +20,11 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { WHOOP_API_URL, WHOOP_SCOPE } from "../../../lib/presets/health";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { stagesOf } from "../../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { WHOOP_API_URL, WHOOP_SCOPE } from "../../lib/presets/health";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { stagesOf } from "../../lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -44,8 +44,12 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
-import { whoopRecent } from "./activity-recent";
+} from "../../netlify/lib/connectors/lifelog-b-http";
+import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
+import { daySummary } from "../../lib/capabilities/health";
+import type { HealthImplementation } from "../../lib/capabilities/health.server";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
 
 export const WHOOP_AUTHORIZE_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
 export const WHOOP_TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token";
@@ -345,10 +349,17 @@ export async function exchangeWhoopCode(input: { code: string; redirectUri: stri
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Whoop's day: sleep with its recovery score, and workouts. The hourly check reads it (healthRecent); the evening run gets none of these listings. */
+export const whoopHealth: HealthImplementation = {
+  tools: ["day_summary"],
+  withhold: ["sleep", "workouts"],
+  day: daySummary,
+};
+
 export const whoopAdapter: DirectAdapter = {
   id: "whoop",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: whoopRecent,
+  recent: healthRecent(storageKeyOf(manifest.id), whoopHealth),
   handles: (c) => c.provider === "whoop" && c.auth_type === "oauth",
   tools: () => WHOOP_TOOLS,
   serverInfo: () => ({ website_url: "https://www.whoop.com/" }),

@@ -15,32 +15,34 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { OURA_API_URL, OURA_SCOPE } from "../../../lib/presets/health";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { stagesOf } from "../../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { OURA_API_URL, OURA_SCOPE } from "../../lib/presets/health";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { stagesOf } from "../../lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
   OAuthSession,
   WINDOW_PROPS,
   account,
-  decodeCursor,
-  encodeCursor,
   lifeAccountProblem,
   lifeFailure,
   ownerZone,
   readOnly,
   tokenRequest,
   when,
-  windowOf,
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
-import { zonedParts } from "../../../lib/dates";
-import { ouraRecent } from "./activity-recent";
+} from "../../netlify/lib/connectors/lifelog-b-http";
+import { zonedParts } from "../../lib/dates";
+import { addDays, daysOf, newestFirst, pageDays } from "../_shared/daily/days";
+import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
+import { daySummary } from "../../lib/capabilities/health";
+import type { HealthImplementation } from "../../lib/capabilities/health.server";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
 
 export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
 export const OURA_TOKEN_URL = "https://api.ouraring.com/oauth/token";
@@ -65,18 +67,6 @@ export interface OuraContext {
 // ---------- Days ----------
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const MAX_DAYS = 62;
-
-/** The local days a window covers, first and last inclusive. No window: the last 7 days, today included. */
-export function daysOf(args: Record<string, unknown>, tz: string): { from: string; to: string } {
-  const w = windowOf(args, tz);
-  const today = zonedParts(new Date(), tz).date;
-  const to = w.before !== undefined ? zonedParts(new Date(w.before - 1), tz).date : today;
-  const from = w.after !== undefined ? zonedParts(new Date(w.after), tz).date : addDays(to, -6);
-  if (Date.parse(to) - Date.parse(from) > MAX_DAYS * 86_400_000) throw new ToolInputError(`Ask for ${MAX_DAYS} days or fewer at a time`);
-  return { from, to };
-}
 
 interface Page<T> {
   data?: T[];
@@ -102,18 +92,6 @@ const clock = (iso: string | undefined, tz: string): string | undefined => {
   const ms = Date.parse(iso ?? "");
   return Number.isFinite(ms) ? when(ms, tz).time : undefined;
 };
-
-/** Days, newest first, paged by date (a cursor is the next page's last day). */
-export function pageDays(args: Record<string, unknown>, tz: string, tag: string, limit: number) {
-  const days = daysOf(args, tz);
-  const to = decodeCursor<string>(tag, args.cursor) ?? days.to;
-  if (!DAY.test(to)) throw new ToolInputError("cursor isn't one this tool gave");
-  const from = Date.parse(days.from) > Date.parse(addDays(to, -(limit - 1))) ? days.from : addDays(to, -(limit - 1));
-  const next = from > days.from ? encodeCursor(tag, addDays(from, -1)) : undefined;
-  return { days: { from, to }, next };
-}
-
-export const newestFirst = <T extends { date?: unknown }>(items: T[]) => items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
 // ---------- Sleep ----------
 
@@ -261,6 +239,8 @@ interface Session {
 }
 
 /** Session types that count as mindful minutes: meditation and breathing. Naps, rest and body status don't. */
+export { daysOf };
+
 export const MINDFUL_SESSIONS = ["meditation", "breathing"];
 
 const spanMinutes = (a?: string, b?: string): number => {
@@ -483,10 +463,17 @@ export async function exchangeOuraCode(input: { code: string; redirectUri: strin
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Oura's day: sleep, steps, workouts, mindful minutes, and coffee and drinks from tags. The hourly check reads it (healthRecent); the evening run gets none of these listings. */
+export const ouraHealth: HealthImplementation = {
+  tools: ["day_summary"],
+  withhold: ["daily_sleep", "daily_readiness", "daily_activity", "workouts", "sessions", "tags"],
+  day: daySummary,
+};
+
 export const ouraAdapter: DirectAdapter = {
   id: "oura",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: ouraRecent,
+  recent: healthRecent(storageKeyOf(manifest.id), ouraHealth),
   handles: (c) => c.provider === "oura" && c.auth_type === "oauth",
   tools: () => OURA_TOOLS,
   serverInfo: () => ({ website_url: "https://ouraring.com/" }),

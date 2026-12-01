@@ -1,6 +1,6 @@
-// Withings's adapter (netlify/lib/connectors/withings-direct.ts).
+// Withings: its adapter (./adapter.ts) and the health capability (lib/capabilities/health.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { withingsAdapter } from "../../netlify/lib/connectors/withings-direct";
+import { withingsAdapter, withingsHealth } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: withingsAdapter });
+export default defineServer(manifest, { adapter: withingsAdapter, capabilities: { health: withingsHealth } });

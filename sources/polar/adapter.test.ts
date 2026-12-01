@@ -1,13 +1,15 @@
-// Run: npx tsx --test netlify/lib/connectors/polar-direct.test.ts
+// Run: npx tsx --test sources/polar/adapter.test.ts
 // Polar AccessLink v3, with fetch stubbed and recorded replies (shapes as www.polaraccesslink.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { CAN_SEND, healthLine, mergeSources, readHealthDay, readPrefs } from "../../../lib/health";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits } from "./lifelog-b-http";
-import { durationMinutes, exchangePolarCode, openPolar, polarAdapter, polarAuthorizationUrl } from "./polar-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
+import { CAN_SEND, healthLine, mergeSources, readHealthDay, readPrefs } from "../../lib/health";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import { durationMinutes, exchangePolarCode, openPolar, polarAdapter, polarAuthorizationUrl, polarHealth } from "./adapter";
+import { healthContract } from "../../lib/capabilities/health.test-kit";
+import manifest from "./manifest";
 
 type Reply = { status?: number; body?: unknown };
 const realFetch = globalThis.fetch;
@@ -266,4 +268,36 @@ test("a 401 is needs_auth at once (Polar has no refresh token), with no figures 
   const limited = await openPolar(connector, secrets(), "UTC").catch((e) => e);
   assert.deepEqual(directFailure(limited), { status: "error", detail: "Polar is limiting how often Athena can ask right now. Try again in 15 minutes." });
   assert.equal(calls.length, 3, "429 retried twice");
+});
+
+// ---------- The health contract (lib/capabilities/health.test-kit.ts) ----------
+
+healthContract("Polar", {
+  manifest,
+  implementation: polarHealth,
+  today: "2026-11-07",
+  fixtures: () => {
+    routes = reads();
+  },
+  refused: () => {
+    routes = [() => ({ status: 401, body: {} })];
+  },
+  open: () => openPolar(connector, secrets(), "Europe/London"),
+  days: [
+    {
+      date: "2026-11-06",
+      expect: {
+        sleep_minutes: 436,
+        sleep_stages: { deep: 86, core: 247, rem: 99, asleep_unspecified: 4, awake: 45, in_bed: 448 },
+        recharge: 4,
+        steps: 11342,
+        active_minutes: 131,
+        workouts: [
+          { type: "road running", minutes: 46, distance_m: 8012, kcal: 512, start: "06:05" },
+          { type: "strength training", minutes: 50, kcal: 310, start: "17:30" },
+        ],
+      },
+    },
+    { date: "2026-11-01", expect: null },
+  ],
 });

@@ -1,13 +1,15 @@
-// Run: npx tsx --test netlify/lib/connectors/withings-direct.test.ts
+// Run: npx tsx --test sources/withings/adapter.test.ts
 // Withings over its Public API, with fetch stubbed and recorded replies (shapes as wbsapi.withings.net returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
-import { readHealthDay } from "../../../lib/health";
+import { readHealthDay } from "../../lib/health";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { exchangeWithingsCode, openWithings, withingsAdapter, withingsAuthorizationUrl } from "./withings-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { exchangeWithingsCode, openWithings, withingsAdapter, withingsAuthorizationUrl, withingsHealth } from "./adapter";
+import { healthContract } from "../../lib/capabilities/health.test-kit";
+import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };
 const realFetch = globalThis.fetch;
@@ -182,4 +184,23 @@ test("status 401 in a 200 renews once, then is needs_auth; 601 retried then a pa
   const acct = await openWithings(connector, secrets(), "UTC");
   const odd = await acct.call("daily_sleep", {});
   assert.deepEqual(odd, { text: "Withings refused that (status 293)", isError: true });
+});
+
+// ---------- The health contract (lib/capabilities/health.test-kit.ts) ----------
+
+healthContract("Withings", {
+  manifest,
+  implementation: withingsHealth,
+  today: "2026-11-07",
+  fixtures: () => {
+    routes = ALL;
+  },
+  refused: () => {
+    routes = [() => ({ body: { status: 401, body: {}, error: "invalid_token" } })];
+  },
+  open: () => openWithings(connector, secrets(), "Europe/London"),
+  days: [
+    { date: "2026-11-06", expect: { sleep_minutes: 410, sleep_stages: { deep: 80, core: 240, rem: 90, awake: 30, in_bed: 440 }, steps: 11234, active_minutes: 45, resting_hr: 49, weight_kg: 79.1 } },
+    { date: "2026-10-01", expect: null },
+  ],
 });
