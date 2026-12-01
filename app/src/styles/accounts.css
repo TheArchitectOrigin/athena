@@ -963,3 +963,52 @@
   color: var(--ink-2);
   font-size: var(--text-small);
 }
+
+/* ---------- How to connect: one card per connection, what it gets you ---------- */
+
+.acct-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.acct-way {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.acct-way .row__meta {
+  white-space: normal;
+}
+
+.acct-way__dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  transition: border-color var(--dur-fast) var(--ease-out), border-width var(--dur-fast) var(--ease-out);
+}
+
+.acct-way[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.acct-way[aria-checked="true"] .row__title {
+  color: var(--accent-ink);
+}
+
+.acct-way[aria-checked="true"] .acct-way__dot {
+  border: 5px solid var(--accent);
+}

@@ -23,7 +23,8 @@ import { brandLogo } from "./brand-logo";
 import { plural } from "../lib/format";
 import { checkConnector, createConnector, deleteConnector, findConnectorAddress, signInConnector, updateConnector } from "../db/api";
 import { addressFields } from "./address-fields";
-import { errorText, serviceLabel } from "../lib/connectors-ui";
+import { connectionGets, connectionSignIn, connectionTitle, errorText, serviceLabel } from "../lib/connectors-ui";
+import { sourceOf } from "./account-panels";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, RECIPES, directApi, ownClientName, presetFor, type ConnectorPreset, type OAuthGrant, type OAuthTokenAuth } from "../../../lib/connector-presets";
 import { clientGuide, keyGuide, keyShape, serverPages, setupBlock } from "./setup-steps";
 import { closeThen, openConnected, type ConnectedContext } from "./account-connected";
@@ -798,7 +799,33 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
 
   // "Or use an API key instead" for services that take either (Linear, GitHub).
   const altAuth = !isCustom && auths.length > 1 ? auths.find((a) => a !== preset.auth) ?? null : null;
-  const switchAuth = altAuth ? h("button", { class: "acct-link acct-switch", type: "button" }) : null;
+
+  // A source with more than one way in: each connection, and what it gets you (sources/<id>/manifest.ts).
+  const manifest = isCustom ? undefined : sourceOf(preset.id);
+  const ways = manifest ? auths.map((a) => manifest.connections.find((x) => x.auth === a)).filter((x) => !!x) : [];
+  const sameGets = ways.length > 1 && new Set(ways.map((w) => connectionGets(manifest!, w))).size === 1;
+  const wayButtons = ways.map((w) => {
+    const b = h(
+      "button",
+      { class: "acct-way", type: "button", role: "radio", "aria-checked": String(w.auth === auth) },
+      h("span", { class: "acct-way__dot", "aria-hidden": "true" }),
+      h("span", { class: "row__body" }, h("span", { class: "row__title" }, connectionTitle(manifest!, w)), h("span", { class: "row__meta" }, sameGets ? connectionSignIn(manifest!, w) : connectionGets(manifest!, w)))
+    );
+    b.addEventListener("click", () => {
+      auth = w.auth;
+      paint();
+    });
+    return b;
+  });
+  const waysGroup =
+    ways.length > 1
+      ? section(
+          "How to connect",
+          h("div", { class: "acct-ways", role: "radiogroup", "aria-label": "How to connect" }, ...wayButtons),
+          sameGets ? note(`Either way, ${connectionGets(manifest!, ways[0])}`) : null
+        )
+      : null;
+  const switchAuth = altAuth && !waysGroup ? h("button", { class: "acct-link acct-switch", type: "button" }) : null;
   switchAuth?.addEventListener("click", () => {
     auth = auth === preset.auth ? altAuth! : preset.auth;
     paint();
@@ -838,6 +865,7 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
     differentClient.hidden = !reuse;
     if (ownClientFold) ownClientFold.hidden = !oauth;
     segButtons.forEach((b, i) => b.setAttribute("aria-checked", String(auths[i] === auth)));
+    wayButtons.forEach((b, i) => b.setAttribute("aria-checked", String(ways[i].auth === auth)));
     if (custom) {
       custom.group.hidden = !oauth;
       custom.settings.hidden = !oauth;
@@ -862,6 +890,7 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
       h("div", { class: "cf-hero__text" }, h("h3", { class: "cf-hero__name" }, preset.label), h("p", { class: "cf-hero__help" }, preset.tagline))
     ),
     whose.el,
+    waysGroup,
     fields ? null : serverGroup,
     reuseLine,
     pairLine,

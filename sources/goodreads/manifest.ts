@@ -15,6 +15,7 @@ export default defineSource({
   auth: "none",
   connections: [{ id: "profile", auth: "none", via: "direct", provides: ["plays", "library"] }],
   capabilities: { plays: {}, library: {} },
+  panels: ["reading-history"],
   scope: "",
   readTools: ["list_books"],
   recipes: ["life-log", "plays-watches", "custom"],

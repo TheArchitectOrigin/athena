@@ -15,6 +15,7 @@ export default defineSource({
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] }],
   capabilities: { plays: { kinds: ["listened"] } },
+  panels: ["playlists"],
   loadsHistory: true,
   scope: SPOTIFY_SCOPE,
   needsOwnClient: true,
