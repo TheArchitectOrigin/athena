@@ -16,7 +16,7 @@
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
 import type { ConnectorAuthType, ConnectorCategory, ConnectorPreset } from "../connector-presets";
-import type { ExternalKind } from "../answer";
+import type { ExternalKind } from "../answer-text";
 import type { PlaysMeta } from "../capabilities/plays";
 import type { LibraryMeta } from "../capabilities/library";
 import type { HabitsMeta } from "../capabilities/habits";

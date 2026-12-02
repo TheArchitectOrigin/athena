@@ -21,7 +21,7 @@
  */
 import type { DayEntryKind } from "../day-types";
 import { DAY_ENTRY_KINDS } from "../day-types";
-import type { EntryInput } from "../days";
+import type { EntryInput } from "../day-types";
 
 /** The Life log's daily counts worked out from Days (netlify/lib/connectors/activity-metrics.ts). */
 export const PLAY_METRICS = [

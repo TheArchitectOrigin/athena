@@ -204,7 +204,8 @@ const MAX_RELATED = 3;
 // ---------- Connected accounts (the port) ----------
 
 /** What a connected account's items are, for icons and "Searched …". */
-export type ExternalKind = Exclude<AnswerSourceKind, CiteKind>;
+export type { ExternalKind } from "./answer-text";
+import type { ExternalKind } from "./answer-text";
 
 export interface SourceTool {
   name: string;

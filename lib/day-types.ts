@@ -269,3 +269,22 @@ export function calendarLabelOrder(labels: Iterable<string | null | undefined>):
   const rest = [...set].filter((l) => l !== "work" && l !== "personal").sort((a, b) => a.localeCompare(b));
   return [...(set.has("work") ? ["work"] : []), ...(set.has("personal") ? ["personal"] : []), ...rest];
 }
+
+/** One entry a source writes to a day (lib/days.ts writeEntries): what it was, from where, and when. */
+export interface EntryInput {
+  kind: DayEntryKind;
+  source: string;
+  /** The source's own id for the item, stable across runs. */
+  external_id: string;
+  title: string;
+  subtitle?: string;
+  at?: string;
+  url?: string;
+  rating?: number;
+  count?: number;
+  minutes?: number;
+  group?: string;
+  note?: string;
+  /** Plays per local hour, 0-23 (lib/day-hours.ts), for a listened entry whose source gives play times. */
+  hours?: number[];
+}

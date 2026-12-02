@@ -15,7 +15,7 @@
  * Every write is safe to repeat: the same file again adds nothing.
  */
 import type { ConnectorCategory } from "../connector-presets";
-import type { EntryInput } from "../days";
+import type { EntryInput } from "../day-types";
 import type { WatchReadInput } from "./library";
 import { isValidDate } from "../dates";
 
