@@ -84,6 +84,22 @@ test("the app never imports a source's server code, and manifests import nothing
   }
 });
 
+test("no source imports another source's folder: what two share is in sources/_shared/", () => {
+  const SOURCES = join(ROOT, "sources");
+  for (const f of files(SOURCES)) {
+    const r = relative(SOURCES, f);
+    if (!r.includes("/")) continue; // index.ts and server.ts list every source
+    const own = r.split("/")[0];
+    for (const m of readFileSync(f, "utf8").matchAll(/(?:from\s+|import\()\s*["']([^"']+)["']/g)) {
+      if (!m[1].startsWith(".")) continue;
+      const to = relative(SOURCES, join(f, "..", m[1]));
+      if (to.startsWith("..")) continue;
+      const folder = to.split("/")[0];
+      assert.ok(folder === own || folder === "_shared", `sources/${r} imports sources/${to}`);
+    }
+  }
+});
+
 /**
  * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
  * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.

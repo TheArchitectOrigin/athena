@@ -2,8 +2,8 @@
 // Plays and Watch & read titles come from the same streams: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { jellyfinAdapter } from "./adapter";
-import { jellyfinRecent } from "../../netlify/lib/connectors/media-recent";
-import { jellyfinBackfill } from "../../netlify/lib/connectors/backfill-tools";
+import { jellyfinRecent } from "./recent";
+import { jellyfinBackfill } from "./backfill";
 import manifest from "./manifest";
 
 const streams = { recent: jellyfinRecent, backfill: jellyfinBackfill };

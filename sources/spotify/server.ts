@@ -2,8 +2,8 @@
 // Its plays: the hourly check, the history load and the import (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { spotifyAdapter } from "./adapter";
-import { spotifyRecent } from "../../netlify/lib/connectors/media-recent";
-import { spotifyBackfill } from "../../netlify/lib/connectors/backfill-tools";
+import { spotifyRecent } from "./recent";
+import { spotifyBackfill } from "./backfill";
 import { spotifyHistoryImport } from "./history";
 import manifest from "./manifest";
 

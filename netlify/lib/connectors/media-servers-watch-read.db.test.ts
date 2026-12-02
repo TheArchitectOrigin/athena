@@ -57,7 +57,7 @@ function standIn(seen: { tools: string[] }) {
 const header = (init: RequestInit, name: string) => (init.headers as Record<string, string> | undefined)?.[name];
 
 test("Life log run: Plex and Jellyfin films and shows land in Watch & read, one item each", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mediaServerNet } = await import("../../../sources/plex/adapter");
+  const { mediaServerNet } = await import("../../../sources/_shared/media-server/net");
   const realCheck = mediaServerNet.assertPublic;
   mediaServerNet.assertPublic = async () => undefined;
   F.installFetch();

@@ -109,7 +109,7 @@ import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
 import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";
 import { runWorkSync } from "./work-sync";
 import { runCalendarSync, withoutCoveredSync } from "./calendar-sync";
-import { activitySources, addRatings, applyTraktRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
+import { activitySources, addRatings, applyRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
 import { artStorable, fillDayArt } from "../../../lib/art";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { contactsDirectory, type ContactsDirectory } from "./icloud-people";
@@ -2124,9 +2124,9 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       while (usedPrefixes.has(prefix)) prefix = `${prefix}_${usedPrefixes.size + 1}`;
       usedPrefixes.add(prefix);
       const recent = hourly.get(id);
-      // A week back for Last.fm and ListenBrainz, for scrobbles that arrived late; Trakt's ratings go on the day's entries.
+      // A week back, for plays that arrived late; an account's ratings go on the day's entries.
       if (recent) await syncRecent(id, { budgetMs: 60_000, source: recent.collection, mates: recent.mates, clock: () => now.getTime(), lookbackMs: 7 * 86_400_000, lifeLogSource: collection.source }).catch((error) => console.error("Athena collect: the last hourly check failed", error instanceof Error ? error.message : "unknown error"));
-      if (recent && open.connector.provider === "trakt") await applyTraktRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
+      if (recent?.ratingsSince) await applyRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
       step = `listing ${open.connector.name}'s tools`;
       const listed = (await listAllowedTools(open)).filter((t) => !recent?.tools.includes(t.name));
       allowed.set(open, new Set(listed.map((t) => t.name)));

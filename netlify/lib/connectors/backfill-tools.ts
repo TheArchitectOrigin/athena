@@ -1,7 +1,7 @@
 /**
  * History on connect for the accounts whose read tools already page back
- * through everything (backfill.ts): Last.fm, ListenBrainz, Spotify's saved
- * songs and albums, Plex, Jellyfin, Letterboxd, Raindrop.io and Eventbrite. The stream calls the account's own
+ * through everything (backfill.ts), each source's in its own
+ * sources/<id>/backfill.ts. The stream calls the account's own
  * tool with no date window, follows its next_cursor or next_page_token, and
  * maps the JSON it gives to Day entries and Watch & read, the way the Life
  * log recipe describes them (recipes.ts). Same requests, same read-only
@@ -11,12 +11,11 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import type { EntryInput } from "../../../lib/days";
 import { addPlay, emptyHours, hourOf } from "../../../lib/day-hours";
 import { albumDayId } from "../../../lib/day-imports";
-import { titleKey, type WatchReadInput } from "../../../lib/watch-read-sync";
 import type { BackfillPage, BackfillStream, HistoryBackfill } from "./backfill";
 import type { DirectAccount } from "./direct";
 
 type Row = Record<string, unknown>;
-type Mapped = Pick<BackfillPage, "entries" | "watchRead">;
+export type Mapped = Pick<BackfillPage, "entries" | "watchRead">;
 
 export interface ToolSpec {
   /** The account's tool, and what to pass besides the cursor. */
@@ -28,7 +27,6 @@ export interface ToolSpec {
 }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 /** One tool as a stream. The cursor is the tool's own next_cursor or next_page_token. */
 export function toolStream(account: Pick<DirectAccount, "call">, spec: ToolSpec, tz: string): BackfillStream {
@@ -61,67 +59,10 @@ export function toolBackfill(specs: ToolSpec[]): HistoryBackfill {
   };
 }
 
-// ---------- Films and episodes (Plex, Jellyfin) ----------
+// ---------- Music ----------
 
-/** A media server's play (Plex, Jellyfin, any server whose watch_history has these fields): a watched entry, and the film or show for Watch & read (recipes.ts). */
-export function mediaServerRows(source: string) {
-  return (rows: Row[]): Mapped => {
-    const entries: BackfillPage["entries"] = [];
-    const items = new Map<string, WatchReadInput>();
-    for (const r of rows) {
-      const date = str(r.date);
-      if (!date) continue;
-      if (r.kind === "film" && str(r.title) && str(r.id)) {
-        entries.push({ date, entry: clean({ kind: "watched", source, external_id: `${date}:${r.id}`, title: str(r.title)!, subtitle: num(r.year) ? String(r.year) : undefined, url: str(r.link) }) });
-        const k = `film:${r.id}`;
-        if (!items.has(k)) items.set(k, { kind: "film", title: str(r.title)!, year: num(r.year), status: "done", at: date, url: str(r.link), external_id: String(r.id), source });
-      } else if (r.kind === "episode" && str(r.show)) {
-        const se = num(r.season) !== undefined && num(r.episode) !== undefined ? `S${r.season}E${r.episode}` : "";
-        const subtitle = [se, str(r.title)].filter(Boolean).join(" · ") || undefined;
-        entries.push({ date, entry: clean({ kind: "watched", source, external_id: `${date}:${str(r.link) ?? `${r.show}:${se}`}`, title: str(r.show)!, subtitle, url: str(r.link), group: str(r.show) }) });
-        const k = `show:${r.show_id ?? r.show}`;
-        if (!items.has(k)) items.set(k, { kind: "tv", title: str(r.show)!, status: "reading", at: date, url: str(r.show_link), ...(str(r.show_id) ? { external_id: String(r.show_id) } : {}), source });
-      }
-    }
-    return { entries, watchRead: [...items.values()] };
-  };
-}
-
-// ---------- Letterboxd ----------
-
-/** A diary entry: a watched entry with its rating, and the film, watched, for Watch & read. */
-export function letterboxdRows(rows: Row[]): Mapped {
-  const entries: BackfillPage["entries"] = [];
-  const watchRead: WatchReadInput[] = [];
-  for (const r of rows) {
-    const date = str(r.watched_on);
-    const title = str(r.title);
-    if (!date || !title) continue;
-    const id = str(r.link) ?? `${titleKey("film", title)}:${r.year ?? ""}`;
-    const note = [r.rewatch ? "rewatch" : undefined, str(r.review)?.slice(0, 200)].filter(Boolean).join(" · ") || undefined;
-    entries.push({ date, entry: clean({ kind: "watched", source: "letterboxd", external_id: `${date}:${id}`, title, subtitle: num(r.year) ? String(r.year) : undefined, url: str(r.link), note }) });
-    watchRead.push({ kind: "film", title, year: num(r.year), status: "done", ...(str(r.rating) ? { rating: str(r.rating) } : {}), at: date, url: str(r.link), source: "letterboxd" });
-  }
-  return { entries, watchRead };
-}
-
-// ---------- Music (Last.fm, Spotify) ----------
-
-/** A song saved to Liked Songs, or an album saved, as a saved entry on the day it was saved. */
-export function spotifySavedRows(kind: "tracks" | "albums") {
-  return (rows: Row[]): Mapped => ({
-    entries: rows.flatMap((r) => {
-      const date = str(r.saved_date);
-      const title = kind === "tracks" ? str(r.track) : str(r.album);
-      const link = str(r.link);
-      if (!date || !title || !link) return [];
-      const id = link.split("/").pop()!.split("?")[0];
-      return [{ date, entry: clean({ kind: "saved", source: "spotify", external_id: `saved:${kind}:${id}`, title, subtitle: str(r.artist), url: link, group: str(r.artist), note: kind === "tracks" ? "liked song" : "saved album" }) }];
-    }),
-  });
-}
-
-export const LASTFM_CAP = 100_000;
+/** Plays run to hundreds of thousands: the most recent 100,000. */
+export const LISTENS_CAP = 100_000;
 
 interface Session {
   date: string;
@@ -133,30 +74,37 @@ interface Session {
   hours?: number[];
 }
 
-/** Last.fm's cursor with the oldest day of the last page held back, so a day split over two pages is one entry per album. */
-interface LastfmCursor {
+/** The cursor with the oldest day of the last page held back, so a day split over two pages is one entry per album. */
+interface ListensCursor {
   c: string;
   held: Session[];
 }
 
+/** A music service's plays tool: its name, the Day entries' source, the service's name for errors, and a page's size. */
+export interface ListensSpec {
+  tool: string;
+  source: string;
+  label: string;
+  limit: number;
+}
+
 /**
- * Scrobbles folded as the Life log folds them: one listened entry per album
- * (or the artist, without one) per day, with count. A page ends part-way
- * through a day, so that day's sessions wait for the next page.
+ * Plays (scrobbles, listens) folded as the Life log folds them: one listened
+ * entry per album (or the artist, without one) per day, with count. A page
+ * ends part-way through a day, so that day's sessions wait for the next page.
  */
-export function lastfmStream(account: Pick<DirectAccount, "call">, opts: { tool: string; source: string; limit: number } = { tool: "list_scrobbles", source: "lastfm", limit: 200 }): BackfillStream {
-  const label = opts.source === "lastfm" ? "Last.fm" : "ListenBrainz";
+export function listensStream(account: Pick<DirectAccount, "call">, opts: ListensSpec): BackfillStream {
+  const label = opts.label;
   return {
     id: opts.tool,
     tools: [opts.tool],
-    // Scrobbles run to hundreds of thousands: the most recent 100,000. ListenBrainz listens too.
-    cap: LASTFM_CAP,
+    cap: LISTENS_CAP,
     async page(cursor) {
       let held: Session[] = [];
       let c: string | undefined;
       if (cursor) {
         try {
-          ({ c, held } = JSON.parse(cursor) as LastfmCursor);
+          ({ c, held } = JSON.parse(cursor) as ListensCursor);
         } catch {
           throw new Error(`Athena lost its place in your ${label} history. Load it again.`);
         }
@@ -189,7 +137,7 @@ export function lastfmStream(account: Pick<DirectAccount, "call">, opts: { tool:
       return {
         entries: out.map((s) => ({ date: s.date, entry: listenedEntry(opts.source, s.date, s, s.count, s.hours) })),
         read: rows.length,
-        next: next ? JSON.stringify({ c: next, held: keep } satisfies LastfmCursor) : undefined,
+        next: next ? JSON.stringify({ c: next, held: keep } satisfies ListensCursor) : undefined,
       };
     },
   };
@@ -203,93 +151,24 @@ export function listenSession(row: Row): { title: string; artist?: string } | nu
   return { title, ...(artist ? { artist } : {}) };
 }
 
+/** A music service's history: its plays, folded (listensStream). */
+export function listensBackfill(spec: ListensSpec): HistoryBackfill {
+  return {
+    tools: [spec.tool],
+    async open(connector, secrets) {
+      const { directFor } = await import("./direct");
+      return [listensStream(await directFor(connector)!.open(connector, secrets), spec)];
+    },
+  };
+}
+
 /** A day's listened entry for one session: the same id (albumDayId) and fields from the history load and the hourly check. */
 export function listenedEntry(source: string, date: string, s: { title: string; artist?: string }, count: number, hours?: number[]): EntryInput {
   return clean({ kind: "listened", source, external_id: albumDayId(date, s.title, s.artist), title: s.title, subtitle: s.artist, count: count > 1 ? count : undefined, group: s.artist, hours });
 }
 
-export const lastfmBackfill: HistoryBackfill = {
-  tools: ["list_scrobbles"],
-  async open(connector, secrets) {
-    const { directFor } = await import("./direct");
-    return [lastfmStream(await directFor(connector)!.open(connector, secrets))];
-  },
-};
-
-/** ListenBrainz: listens folded the way Last.fm's scrobbles are (sources/listenbrainz/adapter.ts gives the same rows). */
-export const listenbrainzBackfill: HistoryBackfill = {
-  tools: ["list_listens"],
-  async open(connector, secrets) {
-    const { directFor } = await import("./direct");
-    return [lastfmStream(await directFor(connector)!.open(connector, secrets), { tool: "list_listens", source: "listenbrainz", limit: 100 })];
-  },
-};
-
-// ---------- Saved links and events (Raindrop.io, Eventbrite) ----------
-
-/** A Raindrop.io bookmark: a saved entry on the day it was saved, the collection as its note. */
-export function raindropRows(rows: Row[]): Mapped {
-  return {
-    entries: rows.flatMap((r) => {
-      const date = str(r.saved_on);
-      const id = str(r.id);
-      const title = str(r.title);
-      if (!date || !id || !title) return [];
-      return [{ date, entry: clean({ kind: "saved", source: "raindrop", external_id: `raindrop:${id}`, title, subtitle: str(r.site), url: str(r.link), note: str(r.collection) }) }];
-    }),
-  };
-}
-
-/** An Eventbrite order: an other entry on the day the event happened (backfill.ts leaves out days still to come). */
-export function eventbriteRows(rows: Row[]): Mapped {
-  return {
-    entries: rows.flatMap((r) => {
-      const date = str(r.date);
-      const id = str(r.order_id);
-      const title = str(r.event);
-      if (!date || !id || !title) return [];
-      const where = [str(r.venue), str(r.town)].filter(Boolean).join(", ") || undefined;
-      return [{ date, entry: clean({ kind: "other", source: "eventbrite", external_id: `eventbrite:${id}`, title, subtitle: [str(r.time), where].filter(Boolean).join(" · ") || undefined, url: str(r.link), minutes: num(r.minutes), group: "Events" }) }];
-    }),
-  };
-}
-
-export const raindropBackfill = toolBackfill([{ tool: "list_bookmarks", args: { limit: 50 }, list: "items", map: raindropRows }]);
-export const eventbriteBackfill = toolBackfill([{ tool: "list_orders", args: { when: "past" }, list: "items", map: eventbriteRows }]);
-
-export const plexBackfill = toolBackfill([{ tool: "watch_history", args: { limit: 100 }, list: "items", map: mediaServerRows("plex") }]);
-export const jellyfinBackfill = toolBackfill([{ tool: "watch_history", args: { limit: 100 }, list: "items", map: mediaServerRows("jellyfin") }]);
-export const letterboxdBackfill = toolBackfill([{ tool: "list_diary", args: { limit: 50 }, list: "films", map: letterboxdRows }]);
-const SPOTIFY_SAVES: ToolSpec[] = [
-  { tool: "saved_tracks", args: { limit: 50 }, list: "items", map: spotifySavedRows("tracks") },
-  { tool: "saved_albums", args: { limit: 50 }, list: "items", map: spotifySavedRows("albums") },
-];
-
-/**
- * Spotify: liked songs and saved albums, then the playlists for Music
- * (sources/spotify/playlists.ts). Playlists are Athena's own read for Music, like the
- * daily sync, so that stream stands for no tool of "What Athena can read".
- */
-export const spotifyBackfill: HistoryBackfill = {
-  tools: SPOTIFY_SAVES.map((s) => s.tool),
-  async open(connector, secrets, ctx) {
-    const { directFor } = await import("./direct");
-    const account = await directFor(connector)!.open(connector, secrets);
-    const playlists: BackfillStream = {
-      id: "playlists",
-      tools: [],
-      async page() {
-        const { readSpotifyPlaylists } = await import("../../../sources/spotify/playlists");
-        await readSpotifyPlaylists((name, args) => account.call(name, args), new Date());
-        return { entries: [], read: 0 };
-      },
-    };
-    return [...SPOTIFY_SAVES.map((s) => toolStream(account, s, ctx.tz)), playlists];
-  },
-};
-
 /** An entry without its empty fields. */
-function clean(e: Partial<EntryInput> & Pick<EntryInput, "kind" | "source" | "external_id" | "title">): EntryInput {
+export function clean(e: Partial<EntryInput> & Pick<EntryInput, "kind" | "source" | "external_id" | "title">): EntryInput {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(e)) if (v !== undefined && v !== "") out[k] = v;
   return out as unknown as EntryInput;

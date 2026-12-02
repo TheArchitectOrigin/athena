@@ -141,6 +141,10 @@ export interface RecentSync {
   whole?: boolean;
   /** A health account: its days are sealed health days, and the evening run gets no athena_health_day for it. */
   health?: boolean;
+  /** What its saved and other entries count as in the run's line (wordOf): a book, a bookmark, an event. */
+  words?: { saved?: Word; other?: Word };
+  /** Ratings given since then, by title and the owner's day: the evening run puts them on that day's watched entries (applyRatings). */
+  ratingsSince?(connector: Connector, secrets: ConnectorSecrets, since: number, tz: string): Promise<Array<{ date: string; title: string; rating: number }>>;
   open(connector: Connector, secrets: ConnectorSecrets, ctx: { tz: string }): Promise<RecentStream[]>;
 }
 
@@ -394,7 +398,7 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
       if (isWhole(sync)) {
         // Counted once each, however many checks see it: a day's chess count going from 2 to 3 is one new game.
         // Music's plays are counted by the fold above, play by play.
-        const n = countNew(r.tally ?? entries.filter((e) => !(r.plays && e.entry.kind === "listened")).map(tallyOf), (st.counted ??= {}), addDays(today, -KEEP_COUNTED_DAYS));
+        const n = countNew(r.tally ?? entries.filter((e) => !(r.plays && e.entry.kind === "listened")).map((e) => tallyOf(e, sync.words)), (st.counted ??= {}), addDays(today, -KEEP_COUNTED_DAYS));
         for (const [word, k] of Object.entries(n) as Array<[Word, number]>) {
           if (word === "watch") out.watches += k;
           else if (word === "like") out.likes += k;
@@ -469,8 +473,8 @@ async function writeRecent(entries: Array<{ date: string; entry: EntryInput }>, 
 /** Counted things are kept this many days (hashes and numbers), so a re-read never counts them again. */
 export const KEEP_COUNTED_DAYS = 30;
 
-/** What an entry counts as in the run's line. */
-export function wordOf(e: Pick<EntryInput, "kind" | "source">): Word | null {
+/** What an entry counts as in the run's line; `words` is its source's (RecentSync.words). */
+export function wordOf(e: Pick<EntryInput, "kind">, words: RecentSync["words"] = {}): Word | null {
   switch (e.kind) {
     case "listened":
       return "play";
@@ -489,17 +493,17 @@ export function wordOf(e: Pick<EntryInput, "kind" | "source">): Word | null {
     case "habit":
       return "habit";
     case "other":
-      return e.source === "eventbrite" ? "event" : null;
+      return words.other ?? null;
     case "saved":
-      return e.source === "goodreads" ? "book" : e.source === "raindrop" ? "bookmark" : e.source === "reddit" ? "save" : "like";
+      return words.saved ?? "like";
     default:
       return null;
   }
 }
 
 /** One entry as one thing to count: its count (a missed habit is 0, a day's chess games several). */
-export function tallyOf({ date, entry }: { date: string; entry: EntryInput }): Tally {
-  const word = wordOf(entry);
+export function tallyOf({ date, entry }: { date: string; entry: EntryInput }, words?: RecentSync["words"]): Tally {
+  const word = wordOf(entry, words);
   return { key: `${entry.source}\u0000${entry.external_id}`, word: word ?? "save", n: word ? (entry.count ?? 1) : 0, date };
 }
 
@@ -618,17 +622,17 @@ export async function hourlyChangedSince(sources: string[], since: Date | null):
   return rows.length > 0;
 }
 
-/** Trakt's ratings, read by the evening run itself: each goes on the watched entry for that title on the day it was rated, where it has none. Never a new entry. */
-export async function applyTraktRatings(connectorId: string, since: number, tz: string): Promise<number> {
+/** An account's ratings (RecentSync.ratingsSince), read by the evening run itself: each goes on the watched entry for that title on the day it was rated, where it has none. Never a new entry. */
+export async function applyRatings(connectorId: string, since: number, tz: string): Promise<number> {
   const found = await getConnectorWithSecrets(connectorId);
-  if (!found || found.connector.provider !== "trakt" || !(found.connector.allowed_tools ?? []).includes("list_ratings")) return 0;
-  const { traktRatingsSince } = await import("./media-recent");
-  const rated = await traktRatingsSince(found.connector, found.secrets, since, tz);
+  const sync = found && recentFor(found.connector);
+  if (!found || !sync?.ratingsSince || !(found.connector.allowed_tools ?? []).includes("list_ratings")) return 0;
+  const rated = await sync.ratingsSince(found.connector, found.secrets, since, tz);
   let n = 0;
   for (const r of rated) {
-    const stars = readRating(r.rating, "trakt");
+    const stars = readRating(r.rating, sync.source);
     if (!stars) continue;
-    const onDay = await notFromRuns(r.date, new Set(["trakt"]));
+    const onDay = await notFromRuns(r.date, new Set([sync.source]));
     for (const e of onDay.filter((e) => e.kind === "watched" && !e.rating && matchKey(e.title) === matchKey(r.title))) {
       await q(`UPDATE day_entries SET rating = $2, updated_at = now() WHERE id = $1 AND rating IS NULL`, [e.id, stars]);
       n++;
