@@ -3,7 +3,7 @@
 import { defineServer } from "../../netlify/lib/sources";
 import type { ImportServer } from "../../netlify/lib/days/importer";
 import { importViewing, netflixAdapter, viewingTarget } from "./history";
-import type { NetflixDay } from "../../lib/netflix-csv";
+import type { NetflixDay } from "./csv";
 import { netflixImporter } from "./importer";
 import manifest from "./manifest";
 

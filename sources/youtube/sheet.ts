@@ -3,7 +3,7 @@
  * into the Life log. Opened from a YouTube account's page in Sources.
  *
  * Steps to get the file, then a picker. The file is read here, on the
- * device (lib/youtube-takeout.ts; a zip is read in place by
+ * device (./takeout.ts; a zip is read in place by
  * lib/takeout-zip.ts), and only each day's videos (id, title, channel, how
  * many times) go to the server, a month or so per request. Progress shows as
  * it goes; Stop ends it between requests. Every request is safe to repeat,
@@ -21,7 +21,7 @@ import { request } from "../../app/src/db/api";
 import { importPath } from "../../app/src/lib/import-target";
 import { historyFromZip, isZip } from "../../app/src/lib/takeout-zip";
 import { rememberImport } from "../../app/src/lib/youtube-import-memo";
-import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "../../lib/youtube-takeout";
+import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "./takeout";
 import type { Connector } from "../../app/src/types";
 import "../../app/src/styles/youtube-import.css";
 import { locale as ownerLocale } from "../../lib/region";

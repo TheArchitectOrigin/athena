@@ -1,15 +1,13 @@
-// Run: npx tsx --test lib/youtube-takeout.test.ts
-// The Takeout parser and the day-note merge, on small synthetic fixtures (lib/fixtures/takeout-watch-history.*).
+// Run: npx tsx --test sources/youtube/takeout.test.ts
+// The Takeout parser and the day-note merge, on small synthetic fixtures (fixtures/takeout-watch-history.*).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   batchDays,
-  dayTitle,
   daySummary,
   groupByDay,
   IMPORT_TITLE,
-  keepImported,
   LISTENED_HEADING,
   mergeDay,
   parseTakeoutDate,
@@ -18,7 +16,9 @@ import {
   TakeoutError,
   videoIdFrom,
   WATCHED_HEADING,
-} from "./youtube-takeout";
+} from "./takeout";
+import { dayTitle } from "../../lib/day-title";
+import { keepImported } from "../../lib/keep-imported";
 
 const fixture = (ext: string) => readFileSync(new URL(`./fixtures/takeout-watch-history.${ext}`, import.meta.url), "utf8");
 

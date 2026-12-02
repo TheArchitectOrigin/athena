@@ -25,7 +25,7 @@ import {
   type Visit,
 } from "./places-visits";
 import { readReverse } from "../sources/nominatim/api";
-import { keepImported } from "./youtube-takeout";
+import { keepImported } from "./keep-imported";
 import type { TimelineVisit } from "./places-timeline";
 
 const TZ = "Europe/London";

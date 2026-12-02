@@ -5,7 +5,7 @@
  *
  * Same shape as the YouTube import (sources/youtube/sheet.ts, whose styles it
  * shares): steps to get the file, a picker, what's in it, progress, done.
- * The file is read here, on the device (lib/goodreads-csv.ts), and only each
+ * The file is read here, on the device (./csv.ts), and only each
  * finished book's id, title, author, rating and day go to the server. Every
  * request is safe to repeat, so stopping, losing the connection or
  * importing the same file again never adds a book twice.
@@ -20,7 +20,7 @@ import { plural } from "../../app/src/lib/format";
 import { request } from "../../app/src/db/api";
 import { importPath } from "../../app/src/lib/import-target";
 import { rememberImport } from "../../app/src/lib/youtube-import-memo";
-import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type LibraryBook, type LibraryDay, type LibraryParse } from "../../lib/goodreads-csv";
+import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type LibraryBook, type LibraryDay, type LibraryParse } from "./csv";
 import type { Connector } from "../../app/src/types";
 import "../../app/src/styles/youtube-import.css";
 import "../../app/src/styles/goodreads-import.css";

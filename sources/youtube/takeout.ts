@@ -13,16 +13,12 @@
  * no link, and the YouTube copy of a play YouTube Music also logged.
  *
  * In a day note the import owns those two sections and nothing else. A
- * Life log run that rewrites the day keeps them (`keepImported`), and a
+ * Life log run that rewrites the day keeps them (`keepVideos`, through keepImported in lib/keep-imported.ts), and a
  * second import of the same file changes nothing: each video's count is the
  * larger of what the note has and what the file says, never the sum.
  */
 
-import { zonedParts } from "./dates";
-import { keepBooks } from "./goodreads-csv";
-import { keepNetflix } from "./netflix-csv";
-import { keepPlaces } from "./places-line";
-import { locale as ownerLocale } from "./region";
+import { zonedParts } from "../../lib/dates";
 
 export interface TakeoutWatch {
   /** The 11-character YouTube video id. */
@@ -460,38 +456,11 @@ export function mergeDay(body: string, incoming: DayVideo[]): MergeResult {
  * run replaces, put back. The run never writes those sections itself
  * (recipes.ts), so any it did write are dropped in favour of the import's.
  */
-function keepVideos(previous: string, next: string): string {
+export function keepVideos(previous: string, next: string): string {
   const kept = split(previous).sections;
   if (![...kept.values()].some((lines) => lines.some((l) => LINE.test(l)))) return next;
   const imported = readImported(previous);
   return join(tidy(split(next).rest), render(imported));
-}
-
-/**
- * Each import's own part of a day note, put back when a Life log run
- * rewrites the day: (previous, next) → next with that import's lines from
- * previous. Goodreads first (its lines sit under Read, mid-note), then
- * Netflix (under Watched), then YouTube (its sections go last), then Places
- * (its section goes on top, lib/places-line.ts).
- */
-const IMPORTS: Array<(previous: string, next: string) => string> = [keepBooks, keepNetflix, keepVideos, keepPlaces];
-
-/**
- * What a Life log run saves for a day, with what every import wrote in the
- * note it replaces put back. A note no import touched is saved exactly as
- * the run wrote it.
- */
-export function keepImported(previous: string, next: string): string {
-  return IMPORTS.reduce((body, keep) => keep(previous, body), next);
-}
-
-/** "Friday 6 November" this year, "Friday 6 November 2023" before it. */
-export function dayTitle(day: string, today: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d, 12));
-  const weekday = date.toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
-  const month = date.toLocaleDateString(ownerLocale(), { month: "long", timeZone: "UTC" });
-  return `${weekday} ${d} ${month}${today.slice(0, 4) === day.slice(0, 4) ? "" : ` ${y}`}`;
 }
 
 /** "12 YouTube videos", "1 YouTube video and 3 tracks on YouTube Music". */

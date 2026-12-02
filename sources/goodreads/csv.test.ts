@@ -1,10 +1,9 @@
-// Run: npx tsx --test lib/goodreads-csv.test.ts
-// The Goodreads library parser, the Read-section merge and keepImported, on a small synthetic export (lib/fixtures/goodreads-library.csv).
+// Run: npx tsx --test sources/goodreads/csv.test.ts
+// The Goodreads library parser, the Read-section merge and keepBooks, on a small synthetic export (fixtures/goodreads-library.csv).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { batchBookDays, bookKey, BOOKS_TITLE, booksSummary, groupBooksByDay, keepBooks, LibraryError, mergeBooks, parseCsv, parseLibrary, readDate, readImportedBooks } from "./goodreads-csv";
-import { keepImported, mergeDay } from "./youtube-takeout";
+import { batchBookDays, bookKey, BOOKS_TITLE, booksSummary, groupBooksByDay, keepBooks, LibraryError, mergeBooks, parseCsv, parseLibrary, readDate, readImportedBooks } from "./csv";
 
 const csv = readFileSync(new URL("./fixtures/goodreads-library.csv", import.meta.url), "utf8");
 
@@ -100,24 +99,6 @@ test("merge: a note without Read gets it in the Life log's order, before YouTube
   const body = "## Watched\n- A film\n\n## Played\n- A game\n\n## Watched on YouTube\n- [V](https://www.youtube.com/watch?v=aaaaaaaaaa1)";
   const r = mergeBooks(body, [{ id: "1", title: "B", author: "", rating: 0 }]);
   assert.equal(r.body, "## Watched\n- A film\n\n## Read\n- [B](https://www.goodreads.com/book/show/1)\n\n## Played\n- A game\n\n## Watched on YouTube\n- [V](https://www.youtube.com/watch?v=aaaaaaaaaa1)");
-});
-
-test("keepImported: a Life log rewrite keeps the import's books and YouTube's sections", () => {
-  let note = mergeBooks("## Watched\n- A film", [{ id: "90000458", title: "Salt Meridian", author: "Corin Ashdale", rating: 5 }]).body;
-  note = mergeDay(note, [{ id: "aaaaaaaaaa1", title: "Trailer", channel: "Studio", count: 2, music: false }]).body;
-  // The run writes the day again, with its own Read line for the same book and one for another.
-  const run = "## Watched\n- A film\n- Another film\n\n## Read\n- [Salt Meridian](https://www.goodreads.com/review/show/1) · Corin Ashdale\n- [Halls of Tide](https://www.goodreads.com/review/show/2) · Imogen Clay";
-  const saved = keepImported(note, run);
-  assert.equal(
-    saved,
-    "## Watched\n- A film\n- Another film\n\n## Read\n- [Salt Meridian](https://www.goodreads.com/book/show/90000458) · Corin Ashdale · ★★★★★\n- [Halls of Tide](https://www.goodreads.com/review/show/2) · Imogen Clay\n\n## Watched on YouTube\n- [Trailer](https://www.youtube.com/watch?v=aaaaaaaaaa1) · Studio · 2 times"
-  );
-  // A run with no Read section at all: the import's books come back under Read.
-  assert.equal(keepBooks(note, "## Watched\n- A film"), "## Watched\n- A film\n\n## Read\n- [Salt Meridian](https://www.goodreads.com/book/show/90000458) · Corin Ashdale · ★★★★★");
-  // Saving again keeps it stable.
-  assert.equal(keepImported(saved, run), saved);
-  // A note no import touched is saved as the run wrote it.
-  assert.equal(keepImported("## Read\n- [X](https://www.goodreads.com/review/show/3)", run), run);
 });
 
 test("titles: what the import writes, and how it knows its own", () => {

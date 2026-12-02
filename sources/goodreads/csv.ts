@@ -4,8 +4,7 @@
  * with no finish date, the day you shelved it), and each book you want to
  * read goes under "Liked and saved" on the day you added it.
  *
- * Shared by the app and the server, so it has no Node or DOM imports (and
- * no value imports from lib/youtube-takeout.ts, which imports this). The app
+ * Shared by the app and the server, so it has no Node or DOM imports. The app
  * parses the file on the device and sends only id, title, author, rating and
  * day per book; the server folds those days into the Life log's day notes
  * (sources/goodreads/library.ts).
@@ -15,7 +14,7 @@
  * a Life log run's own Read lines (from Goodreads' shelf widget, linked to
  * review pages) stay beside them. Imported lines link to the book page
  * (goodreads.com/book/show/<id>), which is how they're told apart. A Life log
- * run that rewrites the day keeps them (`keepBooks`, through keepImported),
+ * run that rewrites the day keeps them (`keepBooks`, through keepImported in lib/keep-imported.ts),
  * and importing the same file again adds nothing.
  */
 

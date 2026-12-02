@@ -15,7 +15,7 @@
  * Checkmarks.csv (Date, then a column per habit) does, which is also what the
  * owner may pick on its own.
  */
-import { parseCsv } from "./netflix-csv";
+import { parseCsv } from "./csv";
 import { habitKey, habitName } from "./capabilities/habits";
 
 /** One habit on one day. `done: false` is a day the owner marked as skipped. */

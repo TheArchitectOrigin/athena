@@ -6,7 +6,7 @@ import type { ImportServer } from "../../netlify/lib/days/importer";
 import { goodreadsAdapter } from "./adapter";
 import { goodreadsRecent } from "./recent";
 import { importBooks, libraryTarget, rememberImportedBooks } from "./library";
-import type { LibraryDay } from "../../lib/goodreads-csv";
+import type { LibraryDay } from "./csv";
 import { goodreadsImporter } from "./importer";
 import manifest from "./manifest";
 

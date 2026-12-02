@@ -1,11 +1,11 @@
 /**
- * YouTube watch history from Google Takeout, into Days (lib/youtube-takeout.ts
+ * YouTube watch history from Google Takeout, into Days (./takeout.ts
  * has the parser; lib/day-imports.ts what a video becomes). Each video a day
  * is one Day entry (watched, or listened for YouTube Music), written through
  * importToDays (netlify/lib/connectors/day-import.ts).
  */
 import { youtubeEntries } from "./entries";
-import type { TakeoutDay } from "../../lib/youtube-takeout";
+import type { TakeoutDay } from "./takeout";
 import { importToDays, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
 
 /** Per request: whole days only, at most this many. */

@@ -154,7 +154,6 @@ const CORE_ALLOWED: Array<[file: string, host: string, reason: string]> = [
   ["app/src/components/about-settings.ts", "github.com", "the repository's page, opened from About"],
   ["app/src/lib/version.ts", "github.com", "the release page and the README's Updating section, opened from About"],
   ["lib/team-share.ts", "github.com", "a shared folder's link on GitHub, made tidy, not fetched"],
-  ["lib/netflix-csv.ts", "www.netflix.com", "Netflix's search page for a title, as its link"],
 ];
 
 test("core code calls only hosts a manifest declares, or ones CORE_ALLOWED lists", () => {

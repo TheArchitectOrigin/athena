@@ -7,7 +7,7 @@ import { youtubeRecent } from "./recent";
 import { youtubeBackfill } from "./backfill";
 import { historyTarget } from "../../netlify/lib/connectors/day-import";
 import { importDays } from "./history";
-import type { TakeoutDay } from "../../lib/youtube-takeout";
+import type { TakeoutDay } from "./takeout";
 import { youtubeImporter } from "./importer";
 import manifest from "./manifest";
 

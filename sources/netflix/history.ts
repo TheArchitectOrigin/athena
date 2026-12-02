@@ -1,6 +1,6 @@
 /**
  * Netflix viewing activity (NetflixViewingHistory.csv, one per profile), into
- * Days and Watch & read. lib/netflix-csv.ts has the parser; the app parses
+ * Days and Watch & read. ./csv.ts has the parser; the app parses
  * the file on the device and sends days of title parts in batches.
  *
  * Each episode and film is one Day entry (lib/day-imports.ts). A Life log
@@ -14,7 +14,8 @@
  * adapter below only stops the account being treated as an MCP server.
  */
 import type { Connector } from "../../lib/connectors";
-import { titleKey, type NetflixDay } from "../../lib/netflix-csv";
+import { titleKey } from "../../lib/title-key";
+import type { NetflixDay } from "./csv";
 import { netflixEntries } from "./entries";
 import { syncWatchRead, type WatchReadInput } from "../../lib/watch-read-sync";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/day-import";

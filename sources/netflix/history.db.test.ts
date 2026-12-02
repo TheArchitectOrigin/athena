@@ -57,7 +57,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   const C = await import("../../lib/connectors");
   const { q, qRaw } = await import("../../lib/db");
   const { upsertReadingItem } = await import("../../lib/memory");
-  const N = await import("../../lib/netflix-csv");
+  const N = await import("./csv");
 
   // An import-only account: no address, no key, and it checks out with no tools.
   const nf = (await api("POST", "/connectors", { provider: "netflix", name: "Netflix", account_label: "personal" })).json;

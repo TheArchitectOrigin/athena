@@ -1,5 +1,5 @@
 /**
- * Goodreads' "Export library" CSV, into Days (lib/goodreads-csv.ts has the
+ * Goodreads' "Export library" CSV, into Days (./csv.ts has the
  * parser; lib/day-imports.ts what a book becomes).
  *
  * The app parses the file on the device and sends the books by day, in
@@ -8,7 +8,7 @@
  * goes into Watch & read with its stars.
  */
 import { updateConnectorSecrets, type Connector } from "../../lib/connectors";
-import { bookKey, type LibraryDay } from "../../lib/goodreads-csv";
+import { bookKey, type LibraryDay } from "./csv";
 import { goodreadsEntries } from "./entries";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
 import { syncWatchRead } from "../../lib/watch-read-sync";

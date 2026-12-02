@@ -22,7 +22,7 @@ import { AthenaInputError, sealer, tx } from "./db";
 import { defineField, listFields } from "./custom-fields";
 import { FieldError, normaliseValue, ratingFieldOf, type CustomField } from "./custom-field-rules";
 import { isEncryptedPlaceholder } from "./encrypted";
-import { bookKey } from "./goodreads-csv";
+import { bookKey } from "../sources/goodreads/csv";
 import { READING_STATUSES, type ReadingStatus } from "./watch-read";
 import { WATCH_READ_KINDS, type SyncKind, type WatchReadInput } from "./capabilities/library";
 import { WATCH_READ_SOURCES, linkKey, titleLink, toStars } from "./capabilities/library-registry";

@@ -15,7 +15,7 @@
  * (Athena's own mood always wins), and the notes go under "From Daylio" at
  * the end of the day's journal, once.
  */
-import { parseCsv } from "./netflix-csv";
+import { parseCsv } from "./csv";
 import { habitKey, habitName, habitStats, ImportFileError, isoDay, type HabitDay } from "./loop-csv";
 
 export type Mood = 1 | 2 | 3 | 4 | 5;

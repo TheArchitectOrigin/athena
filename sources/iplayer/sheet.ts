@@ -17,7 +17,7 @@ import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImpo
 import { sampleIplayerExport } from "../../app/src/lib/iplayer-sample";
 import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "../../lib/iplayer-export";
 import { iplayerId } from "./entries";
-import { titleKey } from "../../lib/netflix-csv";
+import { titleKey } from "../../lib/title-key";
 import "../../app/src/styles/iplayer-import.css";
 
 export function openIplayerImport(changed?: () => void): void {

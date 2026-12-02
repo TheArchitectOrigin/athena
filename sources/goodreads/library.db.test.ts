@@ -45,7 +45,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
   const C = await import("../../lib/connectors");
   const { q } = await import("../../lib/db");
-  const G = await import("../../lib/goodreads-csv");
+  const G = await import("./csv");
 
   const gr = (await api("POST", "/connectors", { provider: "goodreads", name: "Goodreads", account_label: "personal", url: "https://www.goodreads.com/user/show/12345-jordan" })).json;
   assert.ok(gr.id, JSON.stringify(gr));
@@ -67,7 +67,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   assert.equal((await api("POST", `/import/goodreads?account=${gr.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
-  const parsed = G.parseLibrary(readFileSync(new URL("../../lib/fixtures/goodreads-library.csv", import.meta.url), "utf8"));
+  const parsed = G.parseLibrary(readFileSync(new URL("./fixtures/goodreads-library.csv", import.meta.url), "utf8"));
   const days = G.groupBooksByDay(parsed.books);
   assert.deepEqual(days.map((d) => d.day), ["2015-03-02", "2023-01-15", "2026-07-03", "2026-07-04", "2026-10-01"]);
 

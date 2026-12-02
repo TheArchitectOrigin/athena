@@ -7,7 +7,7 @@ import { importerContract } from "../../lib/capabilities/importer.test-kit";
 import manifest from "./manifest";
 import { youtubeImporter } from "./importer";
 
-const text = readFileSync(join(import.meta.dirname, "../../lib/fixtures/takeout-watch-history.json"), "utf8");
+const text = readFileSync(join(import.meta.dirname, "fixtures/takeout-watch-history.json"), "utf8");
 
 test("YouTube's Takeout history: one entry per video a day; YouTube Music plays as listened", async () => {
   const { days, records } = await importerContract({ manifest, importer: youtubeImporter, files: [{ name: "watch-history.json", text }], ctx: { tz: "Europe/London", today: "2026-11-30" } });

@@ -1,7 +1,7 @@
 /**
  * Apple Music listening history, from the data copy privacy.apple.com sends
  * (Apple Media Services). Pure, so the app (sources/apple-music/sheet.ts),
- * the server and the tests share it, like lib/netflix-csv.ts.
+ * the server and the tests share it, like sources/netflix/csv.ts.
  *
  * Two shapes of file, found by their columns, never their names (Apple
  * renames them between exports):
@@ -26,7 +26,7 @@
  * time with `pause` between, so the page keeps responding.
  */
 import { zonedParts } from "./dates";
-import { titleKey } from "./netflix-csv";
+import { titleKey } from "./title-key";
 import { AmazonExportError, bytesSource, norm, tidy, zipEntries, ZIP_LIMITS, type ByteSource, type ZipEntry } from "./amazon-export";
 
 export { blobSource, bytesSource, isZipSource, type ByteSource } from "./amazon-export";

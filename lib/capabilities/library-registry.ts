@@ -34,6 +34,9 @@ export const SYNC_SOURCES = LIBRARY.filter((m) => !m.capabilities.library!.kinds
 /** A rating as stars, on the source's own scale (its manifest's `outOf`, 5 by default). */
 export const toStars = (source: string, raw: number | string | undefined | null): number | undefined => stars(raw, metaFor(source)?.outOf ?? 5);
 
+/** The service whose title links are on this host ("trakt.tv" is Trakt's), by its manifest's library links. */
+export const linkService = (host: string): string | undefined => LIBRARY.find((m) => m.capabilities.library!.links?.hosts.includes(host))?.label;
+
 function parsed(url: string | undefined): { host: string; parts: string[] } | undefined {
   if (!url) return undefined;
   try {
