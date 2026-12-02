@@ -1,7 +1,7 @@
 /**
  * Sample mode's own kind of record, so the feature shows without a server:
  * Wines, with Grape (a choice), Region (text), Rating (stars) and Price (a
- * number in £), and four bottles. Château Musar links to Priya, and a sample
+ * number in £), and four bottles. Château Cèdre Bleu links to Priya, and a sample
  * note mentions it, so Linked, Mentioned in and the Graph all have something
  * to show. Same rules as sample-data.ts: stable ids, only ever shown with
  * the "Sample data" status pill.
@@ -60,13 +60,13 @@ export function sampleKindRecords(): CustomRecord[] {
   return [
     r(
       SAMPLE_KIND_IDS.musar,
-      "Château Musar 2017",
+      "Château Cèdre Bleu 2017",
       `Recommended by [@Priya Shah](athena://person/${SAMPLE_IDS.priya}). Smoky, with dried cherries and a long finish. Open an hour before.`,
       4,
     ),
-    r(SAMPLE_KIND_IDS.tondonia, "Viña Tondonia Reserva 2012", "Old-school Rioja: savoury, leather and red fruit. Worth keeping a few years.", 12),
-    r(SAMPLE_KIND_IDS.barbaresco, "Produttori del Barbaresco 2019", "Roses and tar. Wants food: mushrooms or a slow ragù.", 26),
-    r(SAMPLE_KIND_IDS.bourgogne, "Bourgogne Pinot Noir, Domaine Faiveley", "Easy weeknight bottle. Light, bright red fruit.", 40),
+    r(SAMPLE_KIND_IDS.tondonia, "Viña Arrieta Reserva 2012", "Old-school Rioja: savoury, leather and red fruit. Worth keeping a few years.", 12),
+    r(SAMPLE_KIND_IDS.barbaresco, "Cascina Ferrone Barbaresco 2019", "Roses and tar. Wants food: mushrooms or a slow ragù.", 26),
+    r(SAMPLE_KIND_IDS.bourgogne, "Bourgogne Pinot Noir, Domaine Vauclair", "Easy weeknight bottle. Light, bright red fruit.", 40),
   ];
 }
 

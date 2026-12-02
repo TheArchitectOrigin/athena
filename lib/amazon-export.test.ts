@@ -71,7 +71,7 @@ test("orders: items, prices, statuses, returns, cancelled, future left out", asy
   );
   const kettle = retail[0];
   assert.equal(kettle.statusAt, "2026-03-25T12:00:00.000Z", "returned on the refund day");
-  assert.deepEqual(kettle.items, [{ key: "B0KETTLE01", name: "Russell Hobbs Kettle, 1.7L", asin: "B0KETTLE01", quantity: 1, price: { amount: 24.99, currency: "GBP" }, returned: true }]);
+  assert.deepEqual(kettle.items, [{ key: "B0KETTLE01", name: "Electric Kettle, 1.7L", asin: "B0KETTLE01", quantity: 1, price: { amount: 24.99, currency: "GBP" }, returned: true }]);
   const two = retail[1];
   assert.equal(two.shippedOn, "2026-04-03");
   assert.deepEqual(two.items.map(itemLabel), ["2 × Merino Socks, Grey", "Enamel Camping Mug (returned)"]);

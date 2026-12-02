@@ -6,7 +6,7 @@
  */
 
 const ORDERS: Array<[string, number]> = [
-  ["Russell Hobbs Kettle, 1.7L", 24.99],
+  ["Electric Kettle, 1.7L", 24.99],
   ["Merino Walking Socks, Grey", 17.0],
   ["Enamel Camping Mug", 12.0],
   ["Bamboo Chopping Board Set", 21.5],

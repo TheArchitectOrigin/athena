@@ -72,7 +72,7 @@ test("Amazon export: orders, returns, prices encrypted, Days, Watch & read, idem
   const fin = await qRaw<{ label: string; ciphertext: string; day: string }>(`SELECT label, ciphertext, to_char(day, 'YYYY-MM-DD') AS day FROM sensitive_blobs WHERE domain = 'finance' AND source = 'amazon' ORDER BY day`);
   assert.ok(fin.every((r) => r.ciphertext.startsWith("enc:v1:") && !/\d+\.\d{2}|£/.test(r.label)));
   const march = JSON.parse(openStrict(fin.find((r) => r.day === "2026-03-14")!.ciphertext));
-  assert.deepEqual(march.orders["202-1111111-1111111"].items.B0KETTLE01, { name: "Russell Hobbs Kettle, 1.7L", quantity: 1, amount: 24.99, currency: "GBP", returned: true });
+  assert.deepEqual(march.orders["202-1111111-1111111"].items.B0KETTLE01, { name: "Electric Kettle, 1.7L", quantity: 1, amount: 24.99, currency: "GBP", returned: true });
 
   // A re-import changes nothing and creates nothing.
   const again = await call("POST", { part: "orders", orders: x.orders, file });

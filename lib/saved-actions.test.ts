@@ -30,14 +30,14 @@ test("detection: books, films and shows from schema.org, Open Graph and the addr
 test("detection: products, recipes, places and events", () => {
   assert.deepEqual(detectFromHtml(page("shop-product.html"), "https://www.cos.com/en-gb/women/dresses/product.green-wrap-dress.123.html"), {
     type: "product",
-    facts: { name: "Green wrap dress", price: "45", currency: "GBP", shop: "COS" },
+    facts: { name: "Green wrap dress", price: "45", currency: "GBP", shop: "Linden & Row" },
   });
   assert.deepEqual(detectFromHtml(page("recipe.html"), "https://kitchen.example/miso-chicken"), { type: "recipe", facts: { name: "Miso butter roast chicken", by: "Rosa Penhallow", minutes: 75 } });
-  assert.deepEqual(detectFromHtml(page("restaurant.html"), "https://dishoom.example/shoreditch"), { type: "place", facts: { name: "Dishoom Shoreditch", address: "7 Boundary St, London, E2 7JE" } });
-  const event = detectFromHtml(page("event.html"), "https://barbican.example/event/floating-points");
+  assert.deepEqual(detectFromHtml(page("restaurant.html"), "https://kesarihouse.example/shoreditch"), { type: "place", facts: { name: "Kesari House Shoreditch", address: "7 Sample Street, London, E2 9ZZ" } });
+  const event = detectFromHtml(page("event.html"), "https://bastionarts.example/event/floating-points");
   assert.equal(event?.type, "event");
   assert.equal(event?.facts.starts, "2026-11-14T19:30:00+00:00");
-  assert.equal(event?.facts.address, "Barbican Hall, Silk St, London");
+  assert.equal(event?.facts.address, "Bastion Hall, Sample Street, London");
 });
 
 test("detection: a plain page is nothing in particular, an article page is an article", () => {
@@ -52,9 +52,9 @@ test("detection: a plain page is nothing in particular, an article page is an ar
 });
 
 test("detection from the address alone: Maps, book shops, film sites", () => {
-  assert.deepEqual(detectFromUrl("https://www.google.com/maps/place/Dishoom+Shoreditch/@51.52,-0.07,17z"), { type: "place", facts: { name: "Dishoom Shoreditch" } });
+  assert.deepEqual(detectFromUrl("https://www.google.com/maps/place/Kesari+House+Shoreditch/@51.52,-0.07,17z"), { type: "place", facts: { name: "Kesari House Shoreditch" } });
   assert.equal(detectFromUrl("https://maps.app.goo.gl/AbCdEf123")?.type, "place");
-  assert.deepEqual(detectFromUrl("https://maps.apple.com/?q=Barbican&ll=51.52,-0.09"), { type: "place", facts: { name: "Barbican" } });
+  assert.deepEqual(detectFromUrl("https://maps.apple.com/?q=Bastion&ll=51.52,-0.09"), { type: "place", facts: { name: "Bastion" } });
   // A book's ASIN is its ISBN-10; anything else on Amazon is a product.
   assert.deepEqual(detectFromUrl("https://www.amazon.co.uk/Sample-Book-Title/dp/123456789X/ref=sr_1_1"), { type: "book", facts: { isbn: "123456789X" } });
   assert.deepEqual(detectFromUrl("https://www.amazon.co.uk/dp/B0EXAMPLE1"), { type: "product", facts: { shop: "Amazon" } });
@@ -72,7 +72,7 @@ test("detection from the address alone: Maps, book shops, film sites", () => {
 
 test("the card's line", () => {
   assert.equal(thingLine("book", { by: "Odile Marsh" }), "Book · Odile Marsh");
-  assert.equal(thingLine("product", { price: "45", currency: "GBP", shop: "COS" }), "Product · £45 · COS");
+  assert.equal(thingLine("product", { price: "45", currency: "GBP", shop: "Linden & Row" }), "Product · £45 · Linden & Row");
   assert.equal(thingLine("show", { year: "2022" }), "TV show · 2022");
   assert.equal(thingLine("recipe", { minutes: 75 }), "Recipe · 75 min");
   assert.equal(thingLine("event", { starts: "2026-11-14T19:30:00Z" }), "Event · Sat 14 Nov");
@@ -117,10 +117,10 @@ test("appliesTo and fit: the best action first, and only the ones that make sens
   assert.deepEqual(ids(book), ["watch_read", "gift_idea", "add_to_list", "make_todo", "link"]);
   assert.equal(actionsFor(book)[0].suggested, true);
   assert.equal(actionsFor(book)[0].label, "Move to Watch & read");
-  const dress = item({ thing: "product", title: "Green wrap dress", facts: { price: "45", currency: "GBP", shop: "COS" } });
+  const dress = item({ thing: "product", title: "Green wrap dress", facts: { price: "45", currency: "GBP", shop: "Linden & Row" } });
   assert.deepEqual(ids(dress), ["gift_idea", "add_to_list", "make_todo", "link"]);
   assert.deepEqual(actionsFor(dress)[0].params.map((p) => [p.name, p.kind, p.required]), [["person_id", "person", true]]);
-  const place = item({ thing: "place", title: "Dishoom Shoreditch" });
+  const place = item({ thing: "place", title: "Kesari House Shoreditch" });
   assert.deepEqual(ids(place), ["save_place", "add_to_list", "make_todo", "link"]);
   // Films, shows and videos can go to Watch & read too.
   assert.equal(ids(item({ thing: "film", title: "Second Harbour" }))[0], "watch_read");
@@ -138,13 +138,13 @@ test("appliesTo and fit: the best action first, and only the ones that make sens
 });
 
 test("how an item reads on a list and as a to-do", () => {
-  assert.equal(listLine(item({ thing: "product", title: "Green wrap dress", url: "https://cos.example/d", facts: { price: "45", currency: "GBP", shop: "COS" } })), "[Green wrap dress](https://cos.example/d) · £45 · COS");
+  assert.equal(listLine(item({ thing: "product", title: "Green wrap dress", url: "https://lindenandrow.example/d", facts: { price: "45", currency: "GBP", shop: "Linden & Row" } })), "[Green wrap dress](https://lindenandrow.example/d) · £45 · Linden & Row");
   assert.equal(listLine(item({ thing: "book", title: "Marrowby by Odile Marsh | Goodreads", facts: { name: "Marrowby", by: "Odile Marsh" } })), "[Marrowby](https://example.com/x) · Odile Marsh");
   assert.equal(listLine(item({ title: "A page [with] brackets" })), "[A page with brackets](https://example.com/x) · example.com");
   assert.equal(listLine(item({ kind: "note", url: null, site: null, title: null, quote: "Gift idea for Ana: the Levant Kitchen cookbook" })), "Gift idea for Ana: the Levant Kitchen cookbook");
   assert.equal(todoTitle(item({ thing: "product", title: "Green wrap dress" })), "Buy: Green wrap dress");
   assert.equal(todoTitle(item({ thing: "book", facts: { name: "Marrowby" } })), "Read: Marrowby");
-  assert.equal(todoTitle(item({ thing: "place", title: "Dishoom Shoreditch" })), "Visit: Dishoom Shoreditch");
+  assert.equal(todoTitle(item({ thing: "place", title: "Kesari House Shoreditch" })), "Visit: Kesari House Shoreditch");
   assert.equal(todoTitle(item({ title: "A plain page" })), "Read: A plain page");
   assert.equal(todoTitle(item({ kind: "note", url: null, title: null, quote: "Call the framer about the print" })), "Call the framer about the print");
 });

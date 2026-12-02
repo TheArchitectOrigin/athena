@@ -27,15 +27,15 @@ const pic = (file: string, w: number, h: number, tone: string) => ({
 const SAMPLES: Array<{ match: RegExp; preview: Sample }> = [
   {
     match: /^https:\/\/(www\.)?theguardian\.com\//,
-    preview: { title: "Why sleep is the most productive thing you'll do this week", summary: "The hours we lose are the ones that keep what we learned during the day.", site_name: "The Guardian", author: "Hannah Okafor", ...pic("night.webp", 1200, 675, "#28324a") },
+    preview: { title: "Why sleep is the most productive thing you'll do this week", summary: "The hours we lose are the ones that keep what we learned during the day.", site_name: "The Morning Ledger", author: "Hannah Okafor", ...pic("night.webp", 1200, 675, "#28324a") },
   },
   {
     match: /^https:\/\/(www\.)?cos\.com\//,
-    preview: { title: "Pleated midi dress", summary: "Fluid pleats in a recycled fabric, cut to sit below the knee.", site_name: "COS", kind: "product", facts: { price: "89", currency: "GBP", shop: "COS" }, ...pic("dress.webp", 800, 1000, "#6b4a3a") },
+    preview: { title: "Pleated midi dress", summary: "Fluid pleats in a recycled fabric, cut to sit below the knee.", site_name: "Linden & Row", kind: "product", facts: { price: "89", currency: "GBP", shop: "Linden & Row" }, ...pic("dress.webp", 800, 1000, "#6b4a3a") },
   },
   {
     match: /^https:\/\/(www\.)?bookshop\.org\//,
-    preview: { title: "Nine Hundred Sundays", summary: "Time, for people short of it.", site_name: "Bookshop.org", author: "Owen Birch", kind: "book", facts: { by: "Owen Birch" }, ...pic("book.webp", 800, 1200, "#c9a24a") },
+    preview: { title: "Nine Hundred Sundays", summary: "Time, for people short of it.", site_name: "Pageturn Books", author: "Owen Birch", kind: "book", facts: { by: "Owen Birch" }, ...pic("book.webp", 800, 1200, "#c9a24a") },
   },
   {
     match: /^https:\/\/(www\.)?youtube\.com\/|^https:\/\/youtu\.be\//,
