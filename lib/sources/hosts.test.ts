@@ -175,7 +175,7 @@ test("core code calls only hosts a manifest declares, or ones CORE_ALLOWED lists
   assert.deepEqual(gone, [], "no longer called there: take it out of CORE_ALLOWED");
 });
 
-test("the app may call the hosts core calls from the browser: Check for updates' among them, each on CORE_ALLOWED", () => {
+test("connect-src lets the app reach Athena's own browser hosts, the update check's included, and each is on CORE_ALLOWED", () => {
   const csp = /connect-src ([^;"]*)/.exec(readFileSync(join(ROOT, "netlify.toml"), "utf8"))?.[1].split(" ") ?? [];
   assert.ok(csp.includes(`https://${new URL(LATEST_RELEASE_API).host}`), "the update check's host is in connect-src (npm run sources:index)");
   const allowed = new Set(CORE_ALLOWED.map(([, h]) => h));
