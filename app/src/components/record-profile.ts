@@ -21,6 +21,7 @@
  */
 
 import { placeMenuAcross } from "../lib/menu-place";
+import { directionsTo } from "../lib/map-app";
 import { openAsk } from "../lib/open-ask";
 import { openLinked } from "../lib/open-linked";
 import { h } from "../lib/dom";
@@ -746,7 +747,7 @@ export function recordProfile<K extends RecordKind>(kind: K, initial: AnyRecord 
     if (!pl) return;
     sub.replaceChildren(...(pl.address ? [pl.address.split(/\n+/).join(", ")] : []));
     const site = safeUrl(pl.url);
-    primary.replaceChildren(primaryAction("pin", "Directions", `https://maps.apple.com/?q=${encodeURIComponent(pl.address || pl.name)}`, true));
+    primary.replaceChildren(primaryAction("pin", "Directions", directionsTo({ query: pl.address || pl.name }) ?? "", true));
     secondary = [...(site ? [menuLink("link", "Open the website", site, true)] : []), ...noteMenu()];
     loadMap(pl);
     loadVisits(pl);

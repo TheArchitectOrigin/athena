@@ -7,6 +7,7 @@
 import type { IconName } from "../components/icons";
 import type { BookingKind, PurchaseStatus } from "../types";
 import { dateFormat } from "../../../lib/region";
+import { directionsTo } from "./map-app";
 
 export const BOOKING_ICON: Record<BookingKind, IconName> = {
   flight: "plane",
@@ -87,5 +88,5 @@ export function safeLink(raw: string): string | null {
   }
 }
 
-/** Directions to an address, in the phone's maps app. */
-export const mapsLink = (place: string): string => `https://maps.apple.com/?q=${encodeURIComponent(place)}`;
+/** Directions to an address, in the maps app this device uses (Settings → Maps and artwork). */
+export const mapsLink = (place: string): string => directionsTo({ query: place }) ?? "";

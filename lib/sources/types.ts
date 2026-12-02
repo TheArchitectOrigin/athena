@@ -16,6 +16,7 @@
  *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
  *  - settings: what the owner sets on its page in Settings (a key, a voice). Athena draws the form; values are
  *    stored per source and secrets sealed (netlify/lib/source-settings.ts).
+ *  - directions: for a maps app, the links that open a spot in it and give directions to it (lib/embeds.ts).
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -27,8 +28,11 @@ import type { HabitsMeta } from "../capabilities/habits";
 import type { ImporterMeta } from "../capabilities/importer";
 import type { ChatDraftsMeta, ChatMeta } from "../capabilities/chat";
 import type { ParcelsCapability } from "../capabilities/parcels";
+import type { ArtMeta } from "../capabilities/art";
+import type { MetadataMeta } from "../capabilities/metadata";
+import type { GenresMeta } from "../capabilities/genres";
 import type { ReceiptParser } from "../receipts-kit";
-import type { Embed, EmbedKind } from "../embeds";
+import type { Embed, EmbedKind, MapPlatform } from "../embeds";
 import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
 import type { VoiceListenMeta, VoiceSpeakMeta } from "../capabilities/voice";
 
@@ -63,6 +67,9 @@ export const CAPABILITY_IDS = [
   "appliances",
   "weather",
   "parcels",
+  "art",
+  "metadata",
+  "genres",
   // Services (lib/source-settings.ts SERVICES): the owner picks which source does each one, in Settings → Services.
   "voice.speak",
   "voice.listen",
@@ -121,6 +128,9 @@ export interface CapabilityMeta {
   parcels: ParcelsCapability;
   "voice.speak": VoiceSpeakMeta;
   "voice.listen": VoiceListenMeta;
+  art: ArtMeta;
+  metadata: MetadataMeta;
+  genres: GenresMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 
@@ -254,6 +264,29 @@ export interface EmbedRule {
   read?: (u: URL, host: string) => Omit<Embed, "provider"> | null;
 }
 
+/** A spot to open in a maps app: coordinates, a place's name or address, or both. Checked before a rule sees it. */
+export interface MapSpot {
+  at?: { lat: number; lng: number };
+  query?: string;
+}
+
+/**
+ * A maps app the owner can pick for "Open map" and "Directions" (Settings → Maps and artwork; lib/embeds.ts mapAppUrl
+ * and directionsUrl). One line: its id, its name, the link that shows a spot in it and the link to directions there.
+ */
+export interface DirectionsRule {
+  /** Stable: kept on the device as the owner's pick ("apple"). */
+  app: string;
+  /** "Apple Maps". */
+  name: string;
+  /** The devices it's the choice on before the owner picks. One line per platform at most. */
+  defaultOn?: MapPlatform[];
+  /** The spot in the app, for this kind of device. */
+  open(spot: MapSpot, platform: MapPlatform): string;
+  /** Directions to the spot from where the owner is. */
+  directions(spot: MapSpot, platform: MapPlatform): string;
+}
+
 /**
  * What a saved link is from its address alone (lib/saved-kinds.ts). One line: the host (after www., m. or mobile.;
  * a RegExp for several), the path, and the type. `fact` reads the path's first group as an IMDb id or an ISBN; when
@@ -360,6 +393,8 @@ export interface SourceManifest extends ConnectorPreset {
   savedKinds?: SavedKindRule[];
   /** What the owner sets on its page in Settings. A source can also draw its own page (sources/<id>/panel.ts). */
   settings?: readonly SourceSetting[];
+  /** A maps app's links to a spot, for "Open map" and "Directions". */
+  directions?: DirectionsRule[];
 }
 
 /**
