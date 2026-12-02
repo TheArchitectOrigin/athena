@@ -16,7 +16,7 @@
  * The key travels in the query string, as Steam requires: request URLs are
  * never logged.
  */
-import { STEAM_HOSTS } from "../../lib/presets/api-b";
+import { STEAM_HOSTS } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";

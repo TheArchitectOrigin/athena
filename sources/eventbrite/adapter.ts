@@ -19,7 +19,7 @@
  * default); a 429 is waited out by getJson.
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { EVENTBRITE_API_URL } from "../../lib/presets/life-b";
+import { EVENTBRITE_API_URL } from "./manifest";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {

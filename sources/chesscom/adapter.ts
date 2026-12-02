@@ -13,7 +13,7 @@
  * on a game is the owner's rating after it; Chess.com doesn't give the change.
  */
 import type { Connector } from "../../lib/connectors";
-import { CHESSCOM_HOSTS } from "../../lib/presets/media-travel";
+import { CHESSCOM_HOSTS } from "./manifest";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { chessSummary, chessTool, chessUsername, clockText, type ChessGame, type ChessResult } from "../_shared/chess/chess";

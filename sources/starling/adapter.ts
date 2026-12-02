@@ -21,7 +21,7 @@
  * shows needs_auth and says which to tick. Amounts never go into an error
  * or a log line, and these tools are never offered to Claude.
  */
-import { STARLING_API_URL } from "../../lib/presets/life";
+import { STARLING_API_URL } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
 import { addDays } from "../../lib/dates";

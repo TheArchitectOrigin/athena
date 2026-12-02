@@ -1,8 +1,9 @@
 // YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
 import { googleClientGuide } from "../_shared/google/setup";
 import { youtube } from "./player";
+
+export const YOUTUBE_READ_SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
 
 export default defineSource({
   id: "youtube",

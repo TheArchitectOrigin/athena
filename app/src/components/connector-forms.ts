@@ -369,7 +369,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const at = groups.findIndex((g) => g.id === "health") + 1 || groups.length;
     const extra = MIND_GROUPS.filter((v) => !CONNECTOR_CATEGORIES.some((c) => c.id === v.id)).map((v) => ({ ...v, presets: alsoIn(v.id) }) as unknown as (typeof groups)[number]);
     groups.splice(at, 0, ...extra);
-    // Habits and mind is a real category (Habitify, lib/presets/life.ts): Oura joins its presets there instead of a second group.
+    // Habits and mind is a real category (Habitify, sources/habitify/): Oura joins its presets there instead of a second group.
     for (const g of groups) if (g.id === "habits") g.presets = [...new Set([...g.presets, ...alsoIn("habits")])].sort(order);
   }
 

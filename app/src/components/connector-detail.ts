@@ -857,7 +857,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     problem ? problemBox(problem) : null,
     importOnly ? null : usedByGroup(),
     ...accountPanels(source, "reads").map(panel),
-    // A live source (OpenSky, Google Maps routes, TfL, National Rail: lib/presets/flights.ts, live-travel.ts) has no tools: say what it's for.
+    // A live source (OpenSky, Google Maps routes, TfL, National Rail: their manifests) has no tools: say what it's for.
     importOnly ? null : preset.live ? (problem ? null : liveUse(preset.live)) : permissions,
     custom ? sharingGroup() : null,
     ...accountPanels(source, "writes").map(panel),

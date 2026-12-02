@@ -1,7 +1,9 @@
 // Spotify: what the owner plays, saves and puts in playlists, signed in with their own Spotify app (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../lib/presets/api-b";
 import { spotify } from "./player";
+
+export const SPOTIFY_API_URL = "https://api.spotify.com/v1";
+export const SPOTIFY_SCOPE = "user-read-recently-played user-library-read user-top-read playlist-read-private playlist-read-collaborative";
 
 export default defineSource({
   id: "spotify",

@@ -12,7 +12,7 @@
  * shared with Chess.com (sources/_shared/chess/chess.ts).
  */
 import type { Connector } from "../../lib/connectors";
-import { LICHESS_HOSTS } from "../../lib/presets/media-travel";
+import { LICHESS_HOSTS } from "./manifest";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {

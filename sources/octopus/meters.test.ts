@@ -1,10 +1,10 @@
-// Run: npx tsx --test lib/presets/octopus-meters.test.ts
+// Run: npx tsx --test sources/octopus/meters.test.ts
 // Octopus's meters as the address Athena keeps: the form's fields, the old one-line form and the addresses already saved.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkAddressFields, firstProblem } from "../address-fields";
-import { MeterAddressError, NEED_LINE, NEED_METER, OCTOPUS_FIELDS, buildAddress, meterValues, metersOf, octopusAddress, withoutAccount } from "./octopus-meters";
-import { presetFor } from "../connector-presets";
+import { checkAddressFields, firstProblem } from "../../lib/address-fields";
+import { MeterAddressError, NEED_LINE, NEED_METER, OCTOPUS_FIELDS, buildAddress, meterValues, metersOf, octopusAddress, withoutAccount } from "./meters";
+import { presetFor } from "../../lib/connector-presets";
 
 const API = "https://api.octopus.energy/v1";
 const form = (v: unknown) => octopusAddress(JSON.stringify(v));

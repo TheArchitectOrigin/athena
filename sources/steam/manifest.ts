@@ -1,6 +1,9 @@
 // Steam: what the owner played and for how long, read with their own API key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
+/** Hosts a profile address may be on. */
+export const STEAM_HOSTS = ["steamcommunity.com", "www.steamcommunity.com"];
+
 export default defineSource({
   id: "steam",
   label: "Steam",

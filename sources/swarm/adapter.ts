@@ -13,7 +13,7 @@
  * (./sync.ts), which seals them; the runner never offers it to Claude.
  * Where you've been never goes into an error or a log line.
  */
-import { SWARM_API_URL, SWARM_API_VERSION } from "../../lib/presets/travel";
+import { SWARM_API_URL, SWARM_API_VERSION } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";

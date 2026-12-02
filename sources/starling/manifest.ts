@@ -1,7 +1,10 @@
 // Starling: what the owner spent and where, with a personal token (./adapter.ts). Never offered to Claude.
 import { defineSource } from "../../lib/sources/types";
 import type { TransactionsCapability } from "../../lib/capabilities/transactions";
-import { MONEY_SEALED, STARLING_API_URL, STARLING_SCOPES } from "../../lib/presets/life";
+import { MONEY_SEALED } from "../_shared/copy";
+
+export const STARLING_API_URL = "https://api.starlingbank.com/api/v2";
+export const STARLING_SCOPES = ["account:read", "transaction:read"];
 
 export default defineSource({
   id: "starling",

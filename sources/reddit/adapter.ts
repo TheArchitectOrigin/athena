@@ -13,7 +13,7 @@
  * the community's name. Other people's usernames are never returned. Every
  * request sends a descriptive User-Agent, as Reddit's API rules require.
  */
-import { REDDIT_API_URL, REDDIT_SCOPE } from "../../lib/presets/api-b";
+import { REDDIT_API_URL, REDDIT_SCOPE } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean, clip, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";

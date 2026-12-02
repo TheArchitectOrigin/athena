@@ -95,9 +95,9 @@ export interface Connector {
 export interface ConnectorSecrets {
   /** auth_type 'token': sent as `Authorization: Bearer <token>`. */
   token?: string;
-  /** The username that goes with the token, for services that take both (an Apple ID: lib/presets/apple.ts). */
+  /** The username that goes with the token, for services that take both (an Apple ID: sources/_shared/apple/preset.ts). */
   username?: string;
-  /** DVSA's MOT History: the token URL that goes with the key and client (lib/presets/car.ts). */
+  /** DVSA's MOT History: the token URL that goes with the key and client (sources/dvsa-mot/). */
   tokenUrl?: string;
   /** An OAuth client you registered yourself (e.g. Google). */
   ownClient?: { client_id: string; client_secret?: string };

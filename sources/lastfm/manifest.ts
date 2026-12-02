@@ -1,6 +1,9 @@
 // Last.fm: every song the owner has scrobbled, read with their own API key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
+/** Hosts a profile address may be on. */
+export const LASTFM_HOSTS = ["www.last.fm", "last.fm", "m.last.fm"];
+
 export default defineSource({
   id: "lastfm",
   label: "Last.fm",

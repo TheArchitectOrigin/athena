@@ -1,6 +1,9 @@
 // Chess.com: the owner's games and rating, from a public profile (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { GAMES } from "../../lib/presets/media-travel";
+import { GAMES } from "../_shared/copy";
+
+/** Hosts a profile address may be on. */
+export const CHESSCOM_HOSTS = ["www.chess.com", "chess.com"];
 
 export default defineSource({
   id: "chesscom",

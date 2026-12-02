@@ -12,7 +12,7 @@
  * log prompt is told to write one line per book ("3 highlights from The
  * Wager"), never the highlights.
  */
-import { READWISE_API_URL } from "../../lib/presets/reading-social";
+import { READWISE_API_URL } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";

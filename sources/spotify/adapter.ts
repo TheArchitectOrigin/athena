@@ -14,7 +14,7 @@
  * Spotify keeps only the last 50 plays, so a Life log that runs once a day
  * misses plays on a busy day: the preset's help says to run it every few hours.
  */
-import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../lib/presets/api-b";
+import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";

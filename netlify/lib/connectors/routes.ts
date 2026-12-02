@@ -86,7 +86,7 @@ import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
 import { forgetBackfill } from "./money-sync";
-import { withoutAccount } from "../../../lib/presets/octopus-meters";
+import { withoutAccount } from "../../../sources/octopus/meters";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";

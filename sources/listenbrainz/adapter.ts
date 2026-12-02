@@ -14,7 +14,7 @@
  * X-RateLimit headers, 9 Nov 2026); a 429 is waited out by getJson.
  */
 import type { Connector } from "../../lib/connectors";
-import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "../../lib/presets/life-b";
+import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "./manifest";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { chessUsername } from "../_shared/chess/chess";

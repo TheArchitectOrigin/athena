@@ -1,6 +1,11 @@
 // Bluesky: the owner's public posts and replies, from Bluesky's public AppView; no sign-in (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
+/** Bluesky's public AppView: reads anyone's public posts, no sign-in. */
+export const BLUESKY_APPVIEW_URL = "https://public.api.bsky.app";
+/** Profile links a Bluesky account may be given as. */
+export const BLUESKY_HOSTS = ["bsky.app", "www.bsky.app"];
+
 export default defineSource({
   id: "bluesky",
   label: "Bluesky",

@@ -15,7 +15,7 @@
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import type { GoogleProvider } from "../../lib/connector-presets";
-export { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
+export { YOUTUBE_READ_SCOPE } from "./manifest";
 import { getOwnerTimeZone } from "../../lib/db";
 import { apiUrl, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession } from "../_shared/google/rest";
 import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";

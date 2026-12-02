@@ -300,7 +300,7 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
     body.append(hero, offer, notNow, live);
     return;
   }
-  // Live flight times (lib/presets/flights.ts): nothing to collect; Athena asks it on the day you fly.
+  // Live flight times (sources/opensky/): nothing to collect; Athena asks it on the day you fly.
   if (preset.live) {
     offer = h("section", { class: "acct-offer acct-offer--quiet" }, h("p", { class: "acct-offer__title" }, preset.live.added.title), h("p", { class: "acct-offer__sentence" }, preset.live.added.sentence));
     body.append(hero, offer, notNow, live);

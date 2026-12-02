@@ -17,7 +17,7 @@
  * (lib/day-types.ts): title = the habit, count 1 done or 0 not, note
  * "skipped" or "3 of 5 glasses".
  */
-import { HABITIFY_API_URL } from "../../lib/presets/life";
+import { HABITIFY_API_URL } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { zonedParts } from "../../lib/dates";
 import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/tool-kit";

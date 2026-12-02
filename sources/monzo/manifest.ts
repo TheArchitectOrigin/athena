@@ -1,7 +1,11 @@
 // Monzo: what the owner spent and where, through their own Monzo app (./adapter.ts). Never offered to Claude.
 import { defineSource } from "../../lib/sources/types";
 import type { TransactionsCapability } from "../../lib/capabilities/transactions";
-import { MONEY_SEALED, MONZO_API_URL, MONZO_SCOPE } from "../../lib/presets/life";
+import { MONEY_SEALED } from "../_shared/copy";
+
+export const MONZO_API_URL = "https://api.monzo.com";
+/** Monzo has no OAuth scopes: an app sees what the owner approves in the Monzo app. */
+export const MONZO_SCOPE = "";
 
 export default defineSource({
   id: "monzo",

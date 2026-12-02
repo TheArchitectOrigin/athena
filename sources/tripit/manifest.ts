@@ -1,6 +1,7 @@
 // TripIt: the owner's trips, flights and stays, copied into Trips over OAuth 1.0 with their own TripIt app (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { TRIPIT_API_URL } from "../../lib/presets/media-travel";
+
+export const TRIPIT_API_URL = "https://api.tripit.com/v1";
 
 export default defineSource({
   id: "tripit",

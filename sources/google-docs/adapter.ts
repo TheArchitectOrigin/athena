@@ -1,5 +1,5 @@
 /**
- * Google Docs accounts (lib/presets/documents.ts): where "Send to Google
+ * Google Docs accounts (sources/google-docs/manifest.ts): where "Send to Google
  * Docs" writes. Registered in direct.ts for sign-in and status only: it has
  * no tools, so no collection, Ask answer or Claude ever reads or writes
  * through it. lib/documents.ts calls the functions below itself.
