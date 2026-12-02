@@ -19,8 +19,9 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { agreementBody } from "./models-agreement";
 import { listKey, type ListKeyState } from "./models-keys";
 import { agreeTo, ConsentNeeded, modelsNow, tryModel, type ModelsResponse } from "../db/models";
-import { aOrAn, byCompany, changesPictures, factsPhrase, companyOf, defaultFor, facts, followWords, modelName, offeredFor, pickRole, savedWords, searchModels, seconds, targetLabel, testRole, untested, withdrawnWords, type Resolved, type Target } from "./models-words";
-import { needsConsent, PROVIDERS, refKey, sameRef, type CatalogueModel, type ModelRef, type ProviderId } from "../../../lib/model-types";
+import { aOrAn, byCompany, changersWords, changesPictures, factsPhrase, companyOf, resells, defaultFor, facts, followWords, modelName, offeredFor, pickRole, savedWords, searchModels, seconds, targetLabel, testRole, untested, withdrawnWords, type Resolved, type Target } from "./models-words";
+import { needsConsent, providerIds, refKey, sameRef, type CatalogueModel, type ModelRef, type ProviderId } from "../../../lib/model-types";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
 
 export interface PickerOptions {
   target: Target;
@@ -46,15 +47,15 @@ const FOLLOW = "follow";
 const NONE = "none";
 let seq = 0;
 
-/** The model's maker, for its mark: the company, or OpenRouter's maker before the slash. */
+/** The model's maker, for its mark: the company, or for a reseller (OpenRouter) the maker before the slash. */
 function maker(m: CatalogueModel): string {
-  if (m.ref.provider !== "openrouter") return companyOf(m.ref.provider);
-  return m.ref.model.split("/")[0] ?? "OpenRouter";
+  if (!resells(m.ref.provider)) return companyOf(m.ref.provider);
+  return m.ref.model.split("/")[0] ?? companyOf(m.ref.provider);
 }
 
-/** Gateway ids read better split: "deepseek-v3.2" with "deepseek" under it. */
+/** A reseller's ids read better split: "deepseek-v3.2" with "deepseek" under it. */
 function title(m: CatalogueModel): string {
-  if (!untested(m) || m.ref.provider !== "openrouter") return m.name;
+  if (!untested(m) || !resells(m.ref.provider)) return m.name;
   return m.ref.model.split("/").slice(1).join("/") || m.name;
 }
 
@@ -93,7 +94,7 @@ export function openModelPicker(opts: PickerOptions): void {
   // ---------- the top: search and company ----------
   const search = h("input", { class: "mp-search__input", type: "search", id: `${id}-q`, placeholder: "Search models", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "search", "aria-controls": `${id}-list`, "aria-describedby": `${id}-count` }) as HTMLInputElement;
   const searchBox = h("div", { class: "mp-search" }, h("label", { class: "visually-hidden", for: `${id}-q` }, "Search models"), h("span", { class: "mp-search__icon", "aria-hidden": "true" }, icons.search()), search);
-  const companies = PROVIDERS.filter((p) => offered.some((m) => m.ref.provider === p));
+  const companies = providerIds().filter((p) => offered.some((m) => m.ref.provider === p));
   const chips = h(
     "fieldset",
     { class: "mp-companies" },
@@ -123,7 +124,7 @@ export function openModelPicker(opts: PickerOptions): void {
     const tags = [inUse ? "In use" : null, newer && m && sameRef(m.ref, newer.ref) ? "Newer" : null, isDefault ? "Athena's default" : null, m?.preview ? "Preview" : null].filter((t): t is string => !!t);
     const off = m ? !state!.configured[m.ref.provider] : false;
     const line = m ? facts(m) : [];
-    const sub = m && untested(m) && m.ref.provider === "openrouter" ? `${maker(m)} on OpenRouter` : null;
+    const sub = m && untested(m) && resells(m.ref.provider) ? `${maker(m)} on ${companyOf(m.ref.provider)}` : null;
     const el = h(
       "div",
       {
@@ -288,10 +289,10 @@ export function openModelPicker(opts: PickerOptions): void {
     const toolsUnknown = !!m && role === "think" && m.abilities.tools === "unknown";
     if (m && untested(m)) notes.push(h("p", { class: "mp-note mp-note--untested" }, icons.flag(), h("span", {}, h("strong", {}, "Not tested with Athena. "), "It's on the gateway's list, but Athena has no notes on it.", toolsUnknown ? " If it can't use Athena's tools, Ask can't look things up or make changes with it." : "", " Try it before you use it.")));
     else if (toolsUnknown) notes.push(h("p", { class: "mp-note" }, icons.maybe(), h("span", {}, "If it can't use Athena's tools, Ask can't look things up or make changes with it.")));
-    if (m && role === "image" && !changesPictures(m)) notes.push(h("p", { class: "mp-note" }, icons.maybe(), h("span", {}, "It can make a picture, but changing one you add needs a Google model.")));
-    if (m && !consented(m.ref.provider)) notes.push(h("p", { class: "mp-note" }, icons.shield(), h("span", {}, `The first time you pick ${aOrAn(companyOf(m.ref.provider))} model, Athena asks before sending anything to ${companyOf(m.ref.provider)}.`)));
+    if (m && role === "image" && !changesPictures(m)) notes.push(h("p", { class: "mp-note" }, icons.maybe(), h("span", {}, `It can make a picture, but changing one you add needs ${aOrAn(changersWords())} model.`)));
+    if (m && !consented(m.ref.provider)) notes.push(h("p", { class: "mp-note" }, icons.shield(), h("span", {}, `The first time you pick ${aOrAn(companyOf(m.ref.provider))} model, Athena asks before sending anything to ${makerOf(m.ref.provider)?.ownServer ? "your server" : companyOf(m.ref.provider)}.`)));
     if (m && !state!.configured[m.ref.provider]) notes.push(h("p", { class: "mp-note mp-note--warn" }, icons.maybe(), h("span", {}, `${companyOf(m.ref.provider)} isn't set up on this site, so this model can't run yet. Pick another one.`)));
-    const sub = m ? (m.ref.provider === "openrouter" ? `${maker(m)} on OpenRouter` : companyOf(m.ref.provider)) : null;
+    const sub = m ? (resells(m.ref.provider) ? `${maker(m)} on ${companyOf(m.ref.provider)}` : companyOf(m.ref.provider)) : null;
     const parts: Array<HTMLElement | null> = [
       h("p", { class: "mp-detail__eyebrow" }, isGone ? "Your choice" : inUse ? "In use" : "Chosen"),
       h("h3", { class: "mp-detail__name", id: `${id}-dname` }, m ? title(m) : c?.label ?? ""),

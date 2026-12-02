@@ -8,56 +8,26 @@
  *                                         the day's map (WebP, revalidated by ETag), or
  *                                         JSON { state } when there isn't one: no_key,
  *                                         key_rejected, no_places, unavailable.
- *  - GET    /api/maps-art                 whether a TMDB key is kept (never the key) and how much art.
- *  - POST   /api/maps-art/tmdb            { key }: try it, keep it if it works, and send back
- *                                         a sample poster.
- *  - POST   /api/maps-art/tmdb/test, DELETE /api/maps-art/tmdb
+ *  - GET    /api/maps-art                 whether keys can be kept here, and how much art.
  *  - GET    /api/maps-art/preview/light|dark|poster
- *                                         the sample from the last good test, so Settings
- *                                         shows what your maps and posters look like. A map
- *                                         key is set on its source (Settings → Services), whose
- *                                         check keeps the map samples (lib/static-map.ts).
+ *                                         the sample from the last good check, so Settings
+ *                                         shows what your maps and posters look like. Map
+ *                                         and TMDB keys are set on their sources (Settings →
+ *                                         Services), whose checks keep the samples
+ *                                         (lib/static-map.ts, sources/themoviedb/server.ts).
  *
  * Nothing here logs a key, a place, a title or an image address.
  */
 import { artCount, isArtId, readArt, type ArtSize } from "../../../lib/art";
-import { testTmdbKey } from "../../../sources/themoviedb/server";
-import { mapsArtStatus, removeKey, saveTmdbKey, setKeyStatus, tmdbKeyForTest } from "../../../lib/art-settings";
 import { isValidDate } from "../../../lib/dates";
 import { secretBoxConfigured } from "../../../lib/secret-box";
 import { openBytes } from "../../../lib/data-box";
-import { dayMap, keepSamples, mapStore, sampleKey, SAMPLES, type MapSize, type MapTheme, type Sample } from "../../../lib/static-map";
+import { dayMap, mapStore, sampleKey, SAMPLES, type MapSize, type MapTheme, type Sample } from "../../../lib/static-map";
 
 type Json = (data: unknown, status?: number) => Response;
 
 export const ART_CACHE = "private, max-age=31536000, immutable";
 export const MAP_CACHE = "private, no-cache";
-
-const dataUri = (b: Buffer) => `data:image/webp;base64,${b.toString("base64")}`;
-
-/** Words for the app. */
-export const MAPS_ART_COPY = {
-  noEncryption: "Athena can't keep keys here yet: its encryption key for sign-ins isn't set.",
-  tmdbRejected: "TMDB didn't accept that key. Copy the API key (or the read access token) again from TMDB.",
-  tmdbUnreachable: "Couldn't reach TMDB. Try again in a minute.",
-  pasteKey: "Paste the key first.",
-  noKept: "There's no key to test. Add one first.",
-};
-
-async function readBody(req: Request): Promise<Record<string, unknown>> {
-  try {
-    const b = await req.json();
-    return b && typeof b === "object" ? (b as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function dropSamples(which: Sample[]): Promise<void> {
-  for (const k of which) await mapStore().delete(sampleKey(k)).catch(() => undefined);
-}
-
-const cleanKey = (raw: unknown) => (typeof raw === "string" ? raw.trim().replace(/\s+/g, "") : "");
 
 /** Handles /api/art/*, /api/days/:date/map and /api/maps-art/*; null for anything else. */
 export async function handleArtRoutes(req: Request, url: URL, segments: string[], json: Json, cors: Record<string, string>): Promise<Response | null> {
@@ -115,40 +85,9 @@ export async function handleArtRoutes(req: Request, url: URL, segments: string[]
       if (!bytes) return json({ error: "Not found" }, 404);
       return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/webp", "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff", ...cors } });
     }
-    if (segments.length === 2) {
-      if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
-      return json({ ...(await mapsArtStatus()), art_count: await artCount() });
-    }
-    const which = second === "tmdb" ? second : null;
-    if (!which || segments.length > 4 || (third && third !== "test")) return json({ error: "Not found" }, 404);
-
-    if (req.method === "DELETE" && !third) {
-      await removeKey(which);
-      await dropSamples(["poster"]);
-      return json({ ...(await mapsArtStatus()), art_count: await artCount() });
-    }
-    if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-    if (!secretBoxConfigured()) return json({ error: MAPS_ART_COPY.noEncryption }, 503);
-    const testing = third === "test";
-
-    let key: string;
-    if (testing) {
-      const kept = await tmdbKeyForTest();
-      if (!kept) return json({ error: MAPS_ART_COPY.noKept }, 404);
-      key = kept;
-    } else {
-      key = cleanKey((await readBody(req)).key);
-      if (!key || key.length > 600) return json({ error: MAPS_ART_COPY.pasteKey }, 400);
-    }
-    const tried = await testTmdbKey(key);
-    if (!tried.ok) {
-      if (testing && tried.reason === "rejected") await setKeyStatus("tmdb", "rejected");
-      return json({ error: tried.reason === "rejected" ? MAPS_ART_COPY.tmdbRejected : MAPS_ART_COPY.tmdbUnreachable, reason: tried.reason }, tried.reason === "rejected" ? 400 : 502);
-    }
-    if (testing) await setKeyStatus("tmdb", "working");
-    else await saveTmdbKey(key);
-    await keepSamples({ poster: tried.poster });
-    return json({ ...(await mapsArtStatus()), art_count: await artCount(), preview: { poster: dataUri(tried.poster) } });
+    if (segments.length !== 2) return json({ error: "Not found" }, 404);
+    if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    return json({ setup: { encryption: secretBoxConfigured() }, art_count: await artCount() });
   }
 
   return null;

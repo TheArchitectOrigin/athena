@@ -138,6 +138,8 @@ import { askSeedCard } from "../components/nudge-card";
 import { PICTURE_STEP, SAMPLE_PROMPTS, modelLine, paintSamplePicture, pictureCard, picturesEl, samplePictureAsk, samplePictureModel, syncPictureSlots, takeSampleFellBack, type ModelNote, type ShownPicture } from "../components/ask-picture";
 import { archiveSamplePicture, pictureKey, restorePicture } from "../db/ask-pictures";
 import { modelLabel } from "../../../lib/model-label";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
+import { SAMPLE_GEMINI } from "../db/sample-models";
 import type { ModelRef } from "../../../lib/model-types";
 import { thinkingModel, visionWarning, visionWords, type VisionWarning } from "../lib/vision-warning";
 import { loadModels } from "../db/models";
@@ -1462,7 +1464,7 @@ async function samplePicture(q: string, c: Chat, step: (x: AskStep) => void, tex
   };
   if (!ref) return plainReply(PICTURES_OFF_TEXT, { setting: PICTURE_SETTING });
   const change = wants === "change";
-  if (change && ref.provider !== "gemini") return plainReply(CANT_CHANGE);
+  if (change && !makerOf(ref.provider)?.pictures?.changes) return plainReply(CANT_CHANGE);
   const file = await paintSamplePicture(change ? "night" : "dusk");
   const words = SAMPLE_PROMPTS[change ? "night" : "dusk"];
   const id = `${PICTURE_STEP}${file.id}`;
@@ -3725,7 +3727,7 @@ export function renderAsk(ctx: AskContext): { el: HTMLElement; destroy: () => vo
         if (c.assistant_id === SAMPLE_MUSE_ID && /\b(lego|ferrari|price|gift)/i.test(q)) {
           await playSampleSteps([["Looking at your gift ideas", "Looked at your gift ideas"], ["Checking prices", "Checked prices"]], step);
           // Moss thinks with Gemini 3.5 Flash in sample mode: her replies say so (components/ask-picture.ts modelLine).
-          const own = { text: "The Lego Ferrari is £34 at Smyths, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there.", sources: [], related: [], searched: "Checked prices", skipped: [], found: true, flagged: false, model: { provider: "gemini" as const, model: "gemini-3.5-flash" } };
+          const own = { text: "The Lego Ferrari is £34 at Smyths, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there.", sources: [], related: [], searched: "Checked prices", skipped: [], found: true, flagged: false, model: SAMPLE_GEMINI };
           if (text) await playSampleText(own.text, text, stop.signal);
           return own;
         }

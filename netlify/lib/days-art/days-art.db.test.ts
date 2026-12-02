@@ -47,7 +47,7 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
   M.useMapStore(() => store("athena-maps"));
 
   for (const t of ["art_sources", "art"]) await qRaw(`DELETE FROM ${t}`);
-  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:maptiler", "source:stadia", "services"]]);
+  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:maptiler", "source:stadia", "source:themoviedb", "services"]]);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'location' AND day = $1::date`, [DAY]);
 
   const call = async (method: string, path: string, opts: { body?: unknown; token?: string | null; headers?: Record<string, string> } = {}) => {
@@ -248,11 +248,13 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
     assert.equal((await call("GET", "/art/BBBBBBBBBBBBBBBBBBBBBB")).status, 404);
 
     // ----- TMDB: a refused key isn't kept; a good one finds the poster for a title. -----
-    res = await call("POST", "/maps-art/tmdb", { body: { key: "tmdb-bad" } });
+    res = await call("PUT", "/sources/themoviedb/settings", { body: { secrets: { api_key: "tmdb-bad" } } });
     assert.equal(res.status, 400);
-    res = await call("POST", "/maps-art/tmdb", { body: { key: "tmdb-good" } });
+    assert.equal((await res.json()).reason, "bad_key");
+    res = await call("PUT", "/sources/themoviedb/settings", { body: { secrets: { api_key: "tmdb-good" } } });
     assert.equal(res.status, 200);
-    assert.match((await res.json()).preview.poster, /^data:image\/webp;base64,/);
+    assert.equal((await res.json()).ready, true);
+    assert.equal((await call("GET", "/maps-art/preview/poster")).headers.get("content-type"), "image/webp", "the check kept a sample poster");
     // The miss before the key was a skip, not a remembered miss: asked now.
     out = await A.attachArt([entries[5]], { budgetMs: 10_000 });
     assert.equal(out[0].art?.id, art.id, "the same poster bytes again: still one image");

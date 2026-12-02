@@ -311,7 +311,7 @@ function countPill(n: number): HTMLElement {
   return h("span", { class: "src-pill", "aria-label": `${n} ${plural(n, "needs", "need")} you` }, String(n));
 }
 
-function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (id: SettingsSection | `services/${string}`) => void; connected: string | null; /** A phone page of its own: its heading is the page's h1. */ page?: boolean; /** Appearance: a theme to open in its editor (#/settings/appearance/<id>). */ theme?: string | null; /** Services: a source's page (#/settings/services/<id>). */ source?: string | null }): { el: HTMLElement; destroy: () => void } {
+function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (id: SettingsSection | `services/${string}` | `models/${string}`) => void; connected: string | null; /** A phone page of its own: its heading is the page's h1. */ page?: boolean; /** Appearance: a theme to open in its editor (#/settings/appearance/<id>). */ theme?: string | null; /** Services or AI models: a source's page (#/settings/services/<id>, #/settings/models/<id>). */ source?: string | null }): { el: HTMLElement; destroy: () => void } {
   if (id === "services") {
     // Loaded with its own code, so Settings stays light.
     const source = ctx.source;
@@ -360,12 +360,17 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
     void import("../components/day-settings").then((m) => slot.append(m.daysSettingsSection().el));
     return { el: slot, destroy: () => undefined };
   }
+  if (id === "models" && ctx.source) {
+    // An AI source's page, inside AI models (#/settings/models/<id>).
+    const source = ctx.source;
+    return lazySection(() => import("../components/source-settings").then((m) => m.sourcePage(source, { back: () => ctx.open("models"), backLabel: "AI models", page: ctx.page })));
+  }
   if (id === "models") {
     // Loaded with the picker, so Settings stays light (components/models-settings.ts).
     const slot = h("div", { style: "display:contents" });
     let done = () => undefined as void;
     void import("../components/models-settings").then((m) => {
-      const c = m.modelsSettingsSection({ page: ctx.page });
+      const c = m.modelsSettingsSection({ page: ctx.page, open: (to) => ctx.open(`models/${to}`) });
       slot.append(c.el);
       done = c.destroy;
     });
@@ -470,12 +475,13 @@ export function renderSettings(ctx: {
   if (ctx.section === "skills" || ctx.section?.startsWith("skills/")) return skillsPage(ctx.section, (id) => ctx.go("settings", { noteId: id }));
   // #/settings/appearance/<id>: Appearance, with that theme's editor open (a theme added through Community lands here).
   const themeAt = ctx.section?.startsWith("appearance/") ? decodeURIComponent(ctx.section.slice("appearance/".length)) : null;
-  // #/settings/services/<id>: a source's page, inside Services.
-  const sourceAt = ctx.section?.startsWith("services/") ? decodeURIComponent(ctx.section.slice("services/".length)) : null;
-  const plain = themeAt !== null ? "appearance" : sourceAt !== null ? "services" : ctx.section;
+  // #/settings/services/<id>: a source's page, inside Services; #/settings/models/<id>: an AI source's, inside AI models.
+  const sourceHome = ctx.section?.startsWith("services/") ? "services" : ctx.section?.startsWith("models/") ? "models" : null;
+  const sourceAt = sourceHome ? decodeURIComponent(ctx.section!.slice(sourceHome.length + 1)) : null;
+  const plain = themeAt !== null ? "appearance" : sourceHome ?? ctx.section;
   const asked = plain ? ALIASES[plain] ?? plain : null;
   const chosen = SECTIONS.find((s) => s.id === asked)?.id ?? (asked && asked in SUBPAGES ? (asked as SettingsSection) : null);
-  const open = (id: SettingsSection | `services/${string}` | null) => ctx.go("settings", { noteId: id });
+  const open = (id: SettingsSection | `services/${string}` | `models/${string}` | null) => ctx.go("settings", { noteId: id });
   const go = (view: ViewId) => ctx.go(view);
   const sectionCtx = { go, open, connected: ctx.connected, theme: themeAt, source: sourceAt };
   const head = () => pageHead({ title: "Settings", lede: "Make Athena fit how you keep track of things." });
@@ -545,8 +551,8 @@ export function renderSettings(ctx: {
   }
 
   const body = section(chosen, { ...sectionCtx, page: true });
-  // A source's page goes back to Services.
-  const parent = sourceAt !== null ? "services" : (SUBPAGES[chosen] ?? null);
+  // A source's page goes back to Services, or to AI models for an AI source.
+  const parent = sourceHome ?? (SUBPAGES[chosen] ?? null);
   const back = h("button", { class: "settings__back", type: "button" }, icons.back(), parent ? SECTIONS.find((s) => s.id === parent)!.label : "Settings");
   back.addEventListener("click", () => open(parent));
   return { el: h("div", { class: "view settings settings--page" }, h("div", { class: "settings__page-head" }, back), body.el), destroy: body.destroy };

@@ -29,7 +29,7 @@ export const isServiceId = (v: unknown): v is ServiceId => typeof v === "string"
 
 /**
  * The owner's choice for one service. `use` missing: the default. `backup` missing: the default source when it isn't
- * the one in use; null: none.
+ * the one in use, else the one marked backup; null: none.
  */
 export interface ServiceChoice {
   use?: string;
@@ -49,6 +49,7 @@ export interface ServiceMeta {
   live?: true;
   reverse?: true;
   default?: true;
+  backup?: true;
 }
 export function serviceMeta(m: SourceManifest, service: ServiceId): ServiceMeta {
   return ((m.capabilities as Record<string, unknown>)[service] ?? {}) as ServiceMeta;
@@ -85,8 +86,8 @@ export function resolveService(
   if (choice?.backup === null) backup = null;
   else if (choice?.backup) backup = usable.some((m) => m.id === choice.backup) && choice.backup !== use.id ? choice.backup : null;
   else {
-    const d = usable.find((m) => serviceMeta(m, service).default);
-    backup = d && d.id !== use.id ? d.id : null;
+    const d = usable.find((m) => m.id !== use.id && serviceMeta(m, service).default) ?? usable.find((m) => m.id !== use.id && serviceMeta(m, service).backup);
+    backup = d?.id ?? null;
   }
   return { use: use.id, backup, why };
 }

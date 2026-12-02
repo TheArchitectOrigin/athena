@@ -10,6 +10,10 @@ import { answerQuestion, historySourcesBlock, isRequest, limits, parseAnswerHist
 import type { Step } from "./steps";
 import { forgetRefused } from "./ask-tool-pick";
 import { systemText } from "./llm/shared";
+import { defineSource } from "./sources/types";
+import { resolveService } from "./source-settings";
+import { webSearcherOf, type WebSearchImplementation } from "./capabilities/search.server";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 const NOW = new Date("2026-11-12T10:00:00Z");
 const TZ = "Europe/London";
@@ -249,6 +253,81 @@ test("a web search is offered while the switch is on, shown as a step, and its p
   assert.equal(reply.searched, "Searched your notes and the web");
   assert.equal(reply.imports, undefined, "a web page isn't saved to Athena");
   assert.ok(steps.some((s) => s.id === "web:ws1" && s.done && s.text === "Searched the web for UK passport renewal time"));
+});
+
+test("a search source the owner picked in Services does Ask's web searches, and the built-in one stays the default", async () => {
+  // A made-up search engine with its own API, declared here and nowhere else.
+  const engine = defineSource({
+    id: "example-search",
+    label: "Example Search",
+    tagline: "A search engine for tests",
+    icon: "globe",
+    category: "other",
+    order: 30_400,
+    regions: "*",
+    hosts: ["search.example.com"],
+    account: false,
+    url: "https://search.example.com",
+    auth: "none",
+    connections: [{ id: "key", auth: "none", via: "settings", provides: ["search.web"] }],
+    capabilities: { "search.web": { about: "Example results" } },
+    settings: [{ id: "api_key", kind: "secret", label: "API key" }],
+    scope: "",
+    readTools: [],
+    recipes: [],
+    help: "Made up for a test.",
+  });
+  const asked: string[] = [];
+  const impl: WebSearchImplementation = {
+    async search(_s, query) {
+      asked.push(query);
+      return [{ title: "Renew or replace your adult passport", url: "https://www.gov.uk/renew-adult-passport", snippet: "It takes up to 3 weeks.", age: "2 days ago" }, { title: "Not a link", url: "ftp://nope" }];
+    },
+  };
+  const builtIn = SOURCE_MANIFESTS.find((m) => (m.capabilities as Record<string, { builtin?: true }>)["search.web"]?.builtin)!;
+  const all = [...SOURCE_MANIFESTS, engine];
+  const ready = new Set([builtIn.id, engine.id]);
+  const settings = { id: engine.id, values: { api_key: "example-key" }, state: {}, note: async () => undefined };
+  const entry = (id: string) => (id === engine.id ? { manifest: engine, impl, settings } : { manifest: builtIn, impl: { builtin: true } as const, settings: { ...settings, id } });
+
+  // Nothing picked: the built-in search, so Ask keeps its own search tool.
+  const byDefault = resolveService(all, "search.web", ready, undefined);
+  assert.equal(byDefault.use, builtIn.id);
+  assert.equal(webSearcherOf([byDefault.use!, byDefault.backup].filter((x): x is string => !!x).map(entry)), null);
+
+  // Picked: it searches, with the built-in one as its backup (which Ask can't call, so it's left out).
+  const picked = resolveService(all, "search.web", ready, { use: engine.id });
+  assert.deepEqual([picked.use, picked.backup], [engine.id, builtIn.id]);
+  const searcher = webSearcherOf([picked.use!, picked.backup!].map(entry))!;
+  assert.equal(searcher.label, "Example Search");
+
+  const page = "https://www.gov.uk/renew-adult-passport";
+  const m = scripted([
+    [{ type: "tool_use", id: "s1", name: "web_search", input: { query: "UK passport renewal time" } }],
+    (p) => {
+      const last = JSON.stringify(p.messages.at(-1));
+      assert.match(last, /Renew or replace your adult passport — https:\/\/www\.gov\.uk\/renew-adult-passport \(2 days ago\)/, "the results go back to the model");
+      assert.ok(!last.includes("ftp://"), "only results Ask can cite");
+      return [answer({ text: "Renewals take up to three weeks [1].", general: true, sources: [{ ref: page, title: "gov", date: "" }] })];
+    },
+  ]);
+  const steps: Step[] = [];
+  const reply = await answerQuestion("How long does a UK passport renewal take right now?", { ...deps(m.client, true), webSearch: async () => searcher }, { ...opts, onStep: (s) => steps.push(s) });
+  const tool = m.tools(0).find((t) => t.name === "web_search")!;
+  assert.equal(tool.type, undefined, "Ask's own tool, not the provider's server search");
+  assert.ok(tool.input_schema);
+  assert.ok(!JSON.stringify(m.sent[0].tools).includes("web_search_2025"));
+  assert.deepEqual(asked, ["UK passport renewal time"]);
+  assert.deepEqual(reply.sources, [{ n: 1, kind: "web", id: null, url: page, title: "Renew or replace your adult passport", date: null, account: null }]);
+  assert.equal(reply.searched, "Searched your notes and the web");
+  assert.ok(steps.some((s) => s.id === "web:s1" && s.done && s.text === "Searched the web for UK passport renewal time"));
+
+  // A query holding an email address never reaches the source, and web search stops for the rest of the answer.
+  asked.length = 0;
+  const leak = scripted([[{ type: "tool_use", id: "s2", name: "web_search", input: { query: "who is gayle@example.com" } }], [answer({ text: "I couldn't find that.", found: false })]]);
+  await answerQuestion("Look up this person", { ...deps(leak.client, true), webSearch: async () => searcher }, opts);
+  assert.deepEqual(asked, []);
+  assert.ok(!leak.toolNames(1).includes("web_search"));
 });
 
 test("a web page the search didn't return can't be cited", async () => {

@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { annotate, cleanAssistantModels, cleanSettings, defaultFor, fallbackRef, fallbackTarget, messageModel, ModelChoiceError, resolveImageModel, resolveJobModel, resolveThinkModel, withFallback } from "./models";
-import { forgetCatalogue, SNAPSHOT, type GatewayList } from "./model-catalogue";
+import type { GatewayList } from "./model-catalogue";
+import { forgetGatewayList as forgetCatalogue, SNAPSHOT } from "../sources/netlify-ai/models";
 import { JOBS, type JobId } from "./model-types";
 
 delete process.env.NETLIFY_DB_URL;

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { answerQuestion, type AnswerDeps, type SourceAccount } from "../answer";
 import { clientFor } from "./index";
 import { REFUSAL_WAITS_MS } from "./client";
-import { PROVIDERS, callsAndResults, fakeClaude, fakeGateway, injectGateway, keyFor, removeGateway, type Provider } from "./testing";
+import { PROVIDERS, callsAndResults, fakeClaude, fakeGateway, injectGateway, keyFor, removeGateway, type Provider } from "./fixtures/gateway";
 import { forgetRefused } from "../ask-tool-pick";
 
 process.env.ANTHROPIC_API_KEY ??= "test";

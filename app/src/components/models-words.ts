@@ -5,7 +5,8 @@
  * models a role offers, newer and withdrawn models, search, and what taking an agreement
  * back changes.
  */
-import { DEFAULT_MODELS, JOBS, PROVIDER_NAMES, PROVIDERS, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel, type Tier } from "../../../lib/model-types";
+import { makerOf, makers } from "../../../lib/capabilities/ai-registry";
+import { DEFAULT_MODELS, JOBS, providerIds, providerName, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel, type Tier } from "../../../lib/model-types";
 import { locale as ownerLocale } from "../../../lib/region";
 
 /** Who a choice is for: one of the owner's four, one background job, or one assistant's thinking or pictures. */
@@ -54,7 +55,7 @@ export function targetLabel(t: Target): string {
   return t.role === "think" || t.role === "image" ? ROLE_LABELS[t.role] : TIERS[t.role].label;
 }
 
-export const companyOf = (p: ProviderId): string => PROVIDER_NAMES[p];
+export const companyOf = (p: ProviderId): string => providerName(p);
 
 /** "Claude Sonnet 5.5", or the gateway's id for a model Athena has no notes on. */
 export function modelName(ref: ModelRef, catalogue: readonly CatalogueModel[]): string {
@@ -91,7 +92,16 @@ export function factsPhrase(f: readonly string[]): string {
 }
 
 /** Changing a picture needs a Gemini model: OpenAI's edit endpoint is multipart, which the gateway refuses. */
-export const changesPictures = (m: CatalogueModel): boolean => m.abilities.images && m.ref.provider === "gemini";
+export const changesPictures = (m: CatalogueModel): boolean => m.abilities.images && !!makerOf(m.ref.provider)?.pictures?.changes;
+
+/** The companies whose picture models can change a picture you add: "Google". */
+export const changersWords = (): string => {
+  const names = makers().filter((x) => x.capabilities.ai!.maker!.pictures?.changes).map((x) => x.capabilities.ai!.maker!.company);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : (names[0] ?? "another");
+};
+
+/** A maker whose ids carry another maker in front (OpenRouter's "deepseek/…"): its models are shown by that maker. */
+export const resells = (p: ProviderId): boolean => !!makerOf(p)?.makers;
 
 /** Can this model do the role at all? Models that can't think aren't offered for thinking. */
 export function offeredFor(role: PickRole, m: CatalogueModel): boolean {
@@ -140,7 +150,7 @@ export const notePieces = (n: RowNote): [string, string] => (n.name && n.text.en
 
 /** Every model the role offers, by company in the gateway's order, keeping the catalogue's order within each (newest first). */
 export function byCompany(models: readonly CatalogueModel[]): Array<{ provider: ProviderId; models: CatalogueModel[] }> {
-  return PROVIDERS.map((provider) => ({ provider, models: models.filter((m) => m.ref.provider === provider) })).filter((g) => g.models.length);
+  return providerIds().map((provider) => ({ provider, models: models.filter((m) => m.ref.provider === provider) })).filter((g) => g.models.length);
 }
 
 // ---------- search ----------

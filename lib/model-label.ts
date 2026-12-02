@@ -3,7 +3,8 @@
  * "claude-sonnet-5-5" is "Claude Sonnet 5.5", "gpt-image-2" is "GPT Image 2". For the "Answered with" line and a
  * picture's receipt, where the catalogue (GET /api/models) may not be at hand. Pure: the server and the app share it.
  */
-import { PROVIDER_NAMES, type ModelRef } from "./model-types";
+import { makers } from "./capabilities/ai-registry";
+import { providerName, type ModelRef } from "./model-types";
 
 const WORDS: Record<string, string> = { gpt: "GPT", gemini: "Gemini", claude: "Claude", llama: "Llama", ai: "AI", mini: "mini", nano: "nano", oss: "OSS" };
 
@@ -26,12 +27,12 @@ function word(w: string): string {
 }
 
 /** The company, as the app names it: "Google" for Gemini. */
-export const companyOf = (ref: ModelRef): string => PROVIDER_NAMES[ref.provider];
+export const companyOf = (ref: ModelRef): string => providerName(ref.provider);
 
 /** "Gemini" or "Claude": the family a model is known by, for short lines ("Gemini didn't answer"). The company when there's no family. */
 export function familyOf(ref: ModelRef): string {
   const first = modelLabel(ref).split(/[\s-]/)[0];
-  return ["Claude", "Gemini", "GPT", "Llama"].includes(first) ? first : companyOf(ref);
+  return makers().some((m) => m.capabilities.ai!.maker!.families?.includes(first)) ? first : companyOf(ref);
 }
 
 /**

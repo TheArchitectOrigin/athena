@@ -7,7 +7,8 @@
  *    Services), and adding it here makes that source draw your maps.
  *  - Posters and covers: which services send their own artwork, how many
  *    images Athena keeps, and an optional TMDB key for film and TV posters
- *    the others don't cover, with a sample poster once it works.
+ *    the others don't cover, with a sample poster once it works. The key is
+ *    TMDB's own setting, the same one its page under Services sets.
  *  - A line on what leaves Athena.
  *  - Open maps in: Apple Maps, Google Maps or OpenStreetMap for "Open map",
  *    kept on this device (lib/map-app.ts), so it works offline too.
@@ -23,10 +24,11 @@ import { confirmDialog } from "./confirm";
 import { mapSketch } from "./day-map";
 import { errorText } from "../lib/connectors-ui";
 import { prefersReducedMotion } from "../lib/motion";
-import { addTileKey, addTmdbKey, fetchMapsArt, fetchSample, removeTmdbKey, testTmdbKey, TMDB_KEYS_URL, type MapsArtStatus } from "../db/art-api";
-import { fetchServices, forgetSourceSettings, type ServiceState } from "../db/source-settings";
+import { addTileKey, fetchMapsArt, fetchSample, type MapsArtStatus } from "../db/art-api";
+import { fetchServices, fetchSourceSettings, forgetSourceSettings, saveSourceSettings, type ServiceState, type SourceSettingsState } from "../db/source-settings";
 import { providersOf } from "../../../lib/source-settings";
 import type { SourceManifest } from "../../../lib/sources/types";
+import type { ArtMeta } from "../../../lib/capabilities/art";
 import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { choiceChips } from "./fields";
 import { getMapApp, MAP_APP_LABELS, setMapApp } from "../lib/map-app";
@@ -48,8 +50,6 @@ export const COPY = {
   working: (label: string) => `Working · ${label}`,
   rejected: (label: string) => `${label} stopped accepting your key. Maps are paused until you add a new one.`,
   mapOn: "Maps are on. Each day with places now shows one.",
-  test: "Test",
-  testing: "Testing…",
   change: "Change",
   remove: "Remove",
   removeMapTitle: "Remove the map key?",
@@ -65,7 +65,6 @@ export const COPY = {
   tmdbStepCopy: "Under Settings, then API, copy the API key.",
   tmdbOn: "TMDB is on. Missing posters fill in over the next few days.",
   tmdbRejected: "TMDB stopped accepting your key. Add a new one to keep finding posters.",
-  testedTmdb: "Your TMDB key works",
   removeTmdbTitle: "Remove the TMDB key?",
   removeTmdbBody: "Posters already saved stay. New films and shows only get artwork from your other services.",
   tmdbRemoved: "TMDB key removed",
@@ -79,6 +78,10 @@ export const COPY = {
 };
 
 const SOURCES = ["Letterboxd", "Spotify", "Last.fm", "Steam", "Plex", "Jellyfin", "Open Library"];
+
+/** The film and TV poster source that takes a key of its own (TMDB), from the manifests. */
+const posterSource = SOURCE_MANIFESTS.find((m) => (m.capabilities as { art?: ArtMeta }).art?.kinds.includes("film") && m.settings?.some((f) => f.kind === "secret"));
+const TMDB = posterSource?.id ?? "";
 
 /** The sources that can draw maps, in directory order. */
 const tileSources = (): SourceManifest[] => providersOf(SOURCE_MANIFESTS, "map.tiles");
@@ -96,18 +99,19 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
   let status: MapsArtStatus | null = null;
   /** The Maps service: which source draws, and how each stands. */
   let tiles: ServiceState | null = null;
+  /** TMDB's own settings: whether its key is set, and whether TMDB refused it. */
+  let tmdb: SourceSettingsState | null = null;
   let provider: string = tileSources()[0]?.id ?? "";
   let destroyed = false;
-  /** Samples handed back by the last add or test, so they show without another request. */
-  const fresh: { light?: string; dark?: string; poster?: string } = {};
   const objectUrls: string[] = [];
 
   async function load() {
     body.replaceChildren(h("div", { class: "ma-card" }, h("span", { class: "skeleton", style: "height:18px;width:120px" }), h("span", { class: "skeleton", style: "aspect-ratio:600/320;width:100%;border-radius:var(--radius-md)" })));
     try {
-      const [next, services] = await Promise.all([fetchMapsArt(), fetchServices()]);
+      const [next, services, tmdbNow] = await Promise.all([fetchMapsArt(), fetchServices(), posterSource ? fetchSourceSettings(TMDB) : null]);
       if (destroyed) return;
       status = next;
+      tmdb = tmdbNow;
       tiles = services.find((x) => x.id === "map.tiles") ?? null;
       if (tiles?.resolved.use) provider = tiles.resolved.use;
       paint();
@@ -115,12 +119,6 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
       if (destroyed) return;
       body.replaceChildren(h("div", { class: "card empty" }, h("span", { class: "tile" }, icons[navigator.onLine ? "pin" : "wifiOff"]()), h("p", { class: "empty__sub" }, navigator.onLine ? errorText(error, COPY.loadFailed) : COPY.offline)));
     }
-  }
-
-  function apply(next: MapsArtStatus, animate = true) {
-    if (next.preview) Object.assign(fresh, next.preview);
-    status = next;
-    paint(animate);
   }
 
   function paint(animate = false) {
@@ -196,27 +194,7 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
 
   const link = (href: string, text: string) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
 
-  function actions(test: () => Promise<MapsArtStatus>, tested: string, remove: () => Promise<void>): HTMLElement {
-    const t = h("button", { class: "btn btn--soft btn--sm", type: "button" }, COPY.test) as HTMLButtonElement;
-    const r = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, COPY.remove) as HTMLButtonElement;
-    t.addEventListener("click", async () => {
-      t.disabled = true;
-      t.textContent = COPY.testing;
-      try {
-        const next = await test();
-        if (destroyed) return;
-        apply(next);
-        showToast(tested, { icon: "check" });
-      } catch (err) {
-        showToast(errorText(err, COPY.loadFailed), { icon: "wifiOff", timeoutMs: 6000 });
-        if (!destroyed) void load();
-      }
-    });
-    r.addEventListener("click", () => void remove());
-    return h("div", { class: "ma-actions" }, t, r);
-  }
-
-  /** The saved sample, or the one just made, in the current theme. */
+  /** The saved sample in the current theme: kept by the source's check when its key was added. */
   function sample(which: "map" | "poster", animate: boolean): HTMLElement {
     const box = which === "map" ? h("div", { class: `ma-sample${animate && !prefersReducedMotion() ? " ma-sample--new" : ""}` }, mapSketch()) : h("span", { class: "art-img", style: "--art-ratio:0.6667" });
     const key = which === "poster" ? "poster" : isDark() ? "dark" : "light";
@@ -228,26 +206,25 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
         box.replaceChildren(Object.assign(img, { className: "art-img__img" }));
       }
     };
-    if (fresh[key]) show(fresh[key]!);
-    else
-      void fetchSample(key).then((blob) => {
-        if (!blob || destroyed) return;
-        const url = URL.createObjectURL(blob);
-        objectUrls.push(url);
-        show(url);
-      });
+    void fetchSample(key).then((blob) => {
+      if (!blob || destroyed) return;
+      const url = URL.createObjectURL(blob);
+      objectUrls.push(url);
+      show(url);
+    });
     return box;
   }
 
   // ----- Day maps -----
-  /** Change (the source's own page in Services) and Remove, for the source that draws maps. */
-  function mapActions(use: SourceManifest): HTMLElement {
+  /** Change (the source's own page in Services) and Remove, for a source with a key. */
+  function keyActions(id: string, remove: () => Promise<void>): HTMLElement {
     const c = h("button", { class: "btn btn--soft btn--sm", type: "button" }, COPY.change);
     const r = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, COPY.remove);
-    c.addEventListener("click", () => opts.open?.(use.id));
-    r.addEventListener("click", () => void removeMap(use));
+    c.addEventListener("click", () => opts.open?.(id));
+    r.addEventListener("click", () => void remove());
     return h("div", { class: "ma-actions" }, opts.open ? c : null, r);
   }
+  const mapActions = (use: SourceManifest): HTMLElement => keyActions(use.id, () => removeMap(use));
 
   function mapCard(animate: boolean): HTMLElement {
     const head = h("div", { class: "ma-card__head" }, h("div", { class: "ma-card__body" }, h("p", { class: "ma-card__title" }, COPY.mapTitle), h("p", { class: "ma-card__sub" }, COPY.mapSub)));
@@ -303,8 +280,6 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
     try {
       await forgetSourceSettings(use.id);
       tiles = (await fetchServices()).find((x) => x.id === "map.tiles") ?? null;
-      delete fresh.light;
-      delete fresh.dark;
       if (!destroyed) paint(false);
       showToast(COPY.mapRemoved, { icon: "check" });
     } catch (err) {
@@ -319,16 +294,25 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
       { class: "ma-card__head" },
       h("div", { class: "ma-card__body" }, h("p", { class: "ma-card__title" }, COPY.tmdbTitle, h("span", { class: "ma-optional" }, COPY.optional)), h("p", { class: "ma-card__sub" }, COPY.tmdbSub))
     );
-    let tmdb: HTMLElement[];
-    if (s.tmdb?.status === "working") {
-      tmdb = [h("div", { class: "ma-poster" }, sample("poster", animate), h("div", { class: "ma-card__body ma-row" }, h("span", { class: "ma-status" }, COPY.working("TMDB")), actions(testTmdbKey, COPY.testedTmdb, removeTmdb)))];
+    const refused = !!tmdb?.secrets.api_key && tmdb.state.problem === "bad_key";
+    const keysUrl = posterSource?.app?.keyGuide?.steps[0]?.open;
+    let tmdbRows: HTMLElement[];
+    if (tmdb?.ready && !refused) {
+      tmdbRows = [h("div", { class: "ma-poster" }, sample("poster", animate), h("div", { class: "ma-card__body ma-row" }, h("span", { class: "ma-status" }, COPY.working("TMDB")), keyActions(TMDB, removeTmdb)))];
     } else {
-      tmdb = [
-        s.tmdb?.status === "rejected"
-          ? h("div", { class: "conn-callout" }, h("span", { class: "conn-callout__icon" }, icons.bell()), h("div", { class: "conn-callout__body" }, h("p", { class: "conn-callout__sub" }, COPY.tmdbRejected)))
-          : null,
-        steps(COPY.tmdbStepAccount.map((part, i) => (i === 1 ? link(TMDB_KEYS_URL, part) : part)), [COPY.tmdbStepCopy], [COPY.stepPaste]),
-        keyForm({ id: "tmdb-key", label: "TMDB API key", submit: async (key) => apply(await addTmdbKey(key)), done: COPY.tmdbOn }),
+      tmdbRows = [
+        refused ? h("div", { class: "conn-callout" }, h("span", { class: "conn-callout__icon" }, icons.bell()), h("div", { class: "conn-callout__body" }, h("p", { class: "conn-callout__sub" }, COPY.tmdbRejected))) : null,
+        steps(COPY.tmdbStepAccount.map((part, i) => (i === 1 && keysUrl ? link(keysUrl, part) : part)), [COPY.tmdbStepCopy], [COPY.stepPaste]),
+        keyForm({
+          id: "tmdb-key",
+          label: "TMDB API key",
+          submit: async (key) => {
+            tmdb = await saveSourceSettings(TMDB, { secrets: { api_key: key } });
+            if (!destroyed) paint(true);
+          },
+          done: COPY.tmdbOn,
+        }),
+        refused ? h("div", { class: "ma-row" }, h("span", {}), keyActions(TMDB, removeTmdb)) : null,
       ].filter((x): x is HTMLElement => !!x);
     }
     return h(
@@ -346,18 +330,15 @@ export function mapsArtSection(opts: { open?: (sourceId: string) => void } = {})
       ),
       h("div", { class: "ma-sources" }, ...SOURCES.map((x) => h("span", {}, x))),
       s.art_count ? h("p", { class: "ma-count" }, COPY.artCount(s.art_count)) : null,
-      h("hr", { class: "ma-rule" }),
-      tmdbHead,
-      ...tmdb
+      ...(posterSource ? [h("hr", { class: "ma-rule" }), tmdbHead, ...tmdbRows] : [])
     );
   }
 
   async function removeTmdb() {
     if (!(await confirmDialog({ title: COPY.removeTmdbTitle, body: COPY.removeTmdbBody, confirmLabel: COPY.remove, danger: true }))) return;
     try {
-      const next = await removeTmdbKey();
-      delete fresh.poster;
-      if (!destroyed) apply(next, false);
+      tmdb = await forgetSourceSettings(TMDB);
+      if (!destroyed) paint(false);
       showToast(COPY.tmdbRemoved, { icon: "check" });
     } catch (err) {
       showToast(errorText(err, COPY.loadFailed), { icon: "wifiOff" });

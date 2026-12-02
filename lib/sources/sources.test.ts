@@ -119,7 +119,7 @@ test("no source imports another source's folder: what two share is in sources/_s
 });
 
 /** Ids that are also everyday words ("make", "close"), so a literal of one is rarely the source. */
-const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop", "general"];
+const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop", "general", "meta"];
 
 /**
  * Provider ids written as string literals in product code outside sources/ (and the region packs): each one that

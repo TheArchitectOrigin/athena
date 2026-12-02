@@ -1,4 +1,4 @@
-// Source settings on real Postgres: a key carried over by migration 0106 (ElevenLabs) or 0107 (a map tile key) is
+// Source settings on real Postgres: a key carried over by migration 0106 (ElevenLabs), 0107 (a map tile key) or 0108 (TMDB) is
 // read with readSourceSettings, sealed again for its new place, and the service picks carry over without undoing
 // one another. Each migration runs twice.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/source-settings.db.test.ts
@@ -95,4 +95,47 @@ test("0107: a map tile key moves to its source, is resealed on first read, and b
   await put("maps-art", { tiles: { provider: "elsewhere", key: sealed, status: "working", added_at: at, checked_at: at } });
   await run(sql);
   assert.equal((await qRaw(`SELECT 1 FROM settings WHERE key = ANY($1)`, [["source:maptiler", "source:stadia", "source:elsewhere", "services"]])).length, 0);
+});
+
+test("0108: a TMDB key moves to TMDB's own setting, is resealed on first read, and a refused one stays refused", { skip }, async () => {
+  const { qRaw, box, S, run, row, put, manifest, settingsSecretContext } = await setup();
+  const { tmdbKeys } = await import("../../sources/themoviedb/key");
+  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:themoviedb"]]);
+  const at = "2026-11-22T11:00:00Z";
+  const sealed = box.seal("tmdb-test-key", "settings\nmaps-art\ntmdb");
+  await put("maps-art", { tiles: { provider: "maptiler", key: box.seal("tile-test-key", "settings\nmaps-art\ntiles"), status: "working", added_at: at, checked_at: at }, tmdb: { key: sealed, status: "working", added_at: at, checked_at: at } });
+
+  const sql = migration("0108_tmdb-key-setting");
+  await run(sql);
+  await run(sql);
+  assert.deepEqual(await row("source:themoviedb"), { values: {}, secrets: { api_key: sealed }, state: { connected_at: at, checked_at: at } });
+  assert.equal((await row<{ tmdb: { key: string } }>("maps-art"))!.tmdb.key, sealed, "the old row is left as it was");
+
+  assert.equal(await tmdbKeys.key(), "tmdb-test-key", "the lookups read it from its new place");
+  const after = (await row<{ secrets: Record<string, string> }>("source:themoviedb"))!.secrets.api_key;
+  assert.notEqual(after, sealed, "sealed again");
+  assert.equal(box.open(after, settingsSecretContext("themoviedb", "api_key")), "tmdb-test-key", "for its new place");
+  assert.equal((await S.readSourceSettings(manifest("themoviedb")))?.ready, true);
+
+  // Run again after the move: the source's row, resealed, is left alone.
+  await run(sql);
+  assert.equal((await row<{ secrets: Record<string, string> }>("source:themoviedb"))!.secrets.api_key, after);
+
+  // TMDB turning the key away is noted, and lookups stop.
+  await tmdbKeys.refused();
+  assert.equal((await row<{ state: { problem?: string } }>("source:themoviedb"))!.state.problem, "bad_key");
+  assert.equal(await tmdbKeys.key(), null);
+
+  // A key TMDB had refused carries over as refused.
+  await qRaw(`DELETE FROM settings WHERE key = 'source:themoviedb'`);
+  await put("maps-art", { tmdb: { key: box.seal("tmdb-old-key", "settings\nmaps-art\ntmdb"), status: "rejected", added_at: at, checked_at: at } });
+  await run(sql);
+  assert.deepEqual((await row<{ state: unknown }>("source:themoviedb"))?.state, { problem: "bad_key", refused_at: at, connected_at: at, checked_at: at });
+  assert.equal(await tmdbKeys.key(), null, "not used until a new one is added");
+
+  // No TMDB key kept: nothing written.
+  await qRaw(`DELETE FROM settings WHERE key = 'source:themoviedb'`);
+  await put("maps-art", { tiles: { provider: "maptiler", key: "x", status: "working", added_at: at, checked_at: at } });
+  await run(sql);
+  assert.equal(await row("source:themoviedb"), null);
 });

@@ -40,6 +40,7 @@ import type { MapTilesMeta } from "../capabilities/maps";
 import type { GeocodeMeta } from "../capabilities/geocode";
 import type { FxMeta } from "../capabilities/fx";
 import type { WebSearchMeta } from "../capabilities/search";
+import type { AiMeta } from "../capabilities/ai";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -82,6 +83,8 @@ export const CAPABILITY_IDS = [
   "geocode",
   "fx",
   "search.web",
+  // AI models (lib/capabilities/ai.ts): a maker's own models, or a gateway to other makers'. Read on AI models.
+  "ai",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -144,6 +147,7 @@ export interface CapabilityMeta {
   art: ArtMeta;
   metadata: MetadataMeta;
   genres: GenresMeta;
+  ai: AiMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 

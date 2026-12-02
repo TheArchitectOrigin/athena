@@ -1,6 +1,6 @@
 // TMDB: film and show posters, and their genres, running time, year and keywords for Watch & read (./lookups.ts),
-// once the owner adds a key in Settings → Maps and artwork (./key.ts). No account: a public source, not in "Add an
-// account".
+// once the owner adds a key (./key.ts): in Settings → Maps and artwork, or on its page under Services. No account: not
+// in "Add an account".
 import { defineSource } from "../../lib/sources/types";
 import type { ArtMeta } from "../../lib/capabilities/art";
 
@@ -16,11 +16,21 @@ export default defineSource({
   account: false,
   url: "https://api.themoviedb.org/3",
   auth: "none",
-  connections: [{ id: "open", auth: "none", via: "public", provides: ["art", "metadata"] }],
+  connections: [{ id: "key", auth: "none", via: "settings", provides: ["art", "metadata"] }],
   // Its keys start "tmdb:", as they did before it had a folder.
   capabilities: { art: { kinds: ["film", "show"], images: ["image.tmdb.org"], keyPrefix: "tmdb:" } satisfies ArtMeta, metadata: { kinds: ["film", "show"] } },
+  settings: [{ id: "api_key", kind: "secret", label: "API key", placeholder: "Paste it here", help: "Free from TMDB: under Settings, then API, copy the API key." }],
+  app: {
+    keyGuide: {
+      steps: [
+        { title: "Make a free account at TMDB", open: "https://www.themoviedb.org/settings/api" },
+        { title: "Under Settings, then API, copy the API key." },
+        { title: "Paste it here.", fields: "key" },
+      ],
+    },
+  },
   scope: "",
   readTools: [],
   recipes: [],
-  help: "With a TMDB key in Settings → Maps and artwork, Athena looks up film and show posters and details on TMDB. It sends only a title and, when known, its year.",
+  help: "With your TMDB key, Athena looks up film and show posters and details on TMDB. It sends only a title and, when known, its year.",
 });
