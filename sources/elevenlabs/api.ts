@@ -13,11 +13,13 @@
  *   connection). The key never leaves the server.
  * - Dictation: Scribe v2 (batch), called from here with the recording.
  *
- * Every call takes the key as an argument; storing it is lib/voice-settings.ts.
+ * Every call takes the key as an argument; it's kept with the source's other
+ * settings (netlify/lib/source-settings.ts) and handed over by ./server.ts.
  * Nothing here logs a key, a token, audio or text: failures log the status only.
  */
 
 import WebSocket from "ws";
+import { VoiceError } from "../../lib/capabilities/voice";
 
 export const ELEVEN_API = "https://api.elevenlabs.io";
 export const ELEVEN_WSS = "wss://api.elevenlabs.io";
@@ -46,11 +48,11 @@ const SPEECH_TOTAL_MS = 45_000;
 export type ElevenProblem = "bad_key" | "not_allowed" | "no_credits" | "busy" | "voice" | "unreachable" | "failed";
 
 const MESSAGES: Record<ElevenProblem, string> = {
-  bad_key: "ElevenLabs didn't accept the API key. Replace it in Settings → Voice.",
+  bad_key: "ElevenLabs didn't accept the API key. Replace it in Settings → Services.",
   not_allowed: "Your ElevenLabs key isn't allowed to do this. In ElevenLabs, give the key access to Text to Speech, Speech to Text and Voices, or make one without restrictions.",
   no_credits: "Your ElevenLabs account has run out of credits for this month.",
   busy: "ElevenLabs is busy right now. Try again in a moment.",
-  voice: "That voice can't be used with Eleven v4 Turbo. Pick another voice in Settings → Voice.",
+  voice: "That voice can't be used with Eleven v4 Turbo. Pick another voice in Settings → Services.",
   unreachable: "Couldn't reach ElevenLabs. Check your connection and try again.",
   failed: "ElevenLabs couldn't do that right now. Try again in a moment.",
 };
@@ -66,15 +68,11 @@ const STATUS: Record<ElevenProblem, number> = {
   failed: 502,
 };
 
-export class ElevenLabsError extends Error {
-  readonly status: number;
-  constructor(
-    readonly problem: ElevenProblem,
-    message = MESSAGES[problem],
-  ) {
-    super(message);
+export class ElevenLabsError extends VoiceError {
+  declare readonly problem: ElevenProblem;
+  constructor(problem: ElevenProblem, message = MESSAGES[problem]) {
+    super(message, STATUS[problem], problem);
     this.name = "ElevenLabsError";
-    this.status = STATUS[problem];
   }
 }
 

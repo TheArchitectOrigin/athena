@@ -27,7 +27,7 @@ import { showToast } from "../components/toast";
 import { setAudioSession } from "../lib/audio";
 import { MicError, type MicProblem } from "../lib/recorder";
 import { prefersReducedMotion } from "../lib/motion";
-import { fetchVoiceStatus, talkListenUrl, talkSpeak, VoiceApiError, type VoiceProblem } from "../db/voice-api";
+import { talkListenUrl, talkReady, talkSpeak, VoiceApiError, type VoiceProblem } from "../db/voice-api";
 import { openMic, type Mic } from "./mic";
 import { ListenError, startListening, type Listening, type ListenProblem } from "./listener";
 import { playPcmStream, type Playback } from "./player";
@@ -42,7 +42,7 @@ export interface TalkHost {
   ask: (text: string) => Promise<string | null>;
   /** Talk is over: put the composer back. */
   ended: () => void;
-  /** Open the ElevenLabs connection in Settings → Voice (a key or voice to fix). */
+  /** Open Settings → Services (a voice to set up, a key or voice to fix). */
   openSetup: () => void;
   /** Mark the reply being read out (data-speaking on its message), or clear the mark. */
   speaking: (on: boolean) => void;
@@ -97,7 +97,7 @@ const ORB_LABELS: Record<State, string> = {
 interface Problem {
   title: string;
   line: string;
-  /** A button beside the message, e.g. "Set up" → Settings → Voice. */
+  /** A button beside the message, e.g. "Set up" → Settings → Services. */
   action?: { label: string; run: () => void };
   /** Tapping the orb tries again. */
   retry: boolean;
@@ -415,18 +415,18 @@ export function startTalk(ctx: AudioContext | null, host: TalkHost, opts: { samp
 
   // ---------- Problems ----------
   function voiceProblem(reason: VoiceProblem | ListenProblem | null, status?: number): Problem {
-    const fix = { label: "Open Voice settings", run: () => host.openSetup() };
+    const fix = { label: "Open Services", run: () => host.openSetup() };
     switch (reason) {
       case "not_connected":
-        return { title: "Talk needs ElevenLabs", line: "Add your key in Settings → Voice to start.", action: { label: "Set up", run: () => host.openSetup() }, retry: true };
+        return { title: "Talk needs a voice", line: "Set one up in Settings → Services to start.", action: { label: "Set up", run: () => host.openSetup() }, retry: true };
       case "bad_key":
-        return { title: "ElevenLabs refused the key", line: "Replace it in Settings → Voice.", action: fix, retry: true };
+        return { title: "ElevenLabs refused the key", line: "Replace it in Settings → Services.", action: fix, retry: true };
       case "not_allowed":
         return { title: "The key can't do this", line: "Allow Text to Speech and Speech to Text for it.", action: fix, retry: true };
       case "no_credits":
         return { title: "Out of ElevenLabs credits", line: "Talk works again when your plan renews.", retry: true };
       case "voice":
-        return { title: "That voice won't work", line: "Pick another in Settings → Voice.", action: fix, retry: true };
+        return { title: "That voice won't work", line: "Pick another in Settings → Services.", action: fix, retry: true };
       case "terms":
         return { title: "One step in ElevenLabs", line: "Accept the Speech to Text terms there, then tap the orb.", retry: true };
       case "busy":
@@ -728,15 +728,15 @@ export function startTalk(ctx: AudioContext | null, host: TalkHost, opts: { samp
     if (focusWasInside) host.bar.querySelector<HTMLElement>(".talk-btn")?.focus();
   }
 
-  /** Check ElevenLabs is set up before asking for the microphone; the first listen fetches its token meanwhile. */
+  /** Check a voice is set up before asking for the microphone; the first listen fetches its token meanwhile. */
   async function begin() {
     if (!sample && !ctx) return fail(MIC_PROBLEMS.unsupported);
     if (!sample) {
       const my = phase;
       try {
-        const s = await fetchVoiceStatus();
+        const ok = await talkReady();
         if (my !== phase || !alive) return;
-        if (!s.connected) return fail(voiceProblem("not_connected"));
+        if (!ok) return fail(voiceProblem("not_connected"));
       } catch {
         // Can't tell: listening will say what's wrong.
       }

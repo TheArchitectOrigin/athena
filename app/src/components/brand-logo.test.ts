@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONNECTOR_PRESETS } from "../../../lib/connector-presets";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { ICON_FALLBACK, hasMark } from "./brand-logo";
 import { icons } from "./icons";
 
@@ -46,9 +47,8 @@ test("a fallback names a real preset whose category icon exists", () => {
 });
 
 test("every mark is for a preset, is hidden from screen readers, and says where it came from", () => {
-  const ids = new Set(CONNECTOR_PRESETS.map((p) => p.id));
-  // ElevenLabs is the voice connection's mark, not a preset (voice-connection.ts).
-  ids.add("elevenlabs");
+  // A source with no account (one set up in Settings → Services) has a mark too.
+  const ids = new Set([...CONNECTOR_PRESETS.map((p) => p.id), ...SOURCE_MANIFESTS.map((m) => m.id)]);
   const marks = written();
   assert.ok(marks.length >= 75, `found ${marks.length} marks`);
   for (const m of marks) {

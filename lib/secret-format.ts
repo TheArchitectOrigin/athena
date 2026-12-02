@@ -3,7 +3,8 @@
  * retiring the v1 format, which had none.
  *
  * Contexts: a connector's secrets are sealed for its id, provider and address;
- * the ElevenLabs key and the map and TMDB keys for their settings rows.
+ * a source's settings secrets (an ElevenLabs key) for its row and field
+ * (lib/source-settings.ts), and the map and TMDB keys for their settings row.
  *
  * Retiring v1: retireV1Secrets(), run by the encrypt-data scheduled function
  * every five minutes on production, seals every v1 value in `connectors` and
@@ -17,6 +18,7 @@
  */
 import { qRaw } from "./db";
 import { currentKeyId, isV1, open, retireV1, seal, secretBoxConfigured, v1Retired } from "./secret-box";
+import { settingsSecretContext } from "./source-settings";
 
 // ---------- contexts ----------
 
@@ -25,8 +27,8 @@ export function connectorContext(c: { id: string; provider: string; url: string 
   return `connector\n${c.id}\n${c.provider}\n${c.url}`;
 }
 
-export const VOICE_ROW = "elevenlabs";
-export const VOICE_CONTEXT = `settings\n${VOICE_ROW}`;
+/** Every source's settings row (lib/source-settings.ts settingsRow). */
+const SOURCE_ROWS = "source:%";
 
 export const ART_ROW = "maps-art";
 export const artContext = (which: "tiles" | "tmdb"): string => `settings\n${ART_ROW}\n${which}`;
@@ -101,10 +103,13 @@ export async function retireV1Secrets(): Promise<FormatPass> {
     out.resealed += done.length;
   }
 
-  const settings = await qRaw<{ key: string; value: Record<string, unknown> | null }>(`SELECT key, value FROM settings WHERE key = ANY($1)`, [[VOICE_ROW, ART_ROW]]);
+  const settings = await qRaw<{ key: string; value: Record<string, unknown> | null }>(`SELECT key, value FROM settings WHERE key = $1 OR key LIKE $2`, [ART_ROW, SOURCE_ROWS]);
   for (const { key, value } of settings) {
+    const secrets = value?.secrets && typeof value.secrets === "object" ? Object.keys(value.secrets) : [];
     const slots: Array<{ path: string[]; context: string }> =
-      key === VOICE_ROW ? [{ path: ["key"], context: VOICE_CONTEXT }] : [{ path: ["tiles", "key"], context: artContext("tiles") }, { path: ["tmdb", "key"], context: artContext("tmdb") }];
+      key === ART_ROW
+        ? [{ path: ["tiles", "key"], context: artContext("tiles") }, { path: ["tmdb", "key"], context: artContext("tmdb") }]
+        : secrets.map((field) => ({ path: ["secrets", field], context: settingsSecretContext(key.slice("source:".length), field) }));
     for (const { path, context } of slots) {
       const sealed = path.reduce<unknown>((at, k) => (at && typeof at === "object" ? (at as Record<string, unknown>)[k] : undefined), value);
       if (typeof sealed !== "string" || !isV1(sealed)) continue;
@@ -126,10 +131,11 @@ export async function retireV1Secrets(): Promise<FormatPass> {
   // Counted again, so a v1 value written meanwhile, or one that changed under the pass, isn't missed.
   const [left] = await qRaw<{ n: number }>(
     `SELECT (SELECT count(*) FROM connectors WHERE credentials LIKE 'v1.%')
-          + (SELECT count(*) FROM settings WHERE key = $1 AND value->>'key' LIKE 'v1.%')
+          + (SELECT count(*) FROM settings s, jsonb_each_text(CASE WHEN jsonb_typeof(s.value->'secrets') = 'object' THEN s.value->'secrets' ELSE '{}'::jsonb END) e
+              WHERE s.key LIKE $1 AND e.value LIKE 'v1.%')
           + (SELECT count(*) FROM settings WHERE key = $2 AND (value #>> '{tiles,key}' LIKE 'v1.%' OR value #>> '{tmdb,key}' LIKE 'v1.%'))
           AS n`,
-    [VOICE_ROW, ART_ROW],
+    [SOURCE_ROWS, ART_ROW],
   );
   if (Number(left?.n ?? 1) > 0) return out;
   await qRaw(

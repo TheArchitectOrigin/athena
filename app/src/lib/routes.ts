@@ -85,7 +85,9 @@ export function parseRoute(hash: string, today = localToday()): Route {
   if (view === "health") return { view: "health", source: null, noteId: id === "wellness" ? "wellness" : null };
   // #/trips/<id>, #/purchases/<id>: a push or Coming up opening one.
   if (view === "trips" || view === "purchases") return { view, source: null, noteId: id ? decodeURIComponent(id) : null };
-  // #/settings, or #/settings/<section> (fields, sources, voice, iphone, api-keys; accounts and collections open sources).
+  // #/settings, or #/settings/<section> (fields, sources, services, iphone, api-keys; accounts and collections open sources, voice opens services).
+  // #/settings/services/<id>: a source's page in Services.
+  if (view === "settings" && id === "services" && path.split("/")[2]) return { view: "settings", source: null, noteId: `services/${decodeURIComponent(path.split("/")[2])}` };
   // #/settings/accounts?connected=<id> is where an account sign-in returns to.
   // #/settings/skills/<id> (or …/new): one of Ask's skills, a page of its own.
   if (view === "settings" && id === "skills" && path.split("/")[2]) return { view: "settings", source: null, noteId: `skills/${decodeURIComponent(path.split("/")[2])}` };
@@ -95,7 +97,9 @@ export function parseRoute(hash: string, today = localToday()): Route {
   // Connectors moved into Settings: old links (and sign-ins started before the move) land there.
   if (view === "connectors") {
     const params = new URLSearchParams(qs ?? "");
-    return { view: "settings", source: params.get("connected"), noteId: params.get("open") === "elevenlabs" ? "voice" : "accounts" };
+    // ?open=<source>: a source set up in Settings → Services (the voice connection was one), now its page there.
+    const open = params.get("open");
+    return { view: "settings", source: params.get("connected"), noteId: open && /^[a-z0-9-]{2,40}$/.test(open) ? `services/${open}` : "accounts" };
   }
   // Reminders moved into Settings, beside Notifications; pushes still link to #/reminders.
   if (view === "reminders") return { view: "settings", source: null, noteId: "reminders" };
@@ -124,6 +128,7 @@ export function routeHash(r: Route): string {
   if (r.view === "recipes") return `#/recipes${r.noteId ? `/${r.noteId.split("/").map(encodeURIComponent).join("/")}` : ""}`;
   if (r.view === "settings" && r.noteId?.startsWith("skills/")) return `#/settings/skills/${encodeURIComponent(r.noteId.slice("skills/".length))}`;
   if (r.view === "settings" && r.noteId?.startsWith("appearance/")) return `#/settings/appearance/${encodeURIComponent(r.noteId.slice("appearance/".length))}`;
+  if (r.view === "settings" && r.noteId?.startsWith("services/")) return `#/settings/services/${encodeURIComponent(r.noteId.slice("services/".length))}`;
   if (r.view === "settings") return `#/settings${r.noteId ? `/${encodeURIComponent(r.noteId)}` : ""}`;
   if (r.view === "team") return `#/team${r.noteId ? `/${r.noteId.split("/").map(encodeURIComponent).join("/")}` : ""}`;
   if (r.view === "community") return `#/community${r.source ? `?${r.source}` : ""}`;

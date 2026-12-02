@@ -1,0 +1,186 @@
+/* Settings → Services (components/services-settings.ts) and a source's page there (components/source-settings.ts).
+   Services' rows are AI models' (styles/models.css); what's here is only what those and the profile, list and field
+   styles don't cover. */
+
+/* ---------- Services ---------- */
+
+.svc-group__lede {
+  margin: calc(-1 * var(--space-2xs)) 0 var(--space-2xs);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* A source's mark stands where AI models has an icon tile. */
+.svc-row > .logo {
+  align-self: start;
+  margin-top: var(--space-3xs);
+}
+
+/* The picker: a short list, the one in use ticked. */
+.svc-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+}
+
+.svc-sheet__hint {
+  margin: 0;
+}
+
+.svc-option {
+  min-height: 64px;
+}
+
+.svc-option[aria-checked="true"] .row__title {
+  font-weight: var(--weight-semibold);
+}
+
+.svc-option[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.svc-option__check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.svc-option__check svg {
+  width: 20px;
+  height: 20px;
+}
+
+.svc-option.is-unready .logo {
+  opacity: 0.6;
+}
+
+.svc-option__setup {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+
+/* ---------- A source's page ---------- */
+
+/* Its role in each service, in a word: quiet unless it's doing the job. */
+.svc-role {
+  padding: 1px var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  line-height: 1.6;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+
+.svc-role.is-idle {
+  background: var(--sunken);
+  color: var(--ink-3);
+}
+
+/* The drawn form: each field's line sits under its control. */
+.ss-prop {
+  align-items: start;
+}
+
+.ss-prop .prop__label {
+  padding-top: var(--space-xs-sm);
+}
+
+.ss-prop--toggle .prop__label {
+  padding-top: var(--space-2xs);
+}
+
+.ss-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3xs);
+  min-width: 0;
+  padding-block: var(--space-3xs);
+}
+
+.ss-field > .prop__input {
+  margin-left: calc(-1 * var(--space-xs-sm));
+}
+
+.ss-field > .switch {
+  align-self: flex-start;
+}
+
+.ss-help {
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--ink-3);
+  padding-bottom: var(--space-2xs);
+}
+
+.ss-secret {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex: 1;
+  min-height: 40px;
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.ss-secret svg {
+  width: 16px;
+  height: 16px;
+  color: var(--good);
+}
+
+.ss-number {
+  max-width: 10ch;
+}
+
+.ss-unit {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.ss-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.ss-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ss-saved {
+  margin: 0;
+}
+
+.ss-forget {
+  display: flex;
+}
+
+/* ElevenLabs' page: the line that points to Services. */
+.voice-services {
+  margin: calc(-1 * var(--space-2xs)) 0 0;
+}
+
+/* Back to Services, above a source's page in the wide layout. */
+.ss-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  align-self: flex-start;
+  margin-bottom: var(--space-xs);
+}
+
+.ss-back svg {
+  width: 16px;
+  height: 16px;
+}
