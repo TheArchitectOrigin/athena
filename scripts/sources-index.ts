@@ -3,11 +3,13 @@
  * lookup, for lib/art.ts), and for the app only sources/marks.ts (every drawn mark), sources/sheets.ts (every import
  * sheet) and sources/panels.ts (every settings page a source draws itself), from the folders in sources/. Checked in:
  * Netlify's function bundler can't expand a glob, so both sides read these files.
- * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS).
+ * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS),
+ * and its connect-src from the sockets the app opens itself (liveSockets below).
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { SourceManifest } from "../lib/sources/types";
 
 const root = join(import.meta.dirname, "..", "sources");
 const ident = (id: string) => id.replace(/[^a-z0-9]+/gi, "_");
@@ -92,9 +94,20 @@ export function renderSheets(folders: string[]): string {
   ].join("\n");
 }
 
-/** netlify.toml with its CSP's frame-src set to 'self', blob: and every embed line's frames. */
-export function renderCsp(toml: string, frames: readonly string[]): string {
-  return toml.replace(/frame-src [^;"]*/, `frame-src 'self' blob: ${frames.join(" ")}`);
+/**
+ * The sockets the app opens itself, so its CSP lets it: each host of a source that listens live (Talk streams the
+ * microphone straight to it, lib/capabilities/voice.ts), as wss://. Every other call to a source's `hosts` is made by
+ * Athena's server, so connect-src doesn't list it.
+ */
+export function liveSockets(manifests: ReadonlyArray<Pick<SourceManifest, "hosts" | "capabilities">>): string[] {
+  const live = manifests.filter((m) => Object.values(m.capabilities as Record<string, { live?: true } | undefined>).some((c) => c?.live));
+  return [...new Set(live.flatMap((m) => m.hosts.map((h) => `wss://${h}`)))].sort();
+}
+
+/** netlify.toml with its CSP's frame-src set to 'self', blob: and every embed line's frames, and connect-src to 'self', blob: and the live sockets. */
+export function renderCsp(toml: string, frames: readonly string[], sockets?: readonly string[]): string {
+  const framed = toml.replace(/frame-src [^;"]*/, `frame-src 'self' blob: ${frames.join(" ")}`);
+  return sockets ? framed.replace(/connect-src [^;"]*/, ["connect-src 'self' blob:", ...sockets].join(" ")) : framed;
 }
 
 export function renderPanels(folders: string[]): string {
@@ -126,8 +139,9 @@ if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
   // The frames come from the manifests, so the index is written before they're read.
   if (!check) for (const [p, text] of files) writeFileSync(p, text);
   const { EMBED_FRAME_HOSTS } = await import("../lib/embeds");
+  const { SOURCE_MANIFESTS } = await import("../sources/index");
   const toml = join(root, "..", "netlify.toml");
-  files.push([toml, renderCsp(readFileSync(toml, "utf8"), EMBED_FRAME_HOSTS)]);
+  files.push([toml, renderCsp(readFileSync(toml, "utf8"), EMBED_FRAME_HOSTS, liveSockets(SOURCE_MANIFESTS))]);
   if (check) {
     const stale = files.filter(([p, text]) => !existsSync(p) || readFileSync(p, "utf8") !== text).map(([p]) => p);
     if (stale.length) {

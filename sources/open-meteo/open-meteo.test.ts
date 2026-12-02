@@ -1,7 +1,12 @@
 // Run: npx tsx --test sources/open-meteo/open-meteo.test.ts
 // Open-Meteo against the weather contract kit, on made-up answers.
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { weatherContract } from "../../lib/capabilities/weather.test-kit";
+import { geocodeContract, kitFetch } from "../../lib/capabilities/geocode.test-kit";
 import { OPEN_METEO } from "./api";
+import { GEOCODE } from "./server";
+import manifest from "./manifest";
 
 const hours = Array.from({ length: 24 }, (_, h) => `2026-11-12T${String(h).padStart(2, "0")}:00`);
 
@@ -33,5 +38,21 @@ weatherContract("Open-Meteo", {
   },
   hours: { date: "2026-11-12", count: 16 },
   days: { from: "2026-11-12", to: "2026-11-13", count: 3 },
+});
+
+geocodeContract("Open-Meteo", {
+  manifest,
+  implementation: GEOCODE,
+  answer: () => ({ results: [{ latitude: 38.72, longitude: -9.13, name: "Lisbon", country: "Portugal" }] }),
+  search: { query: "Lisbon", expect: { lat: 38.72, lng: -9.13, label: "Lisbon, Portugal" } },
+});
+
+test("Open-Meteo: a town by name, cleaned, and only the name sent", async () => {
+  const k = kitFetch(manifest.hosts, () => ({ results: [{ latitude: 38.72, longitude: -9.13, name: "Lisbon", country: "Portugal" }] }));
+  await GEOCODE.search({ id: "open-meteo", values: {}, state: {}, note: async () => undefined }, "  Lisbon <b>", { fetch: k.f });
+  assert.equal(k.urls[0].hostname, "geocoding-api.open-meteo.com");
+  assert.deepEqual([...k.urls[0].searchParams.keys()].sort(), ["count", "format", "language", "name"]);
+  assert.equal(k.urls[0].searchParams.get("name"), "Lisbon b");
+  assert.deepEqual(await GEOCODE.search({ id: "open-meteo", values: {}, state: {}, note: async () => undefined }, "x", { fetch: k.f }), []);
 });
 

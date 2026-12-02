@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
 import { googleClientGuide } from "../_shared/google/setup";
+import { youtube } from "./player";
 
 export default defineSource({
   id: "youtube",
@@ -33,4 +34,5 @@ export default defineSource({
   importer: { format: "youtube", attach: "account", accepts: { ext: ["zip", "json", "html"], mime: ["application/zip", "application/json", "text/html"] } },
   help: "Use the Google client you made for Gmail, if you have one. In that Google Cloud project, turn on the YouTube Data API v3, add the address above to the client, then paste its ID and secret. YouTube doesn't share your watch history with apps, so Athena sees the videos you like, your playlists and your subscriptions.",
   app: { clientGuide: googleClientGuide({ name: "YouTube Data API v3", id: "youtube.googleapis.com" }) },
+  embeds: [{ provider: "youtube", name: "YouTube", kind: "video", mark: "#e5322d", frames: ["https://www.youtube-nocookie.com"], read: youtube }],
 });

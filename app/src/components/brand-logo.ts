@@ -43,8 +43,8 @@ export const hasMark = (provider: string): boolean => provider in MARKS;
 /** A service's mark in a rounded tile. `provider` is a preset id from lib/connector-presets.ts. */
 export function brandLogo(provider: string, size: LogoSize = "md"): HTMLElement {
   const known = provider in MARKS;
-  // A source with no account (set up on its page in Settings) isn't a preset; its manifest has the icon.
-  const preset = known ? undefined : (SOURCE_MANIFESTS.find((m) => m.id === provider) ?? presetFor(provider));
+  // A source with no account in the directory (a service's) still has its manifest's icon.
+  const preset = known ? undefined : (SOURCE_MANIFESTS.find((m) => m.id === provider && m.account === false) ?? presetFor(provider));
   // A known service without a mark shows its category icon; anything else (a custom server) the plug.
   const icon = preset && preset.id !== "custom" ? icons[preset.icon as keyof typeof icons] : undefined;
   const el = document.createElement("span");

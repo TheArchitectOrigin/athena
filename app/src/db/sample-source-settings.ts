@@ -1,6 +1,6 @@
 /**
  * Sample mode's source settings and services (db/source-settings.ts): a made-up ElevenLabs account with an invented
- * voice, and Netlify AI Gateway as listening's backup, kept in memory so choices can be tried.
+ * voice, Netlify AI Gateway as listening's backup, and a made-up map key, kept in memory so choices can be tried.
  */
 import { servicesView, settingsComplete, type ServiceChoice, type ServiceChoices, type ServiceId, type SettingValue } from "../../../lib/source-settings";
 import { SOURCE_MANIFESTS } from "../../../sources/index";
@@ -21,6 +21,10 @@ export const sample = (() => {
   // Keyed by source id; a source with nothing saved has no entry.
   const saved = new Map<string, { values: Record<string, SettingValue | null>; secrets: Record<string, boolean>; state: SourceSettingsState["state"] }>([
     ["elevenlabs", { values: { voice: "sampleVoice0001" }, secrets: { api_key: true }, state: { labels: { voice: "Juniper" }, connected_at: daysAgo(41), checked_at: daysAgo(1) } }],
+    // The first source that draws maps, set up with a made-up key.
+    ...SOURCE_MANIFESTS.filter((m) => m.connections.some((c) => (c.provides as readonly string[]).includes("map.tiles")))
+      .slice(0, 1)
+      .map((m) => [m.id, { values: {}, secrets: { api_key: true }, state: { connected_at: daysAgo(63), checked_at: daysAgo(63) } }] as const),
   ]);
   let choices: ServiceChoices = { "voice.speak": { use: "elevenlabs" }, "voice.listen": { use: "elevenlabs" } };
   const manifest = (id: string) => SOURCE_MANIFESTS.find((m) => m.id === id);

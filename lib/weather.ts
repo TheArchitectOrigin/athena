@@ -14,6 +14,8 @@ import { qRaw } from "./db";
 import { daysBetween, SETTLED_DAYS, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherCapability, type WeatherOffer } from "./capabilities/weather";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import type { Spot } from "./capabilities/transit";
+import { GeocodeBusy } from "./capabilities/geocode";
+import { geocoders, type Geocoder } from "./capabilities/geocode.server";
 import { temperatureIn } from "./region";
 
 export type { DayWeather, ForecastDay, ForecastHour } from "./capabilities/weather";
@@ -226,17 +228,23 @@ export async function forecastDays(spot: Spot, opts: { from: string; to: string;
   return src ? src.implementation.days(spot, opts.from, opts.to, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null) : null;
 }
 
-/** Which source finds towns by name, or null. Tests pass their own; by default the registry's first that can. */
-export type TownFinder = () => Promise<WeatherOffer | null>;
+/** The place-search sources to ask, in order. Tests pass their own; by default the Place search service's. */
+export type TownFinder = () => Promise<Geocoder[]>;
 
-const registeredFinder: TownFinder = async () => {
-  const { townFinder } = await import("../netlify/lib/capability-offers");
-  return townFinder();
-};
-
-/** A town or city by name ("Lisbon"). Only the name is sent. null when nothing matches or it didn't answer. */
+/**
+ * A town or city by name ("Lisbon"), through Place search (Settings → Services). Only the name is sent. null when
+ * nothing matches or no source answered.
+ */
 export async function findTown(name: string, opts: { fetch?: typeof fetch; finder?: TownFinder } = {}): Promise<{ lat: number; lng: number; town: string } | null> {
-  const src = await (opts.finder ?? registeredFinder)().catch(() => null);
-  if (!src?.implementation.geocode) return null;
-  return src.implementation.geocode(name, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null);
+  const clean = name.replace(/[^\p{L}\p{N} ,.'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (clean.length < 2) return null;
+  for (const g of await (opts.finder ?? (() => geocoders()))().catch(() => [])) {
+    try {
+      const hit = (await g.impl.search(g.settings, clean, { fetch: opts.fetch ?? fetch, limit: 1 }))[0];
+      return hit ? { lat: hit.lat, lng: hit.lng, town: hit.label } : null;
+    } catch (error) {
+      if (!(error instanceof GeocodeBusy)) return null;
+    }
+  }
+  return null;
 }

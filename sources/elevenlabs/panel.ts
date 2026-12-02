@@ -18,7 +18,7 @@ import { unlockAudio } from "../../app/src/lib/audio";
 import { isSampleMode } from "../../app/src/db/api";
 import { talkSpeak } from "../../app/src/db/voice-api";
 import { fetchServices, fetchSettingOptions, fetchSourceSettings, saveSourceSettings, type ServiceState, type SourceSettingsState } from "../../app/src/db/source-settings";
-import { doesGroup, encryptionCallout, fact, forgetSource, group, privacyFoot, settingsForm, sourceHero, type SourcePanel, type SourcePanelContext } from "../../app/src/components/source-settings";
+import { doesGroup, encryptionCallout, fact, forgetSource, group, privacyFoot, serviceOffer, settingsForm, sourceHero, type SourcePanel, type SourcePanelContext } from "../../app/src/components/source-settings";
 import "../../app/src/styles/voice.css";
 import { dateFormat, numberFormat } from "../../lib/region";
 import manifest from "./manifest";
@@ -173,6 +173,8 @@ const panel: SourcePanel = (ctx: SourcePanelContext) => {
   let status: Status | null = null;
   let services: ServiceState[] | null = null;
   let replacing = false;
+  /** Straight after connecting: the jobs another source still does, offered in one tap. */
+  let offer: HTMLElement | null = null;
 
   function skeleton() {
     el.replaceChildren(
@@ -229,7 +231,19 @@ const panel: SourcePanel = (ctx: SourcePanelContext) => {
       manifest,
       s.raw,
       (next) => {
+        const first = !status?.connected;
         update(next);
+        if (first)
+          void fetchServices().then((sv) => {
+            if (destroyed) return;
+            services = sv;
+            offer = serviceOffer(manifest, sv, (after) => {
+              services = after;
+              offer = null;
+              paint();
+            });
+            paint();
+          }, () => undefined);
         const voice = statusOf(next).voice;
         showToast(voice ? `ElevenLabs is connected. Athena will speak as ${voice.name}` : "ElevenLabs is connected", { icon: "check", timeoutMs: 5000 });
       },
@@ -379,6 +393,7 @@ const panel: SourcePanel = (ctx: SourcePanelContext) => {
     return [
       sourceHero(manifest, "Speaks and listens in Talk and dictation", statusLine(rejected ? "warn" : "good", rejected ? "Key refused" : "Connected"), ctx.page),
       callout,
+      offer,
       h(
         "div",
         { class: "profile__actions", role: "group", "aria-label": "ElevenLabs actions" },

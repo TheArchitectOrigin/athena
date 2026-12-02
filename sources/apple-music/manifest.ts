@@ -1,5 +1,6 @@
 // Apple Music: no account. Apple's data download is read on the device in the owner's zone (sources/apple-music/importer.ts).
 import { defineFileSource } from "../../lib/sources/types";
+import { appleMusic } from "./player";
 
 export default defineFileSource({
   id: "apple-music",
@@ -23,4 +24,5 @@ export default defineFileSource({
     },
   },
   help: "No sign-in. Request a copy of your data at privacy.apple.com, tick Apple Media Services, and import the zip Apple sends.",
+  embeds: [{ provider: "apple-music", name: "Apple Music", kind: "audio", mark: "#fa2d48", frames: ["https://embed.music.apple.com"], read: appleMusic }],
 });

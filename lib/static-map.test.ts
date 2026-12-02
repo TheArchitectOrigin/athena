@@ -5,7 +5,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { fitView, MAP_COLOURS, MAP_SCALE, MAP_SIZES, mapDeps, markerPoints, project, PROVIDERS, renderMap, TileKeyRejected, tilesFor, type Stop } from "./static-map";
+import { fitView, MAP_COLOURS, MAP_SCALE, MAP_SIZES, mapDeps, markerPoints, project, renderMap, TileKeyRejected, tilesFor, type Stop, type TileSource } from "./static-map";
+import { TILES as MAPTILER } from "../sources/maptiler/server";
+import { TILES as STADIA } from "../sources/stadia/server";
+
+/** A tile source with this key, as the Maps service hands it over. */
+const PROVIDERS = { maptiler: MAPTILER, stadia: STADIA };
+const source = (id: keyof typeof PROVIDERS, key: string): TileSource => ({ id, impl: PROVIDERS[id], settings: { id, values: { api_key: key }, state: {}, note: async () => undefined } });
 
 const DAY: Stop[] = [
   { lat: 51.5568, lng: -0.1517 }, // home, Highgate-ish
@@ -67,7 +73,7 @@ test("repeat visits are one marker", () => {
 test("the provider gets tile numbers and the key: no names, ids or coordinates", async () => {
   const grey = await tile([230, 232, 236]);
   const urls = provider(async () => new Response(new Uint8Array(grey), { headers: { "content-type": "image/png" } }));
-  const out = await renderMap(DAY, { provider: "maptiler", key: "KEY123", theme: "light", size: "card" });
+  const out = await renderMap(DAY, { tiles: source("maptiler", "KEY123"), theme: "light", size: "card" });
   assert.ok(urls.length > 0 && urls.length <= 12);
   for (const u of urls) {
     assert.match(u.toString(), /^https:\/\/api\.maptiler\.com\/maps\/dataviz\/256\/\d+\/\d+\/\d+@2x\.png\?key=KEY123$/);
@@ -96,26 +102,26 @@ test("the provider gets tile numbers and the key: no names, ids or coordinates",
 test("dark uses the dark style; Stadia uses its own host and parameter", async () => {
   const dark = await tile([30, 32, 38]);
   const urls = provider(async () => new Response(new Uint8Array(dark)));
-  await renderMap(DAY, { provider: "maptiler", key: "k", theme: "dark", size: "card" });
+  await renderMap(DAY, { tiles: source("maptiler", "k"), theme: "dark", size: "card" });
   assert.ok(urls.every((u) => u.pathname.startsWith(`/maps/${PROVIDERS.maptiler.styles.dark}/`)));
   urls.length = 0;
-  await renderMap(DAY, { provider: "stadia", key: "s", theme: "dark", size: "full" });
+  await renderMap(DAY, { tiles: source("stadia", "s"), theme: "dark", size: "full" });
   assert.ok(urls.every((u) => u.host === "tiles.stadiamaps.com" && u.pathname.startsWith("/tiles/alidade_smooth_dark/") && u.searchParams.get("api_key") === "s"));
 });
 
 test("a refused key is TileKeyRejected; a missing tile is drawn as plain ground", async () => {
   provider(async () => new Response("no", { status: 403 }));
-  await assert.rejects(renderMap(DAY, { provider: "maptiler", key: "bad", theme: "light", size: "card" }), TileKeyRejected);
+  await assert.rejects(renderMap(DAY, { tiles: source("maptiler", "bad"), theme: "light", size: "card" }), TileKeyRejected);
   let n = 0;
   const grey = await tile([230, 232, 236]);
   provider(async () => (n++ === 0 ? new Response("oops", { status: 500 }) : new Response(new Uint8Array(grey))));
-  const out = await renderMap(DAY, { provider: "maptiler", key: "k", theme: "light", size: "card" });
+  const out = await renderMap(DAY, { tiles: source("maptiler", "k"), theme: "light", size: "card" });
   assert.equal(out.missing, 1);
 });
 
 test("only the provider's own host is ever fetched", async () => {
   const urls = provider(async () => new Response(new Uint8Array(await tile([1, 1, 1]))));
-  await renderMap([DAY[0]], { provider: "stadia", key: "k", theme: "light", size: "card" });
+  await renderMap([DAY[0]], { tiles: source("stadia", "k"), theme: "light", size: "card" });
   assert.ok(urls.every((u) => u.protocol === "https:" && u.host === PROVIDERS.stadia.host));
 });
 
@@ -134,7 +140,7 @@ test("an oversized tile is cut off as it streams, and drawn as plain ground", as
     });
     return new Response(endless);
   });
-  const out = await renderMap(DAY, { provider: "maptiler", key: "k", theme: "light", size: "card" });
+  const out = await renderMap(DAY, { tiles: source("maptiler", "k"), theme: "light", size: "card" });
   assert.equal(out.missing, 1);
   assert.ok(pulled < 40, `read ${pulled} chunks before stopping`);
 });

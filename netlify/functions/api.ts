@@ -2270,7 +2270,7 @@ export default async (req: Request, _context: Context) => {
     if (first === "voice" && second === "transcribe" && segments.length === 3) {
       return await withSpendScope({ area: "ask", job: "voice" }, () => handleVoiceTranscribe(req));
     }
-    if (first === "services" || (first === "sources" && segments[2] === "settings")) {
+    if (first === "services" || (first === "sources" && segments[3] === "settings")) {
       const handled = await handleSourceSettingsRoutes(req, url, segments, (data, status) => json(req, data, status));
       if (handled) return handled;
     }

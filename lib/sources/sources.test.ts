@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { sourceFolders, renderArt, renderIndex, renderMarks, renderPanels, renderServer, renderSheets } from "../../scripts/sources-index";
+import { liveSockets, renderCsp, sourceFolders, renderArt, renderIndex, renderMarks, renderPanels, renderServer, renderSheets } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
@@ -189,3 +189,14 @@ test("provider ids named outside sources/ are only the ones ALLOWED lists", () =
   const gone = [...allowed].filter((k) => !found.has(k));
   assert.deepEqual(gone, [], "no longer named there: take it out of ALLOWED");
 });
+
+test("the CSP's connect-src is 'self', blob: and the sockets the app opens itself, from the manifests", () => {
+  const live = { hosts: ["stt.example.com"], capabilities: { "voice.listen": { model: "Example", live: true as const } } };
+  const quiet = { hosts: ["api.example.com"], capabilities: { "voice.listen": { model: "Example" }, "map.tiles": { about: "Example" } } };
+  assert.deepEqual(liveSockets([live, quiet, live]), ["wss://stt.example.com"], "only a live source's hosts, once each");
+  const toml = 'Content-Security-Policy = "default-src \'self\'; connect-src \'self\' blob: wss://old.example.com; frame-src \'self\'"';
+  assert.match(renderCsp(toml, [], ["wss://stt.example.com"]), /connect-src 'self' blob: wss:\/\/stt\.example\.com;/);
+  assert.match(renderCsp(toml, []), /wss:\/\/old\.example\.com/, "left alone when no sockets are given");
+  for (const s of liveSockets(SOURCE_MANIFESTS)) assert.match(s, /^wss:\/\/[a-z0-9.-]+$/);
+});
+

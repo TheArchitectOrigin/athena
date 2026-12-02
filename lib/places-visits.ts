@@ -25,10 +25,10 @@
  * Names, in order: Google's Home and Work stay "Home" and "Work"; a known
  * Place (same Google or Foursquare id, or within 100 m, or the same name
  * with no coordinates yet); Swarm's venue; the name in an older Takeout
- * file; then OpenStreetMap's Nominatim (reverse geocoding, one request a
- * second, a plain app User-Agent, nothing about the owner, cached). A named
- * spot becomes a Place (or reuses one within 100 m); a spot Nominatim knows
- * only by its area ("Highgate") is named but makes no Place.
+ * file; then Place search (Settings → Services; Nominatim unless the owner
+ * picks another: one request a second, nothing about the owner, cached). A
+ * named spot becomes a Place (or reuses one within 100 m); a spot the map
+ * knows only by its area ("Highgate") is named but makes no Place.
  *
  * The Life log. Each day note gets a "Places" section under Health: the
  * places line ("Lunch at Dishoom, then Hampstead Heath") and the weather
@@ -46,6 +46,8 @@ import { dayTitle } from "./youtube-takeout";
 import { adoptHealthDay, HOLDER_SOURCE } from "./health";
 import { localDay, MIN_VISIT_MINUTES, type TimelineVisit } from "./places-timeline";
 import { weatherFor, weatherLine, type DayWeather } from "./weather";
+import { GeocodeBusy, isGeoHit, type SpotFound } from "./capabilities/geocode";
+import { geocoders } from "./capabilities/geocode.server";
 import { categoryOf, placesLine, withPlacesSection, type Checkin, type StopCategory, type Visit, type VisitKind } from "./places-line";
 import { fillRegionWords } from "./region";
 
@@ -185,7 +187,7 @@ export function knownPlaceFor(v: Visit, places: KnownPlace[]): KnownPlace | null
   return named ? (places.find((p) => p.lat === undefined && fold(p.name) === fold(named)) ?? null) : null;
 }
 
-/** What Nominatim (or the cache) said about a spot. */
+/** What place search (or the cache) said about a spot. */
 export interface SpotName {
   /** A venue, park or landmark: becomes a Place. */
   name?: string;
@@ -278,65 +280,62 @@ async function saveGeo(placeId: string, geo: Geo): Promise<void> {
   );
 }
 
-// ---------- Nominatim ----------
+// ---------- Place search ----------
 
-export const NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse";
-/** Says what's asking and nothing about who: Nominatim's policy asks for an app name. */
-export const NOMINATIM_AGENT = "Athena-personal-notes/1.0 (self-hosted day log; reverse lookups cached)";
-export const NOMINATIM_GAP_MS = 1_100;
+/**
+ * Lookups go to the Place search service (lib/capabilities/geocode.server.ts): the source the owner picked in Settings
+ * → Services, then its backup. At most one a second across this process, whichever source answers (Nominatim's
+ * usage policy asks for that).
+ */
+export const LOOKUP_GAP_MS = 1_100;
 let lastLookup = 0;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Tests swap these. */
-export const lookupDeps = { fetch: (input: string, init?: RequestInit) => fetch(input, init), sleep, gapMs: NOMINATIM_GAP_MS };
+export const lookupDeps = {
+  fetch: (input: string | URL | Request, init?: RequestInit) => fetch(input, init),
+  sleep,
+  gapMs: LOOKUP_GAP_MS,
+  geocoders: (opts: { reverse?: boolean }) => geocoders(opts),
+};
 
-const POI = new Set(["amenity", "shop", "leisure", "tourism", "historic", "natural", "aeroway", "railway", "craft", "club", "office", "building", "man_made", "waterway"]);
-
-/** Nominatim's answer, read. Null when it knows nothing there. */
-export function readNominatim(body: unknown): SpotName | null {
-  const r = body as { name?: string; category?: string; type?: string; address?: Record<string, string>; error?: string } | null;
-  if (!r || r.error) return null;
-  const a = r.address ?? {};
-  const town = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county;
-  const area = a.neighbourhood ?? a.suburb ?? a.quarter ?? a.city_district ?? a.village ?? a.town ?? a.city;
-  const road = a.road ? `${a.house_number ? `${a.house_number} ` : ""}${a.road}` : undefined;
-  const address = [road, a.postcode, town].filter(Boolean).join(", ") || undefined;
-  const name = r.name?.trim() && r.category && POI.has(r.category) && r.category !== "building" ? r.name.trim().slice(0, 120) : undefined;
-  if (!name && !area) return null;
-  return clean({ name, area: name ? undefined : area, town, address, category: categoryOf(r.type) });
+/** What a source found at a spot, as Places names it. */
+export function spotFrom(found: SpotFound | null): SpotName | null {
+  if (!found || (!found.name && !found.area)) return null;
+  return clean({ name: found.name, area: found.name ? undefined : found.area, town: found.town, address: found.address, category: categoryOf(found.type) });
 }
 
 export class LookupBusy extends Error {}
 
-/** One reverse lookup, at most one a second across this process. Null when Nominatim says nothing, throws LookupBusy on 429. */
-async function nominatim(lat: number, lng: number): Promise<SpotName | null> {
+async function spaced(): Promise<void> {
   const wait = lastLookup + lookupDeps.gapMs - Date.now();
   if (wait > 0) await lookupDeps.sleep(wait);
   lastLookup = Date.now();
-  const url = `${NOMINATIM_URL}?${new URLSearchParams({ format: "jsonv2", lat: lat.toFixed(5), lon: lng.toFixed(5), zoom: "18", addressdetails: "1", "accept-language": "en" })}`;
-  let res: Response;
-  try {
-    res = await lookupDeps.fetch(url, { headers: { "User-Agent": NOMINATIM_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
-  } catch {
-    throw new LookupBusy("unreachable");
-  }
-  if (res.status === 429 || res.status === 403 || res.status >= 500) throw new LookupBusy(String(res.status));
-  if (!res.ok) return null;
-  return readNominatim(await res.json().catch(() => null));
 }
 
-export const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+/** One reverse lookup. Null when the map says nothing there; throws LookupBusy when no source would answer. */
+async function reverseLookup(lat: number, lng: number): Promise<SpotName | null> {
+  for (const g of await lookupDeps.geocoders({ reverse: true }).catch(() => [])) {
+    await spaced();
+    try {
+      return spotFrom((await g.impl.reverse?.(g.settings, lat, lng, { fetch: lookupDeps.fetch as typeof fetch })) ?? null);
+    } catch (error) {
+      if (!(error instanceof GeocodeBusy)) throw error;
+    }
+  }
+  throw new LookupBusy("no source answered");
+}
 
 /** How a typed address is matched in the cache: case, spacing and trailing commas don't matter. */
 export const addressKey = (address: string) => address.trim().replace(/\s+/g, " ").replace(/[,\s]+$/, "").toLowerCase();
 
 /**
  * Where a typed address is (rich links: a Place's mini map when Athena has no
- * spot from a visit). Asked of Nominatim once per address, at most one lookup
- * a second, and kept in location_cache under a blind index of the address,
- * sealed; "nowhere" is kept too. Only the address is sent: never the place's
- * name or id. Null when it can't be found, or when Nominatim is busy (not kept,
- * so it's asked again later).
+ * spot from a visit). Asked of Place search once per address, at most one
+ * lookup a second, and kept in location_cache under a blind index of the
+ * address, sealed; "nowhere" is kept too. Only the address is sent: never the
+ * place's name or id. Null when it can't be found, or when no source answers
+ * (not kept, so it's asked again later).
  */
 export async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
   const norm = addressKey(address ?? "");
@@ -351,25 +350,18 @@ export async function geocodeAddress(address: string): Promise<{ lat: number; ln
       // sealed under a key we no longer hold: ask again
     }
   }
-  const wait = lastLookup + lookupDeps.gapMs - Date.now();
-  if (wait > 0) await lookupDeps.sleep(wait);
-  lastLookup = Date.now();
-  const url = `${NOMINATIM_SEARCH_URL}?${new URLSearchParams({ format: "jsonv2", q: address.trim().slice(0, 300), limit: "1", "accept-language": "en" })}`;
-  let res: Response;
-  try {
-    res = await lookupDeps.fetch(url, { headers: { "User-Agent": NOMINATIM_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
-  } catch {
-    return null;
+  let found: { lat: number; lng: number } | null | undefined;
+  for (const g of await lookupDeps.geocoders({}).catch(() => [])) {
+    await spaced();
+    try {
+      const hit = (await g.impl.search(g.settings, address.trim().slice(0, 300), { fetch: lookupDeps.fetch as typeof fetch, limit: 1 })).find(isGeoHit);
+      found = hit ? { lat: hit.lat, lng: hit.lng } : null;
+      break;
+    } catch (error) {
+      if (!(error instanceof GeocodeBusy)) throw error;
+    }
   }
-  if (res.status === 429 || res.status === 403 || res.status >= 500) return null;
-  let found: { lat: number; lng: number } | null = null;
-  if (res.ok) {
-    const body = (await res.json().catch(() => null)) as Array<{ lat?: string; lon?: string }> | null;
-    const first = Array.isArray(body) ? body[0] : null;
-    const lat = Number(first?.lat);
-    const lng = Number(first?.lon);
-    if (first && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) found = { lat, lng };
-  }
+  if (found === undefined) return null;
   await qRaw(`INSERT INTO location_cache (key, sealed) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET sealed = EXCLUDED.sealed`, [key, sealText(JSON.stringify(found))]);
   return found;
 }
@@ -404,7 +396,7 @@ async function cacheSpot(v: Pick<Visit, "lat" | "lng" | "gid" | "fsq">, spot: Sp
 export interface RefreshOptions {
   now?: Date;
   tz?: string;
-  /** Ask Nominatim for spots nothing else names (rate limited). Off for imports: names come after, in their own requests. */
+  /** Ask Place search for spots nothing else names (rate limited). Off for imports: names come after, in their own requests. */
   lookups?: boolean;
   /** Stop looking things up after this (ms since epoch). */
   deadline?: number;
@@ -478,7 +470,7 @@ export async function refreshDays(dates: string[], opts: RefreshOptions = {}): P
         if (cached !== undefined) ((spot = cached), (asked = true));
         else if (lookupsOn && (!opts.deadline || Date.now() < opts.deadline)) {
           try {
-            spot = await nominatim(v.lat, v.lng);
+            spot = await reverseLookup(v.lat, v.lng);
             asked = true;
             result.lookups++;
             await cacheSpot(v, spot);
@@ -533,7 +525,7 @@ export async function refreshDays(dates: string[], opts: RefreshOptions = {}): P
       let found = await cachedSpot(spot);
       if (found === undefined && lookupsOn && (!opts.deadline || Date.now() < opts.deadline)) {
         try {
-          found = await nominatim(main.lat, main.lng);
+          found = await reverseLookup(main.lat, main.lng);
           result.lookups++;
           await cacheSpot(spot, found);
         } catch (error) {
@@ -923,7 +915,7 @@ export async function waitingDays(): Promise<number> {
 /**
  * Look up names (and the weather) for days still waiting, newest first,
  * until `budgetMs` runs out. One caller at a time (an advisory lock), so
- * Nominatim never gets more than one request a second from Athena.
+ * Place search never gets more than one request a second from Athena.
  */
 export async function nameWaitingDays(budgetMs = 8_000, opts: { now?: Date; tz?: string } = {}): Promise<{ lookups: number; days: number; waiting: number; busy?: boolean }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();

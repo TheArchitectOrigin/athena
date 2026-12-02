@@ -228,17 +228,31 @@ async function loadChoices(): Promise<ServiceChoices> {
   return row?.value && typeof row.value === "object" ? row.value : {};
 }
 
-/** The sources to try for a service, in order (the one in use, then its backup), each with its implementation and settings. */
+/**
+ * The sources to try for a service, in order (the one in use, then its backup), each with its implementation and
+ * settings. `fallback`: when the settings can't be read at all (no database), the sources that need nothing set, the
+ * built-in one first, rather than an error.
+ */
 export async function useService<K extends ServiceId & keyof CapabilityImplementations>(
   service: K,
-  opts: { need?: (m: SourceManifest, impl: CapabilityImplementations[K]) => boolean; only?: string } = {},
+  opts: { need?: (m: SourceManifest, impl: CapabilityImplementations[K]) => boolean; only?: string; fallback?: boolean } = {},
 ): Promise<Array<{ manifest: SourceManifest; impl: CapabilityImplementations[K]; settings: OpenSettings }>> {
   const offered = providersOf(SOURCE_MANIFESTS, service).filter((m) => (opts.only ? m.id === opts.only : true));
   const withImpl = offered.flatMap((m) => {
     const impl = capabilityOf(serverOf(m.id), service);
     return impl && (!opts.need || opts.need(m, impl)) ? [{ m, impl }] : [];
   });
-  const [{ ready, rows }, choices] = await Promise.all([readiness(withImpl.map((x) => x.m)), loadChoices()]);
+  let ready: Set<string>;
+  let rows: Map<string, Stored>;
+  let choices: ServiceChoices;
+  try {
+    [{ ready, rows }, choices] = await Promise.all([readiness(withImpl.map((x) => x.m)), loadChoices()]);
+  } catch (error) {
+    if (!opts.fallback) throw error;
+    ready = new Set(withImpl.filter((x) => settingsComplete(x.m.settings, new Set()) && (serverOf(x.m.id)?.available?.() ?? true)).map((x) => x.m.id));
+    rows = new Map();
+    choices = {};
+  }
   const r = opts.only ? { use: ready.has(opts.only) ? opts.only : null, backup: null } : resolveService(withImpl.map((x) => x.m), service, ready, choices[service]);
   const out = [];
   for (const id of [r.use, r.backup]) {
@@ -367,9 +381,11 @@ async function save(m: SourceManifest, b: Record<string, unknown>, json: Json): 
   return json(await publicSettings(m, false));
 }
 
-export async function handleSourceSettingsRoutes(req: Request, url: URL, segments: string[], json: Json): Promise<Response | null> {
+export async function handleSourceSettingsRoutes(req: Request, url: URL, path: string[], json: Json): Promise<Response | null> {
+  // The path's segments after /api: ["services"], ["sources", id, "settings", …].
+  const segments = path[0] === "api" ? path.slice(1) : path;
   const [first, id, part, sub, field] = segments;
-  if (first === "services" && segments.length === 2) {
+  if (first === "services" && segments.length === 1) {
     if (req.method === "GET") return json(await servicesState());
     if (req.method !== "PUT") return json({ error: "Method not allowed" }, 405);
     const b = await body(req);

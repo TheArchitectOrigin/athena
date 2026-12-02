@@ -184,3 +184,25 @@
   width: 16px;
   height: 16px;
 }
+
+/* After a source is set up: offer it for the jobs another source still does (components/source-settings.ts serviceOffer). */
+.svc-offer {
+  background: var(--accent-wash);
+}
+
+.svc-offer .conn-callout__icon {
+  background: color-mix(in oklch, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.svc-offer__actions {
+  display: flex;
+  gap: var(--space-2xs);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 479px) {
+  .svc-offer__actions {
+    grid-column: 2;
+  }
+}

@@ -2,74 +2,16 @@
  * Players for the providers in embeds.ts whose addresses take more than one line to read. Each takes the pasted
  * address (https, no credentials; lib/embeds.ts readUrl) and its lower-case host, and builds the player's address
  * from the ids in it, on the provider's own embed host. Query strings from the paste are never carried over, except
- * the few that choose what plays (a start time, a Vimeo privacy hash, an Apple Music track, a Figma node).
+ * the few that choose what plays (a Vimeo privacy hash, a Figma node). A provider with a folder of its own keeps its
+ * player there (sources/youtube/player.ts); what they share is in sources/_shared/players.ts.
  *
  * Maps never get a player. Apple Maps has none, and Google Maps gets none either, so nothing loads from Google in a
  * note: both have a null embedUrl. The app shows Athena's own still of the spot (GET /api/link-map), and "Open map"
  * opens the maps app the owner picked for this device in Settings (lib/embeds.ts mapAppUrl).
  */
-import type { Embed } from "../../lib/embeds";
-
-type Player = Omit<Embed, "provider">;
-
-const VIDEO_ALLOW = "autoplay; encrypted-media; fullscreen; picture-in-picture";
-const AUDIO_ALLOW = "autoplay; encrypted-media; fullscreen";
-/** host is `domain` or a subdomain of it, at a dot. */
-const on = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
-
-const words = (slug: string | undefined) => {
-  if (!slug) return undefined;
-  let s: string;
-  try {
-    s = decodeURIComponent(slug);
-  } catch {
-    s = slug;
-  }
-  s = s.replace(/[+_]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
-  return s && s.length <= 200 ? s : undefined;
-};
-
-/** "1h2m3s", "90", "90s" or "1:30" as whole seconds, or undefined. */
-export function startSeconds(raw: string | null): number | undefined {
-  if (!raw) return undefined;
-  const t = raw.trim();
-  if (/^\d+s?$/.test(t)) return Number(t.replace("s", "")) || undefined;
-  const hms = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t);
-  if (hms && (hms[1] || hms[2] || hms[3])) return Number(hms[1] ?? 0) * 3600 + Number(hms[2] ?? 0) * 60 + Number(hms[3] ?? 0) || undefined;
-  const clock = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(t);
-  if (clock) return Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]) || undefined;
-  return undefined;
-}
+import { decodeSafe, on, VIDEO_ALLOW, words, type Player } from "../_shared/players";
 
 // ---------- providers ----------
-
-const YT_ID = /^[A-Za-z0-9_-]{11}$/;
-const YT_LIST = /^[A-Za-z0-9_-]{10,64}$/;
-
-export function youtube(u: URL, host: string): Player | null {
-  if (!(on(host, "youtube.com") || host === "youtu.be" || on(host, "youtube-nocookie.com"))) return null;
-  if (host === "music.youtube.com") return null;
-  const parts = u.pathname.split("/").filter(Boolean);
-  let id: string | undefined;
-  let shorts = false;
-  if (host === "youtu.be") id = parts[0];
-  else if (parts[0] === "watch") id = u.searchParams.get("v") ?? undefined;
-  else if (["embed", "shorts", "live", "v", "e"].includes(parts[0])) {
-    id = parts[1];
-    shorts = parts[0] === "shorts";
-  }
-  const list = u.searchParams.get("list");
-  const openUrl = u.toString();
-  if (id && YT_ID.test(id)) {
-    const start = startSeconds(u.searchParams.get("t") ?? u.searchParams.get("start"));
-    const q = start ? `?start=${start}` : "";
-    return { kind: "video", embedUrl: `https://www.youtube-nocookie.com/embed/${id}${q}`, aspect: shorts ? 9 / 16 : 16 / 9, openUrl, allow: VIDEO_ALLOW };
-  }
-  if ((parts[0] === "playlist" || (parts[0] === "embed" && parts[1] === "videoseries")) && list && YT_LIST.test(list)) {
-    return { kind: "video", embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, aspect: 16 / 9, openUrl, allow: VIDEO_ALLOW };
-  }
-  return null;
-}
 
 export function vimeo(u: URL, host: string): Player | null {
   if (!on(host, "vimeo.com")) return null;
@@ -99,53 +41,6 @@ export function loom(u: URL, host: string): Player | null {
   const [kind, id] = u.pathname.split("/").filter(Boolean);
   if ((kind !== "share" && kind !== "embed") || !id || !/^[0-9a-f]{32}$/i.test(id)) return null;
   return { kind: "video", embedUrl: `https://www.loom.com/embed/${id.toLowerCase()}`, aspect: 16 / 9, openUrl: u.toString(), allow: VIDEO_ALLOW };
-}
-
-const SPOTIFY_TYPES = ["track", "album", "playlist", "episode", "show", "artist"];
-
-export function spotify(u: URL, host: string): Player | null {
-  if (host !== "open.spotify.com") return null;
-  let parts = u.pathname.split("/").filter(Boolean);
-  if (parts[0] === "embed") parts = parts.slice(1);
-  if (/^intl-[a-z]{2}(-[a-z]{2})?$/i.test(parts[0] ?? "")) parts = parts.slice(1);
-  const [type, id] = parts;
-  if (!SPOTIFY_TYPES.includes(type) || !id || !/^[A-Za-z0-9]{22}$/.test(id)) return null;
-  const compact = type === "track" || type === "episode";
-  return { kind: "audio", embedUrl: `https://open.spotify.com/embed/${type}/${id}`, aspect: null, height: compact ? 152 : 352, openUrl: `https://open.spotify.com/${type}/${id}`, allow: AUDIO_ALLOW };
-}
-
-const APPLE_MUSIC_TYPES = ["album", "playlist", "song", "music-video", "station"];
-
-export function appleMusic(u: URL, host: string): Player | null {
-  if (host !== "music.apple.com" && host !== "embed.music.apple.com") return null;
-  const parts = u.pathname.split("/").filter(Boolean);
-  const [cc, type, ...rest] = parts;
-  if (!/^[a-z]{2}$/i.test(cc ?? "") || !APPLE_MUSIC_TYPES.includes(type)) return null;
-  const id = rest[rest.length - 1];
-  const slug = rest.length > 1 ? rest[0] : undefined;
-  if (!id || !/^(\d{1,15}|pl\.[A-Za-z0-9-]{8,64}|ra\.[A-Za-z0-9.-]{4,64})$/.test(id)) return null;
-  if (slug && !/^[^/?#]{1,200}$/.test(slug)) return null;
-  const track = u.searchParams.get("i");
-  const i = track && /^\d{1,15}$/.test(track) ? `?i=${track}` : "";
-  const path = `${cc.toLowerCase()}/${type}/${slug ? `${encodeURIComponent(decodeSafe(slug))}/` : ""}${id}`;
-  const single = type === "song" || !!i;
-  return {
-    kind: type === "music-video" ? "video" : "audio",
-    embedUrl: `https://embed.music.apple.com/${path}${i}`,
-    aspect: type === "music-video" ? 16 / 9 : null,
-    ...(type === "music-video" ? {} : { height: single ? 175 : 450 }),
-    ...(words(slug) ? { title: words(slug) } : {}),
-    openUrl: `https://music.apple.com/${path}${i}`,
-    allow: AUDIO_ALLOW,
-  };
-}
-
-function decodeSafe(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
 }
 
 function latLng(lat: string | number | undefined, lng: string | number | undefined): { lat: number; lng: number } | undefined {

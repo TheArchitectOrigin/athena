@@ -11,16 +11,17 @@
  *    saved to, from Days (the history load wrote them there); its length,
  *    topics and category from the Data API's `videos`, 50 ids a request
  *    (1 unit of the owner's quota), through the connected YouTube account.
- *  - A film or a show: TMDB's search and details (genres, running time,
- *    year, keywords for seasons) when the owner added a TMDB key. Without
- *    one, an item that came from Trakt is asked of Trakt.
- *  - A book: Open Library's search (first published, pages, subjects).
+ *  - A film, a show or a book: the sources with the metadata capability
+ *    (lib/capabilities/metadata.ts) that know its kind, lowest order first,
+ *    skipping one that isn't ready (no key yet). When none can be asked, a
+ *    film or show that came from Trakt is asked of Trakt.
  *  - Anything else has no source: marked as looked at, nothing asked.
  *
  * Only titles and ids the item already holds are sent, to the service it
  * came from or the lookups art already uses (docs: security/outside-services). Never throws.
  */
-import { artKeys, ArtFetchError, safeFetch, tmdbAuth } from "../../lib/art";
+import { ArtFetchError, lookupKit, lookups } from "../../lib/art";
+import type { MetadataQuery } from "../../lib/capabilities/metadata";
 import { q, sealer } from "../../lib/db";
 import { youtubeSaves, youtubeVideos } from "../../sources/youtube/enrich";
 import { traktSummary } from "../../sources/trakt/enrich";
@@ -63,27 +64,6 @@ export function youtubeVideoMeta(v: YtVideo): WatchMeta {
   return readMeta({ year: yearOf(v.snippet?.publishedAt), minutes: isoMinutes(v.contentDetails?.duration), genres, ...(music ? { music: true } : {}) });
 }
 
-export interface TmdbDetails {
-  genres?: Array<{ name?: string }>;
-  runtime?: number | null;
-  episode_run_time?: number[];
-  release_date?: string;
-  first_air_date?: string;
-  keywords?: { keywords?: Array<{ name?: string }>; results?: Array<{ name?: string }> };
-}
-
-/** A film's or show's genres, running time (a show's: one episode), year and seasons. */
-export function tmdbMeta(d: TmdbDetails): WatchMeta {
-  const minutes = typeof d.runtime === "number" && d.runtime > 0 ? d.runtime : d.episode_run_time?.find((n) => typeof n === "number" && n > 0);
-  const keywords = [...(d.keywords?.keywords ?? []), ...(d.keywords?.results ?? [])].map((k) => k.name);
-  return readMeta({
-    year: yearOf(d.release_date ?? d.first_air_date),
-    minutes: minutes ? Math.round(minutes) : undefined,
-    genres: (d.genres ?? []).map((g) => g.name),
-    themes: themesFromKeywords(keywords),
-  });
-}
-
 export interface TraktSummary {
   year?: number;
   runtime?: number;
@@ -94,31 +74,6 @@ export interface TraktSummary {
 export function traktMeta(t: TraktSummary): WatchMeta {
   const genres = (t.genres ?? []).filter((g): g is string => typeof g === "string").map((g) => g.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()));
   return readMeta({ year: t.year, minutes: typeof t.runtime === "number" && t.runtime > 0 ? Math.round(t.runtime) : undefined, genres, themes: themesFromKeywords(genres) });
-}
-
-export interface OpenLibraryDoc {
-  title?: string;
-  first_publish_year?: number;
-  number_of_pages_median?: number;
-  subject?: string[];
-}
-
-const fold = (t: string) =>
-  t
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s*[:(\[].*$/, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^(the|a|an) /, "");
-
-/** The first result that is this book (same title, subtitles and series aside), as meta. Null: none is. */
-export function openLibraryMeta(docs: OpenLibraryDoc[] | undefined, title: string): WatchMeta | null {
-  const want = fold(title);
-  const doc = (docs ?? []).find((d) => typeof d.title === "string" && fold(d.title) === want);
-  if (!doc) return null;
-  return readMeta({ year: doc.first_publish_year, pages: doc.number_of_pages_median, genres: bookGenres(doc.subject) });
 }
 
 /** The Trakt path for an item a Trakt sync made: "/movies/dune-2021". Null when no source key or link says. */
@@ -168,44 +123,34 @@ export interface EnrichSources {
   youtubeVideos(ids: string[]): Promise<YtVideo[] | null>;
   /** Saved YouTube entries with a playlist, from Days. */
   youtubeSaves(): Promise<Array<{ url: string | null; grp: string | null }>>;
-  /** TMDB's details for a title, null when it has none; undefined when there's no key. */
-  tmdb(kind: "movie" | "tv", title: string, year: number | undefined): Promise<TmdbDetails | null | undefined>;
+  /** What the metadata sources know about a title; null when those asked had nothing, undefined when none could be asked. */
+  about(query: MetadataQuery): Promise<WatchMeta | null | undefined>;
   /** Trakt's summary for a path, or undefined when no Trakt account is connected. */
   trakt(path: string): Promise<TraktSummary | null | undefined>;
-  openLibrary(title: string, author: string): Promise<OpenLibraryDoc[]>;
 }
 
-const json = async <T>(url: string, headers: Record<string, string> = {}): Promise<T> => JSON.parse((await safeFetch(url, { accept: "json", headers, maxBytes: 1024 * 1024 })).toString("utf8")) as T;
-
-const live: EnrichSources = {
-  youtubeVideos,
-  youtubeSaves,
-  async tmdb(kind, title, year) {
-    const key = await artKeys.tmdb();
-    if (!key) return undefined;
-    const auth = tmdbAuth(key);
-    const search = new URL(`https://api.themoviedb.org/3/search/${kind}`);
-    search.searchParams.set("query", title);
-    search.searchParams.set("include_adult", "false");
-    if (year) search.searchParams.set(kind === "movie" ? "primary_release_year" : "first_air_date_year", String(year));
-    for (const [k, v] of Object.entries(auth.params)) search.searchParams.set(k, v);
-    const found = await json<{ results?: Array<{ id?: number }> }>(search.toString(), auth.headers);
-    const id = found.results?.find((r) => Number.isInteger(r.id) && (r.id as number) > 0)?.id;
-    if (!id) return null;
-    const details = new URL(`https://api.themoviedb.org/3/${kind}/${id}`);
-    details.searchParams.set("append_to_response", "keywords");
-    for (const [k, v] of Object.entries(auth.params)) details.searchParams.set(k, v);
-    return json<TmdbDetails>(details.toString(), auth.headers);
-  },
-  trakt: traktSummary,
-  async openLibrary(title, author) {
-    const u = new URL("https://openlibrary.org/search.json");
-    u.searchParams.set("q", [title, author].filter(Boolean).join(" "));
-    u.searchParams.set("limit", "5");
-    u.searchParams.set("fields", "title,first_publish_year,number_of_pages_median,subject");
-    return (await json<{ docs?: OpenLibraryDoc[] }>(u.toString())).docs ?? [];
-  },
-};
+/** The live sources, for one run: the metadata sources that are ready are found once. */
+function liveSources(): EnrichSources {
+  let ready: ReturnType<typeof lookups<"metadata">> | null = null;
+  const readySources = () =>
+    (ready ??= lookups("metadata").then(async (all) => {
+      const ok = await Promise.all(all.map((l) => (l.implementation.ready ? l.implementation.ready().catch(() => false) : true)));
+      return all.filter((_, i) => ok[i]);
+    }));
+  return {
+    youtubeVideos,
+    youtubeSaves,
+    async about(q) {
+      const asked = (await readySources()).filter((l) => l.meta.kinds.includes(q.kind));
+      for (const l of asked) {
+        const got = await l.implementation.about(q, lookupKit(l.id));
+        if (got) return got;
+      }
+      return asked.length ? null : undefined;
+    },
+    trakt: traktSummary,
+  };
+}
 
 /** A lookup that answered "no such thing" (so don't ask again soon), as opposed to one that couldn't be reached. */
 const answeredNo = (error: unknown): boolean => error instanceof ArtFetchError && error.reason === "http" && /^4\d\d$/.test(error.message) && error.message !== "429";
@@ -225,7 +170,7 @@ export interface EnrichResult {
  * be reached for is left for next time.
  */
 export async function enrichRows(rows: EnrichRow[], opts: { sources?: EnrichSources; budgetMs?: number; now?: Date; write: (id: string, meta: WatchMeta) => Promise<void> }): Promise<EnrichResult> {
-  const src = opts.sources ?? live;
+  const src = opts.sources ?? liveSources();
   const now = opts.now ?? new Date();
   const deadline = Date.now() + (opts.budgetMs ?? DEFAULT_BUDGET_MS);
   const stamp = now.toISOString();
@@ -284,7 +229,7 @@ export async function enrichRows(rows: EnrichRow[], opts: { sources?: EnrichSour
     asked++;
     try {
       if (row.kind === "book") {
-        await save(row, openLibraryMeta(await src.openLibrary(row.title, row.author), row.title) ?? {});
+        await save(row, (await src.about({ kind: "book", title: row.title, ...(row.author ? { author: row.author } : {}) })) ?? {});
         continue;
       }
       let state: { year?: number } | null = null;
@@ -294,14 +239,14 @@ export async function enrichRows(rows: EnrichRow[], opts: { sources?: EnrichSour
         state = null;
       }
       const year = kept.year ?? (Number.isInteger(state?.year) ? state!.year : undefined);
-      const fromTmdb = await src.tmdb(row.kind === "film" ? "movie" : "tv", row.title, year);
-      if (fromTmdb !== undefined) {
-        await save(row, fromTmdb ? tmdbMeta(fromTmdb) : {});
+      const known = await src.about({ kind: row.kind === "film" ? "film" : "show", title: row.title, ...(year ? { year } : {}) });
+      if (known !== undefined) {
+        await save(row, known ?? {});
         continue;
       }
       const path = traktPath(row);
       const fromTrakt = path ? await src.trakt(path) : undefined;
-      // No key and no Trakt account: nothing to ask. Looked at, so it isn't walked on every load.
+      // No metadata source ready and no Trakt account: nothing to ask. Looked at, so it isn't walked on every load.
       await save(row, fromTrakt ? traktMeta(fromTrakt) : {});
     } catch (error) {
       if (answeredNo(error)) await save(row, {});
