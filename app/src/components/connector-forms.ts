@@ -443,8 +443,10 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
    * A source with no account whose file is read by its own sheet (Google Maps Timeline, in Places and travel): a card in
    * its group that opens the import.
    */
+  const sheetSources = (groupId: string, groupLabel: string, words: string[]) =>
+    SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w)));
   function sheetCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
-    return SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w))).map((m) => {
+    return sheetSources(groupId, groupLabel, words).map((m) => {
       const icon = (icons as unknown as Record<string, (() => SVGElement) | undefined>)[m.icon] ?? icons.pin;
       const el = h(
         "button",
@@ -516,11 +518,11 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const shown = groups
       // A group listed twice gets its file cards once.
       .map((g, i) => ({ ...g, presets: g.presets.filter((p) => (!away || tier(p) !== 2) && words.every((w) => foldText(`${p.label} ${p.tagline} ${g.label} ${(p.aliases ?? []).join(" ")}`).includes(w))), files: groups.findIndex((x) => x.id === g.id) === i ? fileCards(g.id, g.label, words, away) : [] }))
-      .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length);
+      .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length || sheetSources(g.id, g.label, words).length);
     first = shown.find((g) => g.presets.length)?.presets[0] ?? null;
     sections.clear();
     // Apple Health and Oura can sit in more than one group: each counts once.
-    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...(appleHealthCard(words, g.id).length ? ["apple_health"] : [])])).size + shown.reduce((n, g) => n + g.files.length, 0);
+    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...(appleHealthCard(words, g.id).length ? ["apple_health"] : []), ...sheetSources(g.id, g.label, words).map((m) => m.id)])).size + shown.reduce((n, g) => n + g.files.length, 0);
     status.textContent = words.length ? (total ? `${total} ${plural(total, "service", "services")}` : "No services") : "";
     list.replaceChildren(
       ...(shown.length
@@ -541,7 +543,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     );
     for (const [id, chip] of chips) {
       const sh = shown.find((g) => g.id === id);
-      const n = sh ? sh.presets.length + sh.files.length + appleHealthCard(words, id).length : 0;
+      const n = sh ? sh.presets.length + sh.files.length + appleHealthCard(words, id).length + sheetSources(id, sh.label, words).length : 0;
       chip.disabled = !n;
       chip.querySelector(".chip__count")!.textContent = String(n);
     }
