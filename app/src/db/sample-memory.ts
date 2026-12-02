@@ -244,6 +244,7 @@ function sampleProfile(): Fact[] {
   return [
     me(1, "Name", "Alex", 40),
     me(2, "Home town", "London", 40),
+    me(18, "Region", "United Kingdom, GBP, English", 40),
     me(3, "Role", "Designer", 400, undefined, 40),
     me(4, "Role", "Product designer", 40),
     me(5, "Employer", "Netlify", 40),

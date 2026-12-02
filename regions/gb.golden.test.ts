@@ -28,7 +28,7 @@ import { formatIngredient, parseIngredient, scaleIngredient } from "../lib/recip
 import { messageStyle, NOTE_STYLE } from "../lib/writing-style";
 import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "../netlify/lib/connectors/recipes";
 import { KINDS } from "../netlify/lib/connectors/precheck";
-import { EMAIL_TOOLS } from "../netlify/lib/connectors/runner";
+import { emailTools } from "../netlify/lib/connectors/runner";
 import { SYSTEM as FLOW_SYSTEM } from "../lib/flow-draft";
 
 process.env.TZ = "UTC";
@@ -84,7 +84,7 @@ function collect() {
       recipes: Object.fromEntries(Object.entries(RECIPE_PROMPTS).map(([k, v]) => [k, hash(v)])),
       lifeLog: hash(lifeLogPrompt(new Set())),
       kinds: hash(JSON.stringify(KINDS)),
-      emailTools: hash(JSON.stringify(EMAIL_TOOLS)),
+      emailTools: hash(JSON.stringify(emailTools())),
       flow: hash(FLOW_SYSTEM),
     },
   };

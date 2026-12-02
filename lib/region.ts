@@ -367,3 +367,17 @@ export function temperatureIn(c: number): number {
   const t = Math.round(regionPack().units.temperature === "F" ? (c * 9) / 5 + 32 : c);
   return t === 0 ? 0 : t;
 }
+
+/**
+ * Text with the region's examples filled in: "{{inspection}}" is "MOT" in the United Kingdom, "{{Inspection}}" the
+ * same with a capital. The keys are RegionPack["examples"]'s; anything else is left as it is.
+ */
+export function fillRegionWords(text: string): string {
+  const ex = regionPack().examples as Record<string, string>;
+  return text.replace(/\{\{(\w+)\}\}/g, (all, key: string) => {
+    const own = ex[key];
+    if (own !== undefined) return own;
+    const lower = ex[key[0].toLowerCase() + key.slice(1)];
+    return lower !== undefined ? lower[0].toUpperCase() + lower.slice(1) : all;
+  });
+}

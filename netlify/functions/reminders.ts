@@ -137,6 +137,7 @@ import { eveningPlan, loadCheckinSettings, morningKey, morningPush, morningPushD
 
 import { loadCheckin } from "../../lib/checkins";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 /** In-app route per kind (mirrors app/src/main.ts); projects have no page, so they open Reminders. */
 const ROUTE: Record<string, string> = {
@@ -534,6 +535,8 @@ function siteUrl(): string | undefined {
 }
 
 const unscoped = async (_req: Request, context?: { site?: { url?: string } }) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   try {
     const report = await runReminders(new Date(), context?.site?.url || siteUrl());
     console.log("Athena reminders:", JSON.stringify(report));

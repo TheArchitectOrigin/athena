@@ -13,18 +13,18 @@ import { sealText, openStrict, blindIndex, dataKeyConfigured } from "./data-box"
 import { qRaw } from "./db";
 import { ARCHIVE_LAG_DAYS, daysBetween, OPEN_METEO, OPEN_METEO_OFFER, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherOffer } from "./capabilities/weather";
 import type { Spot } from "./capabilities/transit";
+import { temperatureIn } from "./region";
 
 export type { DayWeather, ForecastDay, ForecastHour } from "./capabilities/weather";
 export { ARCHIVE_LAG_DAYS, ARCHIVE_URL, FORECAST_DAYS, GEOCODE_URL, RECENT_URL, WAKING_HOURS, weatherWords } from "./capabilities/weather";
 
-/** "14° and rain in London"; without a town, "14° and rain". */
+/** "14° and rain in London"; without a town, "14° and rain". In the owner's unit (°F in the United States). */
 export function weatherLine(w: DayWeather, town?: string | null): string {
-  const t = Math.round(w.high);
-  return `${t === 0 ? 0 : t}° and ${weatherWords(w.code)}${town ? ` in ${town}` : ""}`;
+  return `${temperatureIn(w.high)}° and ${weatherWords(w.code)}${town ? ` in ${town}` : ""}`;
 }
 
 /** A weather line weatherLine could have written. */
-export const WEATHER_LINE = /^-?\d{1,2}° and (sunny|sun and cloud|cloudy|fog|drizzle|rain|snow|thunderstorms)( in .{1,80})?$/;
+export const WEATHER_LINE = /^-?\d{1,3}° and (sunny|sun and cloud|cloudy|fog|drizzle|rain|snow|thunderstorms)( in .{1,80})?$/;
 
 /** Which source answers for a place. Tests pass their own; by default the registry's (netlify/lib/capability-offers.ts), else Open-Meteo. */
 export type WeatherSourceFor = (spot: Spot) => Promise<WeatherOffer>;

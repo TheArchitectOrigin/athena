@@ -24,6 +24,7 @@
 
 import { addDays, zonedParts, zonedToInstant } from "./dates";
 import type { EntryInput } from "./days";
+import { regionPack } from "./region";
 
 export type RideService = "uber" | "bolt";
 export type FoodService = "ubereats" | "deliveroo" | "justeat";
@@ -375,7 +376,6 @@ export function parseReceipt(email: ReceiptEmail, opts: { tz: string }): Receipt
 
 // ---------- What the day shows ----------
 
-const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
 const STREET = /\b(?:road|rd|street|st|lane|ln|avenue|ave|close|crescent|drive|dr|grove|gardens|terrace|place|way|mews|court|square|row|walk|hill|park|rise|vale|view)\.?$/i;
 const fold = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const ABBREVIATION: Record<string, string> = { rd: "road", st: "street", ave: "avenue", av: "avenue", ln: "lane", cl: "close", cres: "crescent", dr: "drive", gdns: "gardens", gr: "grove", pl: "place", sq: "square", ter: "terrace", terr: "terrace" };
@@ -389,12 +389,13 @@ function firstLine(address: string): string {
 /** The known Place a receipt's address is: same postcode and street, or a Place named what the receipt names. */
 export function placeFor(address: string | undefined, places: PlaceRef[]): PlaceRef | null {
   if (!address) return null;
-  const pc = POSTCODE.exec(address);
+  const code = regionPack().postcode;
+  const pc = code?.exec(address);
   const head = fold(address.split(",")[0]);
   for (const p of places) {
     if (fold(p.name) === head) return p;
     if (!p.address) continue;
-    const ppc = POSTCODE.exec(p.address);
+    const ppc = code?.exec(p.address);
     if (pc && ppc && `${pc[1]}${pc[2]}`.toUpperCase() === `${ppc[1]}${ppc[2]}`.toUpperCase() && firstLine(p.address) === firstLine(address)) return p;
   }
   return null;
@@ -411,7 +412,7 @@ export function endName(address: string | undefined, places: PlaceRef[]): string
   const known = placeFor(address, places);
   if (known) return known.name;
   const head = address.split(",")[0].trim();
-  if (!head || head.length > 48 || /\d/.test(head) || STREET.test(head) || POSTCODE.test(head)) return null;
+  if (!head || head.length > 48 || /\d/.test(head) || STREET.test(head) || regionPack().postcode?.test(head)) return null;
   return head;
 }
 

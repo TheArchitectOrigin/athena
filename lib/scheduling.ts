@@ -31,7 +31,7 @@ import { AthenaInputError, getEvent, getOwnerTimeZone, q, type AthenaEvent } fro
 import { calendarDayLink, calendarName, canMove, isCalendarSource, showsFreeBusy } from "./capabilities/calendar";
 import { listConnectors } from "./connectors";
 import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "./dates";
-import { busyFromEvents, busyFromTravel, findSlots, readWorkingHours, DEFAULT_HOURS, type CalendarEventLite, type GuestBusy, type WorkingHours } from "./availability";
+import { busyFromEvents, busyFromTravel, findSlots, readWorkingHours, defaultHours, type CalendarEventLite, type GuestBusy, type WorkingHours } from "./availability";
 import { listBookingsStarting, listTrips } from "./trips";
 import { findPeople } from "./memory";
 import { getCreate, markUndone, recordCreate } from "./calendar-creates";
@@ -49,7 +49,7 @@ export async function loadWorkingHours(): Promise<WorkingHours> {
     const [row] = await q<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [HOURS_KEY]);
     return readWorkingHours(row?.value);
   } catch {
-    return { ...DEFAULT_HOURS };
+    return defaultHours();
   }
 }
 

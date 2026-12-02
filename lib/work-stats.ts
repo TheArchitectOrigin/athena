@@ -13,6 +13,7 @@
  *    opening to its merge. Each as a median and a few plain buckets.
  */
 import { isIssue, isPr, type WorkIssue, type WorkItem, type WorkKind, type WorkPr } from "./capabilities/work";
+import { regionPack } from "./region";
 
 export type WorkPeriodKind = "month" | "quarter" | "year" | "past";
 
@@ -247,14 +248,14 @@ export function mergeTimes(items: WorkItem[], from: string, to: string, tz: stri
 
 // ---------- The year of days ----------
 
-/** Monday on or before the day. */
-const mondayOf = (d: string) => addDay(d, -((new Date(noon(d)).getUTCDay() + 6) % 7));
+/** The first day of the owner's week (Monday in most places) on or before the day. */
+const weekOf = (d: string) => addDay(d, -((new Date(noon(d)).getUTCDay() - (regionPack().weekStart % 7) + 7) % 7));
 
-/** A year of days, whole weeks Monday to Sunday: the 53 weeks to this one, or a past year's own. */
+/** A year of days, whole weeks from the owner's first day of the week: the 53 weeks to this one, or a past year's own. */
 export function heatYear(items: WorkItem[], p: WorkPeriod, today: string, tz: string): WorkData["heat"] {
   const end = p.kind === "past" ? p.to : today;
-  const start = p.kind === "past" ? mondayOf(p.from) : mondayOf(addDay(today, -364));
-  const last = addDay(mondayOf(end), 6);
+  const start = p.kind === "past" ? weekOf(p.from) : weekOf(addDay(today, -364));
+  const last = addDay(weekOf(end), 6);
   const by = shippedByDay(items, tz);
   const days: WorkHeatDay[] = [];
   let max = 0;

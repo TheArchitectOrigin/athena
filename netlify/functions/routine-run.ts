@@ -18,8 +18,11 @@ import { deliverRoutines, runRoutine } from "../../lib/routine-run";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
 import { routineDeps } from "../lib/routine-deps";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const unscoped = async (req: Request) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   if (req.method !== "POST" || !checkBearer(req)) {
     console.error("Athena routine-run: rejected an unauthenticated or non-POST call");
     return;

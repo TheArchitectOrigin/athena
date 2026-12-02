@@ -24,6 +24,7 @@ import { askJev, choice, noul } from "../../../lib/jev";
 import { addDays, zonedParts } from "../../../lib/dates";
 import { listCollected, type Collection, type CollectionRun } from "../../../lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
+import { fillRegionWords } from "../../../lib/region";
 
 export interface Precheck {
   /** End the run here: nothing worth Claude's time. */
@@ -333,7 +334,10 @@ export const KINDS = {
   receipt:
     "About something the owner booked or bought: an order or booking confirmation, a ticket, an itinerary, a ride or takeaway receipt, or an update on one (dispatched, out for delivery, delivered, delayed, a changed or cancelled booking)",
   date: "Sets a date the owner needs to keep: an appointment (doctor, dentist, vet, haircut, a repair visit), a deadline, a parents' evening, a confirmed reservation that isn't travel",
-  renewal: "Says something renews or expires: insurance, MOT, car tax, passport, a licence, a warranty, a domain, a subscription's renewal or price change",
+  // A getter: the examples are the owner's region's.
+  get renewal() {
+    return fillRegionWords("Says something renews or expires: insurance, {{inspection}}, {{vehicleTax}}, passport, a licence, a warranty, a domain, a subscription's renewal or price change");
+  },
   alert: "A security or account alert about the owner's own account: a new sign-in, a password or email changed, a failed or declined payment, an account locked or suspended, a direct debit cancelled",
   reference: "Information the owner would want to look up later and can't easily get again: a letter, a quote or estimate, terms they agreed to, a reply from a real person with facts or decisions",
   noise:

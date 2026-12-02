@@ -10,6 +10,7 @@
 
 import { isValidDate } from "./dates";
 import { KIND_WORD } from "./custom-kind-words";
+import { ALL_PACKS } from "../regions/index";
 
 // ---------- kinds ----------
 
@@ -301,8 +302,13 @@ export const sameLabel = (a: string, b: string) => labelKey(a) === labelKey(b);
  * security/encryption), so fields don't become a way around it: a field can't be named for a
  * bank, card, password or medical detail.
  */
-const SENSITIVE =
-  /\b(passwords?|passcodes?|pins?|pin (number|code)|cvv|cvc|card (numbers?|no|details)|bank (details|account|accounts|balance)|account (numbers?|no)|sort codes?|iban|swift code|salary|salaries|income|net worth|credit score|national insurance|ni number|nhs number|passport number|policy number|licence number|diagnosis|diagnoses|medications?|prescriptions?|medical (conditions?|history|details)|blood (type|group))\b/i;
+const SENSITIVE_CORE = [
+  "passwords?", "passcodes?", "pins?", "pin (number|code)", "cvv", "cvc", "card (numbers?|no|details)", "bank (details|account|accounts|balance)", "account (numbers?|no)", "iban", "swift code",
+  "salary", "salaries", "income", "net worth", "credit score", "passport number", "policy number", "licence number", "diagnosis", "diagnoses", "medications?", "prescriptions?",
+  "medical (conditions?|history|details)", "blood (type|group)",
+];
+/** Every region pack's words too, whichever the owner's is: a field that could hold one is refused anywhere. */
+const SENSITIVE = new RegExp(`\\b(${[...SENSITIVE_CORE, ...ALL_PACKS.flatMap((p) => p.sensitiveWords)].join("|")})\\b`, "i");
 
 export function sensitiveLabel(label: string): boolean {
   return SENSITIVE.test(label);

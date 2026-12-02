@@ -22,10 +22,13 @@ import { writeBriefing } from "../../lib/briefing-writer";
 import { dbDeliverDeps, deliverBriefing, loadBriefingInput, loadWriterInput, briefingState } from "../../lib/briefing-run";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const unscoped = async (req: Request) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   if (req.method !== "POST" || !checkBearer(req)) {
     console.error("Athena briefing-write: rejected an unauthenticated or non-POST call");
     return;

@@ -19,6 +19,7 @@ import { NOTE_FROM } from "./note-from";
 import { Anthropic, aiConfigured, RateLimited } from "./ai";
 import { jobMessage } from "./models";
 import { NOTE_STYLE_SHORT } from "./writing-style";
+import { languageVariety, locale } from "./region";
 import { EVENT_SOURCES } from "./team-types";
 import { FLOW_LIMITS, VALUE_KINDS, type Flow, type FlowDraft, type FlowTrigger, type FlowValue } from "./flow-types";
 import { catalogDraftTools, type DraftTool } from "./flow-draft-tools";
@@ -172,7 +173,7 @@ function givesLines(gives: (t: FlowTrigger) => FlowValue[]): string {
 /** Today, for the model's sense of dates. */
 function today(now: Date, tz: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tz }).format(now);
+    return new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tz }).format(now);
   } catch {
     return now.toISOString().slice(0, 10);
   }
@@ -188,7 +189,9 @@ export async function draftFlow(sentence: string, deps: DraftDeps = {}): Promise
     const tools = (deps.tools ?? (await catalogDraftTools())).filter((t) => deps.money || !t.money);
     const gives = deps.triggerGives ?? (await import("./flow-triggers")).triggerGives;
     const names = (f: (t: DraftTool) => boolean) => tools.filter(f).map((t) => t.name).join(", ") || "none";
-    const system = `${SYSTEM.replace("<<TRIGGER_GIVES>>", givesLines(gives)).replace("<<RUNS_ALONE>>", names((t) => t.runsAlone)).replace("<<DRAFTS>>", names((t) => t.draft))}\n\nToday is ${today(deps.now ?? new Date(), deps.tz ?? "Europe/London")}.\n\nTools a tool step may use (fields marked * are needed):\n${toolLines(tools)}`;
+    // The owner's zone when the caller didn't say (lib/db.ts getOwnerTimeZone never throws).
+    const tz = deps.tz ?? (await (await import("./db")).getOwnerTimeZone());
+    const system = `${SYSTEM.replace("<<TRIGGER_GIVES>>", givesLines(gives)).replace("<<RUNS_ALONE>>", names((t) => t.runsAlone)).replace("<<DRAFTS>>", names((t) => t.draft)).replace("British English.", `${languageVariety()}.`)}\n\nToday is ${today(deps.now ?? new Date(), tz)}.\n\nTools a tool step may use (fields marked * are needed):\n${toolLines(tools)}`;
     const res = await jobMessage(
       // Drafting a flow is the same kind of careful work as drafting an assistant.
       "team_draft",

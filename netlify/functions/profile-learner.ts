@@ -14,10 +14,13 @@
  */
 import type { Config, Context } from "@netlify/functions";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const RUN_PATH = "/.netlify/functions/profile-learner-run";
 
 const unscoped = async (_req: Request, context: Context) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   try {
     const origin = context.site?.url || Netlify.env.get("URL");
     const token = Netlify.env.get("MCP_BEARER_TOKEN");

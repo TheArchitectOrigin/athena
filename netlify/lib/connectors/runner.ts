@@ -95,6 +95,7 @@ import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
 import { metricsFor, writeActivityMetrics } from "./activity-metrics";
 export { WATCH_READ_RULE } from "./recipes";
 import { styleProblems } from "../../../lib/writing-style";
+import { fillRegionWords } from "../../../lib/region";
 import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "../../../lib/todo-details";
 import { withoutPlaces } from "../../../lib/places-line";
 import { syncPlaces } from "./swarm-sync";
@@ -626,11 +627,11 @@ const ID_NUMBER = /\d[\d\s-]{6,}\d/;
  * (events), renewals (life admin) and account alerts (a to-do for today).
  * Offered to collections that read email, beside TRIP_TOOLS.
  */
-export const EMAIL_TOOLS: Anthropic.Tool[] = [
+const EMAIL_TOOLS: Anthropic.Tool[] = [
   {
     name: "athena_email_date",
     description:
-      "Save an appointment or a deadline an email sets, that isn't travel: the dentist, a GP or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. " +
+      "Save an appointment or a deadline an email sets, that isn't travel: the dentist, a {{doctor}} or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. " +
       "It goes on Athena's events, so Coming up, the briefing and reminders show it. Saving again for the same thread (and part) updates it: a moved time, a new place; cancelled: true archives it. " +
       "An appointment already on the owner's calendar with the same title and time is joined, not doubled. confidence below 0.8 goes to the Inbox.",
     input_schema: {
@@ -654,16 +655,16 @@ export const EMAIL_TOOLS: Anthropic.Tool[] = [
   {
     name: "athena_renewal",
     description:
-      "Record that something renews or expires, from a renewal or expiry notice: insurance, MOT, car tax, a passport, a licence, a warranty, a domain, a subscription. " +
+      "Record that something renews or expires, from a renewal or expiry notice: insurance, {{inspection}}, {{vehicleTax}}, a passport, a licence, a warranty, a domain, a subscription. " +
       "It goes in Life admin, and Athena reminds the owner before the date (30, 7 and 0 days by default). The same thing again (by name, or the only one of its kind with that provider) moves its date on instead of adding another. " +
       "Never a policy, licence, passport or account number, and never a price. Returns created / updated / unchanged, or skipped when the owner archived it. Only for a clear date: below 0.8 confidence nothing is saved.",
     input_schema: {
       type: "object",
       properties: {
         external_id: { type: "string", description: "The email thread id it came from." },
-        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"MOT\", \"Netflix\", \"athena.dev domain\"." },
+        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"{{Inspection}}\", \"Netflix\", \"athena.dev domain\"." },
         kind: { type: "string", enum: [...ASSET_KINDS] },
-        provider: { type: "string", description: "Who it's with: \"Direct Line\", \"DVLA\", \"Namecheap\"." },
+        provider: { type: "string", description: "Who it's with: \"{{insurer}}\", \"{{vehicleAgency}}\", \"Namecheap\"." },
         renews_on: { type: "string", description: "The renewal or expiry date, YYYY-MM-DD." },
         quote: { type: "string", description: "The line that gives the date, e.g. \"Your policy renews on 3 January 2027\"." },
         confidence: { type: "number", minimum: 0, maximum: 1 },
@@ -690,6 +691,11 @@ export const EMAIL_TOOLS: Anthropic.Tool[] = [
     },
   },
 ];
+
+/** EMAIL_TOOLS with the owner's region's examples filled in ("MOT", "DVLA" in the United Kingdom). */
+export function emailTools(): Anthropic.Tool[] {
+  return JSON.parse(fillRegionWords(JSON.stringify(EMAIL_TOOLS))) as Anthropic.Tool[];
+}
 
 const MAX_WATCH_READ_PER_RUN = 300;
 
@@ -1125,7 +1131,7 @@ export class AthenaWriter {
       // Work activity writes notes only: its counts come from the work sync (work-sync.ts), with no Claude.
       ...(this.collection.recipe === "work-activity" ? ATHENA_TOOLS.filter((t) => t.name !== "athena_metric") : ATHENA_TOOLS),
       ...(this.collection.lookahead_days > 0 ? [SAVE_EVENT_TOOL] : []),
-      ...(this.readsEmail ? [...TRIP_TOOLS, RECEIPT_TOOL, ...EMAIL_TOOLS] : []),
+      ...(this.readsEmail ? [...TRIP_TOOLS, RECEIPT_TOOL, ...emailTools()] : []),
       ...(this.healthSources.length ? [HEALTH_DAY_TOOL] : []),
       ...(this.keepsWatchRead ? [WATCH_READ_TOOL, ...DAY_TOOLS] : []),
     ];

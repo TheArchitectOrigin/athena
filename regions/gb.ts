@@ -73,6 +73,7 @@ export const GB: RegionPack = {
     insurer: "Direct Line",
     office: "HM Passport Office",
     vehicleAgency: "DVLA",
+    vehicleRenewals: "car MOT/tax",
   },
   todoWords: { health: ["gp", "chemist", "jab", "surgery appointment"], money: ["self assessment", "hmrc", "isa", "payslip"] },
   sensitiveWords: ["sort codes?", "national insurance", "ni number", "nhs number"],

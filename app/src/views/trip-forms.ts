@@ -21,7 +21,7 @@ import { relativeTime } from "../lib/format";
 import { deviceZone, localToday } from "../lib/time";
 import { BOOKING_ICON } from "../lib/trips-meta";
 import { BOOKING_LABEL, PURCHASE_LABEL, PURCHASE_STATUSES, TRANSPORT, bookingName, purchaseName } from "../../../lib/trip-text";
-import { CARRIERS, trackingLink } from "../../../lib/carriers";
+import { carriers as carrierList, trackingLink } from "../../../lib/carriers";
 import { zonedParts } from "../../../lib/dates";
 import type { Booking, BookingFields, BookingKind, Purchase, PurchaseFields, Trip } from "../types";
 
@@ -512,7 +512,7 @@ export function openPurchaseForm(purchase: Purchase | null, opts: { focus?: "tra
   const expected = input("date", purchase?.expected_on ?? "", { "aria-label": "Arriving" });
   const listId = `carriers-${Math.random().toString(36).slice(2)}`;
   const carrier = input("text", purchase?.carrier ?? "", { autocomplete: "off", list: listId, placeholder: "Royal Mail, DPD, Evri…" });
-  const carriers = h("datalist", { id: listId }, ...CARRIERS.map((c) => h("option", { value: c.name })));
+  const carriers = h("datalist", { id: listId }, ...carrierList().map((c) => h("option", { value: c.name })));
   const number = input("text", purchase?.tracking_number ?? "", { autocomplete: "off", autocapitalize: "characters", spellcheck: false });
   const link = input("url", purchase?.tracking_url ?? "", { autocomplete: "off", placeholder: "Only if the shop gave one", inputmode: "url" });
   const status = select(

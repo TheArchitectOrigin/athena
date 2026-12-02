@@ -14,6 +14,8 @@
  * working hours (Outlook gives them, with their zone) are read in theirs.
  */
 import { addDays, zonedParts, zonedToInstant } from "./dates";
+import { regionPack } from "./region";
+import type { RegionPack } from "../regions/index";
 
 /** The owner's working week (Settings → Days). Days are 0 = Sunday … 6 = Saturday; times "HH:MM" in the owner's zone. */
 export interface WorkingHours {
@@ -24,7 +26,11 @@ export interface WorkingHours {
   buffer: number;
 }
 
-export const DEFAULT_HOURS: WorkingHours = { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00", buffer: 10 };
+/** Working hours when the owner hasn't set theirs: their region's week, with 10 minutes around meetings. */
+export function defaultHours(): WorkingHours {
+  const { days, start, end } = regionPack().workingHours;
+  return { days: [...days], start, end, buffer: 10 };
+}
 
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const minutesOf = (hhmm: string) => {
@@ -35,6 +41,7 @@ const minutesOf = (hhmm: string) => {
 /** What's stored, checked: anything unreadable falls back to the default, field by field. */
 export function readWorkingHours(raw: unknown): WorkingHours {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const DEFAULT_HOURS = defaultHours();
   const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d): d is number => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))].sort() : DEFAULT_HOURS.days;
   let start = typeof o.start === "string" && HHMM.test(o.start) ? o.start : DEFAULT_HOURS.start;
   let end = typeof o.end === "string" && HHMM.test(o.end) ? o.end : DEFAULT_HOURS.end;
@@ -210,7 +217,14 @@ export interface CalendarEventLite {
   free?: boolean;
 }
 
-const OUT_OF_OFFICE = /out\s*of\s*(the\s*)?office|\booo\b|annual leave|\bholiday\b|\bvacation\b|day off/i;
+const ooo = new Map<RegionPack, RegExp>();
+/** Titles that mean a day off, in the owner's region's words ("annual leave"). */
+function outOfOffice(): RegExp {
+  const pack = regionPack();
+  let re = ooo.get(pack);
+  if (!re) ooo.set(pack, (re = new RegExp(pack.outOfOffice.join("|"), "i")));
+  return re;
+}
 
 /**
  * The owner's events as busy times and blocked days. Declined, cancelled and
@@ -224,7 +238,7 @@ export function busyFromEvents(events: CalendarEventLite[], tz: string): { busy:
   for (const e of events) {
     if (!e.start || !e.end || e.status === "cancelled" || e.free) continue;
     if ((e.myResponse ?? "").toLowerCase() === "declined") continue;
-    const ooo = e.eventType === "outOfOffice" || e.eventType === "oof" || OUT_OF_OFFICE.test(e.summary ?? "");
+    const ooo = e.eventType === "outOfOffice" || e.eventType === "oof" || outOfOffice().test(e.summary ?? "");
     if (e.allDay) {
       if (!ooo) continue;
       // All-day ends are the day after it finishes.

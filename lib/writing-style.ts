@@ -15,6 +15,8 @@
  * they're someone else's words or names.
  */
 
+import { languageVariety } from "./region";
+
 export const NOTE_STYLE = `Writing style for everything you save (note titles and bodies, to-dos, catch-up summaries, details about people, event notes):
 - Write like the owner jotting their own notes: plain, short and specific. Keep the names, dates, numbers and decisions from the source, and add nothing to make it sound better.
 - No em dashes (— or --). Use a comma, a colon, a full stop or brackets instead. In a title, separate the parts with " · ".
@@ -73,7 +75,9 @@ export type MessageChannel = "email" | "text" | "whatsapp" | "telegram" | "slack
 
 /** The writing rules for a draft on that channel. */
 export function messageStyle(channel: MessageChannel): string {
-  return channel === "text" ? TEXT_STYLE : channel === "whatsapp" ? WHATSAPP_STYLE : channel === "telegram" ? TELEGRAM_STYLE : channel === "slack" ? SLACK_STYLE : EMAIL_STYLE;
+  const style = channel === "text" ? TEXT_STYLE : channel === "whatsapp" ? WHATSAPP_STYLE : channel === "telegram" ? TELEGRAM_STYLE : channel === "slack" ? SLACK_STYLE : EMAIL_STYLE;
+  // The owner's own language variety: "British English" in the United Kingdom.
+  return style.replace("British English.", `${languageVariety()}.`);
 }
 
 /** How long a message on each channel can run before it reads like an email. Email has no cap. */

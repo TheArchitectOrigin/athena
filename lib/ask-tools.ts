@@ -32,7 +32,7 @@ import type { Pattern } from "./patterns";
 import { dayMainSpot, placeDays } from "./places-visits";
 import { homeSpot, houseEnergyData } from "./house-data";
 import { findTown, forecastDays, forecastToday, FORECAST_DAYS } from "./weather";
-import { mph } from "./capabilities/weather";
+import { regionPack, speedIn, temperatureIn } from "./region";
 import { loadAppliances } from "./appliance-store";
 import { houseAppliances } from "./home-appliances";
 import { changeWord, needWords, WEATHER_MISSING_WORDS, type Side } from "./house-trends";
@@ -59,6 +59,12 @@ const MAX_MONEY_DAYS = 400;
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const RANGE = { from: { type: "string", description: "YYYY-MM-DD" }, to: { type: "string", description: "YYYY-MM-DD" } } as const;
+
+/** The weather tool, as the region's units fill it in. */
+const WEATHER_ABOUT =
+      "The weather forecast, from Open-Meteo: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and up to 15 days ahead. " +
+      "With no place it's for where the owner was last (or their home); give place (a town or city, \"Lisbon\") for somewhere else, such as where a trip goes. Give date for one day, or from and to; nothing means today and the six days after. " +
+      'For "what\'s the weather like tomorrow?", "will it rain on Saturday?" or "do I need a coat tonight?". Past days are in days and places, not here. Say where the forecast is for, and cite the ref it gives.';
 
 export const READ_TOOLS: Anthropic.Tool[] = [
   {
@@ -179,10 +185,10 @@ export const READ_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "weather",
-    description:
-      "The weather forecast, from Open-Meteo: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and up to 15 days ahead. " +
-      "With no place it's for where the owner was last (or their home); give place (a town or city, \"Lisbon\") for somewhere else, such as where a trip goes. Give date for one day, or from and to; nothing means today and the six days after. " +
-      'For "what\'s the weather like tomorrow?", "will it rain on Saturday?" or "do I need a coat tonight?". Past days are in days and places, not here. Say where the forecast is for, and cite the ref it gives.',
+    // A getter: the units are the owner's, read when the tools are sent.
+    get description() {
+      return WEATHER_ABOUT.replace("°C", `°${regionPack().units.temperature}`).replace("in mph", `in ${speedIn(0)[1]}`);
+    },
     input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD" }, ...RANGE, place: { type: "string", description: "A town or city. Leave out for where the owner is." } } },
   },
   {
@@ -469,6 +475,9 @@ export class ReadTools {
       if (!spot) return "Athena doesn't know where the owner is: no places in their days and no Place called Home. Ask them which town, then call weather again with place.";
     }
     const days = await forecastDays(spot, { ...range, fetch: f });
+    // In the owner's units: °C and mph in the United Kingdom.
+    const windKey = speedIn(0)[1] === "mph" ? "wind_mph" : "wind_kmh";
+    const deg = (c: number) => (regionPack().units.temperature === "F" ? temperatureIn(c) : c);
     if (!days) return "Open-Meteo didn't answer just now. Say the forecast couldn't be fetched.";
     const hours = range.from === range.to ? await forecastToday(spot, { date: range.from, fetch: f }) : null;
     return this.out({
@@ -476,8 +485,8 @@ export class ReadTools {
       where,
       source: "Open-Meteo",
       ...(to > last ? { reaches: last } : {}),
-      days: days.map(({ wind_ms, ...d }) => ({ ...d, wind_mph: Math.round(mph(wind_ms)), day: dayWords(d.date, today) })),
-      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: Math.round(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), wind_mph: Math.round(mph(h.wind_ms)) })) } : {}),
+      days: days.map(({ wind_ms, ...d }) => ({ ...d, high: deg(d.high), low: deg(d.low), [windKey]: speedIn(wind_ms)[0], day: dayWords(d.date, today) })),
+      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: temperatureIn(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), [windKey]: speedIn(h.wind_ms)[0] })) } : {}),
     });
   }
 

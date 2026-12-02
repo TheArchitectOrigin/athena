@@ -81,11 +81,13 @@ import {
   weeklyReview,
 } from "../../lib/memory";
 import { NOTE_STYLE, NOTE_STYLE_SHORT, styleProblems } from "../../lib/writing-style";
+import { fillRegionWords } from "../../lib/region";
 import { modelWroteInto } from "../../lib/links";
 import { getPurchase, getTrip, listPurchases, listTrips, ownerToday, type Trip } from "../../lib/trips";
 import { bookingLine, deliveryState, purchaseName, tripLabel } from "../../lib/trip-text";
 import { PROGRESS_UNITS, READING_KINDS } from "../../lib/watch-read";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const NOTE_TYPES = ["note", "daily", "project", "area", "capture"] as const;
 /** "record": a record in one of the owner's own kinds (list_kinds, list_records). */
@@ -731,13 +733,13 @@ function buildServer(): McpServer {
   server.tool(
     "upsert_asset",
     "Track something that renews or expires (omit id to create, pass id to update): passport, driving licence, insurance, " +
-      "car MOT/tax, warranty, subscription, home, pet, health. renews_on drives reminders (default 30, 7 and 0 days before). " +
+      fillRegionWords("{{vehicleRenewals}}, warranty, subscription, home, pet, health. renews_on drives reminders (default 30, 7 and 0 days before). ") +
       "NEVER put passport, policy, licence or account numbers here.",
     {
       id: z.string().uuid().optional(),
       name: z.string().optional().describe("Required when creating: 'Passport', 'Car insurance', 'Netflix'"),
       kind: z.enum(ASSET_KINDS).optional(),
-      provider: z.string().optional().describe("e.g. 'Direct Line', 'HM Passport Office'"),
+      provider: z.string().optional().describe(fillRegionWords("e.g. '{{insurer}}', '{{office}}'")),
       renews_on: isoDate.nullable().optional().describe("Renewal or expiry date"),
       remind_days_before: z.array(z.number().int().min(0).max(365)).optional(),
       notes: z.string().optional(),
@@ -929,6 +931,8 @@ function buildServer(): McpServer {
 }
 
 const unscoped = async (req: Request, _context: Context) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   // The master token, a full key or an MCP-only key (lib/api-keys.ts).
   if (!(await authorized(req, "mcp"))) return new Response("Unauthorized", { status: 401 });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });

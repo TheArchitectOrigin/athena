@@ -10,6 +10,7 @@ import { handleAssistant } from "./routes/assistant";
 import { handleLive } from "./routes/live";
 import { handleTalk } from "./routes/talk";
 import { handleTeamChat } from "./routes/team-chat";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const routes: Record<string, (req: Request, context: Context) => Promise<Response>> = {
   assistant: handleAssistant,
@@ -22,6 +23,8 @@ const routes: Record<string, (req: Request, context: Context) => Promise<Respons
 export default async (req: Request, context: Context): Promise<Response> => {
   const area = new URL(req.url).pathname.split("/")[2] ?? "";
   const route = Object.hasOwn(routes, area) ? routes[area] : undefined;
+  // Dates, money, units and words follow where the owner is.
+  if (route) await primeOwnerRegion();
   const res = route ? await route(req, context) : jsonResponse({ error: "Not found" }, 404);
   // Says which runtime answered (a function never sets it). Skipped where headers can't be changed (a WebSocket upgrade).
   try {

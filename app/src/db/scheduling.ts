@@ -16,7 +16,8 @@ export interface WorkingHours {
   buffer: number;
 }
 
-export const DEFAULT_HOURS: WorkingHours = { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00", buffer: 10 };
+import { defaultHours } from "../../../lib/availability";
+export { defaultHours };
 
 export interface SlotCard {
   minutes: number;
@@ -126,9 +127,9 @@ export async function fetchWorkingHours(): Promise<WorkingHours> {
   if (isSampleMode()) {
     try {
       const raw = localStorage.getItem(HOURS_KEY);
-      return raw ? { ...DEFAULT_HOURS, ...(JSON.parse(raw) as Partial<WorkingHours>) } : { ...DEFAULT_HOURS };
+      return raw ? { ...defaultHours(), ...(JSON.parse(raw) as Partial<WorkingHours>) } : defaultHours();
     } catch {
-      return { ...DEFAULT_HOURS };
+      return defaultHours();
     }
   }
   return request<WorkingHours>("/scheduling/hours");

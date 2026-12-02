@@ -18,6 +18,7 @@ import { retryAfterEvent, retryAfterSeconds } from "../lib/ask-retry";
 import { wholeReply, type AskReply } from "../lib/ask-contract";
 import { runAnywayFlag } from "./run-anyway";
 import type { MailLabel, MailPreview, MailRules } from "../../../lib/mail-rules";
+import type { Region } from "../../../lib/region";
 import type { NotificationPrefs } from "../../../lib/nudges";
 import type { AnswerTurn } from "../../../lib/answer-text";
 import type { TextEvent } from "../lib/ask-stream";
@@ -691,7 +692,7 @@ export async function saveTimeZone(timezone: string): Promise<void> {
 }
 
 /** The owner's settings that are the same on every device. */
-export async function fetchSettings(): Promise<{ timezone: string; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown }; tag_colours?: Record<string, string> }> {
+export async function fetchSettings(): Promise<{ timezone: string; region?: Region | null; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown }; tag_colours?: Record<string, string> }> {
   return request("/settings");
 }
 

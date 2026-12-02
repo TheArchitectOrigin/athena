@@ -65,7 +65,7 @@
 import { isMoodStyle, loadMoodStyle, MOOD_STYLES, saveMoodStyle } from "../../lib/day-prefs";
 import { whatAthenaKnows } from "../../lib/knows";
 import { loadAskMoney, saveAskMoney } from "../../lib/money";
-import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "../../lib/profile";
+import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, loadOwnerRegion, primeOwnerRegion, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "../../lib/profile";
 import type { Config, Context } from "@netlify/functions";
 import { authorized, checkBearer, credentialOf, signedInAs } from "../lib/mcp/bearer";
 import { corsOrigin, siteOrigin, siteOrigins } from "../lib/site-origin";
@@ -1233,7 +1233,8 @@ async function handlePushSettings(req: Request): Promise<Response> {
 // ---------- settings ----------
 
 /**
- * GET → { timezone, mood_style, draft_channels, theme, tag_colours }. PUT
+ * GET → { timezone, region, mood_style, draft_channels, theme, tag_colours }: region is the owner's Region answer as
+ * read (lib/region.ts), or null. PUT
  * { timezone?, mood_style?, draft_channels?, theme?, tag_colours? }: the zone
  * the owner's device is in, the Days mood style (lib/day-prefs.ts), the
  * messaging apps they use for drafts (lib/draft-prefs.ts), the chosen theme
@@ -1243,8 +1244,8 @@ async function handlePushSettings(req: Request): Promise<Response> {
  */
 async function handleSettings(req: Request): Promise<Response> {
   if (req.method === "GET") {
-    const [timezone, mood_style, draft_channels, theme, tag_colours] = await Promise.all([getOwnerTimeZone(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs(), loadTagColours().catch(() => undefined)]);
-    return json(req, { timezone, mood_style, draft_channels, theme, ...(tag_colours ? { tag_colours } : {}) });
+    const [timezone, region, mood_style, draft_channels, theme, tag_colours] = await Promise.all([getOwnerTimeZone(), loadOwnerRegion(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs(), loadTagColours().catch(() => undefined)]);
+    return json(req, { timezone, region, mood_style, draft_channels, theme, ...(tag_colours ? { tag_colours } : {}) });
   }
   if (req.method !== "PUT") return errorResponse(req, 405, "Method not allowed");
   const body = await parseJsonBody(req);
@@ -1838,6 +1839,8 @@ export default async (req: Request, _context: Context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders(req) });
   }
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
 
   // Health check is intentionally unauthenticated so the PWA can detect
   // connectivity before it has a token to send.

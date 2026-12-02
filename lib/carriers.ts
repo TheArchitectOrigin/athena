@@ -4,59 +4,26 @@
  * link. Pure, shared by the server and the PWA. Athena only builds the link;
  * it never fetches anything from a carrier.
  *
- * Checked 6 Nov 2026 by opening each with a sample number: Evri, DPD, UPS,
- * Amazon, InPost (Yodel's links now land there) and FedEx. Royal Mail,
- * Parcelforce and DHL refuse automated visits, so theirs follow their
- * published link formats.
+ * The carriers that work everywhere are here; the owner's region pack
+ * (regions/) adds its country's and comes first. Checked 6 Nov 2026 by opening
+ * each with a sample number: UPS and FedEx.
  */
 
-export interface Carrier {
-  id: string;
-  /** How the owner sees it: "Royal Mail". */
-  name: string;
-  /** Names it goes by in emails and forms, matched loosely. */
-  aliases: RegExp;
-  /** A tracking number only this carrier uses, for guessing the carrier when none is given. */
-  shape?: RegExp;
-  link: (number: string) => string;
-}
+import { regionPack } from "./region";
+import { ALL_PACKS, type CarrierDef } from "../regions/index";
+
+export type Carrier = CarrierDef;
 
 const enc = encodeURIComponent;
 
-export const CARRIERS: readonly Carrier[] = [
-  {
-    id: "royal-mail",
-    name: "Royal Mail",
-    aliases: /^royal ?mail|^rm ?(tracked|signed)/,
-    shape: /^[A-Z]{2}\d{9}GB$/,
-    link: (n) => `https://www.royalmail.com/track-your-item#/tracking-results/${enc(n)}`,
-  },
-  {
-    id: "parcelforce",
-    name: "Parcelforce",
-    aliases: /^parcel ?force/,
-    link: (n) => `https://www.parcelforce.com/track-trace?trackNumber=${enc(n)}`,
-  },
-  {
-    id: "evri",
-    name: "Evri",
-    aliases: /^evri|^hermes/,
-    shape: /^H[0-9A-Z]{15}$/,
-    link: (n) => `https://www.evri.com/track/parcel/${enc(n)}`,
-  },
-  {
-    id: "dpd",
-    name: "DPD",
-    aliases: /^dpd/,
-    shape: /^\d{14}$/,
-    link: (n) => `https://track.dpd.co.uk/parcels/${enc(n)}`,
-  },
+/** Carriers that deliver across many countries. */
+const GLOBAL: readonly Carrier[] = [
   {
     id: "dhl",
     name: "DHL",
     aliases: /^dhl/,
     shape: /^JJD\d{10,20}$/,
-    link: (n) => `https://www.dhl.com/gb-en/home/tracking.html?tracking-id=${enc(n)}&submit=1`,
+    link: (n) => `https://www.dhl.com/global-en/home/tracking.html?tracking-id=${enc(n)}&submit=1`,
   },
   {
     id: "ups",
@@ -70,13 +37,7 @@ export const CARRIERS: readonly Carrier[] = [
     name: "Amazon",
     aliases: /^amazon/,
     shape: /^TB[ACM]\d{9,15}$/,
-    link: (n) => `https://track.amazon.co.uk/tracking/${enc(n)}`,
-  },
-  {
-    id: "inpost",
-    name: "InPost",
-    aliases: /^inpost|^yodel/,
-    link: (n) => `https://inpost.co.uk/tracking/result?parcel_code=${enc(n)}`,
+    link: (n) => `https://track.amazon.com/tracking/${enc(n)}`,
   },
   {
     id: "fedex",
@@ -86,6 +47,12 @@ export const CARRIERS: readonly Carrier[] = [
   },
 ];
 
+/** The owner's country's carriers first, then the global ones it doesn't replace. */
+export function carriers(): readonly Carrier[] {
+  const own = regionPack().carriers;
+  return [...own, ...GLOBAL.filter((g) => !own.some((c) => c.id === g.id))];
+}
+
 /** "AB 1234 5678 9GB" and "ab123456789gb" are the same number. */
 export const cleanTrackingNumber = (raw: string): string => raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
@@ -93,14 +60,15 @@ export const cleanTrackingNumber = (raw: string): string => raw.toUpperCase().re
 export function carrierNamed(name: string): Carrier | null {
   const key = name.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ");
   if (!key) return null;
-  return CARRIERS.find((c) => c.aliases.test(key)) ?? null;
+  // A carrier named outright is that carrier, wherever it delivers.
+  return carriers().find((c) => c.aliases.test(key)) ?? ALL_PACKS.flatMap((p) => p.carriers).find((c) => c.aliases.test(key)) ?? null;
 }
 
 /** The carrier a tracking number can only belong to, or null when it could be several. */
 export function carrierFromNumber(number: string): Carrier | null {
   const n = cleanTrackingNumber(number);
   if (!n) return null;
-  return CARRIERS.find((c) => c.shape?.test(n)) ?? null;
+  return carriers().find((c) => c.shape?.test(n)) ?? null;
 }
 
 /** An http(s) web address, or null. */

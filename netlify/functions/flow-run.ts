@@ -17,8 +17,11 @@ import { deliverFlowNotices, flowEffects } from "../../lib/flow-effects";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
 import { withSpendScope } from "../../lib/spend";
 import "../lib/assignment-wiring";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const unscoped = async (req: Request) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   if (req.method !== "POST" || !checkBearer(req)) {
     console.error("Athena flow-run: rejected an unauthenticated or non-POST call");
     return;

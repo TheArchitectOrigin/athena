@@ -39,7 +39,7 @@ export interface RegionPack {
   units: RegionUnits;
   /** ISO weekday the week starts on: 1 Monday … 7 Sunday. */
   weekStart: number;
-  /** Working hours when the owner hasn't given theirs: ISO weekdays (Monday 1) and "HH:MM". */
+  /** Working hours when the owner hasn't given theirs: days 0 = Sunday … 6 = Saturday, and "HH:MM". */
   workingHours: { days: number[]; start: string; end: string };
   /** Calendar words that mean a day off, as regex sources, matched case-insensitively. */
   outOfOffice: string[];
@@ -66,6 +66,8 @@ export interface RegionPack {
     office: string;
     /** The vehicle agency: "DVLA". */
     vehicleAgency: string;
+    /** A car's renewals, in a list: "car MOT/tax". */
+    vehicleRenewals: string;
   };
   /** Words that put a to-do in an area (lib/todo-context.ts), on top of the core words. Regex sources. */
   todoWords: { health: string[]; money: string[] };
@@ -107,8 +109,9 @@ export const NEUTRAL: RegionPack = {
     localTax: "property tax",
     doctor: "doctor",
     insurer: "Allianz",
-    office: "the passport office",
-    vehicleAgency: "the vehicle registry",
+    office: "Passport office",
+    vehicleAgency: "Vehicle registry",
+    vehicleRenewals: "vehicle inspection and tax",
   },
   todoWords: { health: [], money: [] },
   sensitiveWords: [],
