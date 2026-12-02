@@ -25,6 +25,7 @@ import { MODE_LABEL, bareUrl, hostOf, type LinkMode, type LinkTarget } from "./l
 import type { LinkPreview, LiveCard } from "./link-data";
 import { clockTime } from "../lib/clock";
 import { darkSource } from "../lib/appearance";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type LinkState = "loading" | "loaded" | "failed" | "offline";
 export type ThingKind = LinkKind | "web";
@@ -144,8 +145,8 @@ const dueLine = (iso: string | null) => (iso ? `Due ${shortDate(iso)}` : "No dat
 /** An event's day, with its time when it has one ("YYYY-MM-DD" is a day with no time, read in this device's zone). */
 const whenLine = (iso: string) =>
   iso.length === 10
-    ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(`${iso}T00:00`))
-    : `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(iso))}, ${clockTime(iso)}`;
+    ? new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(`${iso}T00:00`))
+    : `${new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(iso))}, ${clockTime(iso)}`;
 
 /** The one-line detail a peek or the @ menu shows for a live card. */
 export function liveDetail(live: LiveCard | null | undefined): string {
@@ -398,7 +399,7 @@ function liveBody(t: Thing, onTodo?: (done: boolean) => void): { cls: string; ki
           h(
             "span",
             { class: "rl-date", "aria-hidden": "true" },
-            h("span", { class: "rl-date__m" }, new Intl.DateTimeFormat("en-GB", { month: "short" }).format(at)),
+            h("span", { class: "rl-date__m" }, new Intl.DateTimeFormat(ownerLocale(), { month: "short" }).format(at)),
             h("span", { class: "rl-date__d" }, String(new Date(at).getDate()))
           ),
           h("span", { class: "rl-card__body" }, h("span", { class: "rl-card__title" }, t.title), h("span", { class: "rl-card__kind" }, whenLine(live.startsAt)), live.where ? metaRow("pin", live.where) : null),

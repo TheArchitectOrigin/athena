@@ -7,6 +7,7 @@
  */
 
 import { descendants, type NoteFolder } from "../../../lib/note-folder-rules";
+import { collator as collatorFor } from "../../../lib/region";
 
 interface Countable {
   folder_id?: string | null;
@@ -35,7 +36,7 @@ export interface TagNode {
   children: TagNode[];
 }
 
-const collator = new Intl.Collator("en-GB", { numeric: true, sensitivity: "base" });
+const collator = () => collatorFor({ numeric: true, sensitivity: "base" });
 
 /** "ai/openai" → ["ai", "openai"]; spaces round each part trimmed, empty parts dropped. */
 export const tagParts = (tag: string): string[] =>
@@ -75,7 +76,7 @@ export function tagTree(notes: Countable[], order: "name" | "count" = "name"): T
     }
   }
   const sort = (list: TagNode[]) => {
-    list.sort((a, b) => (order === "count" ? b.count - a.count : 0) || collator.compare(a.name, b.name));
+    list.sort((a, b) => (order === "count" ? b.count - a.count : 0) || collator().compare(a.name, b.name));
     for (const t of list) sort(t.children);
   };
   sort(roots);

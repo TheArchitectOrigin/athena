@@ -14,6 +14,7 @@
 import type { MessageDraft } from "./drafts";
 import { documentsName, documentsProvider } from "./capabilities/documents";
 import { logWords, type LogCard } from "./ask-logging";
+import { locale as ownerLocale } from "./region";
 
 /**
  * `Draft` is the draft as the holder sees it: the server's MessageDraft here, the app's own (which allows
@@ -48,10 +49,10 @@ const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").s
 
 /** "Fri 13 Nov, 10:00" for a timed event (in `tz`, or the device's zone), "Fri 13 Nov" for a day. */
 function when(card: Extract<ConfirmCard<unknown>, { kind: "rsvp" }>, tz?: string): string {
-  const day = (d: Date, timeZone?: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone }).format(d).replace(",", "");
+  const day = (d: Date, timeZone?: string) => new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone }).format(d).replace(",", "");
   if (card.starts_at) {
     const d = new Date(card.starts_at);
-    return `${day(d, tz)}, ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d)}`;
+    return `${day(d, tz)}, ${new Intl.DateTimeFormat(ownerLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d)}`;
   }
   return /^\d{4}-\d{2}-\d{2}$/.test(card.date) ? day(new Date(`${card.date}T12:00:00Z`), "UTC") : "";
 }

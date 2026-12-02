@@ -13,6 +13,7 @@
  */
 import { upcomingOccurrences, zonedParts, zonedToday, zonedToInstant } from "./dates";
 import { isEncryptedPlaceholder } from "./encrypted";
+import { locale as ownerLocale } from "./region";
 
 /** One film or show on the owner's list. */
 export interface WatchCandidate {
@@ -114,7 +115,7 @@ export function rankTonight(candidates: WatchCandidate[], taste: TasteSignals, o
     const tie = Math.min(waited, 1) * 0.5;
     const best = reasons.sort((a, b) => b.score - a.score)[0];
     const since = new Date(c.added_at);
-    const why = best?.why ?? `On your list since ${since.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}.`;
+    const why = best?.why ?? `On your list since ${since.toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", timeZone: "UTC" })}.`;
     picks.push({ id: c.id, title: c.title, kind: c.kind, why, from: c.source === "trakt" ? "Trakt watchlist" : "Watch & read", score: reasons.reduce((s, r) => s + r.score, 0) + tie });
   }
   return picks.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);

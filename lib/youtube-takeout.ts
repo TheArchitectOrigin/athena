@@ -22,6 +22,7 @@ import { zonedParts } from "./dates";
 import { keepBooks } from "./goodreads-csv";
 import { keepNetflix } from "./netflix-csv";
 import { keepPlaces } from "./places-line";
+import { locale as ownerLocale } from "./region";
 
 export interface TakeoutWatch {
   /** The 11-character YouTube video id. */
@@ -488,8 +489,8 @@ export function keepImported(previous: string, next: string): string {
 export function dayTitle(day: string, today: string): string {
   const [y, m, d] = day.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d, 12));
-  const weekday = date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-  const month = date.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  const weekday = date.toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
+  const month = date.toLocaleDateString(ownerLocale(), { month: "long", timeZone: "UTC" });
   return `${weekday} ${d} ${month}${today.slice(0, 4) === day.slice(0, 4) ? "" : ` ${y}`}`;
 }
 

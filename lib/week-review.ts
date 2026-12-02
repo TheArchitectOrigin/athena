@@ -16,6 +16,7 @@
 import { addDays, isValidDate } from "./dates";
 import { AthenaInputError, getOwnerTimeZone, q } from "./db";
 import { placeDays } from "./places-visits";
+import { locale as ownerLocale } from "./region";
 
 export interface GoalMove {
   id: string;
@@ -63,7 +64,7 @@ export function goalMovement(log: { before: number | null; first_in: number | nu
 function zoneOr(tz: string | null | undefined, fallback: string): string {
   if (!tz) return fallback;
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: tz });
+    new Intl.DateTimeFormat(ownerLocale(), { timeZone: tz });
     return tz;
   } catch {
     return fallback;

@@ -15,6 +15,7 @@ import { AthenaInputError } from "./db";
 import { ASSIGNMENT_LIMITS as L, ROLE_KEYS, type Checkpoint, type CheckpointPreset, type Lineup, type LineupStage, type RoleKey } from "./assignment-types";
 import { ROLE_LIST, roleFor, roleLabel } from "./team-roles";
 import { MAX_INSTRUCTIONS, MAX_JOB, MAX_NAME, type TeamAssistant } from "./team-types";
+import { locale as ownerLocale } from "./region";
 
 const BUDGET_MS = 30_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -111,7 +112,7 @@ export function cleanLineup(raw: unknown, team: readonly TeamMember[] = []): Lin
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const brief = typeof r.brief === "string" ? r.brief.trim() : "";
   if (!brief) throw new AthenaInputError("brief: what's the assignment?");
-  if (brief.length > L.brief) throw new AthenaInputError(`brief: keep it under ${L.brief.toLocaleString("en-GB")} characters`);
+  if (brief.length > L.brief) throw new AthenaInputError(`brief: keep it under ${L.brief.toLocaleString(ownerLocale())} characters`);
   const list = Array.isArray(r.stages) ? r.stages : [];
   if (list.length < L.minStages) throw new AthenaInputError(`A lineup needs at least ${L.minStages} stages`);
   if (list.length > L.maxStages) throw new AthenaInputError(`A lineup has ${L.maxStages} stages at most`);

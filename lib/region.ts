@@ -284,7 +284,7 @@ export const FALLBACK_COUNTRY = "GB";
 export const FALLBACK_LOCALE = "en-GB";
 
 let owner: Region | null = null;
-const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator>();
 
 /**
  * Tell this process where the owner is: the server once its facts are read (lib/profile.ts primeOwnerRegion), the
@@ -346,6 +346,14 @@ export function numberFormat(opts: Intl.NumberFormatOptions = {}): Intl.NumberFo
   const key = `n${locale()}${JSON.stringify(opts)}`;
   let f = formats.get(key) as Intl.NumberFormat | undefined;
   if (!f) formats.set(key, (f = new Intl.NumberFormat(locale(), opts)));
+  return f;
+}
+
+/** A collator for the owner's language, made once per locale and options. */
+export function collator(opts: Intl.CollatorOptions = {}): Intl.Collator {
+  const key = `c${locale()}${JSON.stringify(opts)}`;
+  let f = formats.get(key) as Intl.Collator | undefined;
+  if (!f) formats.set(key, (f = new Intl.Collator(locale(), opts)));
   return f;
 }
 

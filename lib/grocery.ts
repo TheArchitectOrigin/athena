@@ -6,6 +6,7 @@
  * groups the same way.
  */
 import { bestUnit, itemKey, scaleIngredient, UNITS, type Ingredient, type UnitSystem } from "./recipe-units";
+import { locale as ownerLocale } from "./region";
 
 export const AISLES = ["produce", "meat-fish", "dairy-eggs", "bakery", "chilled", "tins-jars", "dry", "baking", "spices", "frozen", "drinks", "other"] as const;
 export type Aisle = (typeof AISLES)[number];
@@ -272,7 +273,7 @@ export function groupByAisle<T extends { item: string; aisle: Aisle | string; ti
   for (const aisle of aisles) {
     const here = lines.filter((l) => (AISLES.includes(l.aisle as Aisle) ? l.aisle : "other") === aisle);
     if (!here.length) continue;
-    here.sort((a, b) => Number(!!a.ticked) - Number(!!b.ticked) || a.item.localeCompare(b.item, "en-GB", { sensitivity: "base" }));
+    here.sort((a, b) => Number(!!a.ticked) - Number(!!b.ticked) || a.item.localeCompare(b.item, ownerLocale(), { sensitivity: "base" }));
     out.push({ aisle, label: AISLE_LABEL[aisle], lines: here });
   }
   return out;

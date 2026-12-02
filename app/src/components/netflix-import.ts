@@ -36,6 +36,7 @@ import type { Connector } from "../types";
 import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;
@@ -56,10 +57,10 @@ interface BatchResult {
 }
 
 const TITLE = "Import your viewing history";
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "1,240 episodes and 38 films", "1 film", "12 episodes". */
 function watchedText(episodes: number, films: number): string {

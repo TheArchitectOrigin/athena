@@ -21,6 +21,7 @@ import { errorText } from "../lib/connectors-ui";
 import { getMailLabels, getMailRules, previewMailRules, updateConnector } from "../db/api";
 import { NO_RULES, RULE_LIMITS, hasRules, readSender, readSubject, type MailLabel, type MailPreview, type MailRules } from "../../../lib/mail-rules";
 import type { Connector } from "../types";
+import { numberFormat } from "../../../lib/region";
 
 export interface MailRulesPort {
   load(): Promise<{ rules: MailRules; skipped_week: number; unreadable?: boolean }>;
@@ -39,8 +40,8 @@ export function accountMailPort(c: Pick<Connector, "id">): MailRulesPort {
   };
 }
 
-const nf = new Intl.NumberFormat("en-GB");
-const count = (n: number, capped = false) => `${nf.format(n)}${capped ? "+" : ""}`;
+const nf = () => numberFormat();
+const count = (n: number, capped = false) => `${nf().format(n)}${capped ? "+" : ""}`;
 const emails = (n: number) => (n === 1 ? "email" : "emails");
 
 /** One removable pill. */

@@ -511,7 +511,7 @@ export function openPurchaseForm(purchase: Purchase | null, opts: { focus?: "tra
   const ordered = input("date", purchase?.ordered_on ?? (purchase ? "" : today), { "aria-label": "Ordered" });
   const expected = input("date", purchase?.expected_on ?? "", { "aria-label": "Arriving" });
   const listId = `carriers-${Math.random().toString(36).slice(2)}`;
-  const carrier = input("text", purchase?.carrier ?? "", { autocomplete: "off", list: listId, placeholder: "Royal Mail, DPD, Evri…" });
+  const carrier = input("text", purchase?.carrier ?? "", { autocomplete: "off", list: listId, placeholder: `${carrierList().slice(0, 3).map((c) => c.name).join(", ")}…` });
   const carriers = h("datalist", { id: listId }, ...carrierList().map((c) => h("option", { value: c.name })));
   const number = input("text", purchase?.tracking_number ?? "", { autocomplete: "off", autocapitalize: "characters", spellcheck: false });
   const link = input("url", purchase?.tracking_url ?? "", { autocomplete: "off", placeholder: "Only if the shop gave one", inputmode: "url" });

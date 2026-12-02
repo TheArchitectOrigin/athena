@@ -5,6 +5,7 @@
 import type { CatalogueItem } from "../../../lib/catalogue-types";
 import { LOOKUP_TOOLS, type Reach } from "../../../lib/reach";
 import { SHARE_KINDS, type ShareKind } from "../../../lib/share-kinds";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type KindFilter = ShareKind | "all";
 
@@ -142,7 +143,7 @@ export function submitSteps(kind: ShareKind, file: string): { hint: string; lede
 
 // ---------- when the list was read, and "Check for new items" ----------
 
-const clock = (d: Date, timeZone?: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(d);
+const clock = (d: Date, timeZone?: string) => new Intl.DateTimeFormat(ownerLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(d);
 const dayKey = (d: Date, timeZone?: string) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(d);
 
 /** "today at 09:14", "yesterday at 21:03", "24 Nov at 09:14". Pure. */
@@ -150,7 +151,7 @@ export function readWhen(iso: string, now = new Date(), timeZone?: string): stri
   const at = new Date(iso);
   const day = dayKey(at, timeZone);
   const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const when = day === dayKey(now, timeZone) ? "today" : day === dayKey(yesterday, timeZone) ? "yesterday" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }).format(at);
+  const when = day === dayKey(now, timeZone) ? "today" : day === dayKey(yesterday, timeZone) ? "yesterday" : new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", timeZone }).format(at);
   return `${when} at ${clock(at, timeZone)}`;
 }
 

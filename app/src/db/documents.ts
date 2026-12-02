@@ -19,6 +19,7 @@ import { addDays } from "../../../lib/dates";
 import { localToday } from "../lib/time";
 import { freeTemplateName, readSharedTemplate, type SharedTemplate } from "../../../lib/template-share";
 import { documentsLink, documentsProvider, documentsProviders } from "../../../lib/capabilities/documents";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type FieldContext = "meeting" | "person" | "trip" | "project" | "week" | "none";
 
@@ -210,9 +211,9 @@ export async function sampleTemplateListings(): Promise<Array<{ id: string; cata
   return (await sampleRows()).flatMap((r) => (r.shared?.catalogue_id && r.shared.catalogue_hash && !r.archived ? [{ id: r.id, catalogue_id: r.shared.catalogue_id, hash: r.shared.catalogue_hash, version: r.shared.version, changed: r.shared.changed }] : []));
 }
 
-const short = (d: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(d));
+const short = (d: string) => new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short" }).format(new Date(d));
 const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(",", "");
+  new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(",", "");
 
 /** The same fill the server makes, from sample mode's own people, catch-ups, details and to-dos. Nothing else is made up. */
 function sampleFill(body: string, input: FillInput): Filled {
@@ -226,7 +227,7 @@ function sampleFill(body: string, input: FillInput): Filled {
     const k = f.key;
     if (k === "meeting") values[k] = event ? { lines: [event.title], sources: eventCite } : null;
     else if (k === "date") values[k] = event?.starts_at ? { lines: [when(event.starts_at)], sources: eventCite } : { lines: [short(today)], sources: [{ label: "Today" }] };
-    else if (k === "today") values[k] = { lines: [new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date())], sources: [{ label: "Today" }] };
+    else if (k === "today") values[k] = { lines: [new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", year: "numeric" }).format(new Date())], sources: [{ label: "Today" }] };
     else if (k === "attendees") values[k] = event && who.length ? { lines: who.map((p) => p.name), sources: eventCite } : null;
     else if (k === "person") values[k] = who.length ? { lines: [who.map((p) => p.name).join(", ")], sources: who.map((p) => ({ label: p.name, kind: "person" as const, id: p.id })) } : null;
     else if (k === "last time we spoke") {

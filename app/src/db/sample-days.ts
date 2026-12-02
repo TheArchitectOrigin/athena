@@ -14,6 +14,7 @@ import { withSampleLife } from "./sample-life";
 import { withManualVisits } from "./sample-place-visits";
 import { coverTitleSvg } from "../lib/cover-ink";
 import type { DayFirst, MemoryContext, MemoryDay } from "../../../lib/memory-types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 type Art = DayArt;
 /** A stop as the generator thinks of it; the API sends name and minutes only. */
@@ -458,7 +459,7 @@ function finish(day: Day): Day {
   c.heat = weight <= 0 ? 0 : weight < 4 ? 1 : weight < 10 ? 2 : weight < 20 ? 3 : 4;
   if (day.health) {
     const h = day.health;
-    const bits = [h.sleep_minutes ? `${Math.floor(h.sleep_minutes / 60)}h ${h.sleep_minutes % 60}m sleep${deepNote(h.sleep_stages)}` : null, h.steps ? `${h.steps.toLocaleString("en-GB")} steps` : null, h.resting_hr ? `${h.resting_hr} bpm resting` : null].filter(Boolean);
+    const bits = [h.sleep_minutes ? `${Math.floor(h.sleep_minutes / 60)}h ${h.sleep_minutes % 60}m sleep${deepNote(h.sleep_stages)}` : null, h.steps ? `${h.steps.toLocaleString(ownerLocale())} steps` : null, h.resting_hr ? `${h.resting_hr} bpm resting` : null].filter(Boolean);
     h.line = bits.length ? bits.join(" · ") : null;
   }
   day.counts = c;

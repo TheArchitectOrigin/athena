@@ -1,5 +1,7 @@
 /** What the history row says (components/history-load.ts). Pure, so the tests can read it. */
 
+import { locale as ownerLocale } from "../../../lib/region";
+
 export interface HistoryProgress {
   state: "running" | "waiting" | "done" | "failed" | "blocked";
   items: number;
@@ -19,8 +21,8 @@ export interface HistoryStatus {
   takeout: { at: string; items: number } | null;
 }
 
-const n = (x: number) => x.toLocaleString("en-GB");
-const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const n = (x: number) => x.toLocaleString(ownerLocale());
+const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** What the row says for where the load is. */
 export function historyWords(p: HistoryProgress | null, service: string): { title: string; meta: string; busy: boolean } {

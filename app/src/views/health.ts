@@ -33,10 +33,11 @@ import { forOutcome, type Pattern } from "../../../lib/patterns";
 import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const RANGE_KEY = "athena.healthRange";
 
-const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
+const thousands = (n: number) => Math.round(n).toLocaleString(ownerLocale());
 /** Workout time: "9h 24m", or "114 hours" once it's long. */
 const timeIn = (m: number) => (m >= 600 ? `${Math.round(m / 60)} hours` : hoursMinutes(m));
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);

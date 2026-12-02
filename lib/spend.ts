@@ -40,6 +40,7 @@ import {
   type SpendView,
   type UncheckedNotice,
 } from "./spend-types";
+import { locale as ownerLocale } from "./region";
 
 export type { BudgetNotice, SpendView } from "./spend-types";
 export { GUARD_HEADROOM_USD } from "./spend-types";
@@ -235,7 +236,7 @@ async function display(): Promise<Display> {
   // lib/profile.ts reads (and opens) the owner's profile, so it's loaded only when money is shown.
   const { loadOwnerRegion } = await import("./profile");
   const region = await loadOwnerRegion().catch(() => null);
-  return { currency: region?.currency ?? "USD", locale: region?.language ?? "en-GB" };
+  return { currency: region?.currency ?? "USD", locale: region?.language ?? ownerLocale() };
 }
 
 /** The display currency, falling back to dollars when Athena has no rate for it yet. */
@@ -310,7 +311,7 @@ export async function checkBudget(scope: SpendScope = spendScope(), deps: SpendD
   }
   const { all: overAll, mine: overMine } = overLimits(spent, limits, opts.headroom ?? 0);
   if (!overAll && !overMine) return;
-  const { shown, rate } = await displayWithRate(deps, false).catch(() => ({ shown: { currency: "USD", locale: "en-GB" }, rate: { value: 1 } as Rate }));
+  const { shown, rate } = await displayWithRate(deps, false).catch(() => ({ shown: { currency: "USD", locale: ownerLocale() }, rate: { value: 1 } as Rate }));
   const step = allowStep(rate.value);
   const resets = nextMidnight(now, cfg.tz).toISOString();
   if (overAll) throw new BudgetReached({ scope: "all", currency: shown.currency, locale: shown.locale, limit: round2(limits.all! * rate.value), step, resets_at: resets });

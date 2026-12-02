@@ -44,6 +44,7 @@ import { fromCalendar } from "../../../lib/rsvp";
 import { isCalendarSource, type ListedEvent } from "../../../lib/capabilities/calendar";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { errorDetail } from "../../../lib/error-detail";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** Every calendar source answers list_events with the same JSON (lib/capabilities/calendar.ts). */
 export const isCalendarProvider = (provider: string): boolean => isCalendarSource(provider);
@@ -203,11 +204,11 @@ export interface CalendarSyncRun {
   stats: RunStatsJson;
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`;
 
 /** "2 new, 1 changed, 1 cancelled", or "Up to date" (collection-words.ts says it the same way). */
 export function calendarSyncLine(n: { created: number; changed: number; archived: number }): string {
-  const parts = [n.created ? `${n.created.toLocaleString("en-GB")} new` : "", n.changed ? `${n.changed.toLocaleString("en-GB")} changed` : "", n.archived ? `${n.archived.toLocaleString("en-GB")} cancelled` : ""].filter(Boolean);
+  const parts = [n.created ? `${n.created.toLocaleString(ownerLocale())} new` : "", n.changed ? `${n.changed.toLocaleString(ownerLocale())} changed` : "", n.archived ? `${n.archived.toLocaleString(ownerLocale())} cancelled` : ""].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }
 

@@ -8,11 +8,12 @@
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
 import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
 import { entrySourceName } from "../../../lib/capabilities/plays-registry";
+import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Dates ----------
 
 const utc = (day: string) => new Date(`${day}T12:00:00Z`);
-const fmt = (day: string, o: Intl.DateTimeFormatOptions) => utc(day).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+const fmt = (day: string, o: Intl.DateTimeFormatOptions) => utc(day).toLocaleDateString(ownerLocale(), { ...o, timeZone: "UTC" });
 
 export function addDays(date: string, n: number): string {
   const d = utc(date);
@@ -41,7 +42,7 @@ export const weekdayShort = (date: string) => fmt(date, { weekday: "short" });
 export const dayNumber = (date: string) => String(Number(date.slice(8, 10)));
 export const shortDate = (date: string) => fmt(date, { day: "numeric", month: "short" });
 export const monthName = (month: string, withYear = true) =>
-  utc(`${month}-15`).toLocaleDateString("en-GB", { month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
+  utc(`${month}-15`).toLocaleDateString(ownerLocale(), { month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
 
 /** "Today", "Yesterday", "Tuesday" this week, else null. */
 export function relativeDay(date: string, today: string): string | null {
@@ -69,7 +70,7 @@ export function weekLabel(monday: string, today: string): string {
 const SMALL = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 /** Small counts as words ("two"), larger ones as figures ("14", "9,412"). */
-export const count = (n: number) => (n <= 10 && n >= 0 && Number.isInteger(n) ? SMALL[n] : Math.round(n).toLocaleString("en-GB"));
+export const count = (n: number) => (n <= 10 && n >= 0 && Number.isInteger(n) ? SMALL[n] : Math.round(n).toLocaleString(ownerLocale()));
 
 export const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -94,9 +95,9 @@ export function hoursMinutes(minutes: number): string {
 }
 
 /** 9412 → "9,400"; 812 → "812". */
-export const roughSteps = (n: number) => (n >= 1000 ? (Math.round(n / 100) * 100).toLocaleString("en-GB") : String(Math.round(n)));
+export const roughSteps = (n: number) => (n >= 1000 ? (Math.round(n / 100) * 100).toLocaleString(ownerLocale()) : String(Math.round(n)));
 
-export const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString("en-GB")} km`;
+export const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString(ownerLocale())} km`;
 
 // ---------- Mood ----------
 
@@ -548,7 +549,7 @@ export function healthSentences(h: HealthFigures, before: HealthFigures[]): Heal
       aside: diff === null ? undefined : Math.abs(diff) < 2 ? "Steady" : `${Math.round(Math.abs(diff))} ${diff > 0 ? "higher" : "lower"} than usual`,
     });
   }
-  if (h.weight_kg !== undefined) out.push({ id: "weight", text: `Weighed ${(Math.round(h.weight_kg * 10) / 10).toLocaleString("en-GB")} kg` });
+  if (h.weight_kg !== undefined) out.push({ id: "weight", text: `Weighed ${(Math.round(h.weight_kg * 10) / 10).toLocaleString(ownerLocale())} kg` });
   return out;
 }
 

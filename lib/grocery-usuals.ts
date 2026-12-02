@@ -6,6 +6,7 @@
  */
 import { itemKey } from "./recipe-units";
 import { AISLES, type Aisle } from "./grocery";
+import { locale as ownerLocale } from "./region";
 
 const DAY = 86_400_000;
 
@@ -87,7 +88,7 @@ export function learnUsuals(bought: BoughtEntry[], today: string): Usual[] {
     const last = entries[entries.length - 1];
     out.push({ key, item: last.item, ...usualAmount(entries), aisle: last.aisle, every, since: daysBetween(days[days.length - 1], today), times: days.length });
   }
-  return out.sort((a, b) => b.since / b.every - a.since / a.every || a.item.localeCompare(b.item, "en-GB"));
+  return out.sort((a, b) => b.since / b.every - a.since / a.every || a.item.localeCompare(b.item, ownerLocale()));
 }
 
 /**

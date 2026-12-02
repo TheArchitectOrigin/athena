@@ -13,6 +13,7 @@ import { icons } from "./icons";
 import { convertBatch, fetchConversionPlan, type ConversionPlan } from "../db/days";
 import { dayHref } from "../lib/day-link";
 import "../styles/days-convert.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const KIND_WORD: Record<string, [string, string]> = {
   watched: ["show or film", "shows and films"],
@@ -26,15 +27,15 @@ const KIND_WORD: Record<string, [string, string]> = {
   other: ["other", "others"],
 };
 
-const n = (x: number) => x.toLocaleString("en-GB");
-const month = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const n = (x: number) => x.toLocaleString(ownerLocale());
+const month = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "March to November", "March 2025 to November 2026", or "November". */
 function span(p: ConversionPlan): string {
   if (!p.first || !p.last) return "";
   const sameYear = p.first.slice(0, 4) === p.last.slice(0, 4);
-  const a = sameYear ? new Date(`${p.first}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }) : month(p.first);
-  const b = sameYear ? new Date(`${p.last}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }) : month(p.last);
+  const a = sameYear ? new Date(`${p.first}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", timeZone: "UTC" }) : month(p.first);
+  const b = sameYear ? new Date(`${p.last}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", timeZone: "UTC" }) : month(p.last);
   return a === b ? a : `${a} to ${b}`;
 }
 

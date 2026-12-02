@@ -32,7 +32,7 @@ import type { Pattern } from "./patterns";
 import { dayMainSpot, placeDays } from "./places-visits";
 import { homeSpot, houseEnergyData } from "./house-data";
 import { findTown, forecastDays, forecastToday, FORECAST_DAYS } from "./weather";
-import { regionPack, speedIn, temperatureIn } from "./region";
+import { locale as ownerLocale, ownerCurrency, regionPack, speedIn, temperatureIn } from "./region";
 import { loadAppliances } from "./appliance-store";
 import { houseAppliances } from "./home-appliances";
 import { changeWord, needWords, WEATHER_MISSING_WORDS, type Side } from "./house-trends";
@@ -323,9 +323,9 @@ export function rangeOf(input: { from?: string; to?: string }, today: string, ba
   return { from, to };
 }
 
-const pounds = (minor: number, currency = "GBP") => money(minor, currency);
+const pounds = (minor: number, currency = ownerCurrency()) => money(minor, currency);
 /** Exact, for totals the owner may check: "£1,234.56". */
-const exact = (minor: number, currency = "GBP") => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
+const exact = (minor: number, currency = ownerCurrency()) => new Intl.NumberFormat(ownerLocale(), { style: "currency", currency }).format(minor / 100);
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
@@ -859,7 +859,7 @@ export function searchPayments(
       payments.push({ date, time: p.time, merchant: p.merchant ?? "", amount: p.amount, category: p.category, ...(p.kind ? { kind: p.kind } : {}) });
     }
   }
-  return { payments, total: payments.reduce((s, p) => s + p.amount, 0), currency: currency || "GBP" };
+  return { payments, total: payments.reduce((s, p) => s + p.amount, 0), currency: currency || ownerCurrency() };
 }
 
 /** Totals by merchant, category, month or day: most money first (by date for month and day). */

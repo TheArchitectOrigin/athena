@@ -22,10 +22,11 @@ import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
 import { carCardView } from "../components/car-card";
 import { fetchCar, refreshCar, type CarView } from "../db/car";
+import { fillRegionWords, locale as ownerLocale } from "../../../lib/region";
 
 /** "9 Nov", or "9 Nov 2027" when it isn't this year. */
 function shortDay(date: string, today: string): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", timeZone: "UTC" }).format(
     new Date(`${date}T12:00:00Z`)
   );
 }
@@ -219,7 +220,7 @@ export function renderAdmin(ctx: { go: (view: ViewId) => void }): { el: HTMLElem
           { class: "empty" },
           h("span", { class: "tile" }, icons.shield()),
           h("p", { class: "empty__title" }, "Nothing tracked yet"),
-          h("p", { class: "empty__sub" }, "Start with whatever lapsing would hurt most: passport, car insurance, MOT, home insurance."),
+          h("p", { class: "empty__sub" }, fillRegionWords("Start with whatever lapsing would hurt most: passport, car insurance, {{inspection}}, home insurance.")),
           btn
         )
       );

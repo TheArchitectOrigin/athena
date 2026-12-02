@@ -9,16 +9,17 @@ import "../styles/car.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import type { CarCard } from "../db/car";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const SOURCES = "#/settings/sources?add=travel";
 
 /** "1 Dec", or "1 Dec 2027" when it isn't this year. */
 function day(date: string, today: string): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 }
 
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-const distance = (n: number, unit: CarCard["unit"]) => `${n.toLocaleString("en-GB")} ${unit === "mi" ? "miles" : "km"}`;
+const distance = (n: number, unit: CarCard["unit"]) => `${n.toLocaleString(ownerLocale())} ${unit === "mi" ? "miles" : "km"}`;
 const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
 const ago = (n: number) => (n === 1 ? "yesterday" : `${n} days ago`);
 

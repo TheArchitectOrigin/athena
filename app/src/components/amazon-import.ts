@@ -42,17 +42,18 @@ import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/amazon-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const TITLE = "Import your Amazon data";
 const PATH = importPath("amazon");
 const MEMO = "file-amazon";
 const MAX_LOOSE_CSV = 50 * 2 ** 20;
 
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one, many)}`;
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const hours = (minutes: number) => (minutes < 90 ? count(minutes, "minute", "minutes") : count(Math.round(minutes / 60), "hour", "hours"));
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

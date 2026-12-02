@@ -15,6 +15,7 @@ import { choiceChips, field, input, pickerInput, select } from "./fields";
 import { showToast } from "./toast";
 import { addReading, type MeterReading } from "../db/house";
 import { localToday } from "../lib/time";
+import { locale as ownerLocale } from "../../../lib/region";
 
 type Fuel = MeterReading["fuel"];
 type Unit = MeterReading["unit"];
@@ -56,7 +57,7 @@ export function openMeterReadingSheet(readings: MeterReading[], onSaved: (next: 
     kwhUnit.hidden = gas;
     const prev = lastOf(fuel.value());
     last.textContent = prev
-      ? `Last reading ${prev.value.toLocaleString("en-GB")} ${prev.unit === "kwh" ? "kWh" : prev.unit === "m3" ? "m³" : "hundreds of ft³"}, on ${new Date(`${prev.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}. What you used since is spread over the days between.`
+      ? `Last reading ${prev.value.toLocaleString(ownerLocale())} ${prev.unit === "kwh" ? "kWh" : prev.unit === "m3" ? "m³" : "hundreds of ft³"}, on ${new Date(`${prev.date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", timeZone: "UTC" })}. What you used since is spread over the days between.`
       : "Your first reading. Add another in a week or a month and Athena spreads what you used over the days between.";
   }
 
@@ -89,7 +90,7 @@ export function openMeterReadingSheet(readings: MeterReading[], onSaved: (next: 
     const u: Unit = f === "gas" ? (unit.value as Unit) : "kwh";
     const prev = readings.filter((r) => r.fuel === f && r.date < (date.input.value || today)).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (prev && prev.unit === u && n < prev.value) {
-      showToast(`That's lower than the reading before it (${prev.value.toLocaleString("en-GB")}). Check the number, or remove the old reading if the meter was changed.`, { timeoutMs: 6000 });
+      showToast(`That's lower than the reading before it (${prev.value.toLocaleString(ownerLocale())}). Check the number, or remove the old reading if the meter was changed.`, { timeoutMs: 6000 });
       return value.focus();
     }
     save.disabled = true;

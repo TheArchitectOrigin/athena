@@ -13,6 +13,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { dayIcons } from "./day-icons";
 import { MEANINGFUL, minutesWords, patternFigure, patternLabels, SURE_WORDS, type Outcome, type Pattern } from "../../../lib/patterns";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const OUTCOME_NAME: Record<Outcome, string> = { sleep: "Sleep", deep: "Deep sleep", mood: "Mood", steps: "Steps", resting_hr: "Resting heart rate" };
 const OUTCOME_ICON: Record<Outcome, () => SVGSVGElement> = { sleep: icons.bed, deep: icons.bed, mood: dayIcons.sun, steps: dayIcons.steps, resting_hr: icons.heart };
@@ -61,7 +62,7 @@ function factorIcon(p: Pattern): SVGSVGElement {
   }
 }
 
-const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
+const thousands = (n: number) => Math.round(n).toLocaleString(ownerLocale());
 
 /** One side's figure in the outcome's units; mood is the share of Good or Great (or Low or Rough) days. */
 function sideValue(p: Pattern, side: "with" | "without"): { value: number; text: string } {

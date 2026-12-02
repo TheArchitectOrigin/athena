@@ -9,6 +9,7 @@
  */
 import type { FlowDraft } from "../../lib/flow-types";
 import { draftFlow, MAX_SENTENCE, type DraftDeps } from "../../lib/flow-draft";
+import { locale as ownerLocale } from "../../lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -26,7 +27,7 @@ export async function handleFlowDraftRoutes(req: Request, segments: string[], bo
   const raw = ((await body()) ?? {}).sentence;
   const sentence = typeof raw === "string" ? raw.trim() : "";
   if (!sentence) return json({ error: "sentence: what should happen, and when?" }, 400);
-  if (sentence.length > MAX_SENTENCE) return json({ error: `sentence: keep it under ${MAX_SENTENCE.toLocaleString("en-GB")} characters` }, 400);
+  if (sentence.length > MAX_SENTENCE) return json({ error: `sentence: keep it under ${MAX_SENTENCE.toLocaleString(ownerLocale())} characters` }, 400);
   const money = await (deps.money ?? (async () => (await import("../../lib/money")).loadAskMoney()))();
   const draft = await (deps.draft ?? draftFlow)(sentence, { money, origin: "draft" });
   return json({ draft } satisfies { draft: FlowDraft });

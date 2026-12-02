@@ -11,6 +11,7 @@ import { localToday } from "../lib/time";
 import { SAMPLE_IDS } from "./sample-data";
 import { sampleContextId as ctx } from "./todo-contexts";
 import type { Asset, Commitment, Fact, Goal, Identity, Interaction, PersonRef, ReadingItem, Suggestion } from "../types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const id = (n: number) => `5a3e0000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -320,7 +321,7 @@ export function sampleSuggestions(): Suggestion[] {
     }, 0.3),
     s(3, {
       op: "event",
-      summary: `Hamlet at the Barbican, ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
+      summary: `Hamlet at the Barbican, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
       payload: { title: "Hamlet at the Barbican", kind: "appointment", date: addDays(today, 12), time: "19:30" },
       source: "email-digest-personal",
       source_ref: null,
@@ -329,7 +330,7 @@ export function sampleSuggestions(): Suggestion[] {
     }, 1),
     s(11, {
       op: "event",
-      summary: `Dishoom confirmed your table for 4 on ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
+      summary: `Dishoom confirmed your table for 4 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
       payload: { title: "Dinner at Dishoom, table for 4", kind: "appointment", date: addDays(today, 4), time: "19:30", location: "Dishoom King's Cross" },
       source: "email-digest-personal",
       source_ref: null,

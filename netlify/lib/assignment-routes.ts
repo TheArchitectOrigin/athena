@@ -20,6 +20,7 @@
 import { ASSIGNMENT_LIMITS, type Assignment, type KeptAssistant, type Lineup } from "../../lib/assignment-types";
 import { TeamFullError } from "../../lib/assignments";
 import { answerStage, changeAnswers, goAssignment, keepOnTeam, lineupFor, patchAssignment, patchStage, readAssignment, readAssignments, removeAssignment, sendBack, startAssignment, stopAssignment } from "../../lib/assignment-run";
+import { locale as ownerLocale } from "../../lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -71,7 +72,7 @@ export async function handleAssignmentRoutes(req: Request, segments: string[], b
     const raw = ((await body()) ?? {}).text;
     const text = typeof raw === "string" ? raw.trim() : "";
     if (!text) return json({ error: "text: what's the assignment?" }, 400);
-    if (text.length > ASSIGNMENT_LIMITS.brief) return json({ error: `text: keep it under ${ASSIGNMENT_LIMITS.brief.toLocaleString("en-GB")} characters` }, 400);
+    if (text.length > ASSIGNMENT_LIMITS.brief) return json({ error: `text: keep it under ${ASSIGNMENT_LIMITS.brief.toLocaleString(ownerLocale())} characters` }, 400);
     return json((await lineupFor(text)) satisfies LineupResponse);
   }
 

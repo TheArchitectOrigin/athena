@@ -6,6 +6,8 @@
  * someone else's job; values for time fields and the API stay "HH:MM".
  */
 
+import { PARTS_LOCALE } from "../../../lib/dates";
+
 let forced: boolean | null = null;
 let device: boolean | null = null;
 
@@ -46,7 +48,7 @@ const zoned = new Map<string, Intl.DateTimeFormat>();
 function hourMinuteIn(at: Date, timeZone: string): [number, number] | null {
   try {
     let f = zoned.get(timeZone);
-    if (!f) zoned.set(timeZone, (f = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })));
+    if (!f) zoned.set(timeZone, (f = new Intl.DateTimeFormat(PARTS_LOCALE, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })));
     const parts = f.formatToParts(at);
     const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
     const h = n("hour");

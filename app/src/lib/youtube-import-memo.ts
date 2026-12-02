@@ -6,6 +6,7 @@
  * server answers.
  */
 import { request } from "../db/api";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const KEY = (id: string) => `athena.ytimport.${id}`;
 
@@ -48,8 +49,8 @@ function line(m: ImportMemo | null, unit: [string, string]): ImportLine | null {
   if (!m) return null;
   const at = new Date(m.at);
   if (Number.isNaN(at.getTime())) return null;
-  const when = at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: at.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-  const n = (x: number) => x.toLocaleString("en-GB");
+  const when = at.toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: at.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  const n = (x: number) => x.toLocaleString(ownerLocale());
   // "252 read, 36 to read" when part of a library is to-read books.
   const count = m.to_read ? `${n(m.items - m.to_read)} read, ${n(m.to_read)} to read` : `${n(m.items)} ${m.items === 1 ? unit[0] : unit[1]}`;
   return { when: `Imported ${when}`, count };

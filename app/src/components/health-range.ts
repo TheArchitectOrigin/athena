@@ -5,6 +5,7 @@
  */
 
 import { addDays } from "../../../lib/dates";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type Range = "4w" | "6m" | "1y";
 
@@ -25,7 +26,7 @@ export const RANGES: RangeInfo[] = [
 ];
 
 const utc = (day: string) => new Date(`${day}T12:00:00Z`);
-export const fmt = (day: string, o: Intl.DateTimeFormatOptions): string => utc(day).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+export const fmt = (day: string, o: Intl.DateTimeFormatOptions): string => utc(day).toLocaleDateString(ownerLocale(), { ...o, timeZone: "UTC" });
 export const shortDay = (day: string): string => fmt(day, { weekday: "short", day: "numeric", month: "short" });
 export const longDay = (day: string): string => fmt(day, { weekday: "long", day: "numeric", month: "long" });
 
@@ -67,8 +68,8 @@ export function buckets<T extends { date: string }>(range: Range, end: string, b
     const dt = new Date(Date.UTC(y, m - 1 - i, 1, 12));
     const prefix = dt.toISOString().slice(0, 7);
     const days = [...byDate.values()].filter((d) => d.date.startsWith(prefix) && d.date <= end);
-    const monthName = dt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-    out.push({ key: prefix, label: i === 0 ? `${dt.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })} so far` : monthName, tick: dt.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), days });
+    const monthName = dt.toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+    out.push({ key: prefix, label: i === 0 ? `${dt.toLocaleDateString(ownerLocale(), { month: "long", timeZone: "UTC" })} so far` : monthName, tick: dt.toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" }), days });
   }
   return out;
 }

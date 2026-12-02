@@ -29,6 +29,7 @@ import { openSheet } from "../components/sheet";
 import { openAsk } from "../lib/open-ask";
 import { loadWork, loadWorkProject, type WorkData, type WorkNote, type WorkProject, type WorkProjectDetail, type WorkSpread } from "../db/work";
 import type { ViewId } from "../components/nav";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const PERIOD_KEY = "athena.work.period";
 const read = () => {
@@ -46,12 +47,12 @@ const keep = (v: string) => {
   }
 };
 
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => n.toLocaleString(ownerLocale());
 const count = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 const noon = (d: string) => new Date(`${d}T12:00:00Z`);
-const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const weekdayDay = (d: string) => noon(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const monthShort = (d: string) => noon(d).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const weekdayDay = (d: string) => noon(d).toLocaleDateString(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const monthShort = (d: string) => noon(d).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" });
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** "3 days", "under a day", "about 2 weeks". */

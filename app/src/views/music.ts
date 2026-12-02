@@ -38,6 +38,7 @@ import { listenCard, openReadingSheet } from "./reading";
 import type { ReadingItem } from "../types";
 import { isMusic, isMusicVideo, seasonFit, seasonOn, type Season } from "../../../lib/watch-meta";
 import { showToast } from "../components/toast";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const PERIOD_KEY = "athena.music.period";
 const read = () => {
@@ -55,11 +56,11 @@ const keep = (v: string) => {
   }
 };
 
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => n.toLocaleString(ownerLocale());
 const plays = (n: number) => `${num(n)} ${n === 1 ? "play" : "plays"}`;
 const noon = (d: string) => new Date(`${d}T12:00:00Z`);
-const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const weekdayShort = (d: string) => noon(d).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const weekdayShort = (d: string) => noon(d).toLocaleDateString(ownerLocale(), { weekday: "short", timeZone: "UTC" });
 const andList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** "Mon 9 Nov", or "Today" / "Yesterday". */

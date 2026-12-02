@@ -24,6 +24,7 @@ import { rememberImport } from "../lib/youtube-import-memo";
 import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "../../../lib/youtube-takeout";
 import type { Connector } from "../types";
 import "../styles/youtube-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 interface Target {
   tz: string;
@@ -40,10 +41,10 @@ interface BatchResult {
   added_tracks: number;
 }
 
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 
-const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "About 2 minutes left", once there's enough to go on. */
 function eta(msLeft: number): string {

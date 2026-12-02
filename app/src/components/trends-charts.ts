@@ -41,11 +41,12 @@ import {
 } from "../../../lib/house-trends";
 import type { MonthPoint } from "../../../lib/house";
 import { pence, type Fuel } from "../../../lib/tariff";
+import { locale as ownerLocale } from "../../../lib/region";
 
-const monthLong = (m: string, year = false) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const monthShort = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-const pounds = (p: number) => `£${Math.round(p / 100).toLocaleString("en-GB")}`;
-const kwhTotal = (v: number) => `${Math.round(v).toLocaleString("en-GB")} kWh`;
+const monthLong = (m: string, year = false) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const monthShort = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" });
+const pounds = (p: number) => `£${Math.round(p / 100).toLocaleString(ownerLocale())}`;
+const kwhTotal = (v: number) => `${Math.round(v).toLocaleString(ownerLocale())} kWh`;
 const kwhDay = (v: number) => `${v.toFixed(1)} kWh`;
 const fuelCls = (f: Fuel) => (f === "gas" ? "is-gas" : "is-electric");
 const FUEL_NAME: Record<Fuel, string> = { electricity: "Electricity", gas: "Gas" };

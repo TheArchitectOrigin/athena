@@ -13,6 +13,7 @@
  */
 import type { WatchMeta } from "./watch-meta";
 import { addPlays, filmGenres, mixOf, type GenreMix } from "./genre-mix";
+import { PARTS_LOCALE } from "./dates";
 
 export interface StatEntry {
   /** YYYY-MM-DD, the owner's local day. */
@@ -205,7 +206,7 @@ export function weekSlot(at: string, tz: string | undefined): { day: number; min
   const t = new Date(at);
   if (Number.isNaN(t.getTime())) return null;
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).formatToParts(t);
+    const parts = new Intl.DateTimeFormat(PARTS_LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).formatToParts(t);
     const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
     const day = WEEKDAYS.indexOf(get("weekday"));
     const minute = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
@@ -219,7 +220,7 @@ function hourIn(at: string, tz: string | undefined): number | null {
   const t = new Date(at);
   if (Number.isNaN(t.getTime())) return null;
   try {
-    const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: tz }).format(t));
+    const h = Number(new Intl.DateTimeFormat(PARTS_LOCALE, { hour: "2-digit", hourCycle: "h23", timeZone: tz }).format(t));
     return Number.isInteger(h) ? h % 24 : null;
   } catch {
     return null;

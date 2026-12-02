@@ -67,6 +67,7 @@ import {
   type Mood,
   calendarLabelOrder,
 } from "./day-types";
+import { locale as ownerLocale } from "./region";
 
 export * from "./day-types";
 export { touchDays } from "./day-touch";
@@ -1276,7 +1277,7 @@ export async function searchDays(
 /** "Friday 6 November" (with the year when it isn't this year's). */
 export function dayWords(date: string, today: string): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const words = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const words = d.toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const [weekday, ...rest] = words.replace(",", "").split(" ");
   return `${weekday} ${rest.join(" ")}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
 }

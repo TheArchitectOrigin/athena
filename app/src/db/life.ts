@@ -11,6 +11,7 @@ import { isSampleMode, request } from "./api";
 import type { MoneyCategory } from "../../../lib/day-types";
 import type { RegularPayment } from "../../../lib/recurring";
 import type { OwnHabit } from "../../../lib/habit-rules";
+import { locale as ownerLocale, ownerCurrency } from "../../../lib/region";
 
 export type { MoneyCategory, RegularPayment };
 
@@ -150,7 +151,7 @@ export const CATEGORY_WORDS: Record<MoneyCategory, string> = {
 };
 
 /** "£42", "£4.50": whole pounds from £10, as on the server. */
-export function money(minor: number, currency = "GBP"): string {
+export function money(minor: number, currency = ownerCurrency()): string {
   const big = Math.abs(minor) >= 1000;
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 }).format((big ? Math.round(minor / 100) * 100 : minor) / 100);
+  return new Intl.NumberFormat(ownerLocale(), { style: "currency", currency, minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 }).format((big ? Math.round(minor / 100) * 100 : minor) / 100);
 }

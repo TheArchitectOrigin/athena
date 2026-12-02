@@ -21,6 +21,7 @@ import { addDays, daysBetween } from "../../../lib/dates";
 import { localToday } from "../lib/time";
 import { PRIORITY_LABEL, type TodoPriority } from "../../../lib/todo-details";
 import type { PersonRef } from "../types";
+import { dateFormat } from "../../../lib/region";
 
 // ---------- the popover ----------
 
@@ -121,10 +122,10 @@ function arrowRows(list: HTMLElement) {
 
 // ---------- due date ----------
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const FULL = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const WEEKDAY = () => dateFormat({ weekday: "short", timeZone: "UTC" });
+const DAY_MONTH = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const MONTH_YEAR = () => dateFormat({ month: "long", year: "numeric", timeZone: "UTC" });
+const FULL = () => dateFormat({ weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const utc = (d: string) => new Date(`${d}T12:00:00Z`);
 const weekday = (d: string) => utc(d).getUTCDay(); // 0 Sunday
 
@@ -162,7 +163,7 @@ function monthGrid(chosen: string | null, onPick: (d: string) => void): HTMLElem
 
   function paint(focusDay?: string) {
     const first = `${month}-01`;
-    title.textContent = MONTH_YEAR.format(utc(first));
+    title.textContent = MONTH_YEAR().format(utc(first));
     const lead = (weekday(first) + 6) % 7;
     const start = addDays(first, -lead);
     const heads = ["M", "T", "W", "T", "F", "S", "S"].map((l) => h("span", { class: "tcal__head", "aria-hidden": "true" }, l));
@@ -181,7 +182,7 @@ function monthGrid(chosen: string | null, onPick: (d: string) => void): HTMLElem
           "data-past": d < today ? "" : undefined,
           "data-today": d === today ? "" : undefined,
           "aria-pressed": String(d === chosen),
-          "aria-label": FULL.format(utc(d)),
+          "aria-label": FULL().format(utc(d)),
         },
         String(Number(d.slice(8)))
       );
@@ -215,8 +216,8 @@ export function duePill(opts: { value: () => string | null; onChange: (d: string
       const d = dueLabel(v);
       // Within the week the weekday reads best; further out, the date.
       const n = daysBetween(localToday(), v);
-      const text = d.tone === "late" || n <= 1 ? d.text : n < 7 ? WEEKDAY.format(utc(v)) : DAY_MONTH.format(utc(v));
-      fill(btn, d.tone === "late" ? icons.clock() : icons.calendar(), text, true, `Due ${FULL.format(utc(v))}. Change`, d.tone || undefined);
+      const text = d.tone === "late" || n <= 1 ? d.text : n < 7 ? WEEKDAY().format(utc(v)) : DAY_MONTH().format(utc(v));
+      fill(btn, d.tone === "late" ? icons.clock() : icons.calendar(), text, true, `Due ${FULL().format(utc(v))}. Change`, d.tone || undefined);
     },
     open(btn) {
       openPopover(
@@ -230,7 +231,7 @@ export function duePill(opts: { value: () => string | null; onChange: (d: string
           const rows = h(
             "div",
             { class: "todo-pop__rows", role: "menu" },
-            ...quickDates().map((q) => popRow({ mark: icons[q.icon](), label: q.label, hint: WEEKDAY.format(utc(q.value)), on: now === q.value, run: () => pick(q.value) })),
+            ...quickDates().map((q) => popRow({ mark: icons[q.icon](), label: q.label, hint: WEEKDAY().format(utc(q.value)), on: now === q.value, run: () => pick(q.value) })),
             now ? popRow({ mark: icons.close(), label: "Remove date", run: () => pick(null) }) : null
           );
           arrowRows(rows);

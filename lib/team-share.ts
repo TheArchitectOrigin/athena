@@ -54,6 +54,7 @@ import {
   type TeamAssistant,
   type TeamTriggerInput,
 } from "./team-types";
+import { locale as ownerLocale } from "./region";
 
 export const SHARE_FORMAT = 1;
 export const ASSISTANT_FILE = "assistant.json";
@@ -144,7 +145,7 @@ function text(raw: unknown, field: string, max: number, opts: { required?: boole
   if (typeof raw !== "string") throw new ShareFormatError(`${field}: should be text`);
   const v = opts.multiline ? raw.replace(/\r\n?/g, "\n").trim() : oneLine(raw);
   if (opts.required && !v) throw new ShareFormatError(`${field}: missing`);
-  if (v.length > max) throw new ShareFormatError(`${field}: over ${max.toLocaleString("en-GB")} characters`);
+  if (v.length > max) throw new ShareFormatError(`${field}: over ${max.toLocaleString(ownerLocale())} characters`);
   return v;
 }
 

@@ -11,6 +11,7 @@
  */
 import { h } from "../lib/dom";
 import { plural } from "../lib/format";
+import { deviceZone } from "../lib/time";
 import { backfillMark } from "./backfill-marks";
 import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "./download-import";
 import { sampleIplayerExport } from "../lib/iplayer-sample";
@@ -40,7 +41,7 @@ export function openIplayerImport(changed?: () => void): void {
       },
       sample: () => sampleIplayerExport(),
       sniff: sniffIplayer,
-      parse: (files, o) => parseIplayer(files, { ...o, tz: o.tz || "Europe/London" }),
+      parse: (files, o) => parseIplayer(files, { ...o, tz: o.tz || deviceZone() }),
       readingLine: "Reading what you watched…",
       isEmpty: (x) => !x.range,
       preview: (x, t) => {

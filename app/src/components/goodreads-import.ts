@@ -24,6 +24,7 @@ import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type Librar
 import type { Connector } from "../types";
 import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;
@@ -42,10 +43,10 @@ interface BatchResult {
   added_to_read: number;
 }
 
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const FILE_PROBLEM: Record<LibraryError["reason"] | "undated" | "offline", string> = {
   unreadable: "That isn't a Goodreads export. On Goodreads, press Export Library and choose the .csv file it gives you.",
@@ -96,7 +97,7 @@ function latest(books: LibraryBook[]): HTMLElement {
         h(
           "li",
           { class: "row row--static grimp-book" },
-          h("span", { class: "grimp-book__day" }, h("span", { class: "grimp-book__d" }, String(at(b.day).getUTCDate())), h("span", { class: "grimp-book__m" }, at(b.day).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }))),
+          h("span", { class: "grimp-book__day" }, h("span", { class: "grimp-book__d" }, String(at(b.day).getUTCDate())), h("span", { class: "grimp-book__m" }, at(b.day).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" }))),
           h(
             "span",
             { class: "row__body" },

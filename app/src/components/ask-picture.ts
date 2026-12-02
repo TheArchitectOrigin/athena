@@ -24,6 +24,7 @@ import { DEFAULT_MODELS, sameRef, type ModelRef } from "../../../lib/model-types
 import { fellBackLine, modelLabel } from "../../../lib/model-label";
 import type { AskFile } from "../types";
 import "../styles/ask-picture.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** A picture in a reply (lib/images.ts MadePicture), and where the owner has put it since. */
 export interface ShownPicture {
@@ -276,7 +277,7 @@ function relative(iso: string): string {
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short" }).format(new Date(iso));
 }
 
 // ---------- Which model answered ----------

@@ -18,6 +18,7 @@ import { loadRecords } from "../db/records";
 import { addManualVisit, type ManualVisit } from "../db/place-visits";
 import { localToday } from "../lib/time";
 import type { Place } from "../types";
+import { fillRegionWords } from "../../../lib/region";
 
 type Where = "place" | "address";
 const STAYS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => ({ value: String(m), label: m < 60 ? `${m} min` : m === 60 ? "1 hour" : m === 90 ? "1½ hours" : `${m / 60} hours` }));
@@ -153,7 +154,7 @@ export function openPlaceVisitSheet(onSaved: (visit: ManualVisit) => void, opts:
     paint();
     requestAnimationFrame(() => address.focus());
   });
-  const address = input("text", "", { autocomplete: "street-address", "aria-label": "Address", placeholder: "Street, town or postcode" });
+  const address = input("text", "", { autocomplete: "street-address", "aria-label": "Address", placeholder: fillRegionWords("Street, town or {{postcode}}") });
   const name = input("text", "", { autocomplete: "off", "aria-label": "Name, if it has one", placeholder: "Optional", maxlength: 120 });
   const date = pickerInput("date", opts.date && opts.date <= today ? opts.date : today, { max: today, "aria-label": "Day" });
   const time = pickerInput("time", startTime(date.input.value, today), { "aria-label": "Got there" });
@@ -210,7 +211,7 @@ export function openPlaceVisitSheet(onSaved: (visit: ManualVisit) => void, opts:
       return picker.focus();
     }
     if (!isPlace && address.value.trim().length < 4) {
-      showToast("Type the address: a street and town, or a postcode");
+      showToast(fillRegionWords("Type the address: a street and town, or a {{postcode}}"));
       return address.focus();
     }
     if (!time.input.value) {

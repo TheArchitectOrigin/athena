@@ -24,7 +24,7 @@
  * episode, so the same file again gives the same ids. Watches under a minute
  * (a trailer, autoplay) are left out.
  */
-import { zonedParts } from "./dates";
+import { DEFAULT_TZ, zonedParts } from "./dates";
 import { readDate, titleKey, type DateOrder } from "./netflix-csv";
 import { norm, tidy } from "./amazon-export";
 import { Columns, cellOf, eachCsvRow, headerOf, withUnit } from "./apple-music-export";
@@ -163,7 +163,7 @@ export interface IplayerParseOptions {
 }
 
 export async function parseIplayer(files: Array<{ name: string; text: string }>, opts: IplayerParseOptions = {}): Promise<IplayerExport> {
-  const tz = opts.tz ?? "Europe/London";
+  const tz = opts.tz ?? DEFAULT_TZ;
   const today = opts.today ?? zonedParts(new Date(), tz).date;
   const order = opts.order ?? "dmy";
   const pause = opts.pause ?? (async () => undefined);

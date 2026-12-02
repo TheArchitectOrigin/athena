@@ -97,7 +97,7 @@ import { boardName, liveTravelConfigured, trainStatus } from "../netlify/lib/liv
 import { flightSource, flightStatus } from "../netlify/lib/live-flights";
 import { FLIGHT_AFTER_MINUTES, flightStatusReport } from "./flight-text";
 import { loadCommute } from "./briefing-run";
-import { trackingLink } from "./carriers";
+import { carrierExamples, trackingLink } from "./carriers";
 import { attachToNote, detachFromNote, listNoteFiles, type FileMeta } from "./files";
 import { touchDays } from "./day-touch";
 import { lineIn, withHealthLine, withoutHealth } from "./health";
@@ -113,6 +113,7 @@ import { applyPictureUndo, isPictureUndo, type PictureUndo } from "./images";
 import { ASSIGNMENT_TOOL_NAMES, runAssignmentTool, withAssignmentTools } from "./assignment-tools";
 import { FLOW_TOOL_NAME, runFlowTool, withFlowTool, type FlowToolContext } from "./flow-draft-ask";
 import type { AskFlowCard } from "./flow-types";
+import { dateFormat, locale as ownerLocale } from "./region";
 
 /** The start of some text, cut at a word: "Hi Gayle, the launch slides are in…". */
 const clipWords = (text: string, n: number) => {
@@ -336,7 +337,13 @@ const TRAVEL_TOOLS: Anthropic.Tool[] = [
         ordered_on: TRAVEL_STR("YYYY-MM-DD."),
         expected_on: TRAVEL_STR("The day it's due, YYYY-MM-DD."),
         status: { type: "string", enum: ["ordered", "dispatched", "out_for_delivery", "delivered", "delayed", "returned", "refunded", "cancelled"] },
-        carrier: TRAVEL_STR('"Royal Mail", "DPD", "Evri".'),
+        // A getter: the owner's region's carriers, read when the tools are sent.
+        carrier: {
+          type: "string" as const,
+          get description() {
+            return carrierExamples();
+          },
+        },
         tracking_number: TRAVEL_STR("Exactly as given."),
         tracking_url: TRAVEL_STR("A tracking link, only when the owner or the file gives one."),
       },
@@ -442,8 +449,8 @@ function bookingWhen(b: Booking): string {
   const s = bookingStart(b);
   return `${BOOKING_LABEL[b.kind].label} · ${shortWeekdayDay(s.date)}${s.time ? `, ${s.time}` : ""}`;
 }
-const WEEKDAY_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const shortWeekdayDay = (date: string) => WEEKDAY_DAY.format(new Date(`${date}T12:00:00Z`));
+const WEEKDAY_DAY = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortWeekdayDay = (date: string) => WEEKDAY_DAY().format(new Date(`${date}T12:00:00Z`));
 
 /** Something sealed this copy can't open: writing it back on Undo would lose it. */
 const unreadable = (...values: string[]) => values.some((v) => isEncryptedPlaceholder(v));
@@ -2007,7 +2014,7 @@ ${NOTE_STYLE}`;
 /** The whole of a capture's instructions: it files what it was sent, and nothing else (CAPTURE_NOTE). */
 function capturePrompt(now: Date, tz: string): string {
   const { date, time } = zonedParts(now, tz);
-  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
   return `You are Athena, the owner's personal assistant, inside their second-brain app. File what they've sent, using Athena's tools.
 
 Now: ${weekday} ${date}, ${time} in ${tz}.

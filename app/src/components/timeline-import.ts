@@ -25,6 +25,7 @@ import { entriesFromZip, isZip } from "../lib/takeout-zip";
 import { batchVisitDays, groupVisitsByDay, mergeParses, parseTimeline, PHONE_FILE, TAKEOUT_MONTH, TimelineError, type TimelineDay, type TimelineParse } from "../../../lib/places-timeline";
 import "../styles/youtube-import.css";
 import "../styles/places.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export interface PlacesStatus {
   days: number;
@@ -55,9 +56,9 @@ interface NamesResult {
   busy?: boolean;
 }
 
-const n = (x: number) => x.toLocaleString("en-GB");
-const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const n = (x: number) => x.toLocaleString(ownerLocale());
+const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 function eta(msLeft: number): string {
   if (!Number.isFinite(msLeft) || msLeft <= 0) return "";
@@ -502,7 +503,7 @@ export function openTimelineImport(changed?: () => void): void {
 
 /** "Tuesday 3 November" and its Places lines, as the day note shows them. */
 export function dayPreview(latest: { date: string; lines: string[] }): HTMLElement {
-  const long = new Date(`${latest.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const long = new Date(`${latest.date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const day = latest.date === addDays(localToday(), -1) ? `Yesterday · ${long}` : long;
   return h(
     "div",

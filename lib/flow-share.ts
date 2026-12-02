@@ -27,6 +27,7 @@ import { triggerGives } from "./flow-trigger-gives";
 import { triggerWords } from "./flow-draft-words";
 import { EVENT_SOURCES, type EventFilter, type TeamWeekday } from "./team-types";
 import { FLOW_LIMITS, VALUE_KINDS, type CheckOp, type Flow, type FlowCondition, type FlowInput, type FlowStep, type FlowText, type FlowTrigger, type FlowUnfilled, type FlowValue, type GoMode, type ValueKind, type ValueRef } from "./flow-types";
+import { locale as ownerLocale } from "./region";
 
 export const FLOW_SHARE_FORMAT = 1;
 export const FLOW_FILE = "flow.json";
@@ -199,7 +200,7 @@ function words(raw: unknown, at: string, max: number, opts: { required?: boolean
   if (typeof raw !== "string") return fail(`${at}: should be text`);
   const v = opts.multiline ? raw.replace(/\r\n?/g, "\n").trim() : oneLine(raw);
   if (opts.required && !v) fail(`${at}: missing`);
-  if (v.length > max) fail(`${at}: over ${max.toLocaleString("en-GB")} characters`);
+  if (v.length > max) fail(`${at}: over ${max.toLocaleString(ownerLocale())} characters`);
   if (UUID.test(v)) fail(`${at}: holds a record id. Make it a question in asks instead`);
   return v;
 }

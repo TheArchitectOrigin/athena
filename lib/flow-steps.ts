@@ -8,6 +8,7 @@
 import type { Anthropic } from "./ai";
 import { addDays, zonedParts, zonedToInstant, zonedToday } from "./dates";
 import { FLOW_LIMITS, type FlowCondition, type FlowStep, type FlowText, type FlowValue, type ValueRef } from "./flow-types";
+import { dateFormat, locale as ownerLocale } from "./region";
 
 // ---------- values ----------
 
@@ -34,7 +35,7 @@ const CODE: Record<string, string> = { "£": "GBP", "€": "EUR", $: "USD" };
 /** "£38.00". Pure. */
 export function moneyWords(m: MoneyVal): string {
   const sym = SYMBOL[m.currency];
-  const n = Math.abs(m.amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n = Math.abs(m.amount).toLocaleString(ownerLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${m.amount < 0 ? "-" : ""}${sym ?? ""}${n}${sym ? "" : ` ${m.currency}`}`;
 }
 
@@ -61,10 +62,10 @@ export function numberOf(v: FlowVal | undefined): number | null {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-const DAY_WORDS = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_WORDS = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** "Thu 27 Nov". Pure. */
-export const dayWords = (date: string): string => DAY_WORDS.format(new Date(`${date}T12:00:00Z`));
+export const dayWords = (date: string): string => DAY_WORDS().format(new Date(`${date}T12:00:00Z`));
 
 /** A value in words, for text and lines: a record's title, money as "£38.00", a date as "Thu 27 Nov". Pure. */
 export function valueWords(v: FlowVal | undefined, tz?: string): string {
@@ -77,7 +78,7 @@ export function valueWords(v: FlowVal | undefined, tz?: string): string {
     }
     return v;
   }
-  if (typeof v === "number") return v.toLocaleString("en-GB");
+  if (typeof v === "number") return v.toLocaleString(ownerLocale());
   if (typeof v === "boolean") return v ? "yes" : "no";
   if (isMoney(v)) return moneyWords(v);
   if (isRecord(v)) return v.title;

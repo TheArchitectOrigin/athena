@@ -13,6 +13,7 @@
  */
 import type { Tracker, TrackerChecker, TrackerDirection, TrackerInput, TrackerKind, TrackerNews, TrackerPoint, TrackerPreset, TrackerSummary, TrackerTarget, TrackerView } from "./tracker-types";
 import { TRACKER_LIMITS } from "./tracker-types";
+import { locale as ownerLocale } from "./region";
 
 export type { Tracker, TrackerChecker, TrackerDirection, TrackerInput, TrackerKind, TrackerNews, TrackerPoint, TrackerPreset, TrackerSummary, TrackerTarget, TrackerView };
 export { TRACKER_LIMITS };
@@ -272,9 +273,9 @@ export const sourceOf = (p: Pick<TrackerPoint, "source" | "url">): string | null
 /** "12 Nov", or "12 Nov 2025" in another year. */
 export function shortDay(iso: string, opts: { tz?: string; now?: Date } = {}): string {
   const t = Date.parse(iso);
-  const year = (d: number) => new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: opts.tz }).format(d);
+  const year = (d: number) => new Intl.DateTimeFormat(ownerLocale(), { year: "numeric", timeZone: opts.tz }).format(d);
   const sameYear = year(t) === year((opts.now ?? new Date()).getTime());
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: opts.tz }).format(t);
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: opts.tz }).format(t);
 }
 
 /** "Price", "Followers": what a check list calls the value. "When you saved it", "You", "Ask", "Moss": who checked. */

@@ -13,6 +13,7 @@
  */
 import type { DayArt } from "./day-types";
 import { addPlays, mixOf, type GenreMix } from "./genre-mix";
+import { locale as ownerLocale } from "./region";
 
 /** Listened sources that aren't music. */
 export const NOT_MUSIC = ["overcast", "audible"] as const;
@@ -291,7 +292,7 @@ export function bucketLabel(unit: MusicTimeline["unit"], from: string, long = fa
   return from.slice(0, 4);
 }
 
-const n = (v: number) => v.toLocaleString("en-GB");
+const n = (v: number) => v.toLocaleString(ownerLocale());
 
 /** One plain line about the timeline: the busiest stretch, and how the latest one compares. */
 export function timelineTakeaway(t: Omit<MusicTimeline, "takeaway">, p: MusicPeriod): string {

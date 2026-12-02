@@ -12,6 +12,7 @@ import { deviceZone, localToday } from "../lib/time";
 import { sampleTrainTime } from "./sample-trips";
 import type { AthenaEvent, MetricPoint, Note, Organisation, Person, Place } from "../types";
 import type { NoteFolder } from "../../../lib/note-folder-rules";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const now = () => new Date();
 
@@ -85,10 +86,10 @@ function sampleNoteList(): Note[] {
   return [
     {
       id: SAMPLE_IDS.briefing,
-      title: `Today, ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}`,
+      title: `Today, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date())}`,
       body: [
         // The writer's own line opens the note, as lib/briefing-run.ts saves it (bodyWithLead); Home's card shows it.
-        `> Morning, Alex. The ${sampleTrainTime()} to Heathrow is 12 minutes late, BA 432 leaves T5 at 10:40, and Priya turns 35 on ${new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date(Date.now() + 3 * 86_400_000))}.`,
+        `> Morning, Alex. The ${sampleTrainTime()} to Heathrow is 12 minutes late, BA 432 leaves T5 at 10:40, and Priya turns 35 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(new Date(Date.now() + 3 * 86_400_000))}.`,
         "",
         // Matches the sample trips and parcels (sample-trips.ts), worded as lib/trip-text.ts and
         // lib/live-travel-text.ts and lib/flight-text.ts word them: the train to the airport and the flight with their live times, then the owner's line that isn't running well.

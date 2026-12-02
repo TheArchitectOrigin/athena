@@ -47,6 +47,7 @@ import { adoptHealthDay, HOLDER_SOURCE } from "./health";
 import { localDay, MIN_VISIT_MINUTES, type TimelineVisit } from "./places-timeline";
 import { weatherFor, weatherLine, type DayWeather } from "./weather";
 import { categoryOf, placesLine, withPlacesSection, type Checkin, type StopCategory, type Visit, type VisitKind } from "./places-line";
+import { fillRegionWords } from "./region";
 
 export * from "./places-line";
 
@@ -874,7 +875,7 @@ export async function addManualVisit(raw: unknown, opts: { now?: Date; tz?: stri
     name = p.name;
   } else {
     const found = await geocodeAddress(input.address!);
-    if (!found) throw new AthenaInputError("Athena couldn't find that address on the map. Try adding the town or the postcode.");
+    if (!found) throw new AthenaInputError(fillRegionWords("Athena couldn't find that address on the map. Try adding the town or the {{postcode}}."));
     spot = found;
   }
   const have = (await readRows<{ visits: ManualVisit[] }>("manual", input.date, input.date)).get(input.date)?.visits ?? [];

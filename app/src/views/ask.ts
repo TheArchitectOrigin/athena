@@ -144,6 +144,7 @@ import { loadModels } from "../db/models";
 import { CANT_CHANGE, PICTURE_SETTING, PICTURES_OFF_TEXT } from "../../../lib/picture-words";
 import { clockTime } from "../lib/clock";
 import { OPEN_IN } from "../db/documents";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export interface AskContext {
   openNote: (note: Note) => void;
@@ -1827,8 +1828,8 @@ function dayLabel(iso: string, now = new Date()): string {
   const days = Math.round((start(now) - start(d)) / 86_400_000);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(d);
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) }).format(d);
+  if (days < 7) return new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(d);
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) }).format(d);
 }
 
 const timeOf = (iso: string) => clockTime(iso);

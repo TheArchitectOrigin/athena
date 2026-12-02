@@ -20,6 +20,7 @@ import { CONNECTOR_PRESETS, RECIPES, presetFor } from "../../../lib/connector-pr
 import { activityLineFromStats, activityTotal } from "../../../lib/activity-words";
 import type { Collection, CollectionRun, Connector, RecipeId } from "../types";
 import { clockOfDay, clockTime, uses12Hour } from "./clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Server fields that land with slice D (read as optional) ----------
 
@@ -360,21 +361,21 @@ export function playsWatchesLine(s: Record<string, unknown>): string {
 
 /** A Your work, counted run: "3 issues, 2 pull requests", or "Nothing new" (work-sync.ts says it the same way). */
 export function workSyncLine(s: { issues_new?: number; prs_new?: number }): string {
-  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString("en-GB")} ${plural(count, one, many)}` : "");
+  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString(ownerLocale())} ${plural(count, one, many)}` : "");
   const parts = [n(s.issues_new, "issue", "issues"), n(s.prs_new, "pull request", "pull requests")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Nothing new";
 }
 
 /** A Calendar run: "2 new, 1 changed, 1 cancelled", or "Up to date" (calendar-sync.ts says it the same way). */
 export function calendarSyncLine(s: { events_created?: number; events_changed?: number; archived?: number }): string {
-  const n = (count: number | undefined, word: string) => (count ? `${count.toLocaleString("en-GB")} ${word}` : "");
+  const n = (count: number | undefined, word: string) => (count ? `${count.toLocaleString(ownerLocale())} ${word}` : "");
   const parts = [n(s.events_created, "new"), n(s.events_changed, "changed"), n(s.archived, "cancelled")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }
 
 /** A Home run: "3 days updated, 1 programme finished", or "Up to date" (home-run.ts keeps the per-account detail in its summary). */
 export function homeLine(s: { days_updated?: number; programmes_finished?: number }): string {
-  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString("en-GB")} ${plural(count, one, many)}` : "");
+  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString(ownerLocale())} ${plural(count, one, many)}` : "");
   const parts = [n(s.days_updated, "day updated", "days updated"), n(s.programmes_finished, "programme finished", "programmes finished")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }

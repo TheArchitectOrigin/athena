@@ -30,6 +30,7 @@ import { TRAVEL_WORDS } from "../lib/travel-words";
 import { loadCheckinSettings, onCheckinsChange } from "../db/checkins";
 import { deletePushSubscription, fetchNotificationPrefs, fetchPushKey, isSampleMode, saveNotificationPrefs, savePushSubscription, sendTestPush } from "../db/api";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export const COPY = {
   heading: "Notifications",
@@ -297,7 +298,7 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
   }
 
   function paintAthena() {
-    const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(new Date(iso));
+    const day = (iso: string) => new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long" }).format(new Date(iso));
     athena.replaceChildren(
       ...RULE_IDS.map((id) => {
         const r = RULES[id];

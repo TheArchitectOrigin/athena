@@ -37,6 +37,7 @@ import { AthenaInputError } from "../../lib/db";
 import { SKILL_LIMITS } from "../../lib/skills";
 import { textUpTo } from "./body-limit";
 import { siteOrigin } from "./site-origin";
+import { locale as ownerLocale } from "../../lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -83,7 +84,7 @@ async function teamRoutes(req: Request, url: URL, segments: string[], body: () =
     const raw = ((await body()) ?? {}).text;
     const text = typeof raw === "string" ? raw.trim() : "";
     if (!text) return json({ error: "text: what should it do?" }, 400);
-    if (text.length > MAX_DRAFT_TEXT) return json({ error: `text: keep it under ${MAX_DRAFT_TEXT.toLocaleString("en-GB")} characters` }, 400);
+    if (text.length > MAX_DRAFT_TEXT) return json({ error: `text: keep it under ${MAX_DRAFT_TEXT.toLocaleString(ownerLocale())} characters` }, 400);
     return json((await draftAssistant(text)) satisfies TeamDraftResponse);
   }
 
@@ -92,7 +93,7 @@ async function teamRoutes(req: Request, url: URL, segments: string[], body: () =
     const b = (await body()) ?? {};
     const text = typeof b.text === "string" ? b.text.trim() : "";
     if (!text) return json({ error: "text: what should it do?" }, 400);
-    if (text.length > MAX_QUESTIONS_TEXT) return json({ error: `text: keep it under ${MAX_QUESTIONS_TEXT.toLocaleString("en-GB")} characters` }, 400);
+    if (text.length > MAX_QUESTIONS_TEXT) return json({ error: `text: keep it under ${MAX_QUESTIONS_TEXT.toLocaleString(ownerLocale())} characters` }, 400);
     const d = b.draft && typeof b.draft === "object" ? (b.draft as Record<string, unknown>) : null;
     const draft = d ? { job: typeof d.job === "string" ? d.job : undefined, instructions: typeof d.instructions === "string" ? d.instructions : undefined } : null;
     return json((await askQuestions(text, draft)) satisfies TeamQuestionsResponse);

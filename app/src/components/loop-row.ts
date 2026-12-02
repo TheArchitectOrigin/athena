@@ -19,6 +19,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import { stepProgress } from "../../../lib/todo-details";
 import "../styles/todo-detail.css";
 import type { Commitment } from "../types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /**
  * To-dos coming back (Undo, or reopened from Done): whichever list shows one
@@ -59,7 +60,7 @@ export function dueLabel(due: string, today = localToday()): { text: string; ton
   if (n === -1) return { text: "Yesterday", tone: "late" };
   if (n === 0) return { text: "Today", tone: "soon" };
   if (n === 1) return { text: "Tomorrow", tone: "soon" };
-  if (n < 7) return { text: new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${due}T12:00:00Z`)), tone: "" };
+  if (n < 7) return { text: new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${due}T12:00:00Z`)), tone: "" };
   return { text: calendarDate(due), tone: "" };
 }
 

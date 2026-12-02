@@ -6,6 +6,7 @@
  */
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { allowStep, budgetState, type AllowMoreBody, type BudgetPatch, type SpendLine, type SpendView } from "../../../lib/spend-types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 type Scene = "under" | "near" | "reached" | "none";
 
@@ -65,7 +66,7 @@ export function sampleSpend(): SpendView {
   midnight.setHours(24, 0, 0, 0);
   return {
     currency: "GBP",
-    locale: "en-GB",
+    locale: ownerLocale(),
     rate: { value: 0.79, as_of: new Date(Date.now() - 5 * 3_600_000).toISOString(), stale: false },
     rate_missing: false,
     today: { day: day(0), spent, estimated: lines.some((l) => l.estimated), lines },

@@ -7,6 +7,7 @@
  */
 import { addDays, zonedParts } from "./dates";
 import { placeWithArticle } from "./day-words";
+import { dateFormat, locale as ownerLocale } from "./region";
 
 export type NudgeKind = "briefing" | "events" | "reminders" | "morning" | "evening" | "weekly";
 export const NUDGE_KINDS: readonly NudgeKind[] = ["briefing", "events", "reminders", "morning", "evening", "weekly"];
@@ -308,7 +309,7 @@ export function quoteOf(text: string, max = 60): string {
   return `${(at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,.;:!?-]+$/, "")}…`;
 }
 
-const WEEKDAY_NAME = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const WEEKDAY_NAME = () => dateFormat({ weekday: "long", timeZone: "UTC" });
 
 /**
  * What the "Kept" toast says before it quotes the owner: "Kept. Tuesday has
@@ -316,7 +317,7 @@ const WEEKDAY_NAME = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZon
  * anywhere: "Kept for Tuesday:".
  */
 export function keptLead(date: string, seen: SeenToday[], places_line?: string | null): string {
-  const weekday = WEEKDAY_NAME.format(new Date(`${date}T12:00:00Z`));
+  const weekday = WEEKDAY_NAME().format(new Date(`${date}T12:00:00Z`));
   const names = [...new Set(seen.filter((s) => s.in_person !== false).map((s) => firstNameOf(s.name)))].slice(0, 2);
   // With people, the last stop (the first is usually where you met them); alone, the first.
   const stops = publicPlaces(places_line).map((p) => p.replace(MEAL, "$2"));
@@ -342,7 +343,7 @@ export type PaymentNudgeKind = "price_up" | "missed";
 /** Each kind's notification switch (lib/proactive/registry.ts). */
 export const PAYMENT_RULE: Record<PaymentNudgeKind, "cap:transactions:price_rise" | "cap:transactions:missed"> = { price_up: "cap:transactions:price_rise", missed: "cap:transactions:missed" };
 
-const dayWords = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const dayWords = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", timeZone: "UTC" });
 
 export interface PaymentNudge {
   kind: PaymentNudgeKind;

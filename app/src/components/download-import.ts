@@ -26,13 +26,14 @@ import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/amazon-import.css";
 import "../styles/download-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
-export const n = (x: number) => x.toLocaleString("en-GB");
+export const n = (x: number) => x.toLocaleString(ownerLocale());
 export const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one, many)}`;
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-export const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-export const shortMonth = (day: string) => at(day).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-export const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+export const shortMonth = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "short", year: "numeric", timeZone: "UTC" });
+export const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 /** "45 minutes", "3 hours", "120 hours". */
 export const duration = (minutes: number) => (minutes < 90 ? count(minutes, "minute", "minutes") : count(Math.round(minutes / 60), "hour", "hours"));
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));

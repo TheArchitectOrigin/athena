@@ -46,6 +46,7 @@ import { trackingReplyCard } from "./tracking";
 import { isPriceHistoryQuestion, samplePriceAnswer } from "../db/sample-trackers";
 import "../styles/answer.css";
 import "../styles/ask-receipt.css";
+import { dateFormat, locale as ownerLocale } from "../../../lib/region";
 
 export type { AnswerReply, AnswerTurn } from "../../../lib/answer-text";
 export type { AskReply } from "../lib/ask-contract";
@@ -176,8 +177,8 @@ const SOURCE_WORD: Record<AnswerSource["kind"], string> = {
   comment: "Comment",
 };
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const DAY_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const DAY = () => dateFormat({ day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_YEAR = () => dateFormat({ day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** "Today", "Yesterday", "14 Oct", or "14 Oct 2025" from another year. Dates are calendar days, never shifted between zones. */
 function dayLabel(date: string): string {
@@ -188,7 +189,7 @@ function dayLabel(date: string): string {
   if (date === y.toISOString().slice(0, 10)) return "Yesterday";
   const at = Date.parse(`${date}T12:00:00Z`);
   if (Number.isNaN(at)) return "";
-  return (date.slice(0, 4) === today.slice(0, 4) ? DAY : DAY_YEAR).format(at);
+  return (date.slice(0, 4) === today.slice(0, 4) ? DAY : DAY_YEAR)().format(at);
 }
 
 /** What Talk says: the answer without its citation numbers, its bold, or its list dashes and step numbers. */
@@ -581,7 +582,7 @@ export function sampleAnswerSteps(question: string): Array<[string, string]> | n
 }
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const MONTH_NAME = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+const MONTH_NAME = () => dateFormat({ month: "long", timeZone: "UTC" });
 
 /** The month a question names ("in March"), else last month: its year, month (0-11) and name. The latest one that isn't in the future. */
 function namedMonth(question: string): { y: number; m: number; name: string } {
@@ -591,7 +592,7 @@ function namedMonth(question: string): { y: number; m: number; name: string } {
   let m = named >= 0 ? named : today.getUTCMonth() - 1;
   if (m < 0) (m += 12), y--;
   if (named >= 0 && m > today.getUTCMonth()) y--;
-  return { y, m, name: MONTH_NAME.format(Date.UTC(y, m, 15)) };
+  return { y, m, name: MONTH_NAME().format(Date.UTC(y, m, 15)) };
 }
 
 const ymd = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d, 12)).toISOString().slice(0, 10);
@@ -674,7 +675,7 @@ const tripMonth = (question: string) => namedMonth(MONTHS.some((m) => new RegExp
 /** "When did I fly to Lisbon in January?": a booking email from before Athena collected, cited from Gmail. */
 function sampleTripAnswer(question: string): AnswerReply {
   const { y, m, name } = tripMonth(question);
-  const day = (d: number) => new Date(Date.UTC(y, m, d, 12)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const day = (d: number) => new Date(Date.UTC(y, m, d, 12)).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return reply(
     `You flew to Lisbon on TAP on ${day(14)} and came back on ${day(18)} [1].`,
     [{ n: 1, kind: "email", id: null, url: "https://mail.google.com/mail/u/0/#all/sample-tap", title: `Your booking is confirmed: London to Lisbon, ${name}`, date: ymd(y, m - 1, 2), account: "Gmail" }],
@@ -704,7 +705,7 @@ function workmateReply(): AnswerReply {
 export function sampleFound(question: string): FoundReceipt | null {
   if (!isTripQuestion(question)) return null;
   const { m } = tripMonth(question);
-  const mon = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(Date.UTC(2026, m, 15));
+  const mon = new Intl.DateTimeFormat(ownerLocale(), { month: "short", timeZone: "UTC" }).format(Date.UTC(2026, m, 15));
   return {
     saved: [{ kind: "trip", title: `Lisbon, 14–18 ${mon}`, href: "#/trips", undo: [{ op: "archive", kind: "trip", id: "sample" }], from: "Gmail" }],
     review: 0,
@@ -714,8 +715,8 @@ export function sampleFound(question: string): FoundReceipt | null {
   };
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
-const weekdayIn = (days: number) => WEEKDAY.format(Date.parse(`${daysAgo(-days)}T12:00:00Z`));
+const WEEKDAY = () => dateFormat({ weekday: "long", timeZone: "UTC" });
+const weekdayIn = (days: number) => WEEKDAY().format(Date.parse(`${daysAgo(-days)}T12:00:00Z`));
 const SAMPLE_TODO = (n: number) => `5a3e0000-0000-4000-8000-0000000005${String(n).padStart(2, "0")}`;
 
 /** "What's on my plate this week?": a list, each line citing one of sample mode's own to-dos. */

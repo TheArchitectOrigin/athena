@@ -9,12 +9,13 @@ import { SAMPLE_EVENT_ID } from "./scheduling";
 import { samplePicks } from "./sample-ask-plans";
 import { NO_DRIVE_TIME } from "../../../lib/proactive/types";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 // Sample mode writes its own cards on the device, so their times follow the device's clock (lib/clock.ts).
 const clock = (iso: string) => clockTime(iso);
 const hhmm = clock;
-const weekday = (daysAgo: number) => new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date(Date.now() - daysAgo * 86_400_000));
+const weekday = (daysAgo: number) => new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(new Date(Date.now() - daysAgo * 86_400_000));
 
 /** The sample owner's connected sources with notifications of their own: the made-up car's two registers. */
 export const SAMPLE_SOURCES = ["dvla", "dvsa-mot"] as const;
@@ -28,7 +29,7 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
   const base = { pushed_at: made, applied: [] as number[] };
   // The sample car (lib/car-sync.ts sampleVehicle): its MOT runs out in three weeks.
   const mot = new Date(Date.now() + 21 * 86_400_000);
-  const motDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(mot);
+  const motDay = new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long" }).format(mot);
   // Lunch at 12:30 today, by car, with no Google Maps key in sample mode: no drive time.
   const noon = new Date();
   noon.setHours(12, 30, 0, 0);

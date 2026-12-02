@@ -18,6 +18,8 @@
  * that matter (plans and Go, the money switch, never sending) are in code.
  */
 
+import { locale as ownerLocale } from "./region";
+
 export const SKILL_LIMITS = {
   name: 64,
   description: 1024,
@@ -136,7 +138,7 @@ export function checkDoc(doc: SkillDoc): SkillDoc {
   const problem = nameProblem(name) ?? descriptionProblem(description);
   if (problem) throw new SkillFormatError(problem);
   const body = doc.body.replace(/\r\n?/g, "\n").trim();
-  if (body.length > SKILL_LIMITS.body) throw new SkillFormatError(`The instructions are over ${SKILL_LIMITS.body.toLocaleString("en-GB")} characters.`);
+  if (body.length > SKILL_LIMITS.body) throw new SkillFormatError(`The instructions are over ${SKILL_LIMITS.body.toLocaleString(ownerLocale())} characters.`);
   return { name, description, body, extra: doc.extra };
 }
 

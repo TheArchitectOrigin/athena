@@ -51,6 +51,7 @@ import {
   type RunWords,
 } from "../lib/collection-words";
 import type { Collection, Connector, RecipeId } from "../types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** What a collection's detail can ask of the page around it. Slice A passes the optional ones in. */
 export interface CollectionDetailContext extends DetailContext {
@@ -68,7 +69,7 @@ const present = (...xs: Array<HTMLElement | null>): HTMLElement[] => xs.filter((
 const FIRST_ENTRIES = 6;
 
 /** "Fri 6 Nov": a day's date in a run's list. */
-const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 const ITEM_ICON: Record<string, IconName> = {
   note: "note",

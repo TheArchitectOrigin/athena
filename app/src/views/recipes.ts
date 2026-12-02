@@ -72,6 +72,7 @@ import { collapse, expand } from "../lib/finish-motion";
 import { isSampleMode } from "../db/api";
 import { minutesLabel, minutesOf } from "../../../lib/recipe-rules";
 import "../styles/recipes.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 type Go = (view: ViewId, opts?: { noteId?: string | null }) => void;
 interface Ctx {
@@ -98,10 +99,10 @@ const safeHref = (raw: string | null) => (raw && /^https?:\/\//i.test(raw) ? raw
 
 /** "Mon 9", "Tue 10". */
 const dayName = (date: string, long = false) =>
-  new Intl.DateTimeFormat("en-GB", { weekday: long ? "long" : "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
+  new Intl.DateTimeFormat(ownerLocale(), { weekday: long ? "long" : "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
 const weekLabel = (monday: string) => {
   const end = addDays(monday, 6);
-  const f = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(Date.parse(`${d}T12:00:00Z`));
+  const f = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(ownerLocale(), { ...o, timeZone: "UTC" }).format(Date.parse(`${d}T12:00:00Z`));
   return monday.slice(5, 7) === end.slice(5, 7) ? `${f(monday, { day: "numeric" })}–${f(end, { day: "numeric", month: "short" })}` : `${f(monday, { day: "numeric", month: "short" })} – ${f(end, { day: "numeric", month: "short" })}`;
 };
 
@@ -921,7 +922,7 @@ function renderPlan(ctx: Ctx): Mounted {
       void store(plan!.days.map((d) => (d.date === date ? { ...d, recipe_id: null } : d)), null);
     });
     list.append(none);
-    for (const c of [...cards.values()].sort((a, b) => a.title.localeCompare(b.title, "en-GB"))) {
+    for (const c of [...cards.values()].sort((a, b) => a.title.localeCompare(b.title, ownerLocale()))) {
       const row = h(
         "button",
         { class: "row", type: "button" },
@@ -1209,7 +1210,7 @@ function groceryLine(g: GroceryItem, model: ReturnType<typeof groceryModel>, opt
  */
 function aisleSections(model: ReturnType<typeof groceryModel>, opts: { removable: boolean; steady?: boolean }): HTMLElement[] {
   const groups = groupByAisle(model.list.items, learned(model.list));
-  if (opts.steady) for (const g of groups) g.lines.sort((a, b) => a.item.localeCompare(b.item, "en-GB", { sensitivity: "base" }));
+  if (opts.steady) for (const g of groups) g.lines.sort((a, b) => a.item.localeCompare(b.item, ownerLocale(), { sensitivity: "base" }));
   return groups.map((g) =>
     h(
       "section",

@@ -6,6 +6,7 @@
  * back changes.
  */
 import { DEFAULT_MODELS, JOBS, PROVIDER_NAMES, PROVIDERS, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel, type Tier } from "../../../lib/model-types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** Who a choice is for: one of the owner's four, one background job, or one assistant's thinking or pictures. */
 export type Target =
@@ -261,5 +262,5 @@ export function seconds(ms: number): string {
 export function agreedWords(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const same = d.getFullYear() === now.getFullYear();
-  return `Agreed ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(same ? {} : { year: "numeric" }) }).format(d)}`;
+  return `Agreed ${new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", ...(same ? {} : { year: "numeric" }) }).format(d)}`;
 }

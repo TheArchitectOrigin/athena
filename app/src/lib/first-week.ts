@@ -13,6 +13,7 @@
  */
 
 import { localToday } from "./time";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export const FIRST_WEEK_DAYS = 7;
 
@@ -73,7 +74,7 @@ export interface FirstWeekCard {
 }
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-const word = (n: number) => (n >= 0 && n < WORDS.length ? WORDS[n] : n.toLocaleString("en-GB"));
+const word = (n: number) => (n >= 0 && n < WORDS.length ? WORDS[n] : n.toLocaleString(ownerLocale()));
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const count = (n: number, one: string, many = `${one}s`) => `${word(n)} ${n === 1 ? one : many}`;
 const list = (parts: string[]) => (parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
@@ -152,7 +153,7 @@ export interface DayKept {
 /** "Your first day: a mood, one line and 4,100 steps." Day 2 opens with it. */
 export function yesterdayPage(d: DayKept | null): string {
   if (!d) return "Your first day was a quiet one. Today's page fills in as your apps send things.";
-  const steps = d.steps && d.steps >= 100 ? `${(Math.round(d.steps / 100) * 100).toLocaleString("en-GB")} steps` : null;
+  const steps = d.steps && d.steps >= 100 ? `${(Math.round(d.steps / 100) * 100).toLocaleString(ownerLocale())} steps` : null;
   const others = Math.max(0, (d.entries ?? 0) - (d.photos ?? 0));
   const bits = [
     d.mood ? "a mood" : null,

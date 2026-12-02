@@ -24,6 +24,7 @@ import { errorText, statusLine, trail } from "../lib/connectors-ui";
 import { unlockAudio } from "../lib/audio";
 import { chooseVoice, connectElevenLabs, disconnectElevenLabs, fetchVoices, fetchVoiceStatus, setGeminiBackup, talkSpeak, VoiceApiError, type Voice, type VoiceStatus } from "../db/voice-api";
 import "../styles/voice.css";
+import { dateFormat, numberFormat } from "../../../lib/region";
 
 const KEYS_URL = "https://elevenlabs.io/app/settings/api-keys";
 const SAMPLE_LINE = "Hi, I'm Athena. This is how I'll sound when we talk.";
@@ -82,8 +83,8 @@ function action(icon: IconName, label: string, run: () => void | Promise<void>, 
 /** A voice's face in a list: its initials on a hue from its name, like a person's. */
 const voiceAvatar = (v: Pick<Voice, "name">) => h("span", { class: "avatar avatar--row", style: `--h:${hueFor(v.name)}`, "aria-hidden": "true" }, initials(v.name));
 
-const numberFmt = new Intl.NumberFormat("en-GB");
-const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
+const numberFmt = () => numberFormat();
+const dayFmt = () => dateFormat({ day: "numeric", month: "long" });
 
 // ---------- Hearing a voice ----------
 
@@ -425,7 +426,7 @@ export function voiceDetail(ctx: VoiceDetailContext): VoiceDetailView {
               h(
                 "span",
                 { class: "prop__value" },
-                h("span", { class: "voice-usage__text" }, `${numberFmt.format(usage.used)} of ${numberFmt.format(usage.limit)}`),
+                h("span", { class: "voice-usage__text" }, `${numberFmt().format(usage.used)} of ${numberFmt().format(usage.limit)}`),
                 h(
                   "span",
                   {
@@ -440,7 +441,7 @@ export function voiceDetail(ctx: VoiceDetailContext): VoiceDetailView {
                 )
               )
             ),
-            usage.resets_at ? fact("Resets", dayFmt.format(new Date(usage.resets_at))) : null,
+            usage.resets_at ? fact("Resets", dayFmt().format(new Date(usage.resets_at))) : null,
             usage.tier ? fact("Plan", usage.tier.charAt(0).toUpperCase() + usage.tier.slice(1).replace(/_/g, " ")) : null
           ),
           h("p", { class: "form__hint" }, "Each character Athena says uses a credit. Listening is billed by the minute.")

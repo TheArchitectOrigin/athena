@@ -42,6 +42,7 @@ import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } fro
 import { waitAfter } from "./media-sync";
 import { ShapeUnknown } from "./work-parse";
 import { errorDetail } from "../../../lib/error-detail";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export const RECIPE = "work-sync";
 /** Each provider's `work`, from the registry (sources/<id>/server.ts); a test can add its own. */
@@ -283,8 +284,8 @@ export interface WorkSyncRun {
   stats: RunStatsJson;
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-const clockTime = (iso: string, tz: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`;
+const clockTime = (iso: string, tz: string) => new Date(iso).toLocaleTimeString(ownerLocale(), { hour: "2-digit", minute: "2-digit", timeZone: tz });
 
 /** "3 issues, 2 pull requests", or "Nothing new". */
 export function workSyncLine(n: { issues: number; prs: number }): string {

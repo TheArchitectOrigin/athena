@@ -15,13 +15,15 @@
  *  - Email: `mailto:` with subject and body.
  */
 
+import { locale as ownerLocale } from "./region";
+
 /** Dialling codes for the regions people most often write from, for numbers saved without one. */
 const DIALLING: Record<string, string> = {
   GB: "44", IE: "353", US: "1", CA: "1", AU: "61", NZ: "64", FR: "33", DE: "49", ES: "34", IT: "39", NL: "31", BE: "32", PT: "351",
   CH: "41", AT: "43", SE: "46", NO: "47", DK: "45", FI: "358", PL: "48", IN: "91", ZA: "27", SG: "65", HK: "852", JP: "81",
 };
 
-/** "en-GB" → "44". Unknown regions give null. */
+/** ownerLocale() → "44". Unknown regions give null. */
 export function diallingCode(locale: string | undefined): string | null {
   const region = locale?.match(/[-_]([A-Za-z]{2})\b/)?.[1]?.toUpperCase();
   return (region && DIALLING[region]) || null;

@@ -1,0 +1,102 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { distanceText, languageVariety, locale, ownerCurrency, readRegion, regionPack, setOwnerRegion } from "../lib/region";
+import { packFor, NEUTRAL } from "./index";
+import { GB } from "./gb";
+import { calendarDate, shortDate } from "../app/src/lib/format";
+import { forecastHourText } from "../lib/briefing-writer";
+import { money } from "../lib/spend-types";
+import { trackingLink } from "../lib/carriers";
+import { sensitiveLabel } from "../lib/custom-field-rules";
+import { chooseContext, STARTER_CONTEXTS, type TodoContext } from "../lib/todo-context";
+import { busyFromEvents, defaultHours } from "../lib/availability";
+import { formatIngredient, parseIngredient, scaleIngredient } from "../lib/recipe-units";
+import { messageStyle } from "../lib/writing-style";
+import { RECIPE_PROMPTS } from "../netlify/lib/connectors/recipes";
+import { KINDS } from "../netlify/lib/connectors/precheck";
+import { emailTools } from "../netlify/lib/connectors/runner";
+import { heatYear } from "../lib/work-stats";
+
+const UK_WORDS = /\b(MOT|council tax|GP|HMRC|DVLA|Direct Line|HM Passport Office|British English|Royal Mail|ISA)\b/;
+const contexts: TodoContext[] = STARTER_CONTEXTS.map((c, i) => ({ ...c, id: `c${i}`, archived_at: null }) as unknown as TodoContext);
+const areaOf = (title: string) => contexts.find((c) => c.id === chooseContext({ title }, contexts).area_id)?.key ?? null;
+const prompts = () => [RECIPE_PROMPTS["email-digest"], KINDS.renewal, JSON.stringify(emailTools()), messageStyle("email"), messageStyle("slack")];
+
+function as<T>(answer: string, fn: () => T): T {
+  setOwnerRegion(readRegion(answer));
+  try {
+    return fn();
+  } finally {
+    setOwnerRegion(null);
+  }
+}
+
+test("a country without a pack gets the neutral one, never GB's words", () => {
+  assert.equal(packFor("DE").country, null);
+  assert.deepEqual(packFor("DE").examples, NEUTRAL.examples);
+  assert.equal(packFor("GB"), GB);
+  assert.equal(packFor(null), NEUTRAL);
+  assert.deepEqual(packFor("DE").units, { distance: "km", speed: "km/h", temperature: "C", pintMl: 568 });
+  assert.deepEqual(packFor("US", "en-US").units, { distance: "mi", speed: "mph", temperature: "F", pintMl: 473 });
+});
+
+test("an owner in Germany gets euros, German formats, kilometres and no UK words", () => {
+  as("Germany", () => {
+    assert.equal(locale(), "de-DE");
+    assert.equal(ownerCurrency(), "EUR");
+    assert.equal(regionPack().country, null);
+    assert.equal(shortDate("2026-03-04T18:05:00Z"), "4. März");
+    assert.equal(calendarDate("2026-03-04", true), "4. März 2026");
+    assert.match(money(12.5, "EUR"), /^12,50\s€$/);
+    assert.match(money(12.5, "GBP"), /^12,50\s£$/, "a record keeps its own currency");
+    assert.equal(distanceText(12), "12 km");
+    assert.match(forecastHourText({ time: "17:00", temp: 9.2, rain: 1.23, chance: 80, wind_ms: 6.3 } as Parameters<typeof forecastHourText>[0]), /wind 23 km\/h$/);
+    assert.equal(formatIngredient(scaleIngredient(parseIngredient("1 pint milk"), 1, "metric")), "570ml milk");
+    assert.equal(languageVariety(), "German");
+    for (const p of prompts()) {
+      assert.doesNotMatch(p, UK_WORDS);
+      assert.doesNotMatch(p, /\{\{/);
+    }
+    assert.match(RECIPE_PROMPTS["email-digest"], /a doctor or vet appointment/);
+    assert.match(RECIPE_PROMPTS["email-digest"], /Pay the property tax bill/);
+    assert.equal(areaOf("Pay HMRC"), null);
+    assert.equal(areaOf("Book a GP appointment"), null);
+    assert.equal(areaOf("Book the dentist"), "health");
+    assert.equal(sensitiveLabel("Sort code"), true, "every pack's sensitive words count everywhere");
+    assert.equal(trackingLink({ tracking_number: "AB123456789GB" }), null, "a UK-only number shape isn't guessed");
+    assert.equal(trackingLink({ carrier: "Royal Mail", tracking_number: "AB123456789GB" })?.carrier, "Royal Mail", "a carrier named outright still links");
+    assert.match(trackingLink({ carrier: "DHL", tracking_number: "JJD0123456789" })!.url, /global-en/);
+    const leave = busyFromEvents([{ start: "2026-12-07", end: "2026-12-08", allDay: true, summary: "Annual leave" }], "Europe/Berlin");
+    assert.equal(leave.blockedDays.length, 0);
+    assert.equal(defaultHours().start, "09:00");
+  });
+});
+
+test("German formats with English words when the owner says English", () => {
+  as("Germany, EUR, English", () => {
+    assert.equal(locale(), "en-DE");
+    assert.equal(languageVariety(), "English");
+    assert.equal(money(12.5, "EUR"), "€12.50");
+  });
+});
+
+test("an owner in the United States gets American English, Fahrenheit, miles and a Sunday week", () => {
+  as("United States", () => {
+    assert.equal(languageVariety(), "American English");
+    assert.equal(ownerCurrency(), "USD");
+    assert.equal(regionPack().weekStart, 7);
+    assert.match(forecastHourText({ time: "17:00", temp: 10, rain: 0, wind_ms: 6.3 } as Parameters<typeof forecastHourText>[0]), /^17:00 50°, .* wind 14 mph$/);
+    assert.equal(distanceText(16.09344), "10 miles");
+    assert.equal(formatIngredient(scaleIngredient(parseIngredient("1 pint milk"), 1, "metric")), "475ml milk");
+    const heat = heatYear([], { kind: "past", from: "2026-01-01", to: "2026-12-31", label: "2026" } as Parameters<typeof heatYear>[1], "2026-12-02", "America/New_York");
+    assert.equal(new Date(`${heat.days[0].date}T12:00:00Z`).getUTCDay(), 0, "weeks start on Sunday");
+  });
+});
+
+test("the GB pack keeps every UK word in one place", () => {
+  as("United Kingdom", () => {
+    assert.equal(regionPack(), GB);
+    for (const p of prompts()) assert.doesNotMatch(p, /\{\{/);
+    assert.match(RECIPE_PROMPTS["email-digest"], /council tax/);
+  });
+});

@@ -103,6 +103,7 @@ import { choiceStorage, isCalendarSource, rsvpScopeOf, sendsPendingOnEnable, typ
 import "../../../lib/capabilities/calendar.server";
 import { SOURCE_SERVERS } from "../../../sources/server";
 import { capabilityOf } from "../sources";
+import { locale as ownerLocale } from "../../../lib/region";
 
 
 /** The account opened, for its labels or the rules' preview. A sign-in problem is the owner's to fix, said plainly. */
@@ -507,7 +508,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 function returnPage(title: string, message: string, target: string, status = 200): Response {
   const href = escapeHtml(target);
   return new Response(
-    `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    `<!DOCTYPE html><html lang=ownerLocale()><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="1; url=${href}"><title>${escapeHtml(title)} · Athena</title>
 <style>body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;font:400 16px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif}
 main{max-width:400px;text-align:center}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 16px;opacity:.8}</style></head>

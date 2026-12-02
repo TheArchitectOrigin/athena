@@ -6,6 +6,8 @@
  * dollars; only it converts.
  */
 
+import { locale as ownerLocale } from "./region";
+
 /** What a model call was for. Pictures are their own area, whoever asked for them. */
 export const SPEND_AREAS = ["ask", "assistant", "background", "pictures"] as const;
 export type SpendArea = (typeof SPEND_AREAS)[number];
@@ -51,7 +53,7 @@ export interface AssistantCap {
 export interface SpendView {
   /** ISO 4217, the owner's Region currency, or USD when it names none. */
   currency: string;
-  /** Language for formatting money ("en-GB"), from the Region. */
+  /** Language for formatting money (ownerLocale()), from the Region. */
   locale: string;
   /** The exchange rate used, when it isn't dollars: units to $1, and when it was fetched. */
   rate: { value: number; as_of: string; stale: boolean } | null;
@@ -130,7 +132,7 @@ export const MAX_BUDGET = 1_000_000;
 // ---------- words ----------
 
 /** "£1.20", "$0.04", "¥150". Small amounts keep two decimals; whole amounts drop them ("£3"). Pure. */
-export function money(amount: number, currency: string, locale = "en-GB"): string {
+export function money(amount: number, currency: string, locale = ownerLocale()): string {
   const whole = Math.abs(amount - Math.round(amount)) < 0.005 && Math.abs(amount) >= 1;
   try {
     return new Intl.NumberFormat(locale, {
@@ -151,7 +153,7 @@ export function spentWords(amount: number, currency: string, locale?: string): s
   if (amount > 0 && amount < 0.005) return `Less than ${money(0.01, currency, locale)}`;
   // Spend keeps its pence even when whole ("£3.00 of £3"); budgets drop them.
   try {
-    return new Intl.NumberFormat(locale ?? "en-GB", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(amount);
+    return new Intl.NumberFormat(locale ?? ownerLocale(), { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(amount);
   } catch {
     return money(amount, currency, locale);
   }

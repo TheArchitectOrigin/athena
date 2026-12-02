@@ -17,6 +17,7 @@ import { addSpending, CATEGORY_WORDS, money, type ManualPayment, type MoneyCateg
 import { localToday } from "../lib/time";
 import { parseAmount } from "../../../lib/manual-entry";
 import { MONEY_CATEGORIES } from "../../../lib/day-types";
+import { locale as ownerLocale, ownerCurrency } from "../../../lib/region";
 
 /** Starting values (Ask's card): the amount in minor units, and its currency when it isn't pounds. */
 export interface SpendingStart {
@@ -29,8 +30,10 @@ export interface SpendingStart {
 export function openSpendingSheet(onAdded: (p: ManualPayment) => void, opts: { date?: string; start?: SpendingStart } = {}): void {
   const today = localToday();
   const start = opts.start ?? {};
-  const currency = start.currency && start.currency !== "GBP" ? start.currency : undefined;
-  const sign = currency ? (new Intl.NumberFormat("en-GB", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency) : "£";
+  // In the owner's currency unless the card says otherwise; pounds are sent as no currency, as before.
+  const own = ownerCurrency();
+  const currency = (start.currency && start.currency !== own ? start.currency : undefined) ?? (own === "GBP" ? undefined : own);
+  const sign = currency ? (new Intl.NumberFormat(ownerLocale(), { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency) : "£";
   const amount = input("text", start.amount === undefined ? "" : (start.amount / 100).toFixed(2), { inputmode: "decimal", autocomplete: "off", placeholder: "0.00", "aria-label": currency ? `Amount in ${currency}` : "Amount in pounds", class: "prop__input" });
   const amountBox = h("span", { class: "manual-amount" }, h("span", { class: "manual-amount__sign", "aria-hidden": "true" }, sign), amount);
   const category = select(

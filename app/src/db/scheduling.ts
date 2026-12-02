@@ -17,6 +17,7 @@ export interface WorkingHours {
 }
 
 import { defaultHours } from "../../../lib/availability";
+import { PARTS_LOCALE } from "../../../lib/dates";
 export { defaultHours };
 
 export interface SlotCard {
@@ -193,7 +194,7 @@ function weekdays(n: number): string[] {
 /** "2026-11-12", "14:00" in London as an instant (GMT in winter, BST in summer). */
 function london(date: string, time: string): string {
   const guess = new Date(`${date}T${time}:00Z`);
-  const shown = new Intl.DateTimeFormat("en-GB", { timeZone: SAMPLE_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(guess);
+  const shown = new Intl.DateTimeFormat(PARTS_LOCALE, { timeZone: SAMPLE_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(guess);
   const [h, m] = shown.split(":").map(Number);
   const [wh, wm] = time.split(":").map(Number);
   return new Date(guess.getTime() - ((h * 60 + m) - (wh * 60 + wm)) * 60_000).toISOString();

@@ -16,6 +16,7 @@ import { request } from "../db/api";
 import { lastImportTitle, type ImportLine, type ImportMemo } from "../lib/youtube-import-memo";
 import { backfillMark } from "../components/backfill-marks";
 import type { FileImportFormat } from "../components/backfill-marks";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export function renderConnect(onDone: (mode: "connected" | "sample") => void): HTMLElement {
   const input = h("input", {
@@ -171,8 +172,8 @@ export { backfillMark };
 function importLine(m: ImportMemo, unit: [string, string]): ImportLine | null {
   const at = new Date(m.at);
   if (Number.isNaN(at.getTime())) return null;
-  const when = at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: at.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-  return { when: `Imported ${when}`, count: `${m.items.toLocaleString("en-GB")} ${m.items === 1 ? unit[0] : unit[1]}` };
+  const when = at.toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", year: at.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return { when: `Imported ${when}`, count: `${m.items.toLocaleString(ownerLocale())} ${m.items === 1 ? unit[0] : unit[1]}` };
 }
 
 /** Open the import sheet (loaded on demand). */

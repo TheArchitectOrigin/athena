@@ -95,7 +95,7 @@ import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
 import { metricsFor, writeActivityMetrics } from "./activity-metrics";
 export { WATCH_READ_RULE } from "./recipes";
 import { styleProblems } from "../../../lib/writing-style";
-import { fillRegionWords } from "../../../lib/region";
+import { fillRegionWords, regionPack } from "../../../lib/region";
 import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "../../../lib/todo-details";
 import { withoutPlaces } from "../../../lib/places-line";
 import { syncPlaces } from "./swarm-sync";
@@ -588,7 +588,16 @@ const TRIP_TOOLS: Anthropic.Tool[] = [
         status: { type: "string", enum: ["ordered", "dispatched", "out_for_delivery", "delivered", "delayed", "returned", "refunded", "cancelled"] },
         status_at: { type: "string", description: "When this happened: the email's time, ISO 8601 with its offset or Z." },
         expected_on: { type: "string", description: "The delivery day it's expected, YYYY-MM-DD, when the email says." },
-        carrier: { type: "string", description: "\"Royal Mail\", \"DPD\", \"UPS\"." },
+        // A getter: the owner's region's carriers ("Royal Mail", "DPD", "UPS" in the United Kingdom).
+        carrier: {
+          type: "string",
+          get description() {
+            return `${regionPack()
+              .examples.carriers.split(", ")
+              .map((c) => `"${c}"`)
+              .join(", ")}.`;
+          },
+        },
         tracking_number: { type: "string" },
         tracking_url: { type: "string", description: "The carrier's tracking link, if there is one." },
         detail: { type: "string", description: "One short line for the timeline, if useful: \"Left with a neighbour\", \"New delivery day Thursday\"." },

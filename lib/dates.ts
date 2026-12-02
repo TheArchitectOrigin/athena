@@ -17,15 +17,22 @@
  * or run), in the app the device's (app/src/lib/time.ts).
  */
 
+
 /** Used until a device has told Athena where the owner is. */
 export const DEFAULT_TZ = "Europe/London";
+
+/**
+ * The locale for formatting that's read back, never shown: numeric date and time parts ("2026", "09", "14:05").
+ * What the owner sees uses lib/region.ts locale().
+ */
+export const PARTS_LOCALE = "en-GB";
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatter(tz: string): Intl.DateTimeFormat {
   let f = formatters.get(tz);
   if (!f) {
-    f = new Intl.DateTimeFormat("en-GB", {
+    f = new Intl.DateTimeFormat(PARTS_LOCALE, {
       timeZone: tz,
       year: "numeric",
       month: "2-digit",

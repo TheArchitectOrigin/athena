@@ -14,6 +14,7 @@ import { addDays } from "./dates";
 import { MONEY_CATEGORIES, type MoneyCategory } from "./day-types";
 import { MG_PER_COFFEE, type HealthFigures, type Workout } from "./health-line";
 import { FUELS, READING_UNITS, parseAmount, toKwh, type MeterFuel, type MeterReading, type ReadingUnit } from "./manual-entry";
+import { locale as ownerLocale, ownerCurrency } from "./region";
 
 /** A tool's field the model got wrong: the message says what to fix, in words it can act on. */
 export class LogInputError extends Error {
@@ -87,7 +88,7 @@ export function readSpendAmount(amount: unknown, currency?: unknown): { amount: 
   const minor = parseAmount(text.replace(/\b(GBP|USD|EUR|p)\b/gi, "").trim());
   if (minor === null) throw new LogInputError("amount: what was spent, like £4.50");
   if (minor > MAX_MINOR) throw new LogInputError("amount: at most 1,000,000");
-  return { amount: minor, currency: given ?? (symbol ? SYMBOLS[symbol] : "GBP") };
+  return { amount: minor, currency: given ?? (symbol ? SYMBOLS[symbol] : ownerCurrency()) };
 }
 
 /** log_spending's fields as the card. */
@@ -204,7 +205,7 @@ const HEALTH_NAMES: Record<(typeof HEALTH_ORDER)[number], string> = {
   mindful_minutes: "mindful minutes",
 };
 
-const whole = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const whole = (n: number) => n.toLocaleString(ownerLocale(), { maximumFractionDigits: 1 });
 const hm = (m: number) => (m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`);
 const plural = (n: number, one: string, many: string) => `${whole(n)} ${n === 1 ? one : many}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -231,12 +232,12 @@ export function healthFigureWords(figures: LoggedHealth): string[] {
 
 /** "Fri 13 Nov": absolute, so a card read again next week still says the right day. */
 export function cardDay(date: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(",", "") : date;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(",", "") : date;
 }
 
 export function formatMoney(minor: number, currency: string): string {
   try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
+    return new Intl.NumberFormat(ownerLocale(), { style: "currency", currency }).format(minor / 100);
   } catch {
     return `${(minor / 100).toFixed(2)} ${currency}`;
   }
@@ -258,7 +259,7 @@ export const categoryName = (c: MoneyCategory) => CATEGORY[c];
 
 const ENTRY_WORD: Record<LogEntryKind, string> = { watched: "Watched", listened: "Listened", read: "Read", played: "Played", other: "Added" };
 const UNIT_WORD: Record<ReadingUnit, string> = { kwh: "kWh", m3: "m³", ft3: "hundred ft³" };
-export const readingValue = (value: number, unit: ReadingUnit) => `${value.toLocaleString("en-GB", { maximumFractionDigits: 3 })} ${UNIT_WORD[unit]}`;
+export const readingValue = (value: number, unit: ReadingUnit) => `${value.toLocaleString(ownerLocale(), { maximumFractionDigits: 3 })} ${UNIT_WORD[unit]}`;
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 

@@ -46,6 +46,7 @@ import { flightCandidate, type FlightStatus } from "./flight-text";
 import { morningBriefingLines, type LoadCheckin } from "./checkin-push";
 
 import { loadCheckin } from "./checkins";
+import { locale as ownerLocale } from "./region";
 
 export const BRIEFING_WRITE_PATH = "/.netlify/functions/briefing-write";
 /** After this long without a briefing, the 5-minute run sends the data one. */
@@ -321,7 +322,7 @@ export function dbDeliverDeps(send: DeliverDeps["push"]): DeliverDeps {
       const n = await dayPlanFor(date);
       if (!n) return null;
       const tz = await getOwnerTimeZone();
-      const hhmm = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date(iso));
+      const hhmm = (iso: string) => new Intl.DateTimeFormat(ownerLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date(iso));
       return { section: dayPlanSection(n, hhmm), push: DAY_PLAN_PUSH };
     },
   };

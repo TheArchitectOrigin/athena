@@ -50,6 +50,7 @@ import { connectionFor } from "../../../lib/sources/types";
 import { MUSIC_ORDER, writesWhole } from "../../../lib/capabilities/plays-registry";
 import { playSlot } from "./media-recent";
 import { errorDetail } from "../../../lib/error-detail";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export { MAX_PAGES, playSlot } from "./media-recent";
 
@@ -646,8 +647,8 @@ export interface PlaysWatchesRun {
   stats: RunStatsJson;
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-const clockTime = (iso: string, tz: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`;
+const clockTime = (iso: string, tz: string) => new Date(iso).toLocaleTimeString(ownerLocale(), { hour: "2-digit", minute: "2-digit", timeZone: tz });
 
 /** "6 plays, 1 watch, 2 books, 1 workout", or "Nothing new". */
 export function activityLine(n: { plays: number; watches: number; likes: number; counts?: Partial<Record<Word, number>> }): string {

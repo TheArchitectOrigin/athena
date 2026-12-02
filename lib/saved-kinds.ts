@@ -11,6 +11,8 @@
  * couldn't be read, a Maps link).
  */
 
+import { locale as ownerLocale } from "./region";
+
 export const SAVED_THINGS = ["book", "film", "show", "product", "recipe", "place", "event", "article", "video", "image"] as const;
 export type SavedThing = (typeof SAVED_THINGS)[number];
 
@@ -402,7 +404,7 @@ export function thingDetail(type: SavedThing, facts: SavedFacts): string | undef
       return facts.address;
     case "event": {
       const t = facts.starts ? Date.parse(facts.starts) : NaN;
-      return Number.isNaN(t) ? facts.address : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(t);
+      return Number.isNaN(t) ? facts.address : new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(t);
     }
     default:
       return undefined;

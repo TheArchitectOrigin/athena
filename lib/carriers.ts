@@ -47,6 +47,14 @@ const GLOBAL: readonly Carrier[] = [
   },
 ];
 
+/** Three carriers the owner would know, quoted for a tool's description: "\"Royal Mail\", \"DPD\", \"Evri\"." */
+export function carrierExamples(): string {
+  return `${carriers()
+    .slice(0, 3)
+    .map((c) => `"${c.name}"`)
+    .join(", ")}.`;
+}
+
 /** The owner's country's carriers first, then the global ones it doesn't replace. */
 export function carriers(): readonly Carrier[] {
   const own = regionPack().carriers;

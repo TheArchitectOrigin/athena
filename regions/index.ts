@@ -68,6 +68,10 @@ export interface RegionPack {
     vehicleAgency: string;
     /** A car's renewals, in a list: "car MOT/tax". */
     vehicleRenewals: string;
+    /** What an address's code is called: "postcode". */
+    postcode: string;
+    /** Parcel carriers whose emails people get: "Royal Mail, DPD, UPS". */
+    carriers: string;
   };
   /** Words that put a to-do in an area (lib/todo-context.ts), on top of the core words. Regex sources. */
   todoWords: { health: string[]; money: string[] };
@@ -112,6 +116,8 @@ export const NEUTRAL: RegionPack = {
     office: "Passport office",
     vehicleAgency: "Vehicle registry",
     vehicleRenewals: "vehicle inspection and tax",
+    postcode: "postal code",
+    carriers: "DHL, UPS, FedEx",
   },
   todoWords: { health: [], money: [] },
   sensitiveWords: [],

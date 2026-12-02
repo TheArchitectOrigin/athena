@@ -29,7 +29,7 @@ import { buildBriefing, renewalText, travelLine, type Briefing, type BriefingInp
 import { deliveriesComingUp, deliveryLine, travelComingUp } from "./trip-text";
 import { lineLine } from "./live-travel-text";
 import type { ForecastHour } from "./weather";
-import { speedIn, temperatureIn } from "./region";
+import { dateFormat, speedIn, temperatureIn } from "./region";
 
 
 /** Someone in one of today's meetings, with what's open between you. */
@@ -289,7 +289,7 @@ export function forecastHourText(h: ForecastHour): string {
   return `${h.time} ${temperatureIn(h.temp)}°, rain ${h.rain.toFixed(1)} mm${h.chance !== undefined ? ` (${n(h.chance)}%)` : ""}, wind ${n(wind)} ${unit}`;
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const WEEKDAY = () => dateFormat({ weekday: "long", timeZone: "UTC" });
 
 /**
  * What the model sees, as JSON-ready data, and every Athena link in it.
@@ -370,7 +370,7 @@ export function briefingPayload(input: WriterInput): { payload: Payload; links: 
   }
   for (const k of Object.keys(must)) if (!must[k].length) delete must[k];
 
-  const payload: Payload = { date: today, weekday: WEEKDAY.format(new Date(`${today}T12:00:00Z`)), length, ...(goEasy ? { go_easy: true as const } : {}), must_do: must };
+  const payload: Payload = { date: today, weekday: WEEKDAY().format(new Date(`${today}T12:00:00Z`)), length, ...(goEasy ? { go_easy: true as const } : {}), must_do: must };
   // The owner's own words from this morning. Kept on a go-easy day too, but not a line that would make the
   // briefing say why it's light ("sleep early"): draftProblems would reject the draft for repeating it.
   const morning = keep(input.morning ?? []).filter((l) => !goEasy || !WHY_WORDS.test(l));

@@ -12,6 +12,7 @@
  */
 
 import { addDays, daysBetween, zonedParts } from "./dates";
+import { dateFormat } from "./region";
 
 // ---------- kinds and statuses ----------
 
@@ -201,14 +202,14 @@ export function previousTime(b: BookingLike): string | null {
 
 // ---------- dates ----------
 
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const DAY_MONTH = () => dateFormat({ day: "numeric", month: "short", timeZone: "UTC" });
+const MONTH = () => dateFormat({ month: "short", timeZone: "UTC" });
+const WEEKDAY = () => dateFormat({ weekday: "long", timeZone: "UTC" });
 const noon = (date: string) => new Date(`${date}T12:00:00Z`);
 
 /** "12 Mar" */
 export function shortDay(date: string): string {
-  return DAY_MONTH.format(noon(date));
+  return DAY_MONTH().format(noon(date));
 }
 
 /**
@@ -222,7 +223,7 @@ export function tripDates(start: string | null, end: string | null, today?: stri
   const year = (d: string) => (d.slice(0, 4) !== thisYear || start.slice(0, 4) !== last.slice(0, 4) ? ` ${d.slice(0, 4)}` : "");
   if (last === start) return `${shortDay(start)}${year(start)}`;
   const sameMonth = start.slice(0, 7) === last.slice(0, 7);
-  if (sameMonth) return `${Number(start.slice(8, 10))}–${Number(last.slice(8, 10))} ${MONTH.format(noon(start))}${year(start)}`;
+  if (sameMonth) return `${Number(start.slice(8, 10))}–${Number(last.slice(8, 10))} ${MONTH().format(noon(start))}${year(start)}`;
   return `${shortDay(start)}${start.slice(0, 4) !== last.slice(0, 4) ? year(start) : ""} – ${shortDay(last)}${year(last)}`;
 }
 
@@ -238,7 +239,7 @@ export function relativeDay(date: string, today: string): string {
   if (n === 0) return "today";
   if (n === 1) return "tomorrow";
   if (n === -1) return "yesterday";
-  if (n > 1 && n < 7) return `on ${WEEKDAY.format(noon(date))}`;
+  if (n > 1 && n < 7) return `on ${WEEKDAY().format(noon(date))}`;
   return `on ${shortDay(date)}`;
 }
 
@@ -248,7 +249,7 @@ export function dayWord(date: string, today: string): string {
   if (n === 0) return "Today";
   if (n === 1) return "Tomorrow";
   if (n === -1) return "Yesterday";
-  if (n > 1 && n < 7) return WEEKDAY.format(noon(date));
+  if (n > 1 && n < 7) return WEEKDAY().format(noon(date));
   return shortDay(date);
 }
 
@@ -357,7 +358,7 @@ export function deliveryState(p: PurchaseLike, today: string, tz: string): Deliv
       if (!p.expected_on) return { label: p.status === "delayed" ? "Delayed" : p.status === "dispatched" ? "On its way" : "Ordered", tone: p.status === "delayed" ? "late" : "", days: null };
       const n = daysBetween(today, p.expected_on);
       if (n < 0) return { label: p.status === "delayed" ? "Delayed" : "Did it arrive?", tone: "late", days: n };
-      const day = n === 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? WEEKDAY.format(noon(p.expected_on)) : shortDay(p.expected_on);
+      const day = n === 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? WEEKDAY().format(noon(p.expected_on)) : shortDay(p.expected_on);
       if (p.status === "delayed") return { label: `Delayed, now ${day}`, tone: "late", days: n };
       return { label: `Arriving ${day}`, tone: n === 0 ? "today" : n <= 2 ? "soon" : "", days: n };
     }

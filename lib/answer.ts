@@ -77,7 +77,7 @@ import { resolveMentions } from "./mentions-db";
 import { MENTION_REPLY_RULE, MENTION_RULE, mentionBlock, mentionsToText } from "./mentions";
 import { z } from "zod";
 import { loadAskWeb, loadOwnerRegion, profilePromptBlock } from "./profile";
-import { regionLine, searchLocation, type Region } from "./region";
+import { locale as ownerLocale, regionLine, searchLocation, type Region } from "./region";
 import { Anthropic, RateLimited, createMessage, onServer, rejectedTool, streamMessage } from "./ai";
 import { clientFor } from "./llm";
 import { fallbackRef, resolveThinkModel, resolveTierModel } from "./models";
@@ -1274,7 +1274,7 @@ ${planRule}`;
 /** The time, for the part of the prompt that changes with each message (after the cached instructions). */
 export function nowLine(now: Date, tz: string): string {
   const { date, time } = zonedParts(now, tz);
-  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
   return `Now: ${weekday} ${date}, ${time} in ${tz}. Work out dates like "last month" or "on Tuesday" from this.`;
 }
 
@@ -1362,7 +1362,7 @@ Their data, or what you know:
 - Writing that isn't to a person (a toast, a bio, a caption, better wording) is text for the owner to copy: one line saying what it is, then the draft as paragraphs. A message, email or reply to someone goes through draft_message, which gives the owner a card to check.
 
 The answer:
-- Short by default: one to three sentences, with what was said or decided, who said it and when. Go longer only when the question asks for a list, a summary, a plan, a comparison or a draft, and then only as long as it needs (${ANSWER_MAX_CHARS.toLocaleString("en-GB")} characters at most). Lead with the answer; no preamble.
+- Short by default: one to three sentences, with what was said or decided, who said it and when. Go longer only when the question asks for a list, a summary, a plan, a comparison or a draft, and then only as long as it needs (${ANSWER_MAX_CHARS.toLocaleString(ownerLocale())} characters at most). Lead with the answer; no preamble.
 - After a change: one or two short, plain sentences saying what you did. The app lists each change with Open and Undo, and shows a plan's steps, so don't list them again and don't repeat ids. Set found to true and general to false. When the message also asked something, answer that first, then say what you did.
 - Three shapes and nothing else: paragraphs with a blank line between them; list items on their own lines, each starting "- ", or "1. ", "2. " when they are steps to follow in order (numbers only then); **bold** for a few key words or the short label that opens a list item. No headings, tables, web links, code or quotes longer than a few words.
 - Put a marker after each claim for its source: [1], [2], numbered in the order of your sources. One number per bracket; [1][2] for two. In a list, the marker goes at the end of its item.

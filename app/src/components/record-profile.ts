@@ -51,6 +51,7 @@ import { formatAthenaLink } from "../../../lib/links";
 import type { AnyRecord, AthenaEvent, Connection, EntityKind, EventKind, LinkedKind, Organisation, Person, Place, RecordKind } from "../types";
 import "../styles/record.css";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export const RECORD_ICON: Record<RecordKind, IconName> = {
   person: "person",
@@ -84,7 +85,7 @@ const REMIND_OPTIONS = [
 const CADENCES = [7, 14, 30, 60, 90, 180, 365];
 
 const MONTHS = Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2000, i, 15)))
+  new Intl.DateTimeFormat(ownerLocale(), { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2000, i, 15)))
 );
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -225,7 +226,7 @@ export function recordProfile<K extends RecordKind>(kind: K, initial: AnyRecord 
       const next = nextOccurrence(date, ev.recurrence, localToday()) ?? date;
       mark.className = "tile tile--hero record-date";
       mark.replaceChildren(
-        h("span", { class: "record-date__month" }, new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(Date.parse(`${next}T12:00:00Z`))),
+        h("span", { class: "record-date__month" }, new Intl.DateTimeFormat(ownerLocale(), { month: "short", timeZone: "UTC" }).format(Date.parse(`${next}T12:00:00Z`))),
         h("span", { class: "record-date__day" }, String(Number(next.slice(8, 10))))
       );
       return;

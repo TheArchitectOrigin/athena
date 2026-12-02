@@ -32,6 +32,7 @@ import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/backfill-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type BackfillFormat = "loop" | "daylio" | "bearable" | "overcast" | "tfl";
 
@@ -57,11 +58,11 @@ interface BatchResult {
 
 const ZERO: BatchResult = { days_created: 0, days_updated: 0, days_unchanged: 0, days_skipped: 0, added: 0, moods_set: 0, moods_kept: 0, journals_added: 0, health_days: 0 };
 
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one, many)}`;
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** What a file holds, as the review shows it. */

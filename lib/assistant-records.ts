@@ -84,6 +84,7 @@ import { KIND_WORD } from "./custom-kind-words";
 import { REMINDER_REPEATS, REPEAT_LABELS, type ReminderRepeat } from "./reminders";
 import { isValidDate, zonedParts, zonedToday } from "./dates";
 import { isEncryptedPlaceholder } from "./encrypted";
+import { dateFormat } from "./region";
 
 const UUID = z.string().uuid();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,7 +110,7 @@ const object = (properties: Record<string, unknown>) => ({
   required: Object.keys(properties),
 });
 
-const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** "Today", "Tomorrow" or "Sun 8 Nov" for a YYYY-MM-DD, as receipts show it. */
 export function dayLabel(date: string, today: string): string {
@@ -117,15 +118,15 @@ export function dayLabel(date: string, today: string): string {
   const t = new Date(`${today}T12:00:00Z`);
   t.setUTCDate(t.getUTCDate() + 1);
   if (date === t.toISOString().slice(0, 10)) return "Tomorrow";
-  return DAY.format(new Date(`${date}T12:00:00Z`));
+  return DAY().format(new Date(`${date}T12:00:00Z`));
 }
 
-const BIRTHDAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const BIRTHDAY = () => dateFormat({ day: "numeric", month: "short", timeZone: "UTC" });
 
 /** "14 Mar 1990", or "14 Mar" when the year isn't known ("--03-14"), as receipts show a birthday. */
 export function birthdayLabel(birthday: string): string {
   const known = !birthday.startsWith("--");
-  const day = BIRTHDAY.format(new Date(`${known ? birthday : `2000${birthday.slice(1)}`}T12:00:00Z`));
+  const day = BIRTHDAY().format(new Date(`${known ? birthday : `2000${birthday.slice(1)}`}T12:00:00Z`));
   return known ? `${day} ${birthday.slice(0, 4)}` : day;
 }
 
