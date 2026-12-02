@@ -24,6 +24,10 @@ import type {} from "../../lib/capabilities/energy.server";
 import type {} from "../../lib/capabilities/appliances.server";
 import type {} from "../../lib/capabilities/chat.server";
 import type {} from "../../lib/capabilities/voice.server";
+import type {} from "../../lib/capabilities/maps.server";
+import type {} from "../../lib/capabilities/geocode.server";
+import type {} from "../../lib/capabilities/fx.server";
+import type {} from "../../lib/capabilities/search.server";
 import type { SettingOption, SettingsServer } from "./source-settings";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */

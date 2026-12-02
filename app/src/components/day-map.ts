@@ -25,7 +25,8 @@ import { calendarDate } from "../lib/format";
 import { prefersReducedMotion } from "../lib/motion";
 import { icons } from "./icons";
 import { isSampleMode } from "../db/api";
-import { decodeHeader, fetchDayMap, PROVIDER_INFO, type DayMapResult, type DayMapState, type TileProvider } from "../db/art-api";
+import { decodeHeader, fetchDayMap, type DayMapResult, type DayMapState } from "../db/art-api";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import "../styles/attachments.css";
 import "../styles/days-art.css";
 import { onSchemeChange, scheme } from "../lib/appearance";
@@ -166,8 +167,8 @@ export function dayMap(opts: DayMapOptions): DayMapHandle {
     settle("ready");
   }
 
-  function showInvite(state: "no_key" | "key_rejected", provider?: TileProvider) {
-    const label = provider ? PROVIDER_INFO[provider].label : "Your map service";
+  function showInvite(state: "no_key" | "key_rejected", provider?: string) {
+    const label = SOURCE_MANIFESTS.find((m) => m.id === provider)?.label ?? "Your map service";
     const title = state === "no_key" ? "See your day on a map" : "Your map key stopped working";
     const sub = state === "no_key" ? "Add a free map key in Settings. It takes about a minute." : `${label} stopped accepting the key. Add a new one to bring your maps back.`;
     const go = h("a", { class: "btn btn--soft btn--sm daymap__cta", href: opts.settingsHref ?? "#/settings/maps" }, state === "no_key" ? "Add a map key" : "Fix it in Settings");

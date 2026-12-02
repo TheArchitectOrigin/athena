@@ -73,8 +73,6 @@ export interface WeatherImplementation {
   hours(spot: Spot, date: string, c: { key: string | null; fetch: typeof fetch }): Promise<ForecastHour[] | null>;
   /** Each day from `from` to `to`, or null. */
   days(spot: Spot, from: string, to: string, c: { key: string | null; fetch: typeof fetch }): Promise<ForecastDay[] | null>;
-  /** A town by name. Optional: findTown (lib/weather.ts) asks the first source that has one. */
-  geocode?(name: string, c: { key: string | null; fetch: typeof fetch }): Promise<{ lat: number; lng: number; town: string } | null>;
 }
 
 export type WeatherOffer = Offer<WeatherCapability, WeatherImplementation>;

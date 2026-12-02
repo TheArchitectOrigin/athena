@@ -1,4 +1,5 @@
-// Open-Meteo: the weather, anywhere, with no key or account (./api.ts). A public source: not in "Add an account".
+// Open-Meteo: the weather, anywhere, and towns by name, with no key or account (./api.ts). A public source: not in
+// "Add an account".
 import { defineSource } from "../../lib/sources/types";
 import type { WeatherCapability } from "../../lib/capabilities/weather";
 
@@ -15,9 +16,9 @@ export default defineSource({
   account: false,
   url: "https://api.open-meteo.com",
   auth: "none",
-  connections: [{ id: "open", auth: "none", via: "public", provides: ["weather"] }],
+  connections: [{ id: "open", auth: "none", via: "public", provides: ["weather", "geocode"] }],
   // Forecasts 16 days ahead, today included (./api.ts FORECAST_DAYS).
-  capabilities: { weather: { name: "Open-Meteo", days: 16 } satisfies WeatherCapability },
+  capabilities: { weather: { name: "Open-Meteo", days: 16 } satisfies WeatherCapability, geocode: { about: "Towns and cities only, not street addresses" } },
   scope: "",
   readTools: [],
   recipes: [],

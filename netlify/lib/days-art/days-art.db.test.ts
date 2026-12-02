@@ -1,7 +1,8 @@
 // Real path for artwork and day maps: the real /api function, Postgres with every migration (0033 included) and a
 // local Netlify Blobs server. Only the outside world is stubbed: the tile provider, TMDB and the image hosts.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/days-art/days-art.db.test.ts
-// Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the art tables and the maps-art setting first.
+// Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the art tables, the maps-art setting and the map
+// sources' settings first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -46,7 +47,7 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
   M.useMapStore(() => store("athena-maps"));
 
   for (const t of ["art_sources", "art"]) await qRaw(`DELETE FROM ${t}`);
-  await qRaw(`DELETE FROM settings WHERE key = 'maps-art'`);
+  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:maptiler", "source:stadia", "services"]]);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'location' AND day = $1::date`, [DAY]);
 
   const call = async (method: string, path: string, opts: { body?: unknown; token?: string | null; headers?: Record<string, string> } = {}) => {
@@ -84,29 +85,29 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
     assert.deepEqual(await res.json(), { state: "no_key" });
     assert.equal(tileUrls.length, 0);
     let status = await (await call("GET", "/maps-art")).json();
-    assert.equal(status.tiles, null);
     assert.equal(status.art_count, 0);
+    const mapsService = async () => (await (await call("GET", "/services")).json()).services.find((s: { id: string }) => s.id === "map.tiles");
+    assert.equal((await mapsService()).resolved.use, null);
 
-    // ----- A key the provider turns down is never kept. -----
-    res = await call("POST", "/maps-art/tiles", { body: { provider: "maptiler", key: "bad-key" } });
+    // ----- A key the map service turns down is never kept (set on its source, Settings → Services). -----
+    res = await call("PUT", "/sources/maptiler/settings", { body: { secrets: { api_key: "bad-key" } } });
     assert.equal(res.status, 400);
     assert.match((await res.json()).error, /didn't accept that key/);
-    assert.equal((await (await call("GET", "/maps-art")).json()).tiles, null);
+    assert.equal((await mapsService()).resolved.use, null);
 
     // ----- A working key: kept sealed, a sample in both themes, never sent back. -----
     tileUrls.length = 0;
-    res = await call("POST", "/maps-art/tiles", { body: { provider: "maptiler", key: " good-key-123 " } });
+    res = await call("PUT", "/sources/maptiler/settings", { body: { secrets: { api_key: " good-key-123 " } } });
     assert.equal(res.status, 200);
     const added = await res.json();
-    assert.equal(added.tiles.provider, "maptiler");
-    assert.equal(added.tiles.status, "working");
-    assert.match(added.preview.light, /^data:image\/webp;base64,/);
-    assert.match(added.preview.dark, /^data:image\/webp;base64,/);
-    assert.ok(tileUrls.every((u) => u.searchParams.get("key") === "good-key-123"), "the key is trimmed");
-    const [row] = await qRaw<{ value: unknown }>(`SELECT value FROM settings WHERE key = 'maps-art'`);
+    assert.deepEqual([added.ready, added.secrets], [true, { api_key: true }]);
+    assert.equal((await mapsService()).resolved.use, "maptiler", "the only one set up draws maps");
+    assert.ok(tileUrls.length && tileUrls.every((u) => u.searchParams.get("key") === "good-key-123"), "the key is trimmed");
+    const [row] = await qRaw<{ value: unknown }>(`SELECT value FROM settings WHERE key = 'source:maptiler'`);
     assert.ok(!JSON.stringify(row.value).includes("good-key-123"), "sealed at rest");
     status = await (await call("GET", "/maps-art")).json();
     assert.ok(!JSON.stringify(status).includes("good-key"), "never sent back");
+    assert.ok(!JSON.stringify(added).includes("good-key"), "never sent back");
     res = await call("GET", "/maps-art/preview/dark");
     assert.equal(res.headers.get("content-type"), "image/webp");
     assert.equal((await sharp(Buffer.from(await res.arrayBuffer())).metadata()).format, "webp");
@@ -258,10 +259,9 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
     assert.equal((await (await call("GET", "/maps-art")).json()).art_count, 1);
 
     // ----- Removing the map key: back to the honest state. -----
-    res = await call("DELETE", "/maps-art/tiles");
-    assert.equal((await res.json()).tiles, null);
+    res = await call("DELETE", "/sources/maptiler/settings");
+    assert.equal((await res.json()).ready, false);
     assert.deepEqual(await (await call("GET", `/days/${DAY}/map`)).json(), { state: "no_key" });
-    assert.equal((await call("GET", "/maps-art/preview/light")).status, 404);
   } finally {
     await server.stop();
     rmSync(dir, { recursive: true, force: true });

@@ -80,7 +80,8 @@ test("Retiring v1: every v1 credential sealed again, recorded once, then v1 refu
   const keyed = SOURCE_MANIFESTS.find((m) => m.settings?.some((f) => f.kind === "secret"))!;
   const secretField = keyed.settings!.find((f) => f.kind === "secret")!.id;
   const SOURCE_ROW = `source:${keyed.id.replace(/-/g, "_")}`;
-  const { tileCredentials, tmdbKeyForTest } = await import("./art-settings");
+  const { tmdbKeyForTest } = await import("./art-settings");
+  const { open } = await import("./secret-box");
   const key = process.env.CONNECTOR_ENCRYPTION_KEY!;
   await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [[F.FORMAT_KEY, SOURCE_ROW, F.ART_ROW]]);
   F.resetSecretFormat();
@@ -130,7 +131,10 @@ test("Retiring v1: every v1 credential sealed again, recorded once, then v1 refu
   // Everything still opens, now as v2, for where it belongs.
   assert.equal((await C.getConnectorWithSecrets(a.id))!.secrets.token, "a-old");
   assert.equal(((await readSourceSettings(keyed))?.values as Record<string, unknown> | undefined)?.[secretField], "voice-key");
-  assert.equal((await tileCredentials())?.key, "tile-key");
+  // The tile key from before it moved to its source (migration 0107) is sealed again in place too.
+  const [art] = await qRaw<{ value: { tiles: { key: string } } }>(`SELECT value FROM settings WHERE key = $1`, [F.ART_ROW]);
+  assert.match(art.value.tiles.key, /^v2\./);
+  assert.equal(open(art.value.tiles.key, F.artContext("tiles")), "tile-key");
   assert.equal(await tmdbKeyForTest(), "tmdb-key");
 
   // From now on a v1 value put back into a row is refused: the account reads as signed out.

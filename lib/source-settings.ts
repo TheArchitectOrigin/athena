@@ -13,10 +13,14 @@ import type { CapabilityId, SourceManifest, SourceSetting } from "./sources/type
 
 // ---------- services ----------
 
-/** Each service, in the order Services lists them. Later: map.tiles, geocode, search.web, art, fx, ai. */
+/** Each service, in the order Services lists them. Later: art, ai. */
 export const SERVICES = [
   { id: "voice.listen", label: "Listening", detail: "Writes down what you say in Talk, dictation and spoken questions", icon: "mic" },
   { id: "voice.speak", label: "Speaking", detail: "Athena's voice when you talk with it in Ask", icon: "headphones" },
+  { id: "map.tiles", label: "Maps", detail: "Draws the map of each day and of each Place", icon: "pin" },
+  { id: "geocode", label: "Place search", detail: "Finds an address or a town, and names the places you stop", icon: "search" },
+  { id: "search.web", label: "Web search", detail: "Looks things up online when you ask", icon: "globe" },
+  { id: "fx", label: "Exchange rates", detail: "Shows AI spend in your own currency", icon: "wallet" },
 ] as const satisfies ReadonlyArray<{ id: CapabilityId; label: string; detail: string; /** app/src/components/icons.ts */ icon: string }>;
 
 export type ServiceId = (typeof SERVICES)[number]["id"];
@@ -38,9 +42,16 @@ export function providersOf(manifests: readonly SourceManifest[], service: Servi
   return manifests.filter((m) => m.connections.some((c) => (c.provides as readonly string[]).includes(service))).sort((a, b) => a.order - b.order);
 }
 
-/** What a source says about a service in its manifest (the model, whether it listens live). */
-export function serviceMeta(m: SourceManifest, service: ServiceId): { model?: string; live?: true; default?: true } {
-  return ((m.capabilities as Record<string, unknown>)[service] ?? {}) as { model?: string; live?: true; default?: true };
+/** What a source says about a service in its manifest: the model or what it does, whether it listens live, names spots. */
+export interface ServiceMeta {
+  model?: string;
+  about?: string;
+  live?: true;
+  reverse?: true;
+  default?: true;
+}
+export function serviceMeta(m: SourceManifest, service: ServiceId): ServiceMeta {
+  return ((m.capabilities as Record<string, unknown>)[service] ?? {}) as ServiceMeta;
 }
 
 /** Which source does a service, and which takes over when it fails. */

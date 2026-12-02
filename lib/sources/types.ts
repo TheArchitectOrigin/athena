@@ -31,6 +31,10 @@ import type { ReceiptParser } from "../receipts-kit";
 import type { Embed, EmbedKind } from "../embeds";
 import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
 import type { VoiceListenMeta, VoiceSpeakMeta } from "../capabilities/voice";
+import type { MapTilesMeta } from "../capabilities/maps";
+import type { GeocodeMeta } from "../capabilities/geocode";
+import type { FxMeta } from "../capabilities/fx";
+import type { WebSearchMeta } from "../capabilities/search";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -66,6 +70,10 @@ export const CAPABILITY_IDS = [
   // Services (lib/source-settings.ts SERVICES): the owner picks which source does each one, in Settings → Services.
   "voice.speak",
   "voice.listen",
+  "map.tiles",
+  "geocode",
+  "fx",
+  "search.web",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -121,6 +129,10 @@ export interface CapabilityMeta {
   parcels: ParcelsCapability;
   "voice.speak": VoiceSpeakMeta;
   "voice.listen": VoiceListenMeta;
+  "map.tiles": MapTilesMeta;
+  geocode: GeocodeMeta;
+  fx: FxMeta;
+  "search.web": WebSearchMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 

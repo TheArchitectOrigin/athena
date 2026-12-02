@@ -277,7 +277,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     res = await call(`/places/${typed.id}/map`);
     assert.equal(res.headers.get("x-map-state"), "ready");
     assert.equal(lookups.length, 1);
-    assert.equal(lookups[0].origin + lookups[0].pathname, V.NOMINATIM_SEARCH_URL);
+    assert.equal(lookups[0].origin + lookups[0].pathname, (await import("../../../sources/nominatim/api")).NOMINATIM_SEARCH_URL);
     assert.equal(lookups[0].searchParams.get("q"), "Great Russell St, London WC1B 3DG", "only the address is sent");
     assert.ok(!lookups[0].toString().includes("museum"), "never the place's name");
     res = await call(`/places/${typed.id}/map?theme=dark`);

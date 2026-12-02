@@ -13,7 +13,7 @@ import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
 import { errorText, statusLine } from "../lib/connectors-ui";
 import { relativeTime } from "../lib/format";
-import { fetchServices, fetchSourceSettings, forgetSourceSettings, saveSourceSettings, SettingsApiError, type ServiceState, type SourceSettingsState } from "../db/source-settings";
+import { chooseService, fetchServices, fetchSourceSettings, forgetSourceSettings, saveSourceSettings, SettingsApiError, type ServiceState, type SourceSettingsState } from "../db/source-settings";
 import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { SOURCE_PANELS } from "../../../sources/panels";
 import { checkSettingValue, isRequired, providersOf, SERVICES, serviceMeta, type ServiceId, type SettingValue } from "../../../lib/source-settings";
@@ -98,12 +98,58 @@ export function doesGroup(m: SourceManifest, services: ServiceState[] | null): H
           "div",
           { class: "row svc-does" },
           h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons[s.icon]()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, s.label), h("span", { class: "row__meta" }, [meta.model, how].filter(Boolean).join(". "))),
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, s.label), h("span", { class: "row__meta" }, [meta.model ?? meta.about, how].filter(Boolean).join(". "))),
           r ? h("span", { class: `svc-role${r === "Not in use" ? " is-idle" : ""}` }, r) : null
         );
       })
     )
   );
+}
+
+/** "speaking and listening": a list of service names in a sentence. */
+const listWords = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? ""));
+
+/**
+ * Just set up, and another source still does a job this one offers: offer it in one tap ("Use ElevenLabs for
+ * listening?") rather than leaving the old one in use without a word. Null when it already does everything it can.
+ * `chosen` gets Services' new state once it's taken.
+ */
+export function serviceOffer(m: SourceManifest, services: ServiceState[] | null, chosen: (next: ServiceState[]) => void): HTMLElement | null {
+  const open = (services ?? []).filter((s) => s.resolved.use && s.resolved.use !== m.id && s.sources.some((x) => x.id === m.id && x.ready));
+  if (!open.length) return null;
+  const names = listWords(open.map((s) => SERVICES.find((x) => x.id === s.id)!.label.toLowerCase()));
+  const others = [...new Set(open.map((s) => manifestFor(s.resolved.use!)?.label ?? s.resolved.use!))];
+  const use = h("button", { class: "btn btn--primary btn--sm", type: "button" }, `Use ${m.label}`) as HTMLButtonElement;
+  const later = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, "Not now");
+  const el = h(
+    "div",
+    { class: "conn-callout svc-offer", role: "group", "aria-labelledby": `svc-offer-${m.id}` },
+    h("span", { class: "conn-callout__icon" }, icons.sparkle()),
+    h(
+      "div",
+      { class: "conn-callout__body" },
+      h("p", { class: "conn-callout__title", id: `svc-offer-${m.id}` }, `Use ${m.label} for ${names}?`),
+      h("p", { class: "conn-callout__sub" }, `${listWords(others)} ${others.length > 1 ? "do" : "does"} this now. You can change it in Services.`)
+    ),
+    h("div", { class: "svc-offer__actions" }, use, later)
+  );
+  later.addEventListener("click", () => el.remove());
+  use.addEventListener("click", async () => {
+    use.disabled = true;
+    use.setAttribute("aria-busy", "true");
+    try {
+      let next: ServiceState[] = services ?? [];
+      for (const s of open) next = await chooseService(s.id, { use: m.id });
+      el.remove();
+      showToast(`${m.label} is in use for ${names}`, { icon: "check" });
+      chosen(next);
+    } catch (err) {
+      use.disabled = false;
+      use.removeAttribute("aria-busy");
+      showToast(errorText(err, "That didn't save. Try again."), { icon: "close" });
+    }
+  });
+  return el;
 }
 
 /** Where its data goes, from the manifest's own words. */
@@ -298,6 +344,8 @@ export function sourcePage(id: string, opts: { back: () => void; page?: boolean 
   const body = h("div", { class: "note profile conn-detail ss-page" }, sourceHero(m, m.tagline, null, opts.page), h("span", { class: "skeleton", style: "height:120px;width:100%;border-radius:var(--radius-md)" }));
   el.append(body);
   let services: ServiceState[] | null = null;
+  /** Shown once, straight after the save that set it up. */
+  let offer: HTMLElement | null = null;
 
   function paint(s: SourceSettingsState) {
     if (!alive) return;
@@ -312,13 +360,23 @@ export function sourcePage(id: string, opts: { back: () => void; page?: boolean 
       ...[
         sourceHero(m!, m!.tagline, sourceStatus(m!, s), opts.page),
         encryptionCallout(s, m!),
+        offer,
         doesGroup(m!, services),
         m!.settings?.length
           ? group(
               "Settings",
-              settingsForm(m!, s, (next) => {
+              settingsForm(m!, s, async (next) => {
                 showToast("Saved", { icon: "check" });
+                if (!next.ready || s.ready) return paint(next);
+                // Just set up: say what it does now, and offer what another source still does.
+                services = await fetchServices().catch(() => services);
+                offer = serviceOffer(m!, services, (sv) => {
+                  services = sv;
+                  offer = null;
+                  paint(next);
+                });
                 paint(next);
+                offer?.querySelector<HTMLElement>(".btn--primary")?.focus({ preventScroll: true });
               })
             )
           : null,

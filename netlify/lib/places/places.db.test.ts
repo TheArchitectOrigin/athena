@@ -133,7 +133,8 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.ok(seen.swarm.some((u) => u.pathname === "/v2/users/self/checkins"));
     assert.ok(seen.nominatim.length >= 1, "the run named what was waiting");
     for (const u of seen.nominatim) assert.deepEqual([...u.searchParams.keys()].sort(), ["accept-language", "addressdetails", "format", "lat", "lon", "zoom"]);
-    assert.ok(seen.agent.every((a) => a === P.NOMINATIM_AGENT && !/@|jordan/i.test(a)));
+    const { NOMINATIM_AGENT } = await import("../../../sources/nominatim/api");
+    assert.ok(seen.agent.every((a) => a === NOMINATIM_AGENT && !/@|jordan/i.test(a)));
 
     // One Day: lunch is one visit named by Swarm, the heath by the map, the weather for where most of the day was. No note.
     const { getDay } = await import("../../../lib/days");

@@ -83,8 +83,7 @@ const BYTE_WRITERS: Record<string, string> = {
   "lib/saved.ts": "saved_images",
   "lib/art.ts": "art",
   "lib/link-previews.ts": "excluded: pictures of a cache row, dropped with it (dropStalePreviews)",
-  "lib/static-map.ts": "excluded: a cache of drawn maps; one that won't open is drawn again",
-  "netlify/lib/days-art/routes.ts": "excluded: the Settings test's sample images; made again by the next test",
+  "lib/static-map.ts": "excluded: a cache of drawn maps, and Settings' sample images; one that won't open is drawn again, a sample by the next key check",
   "netlify/server/assistant/store.ts": "excluded: Ask's run records, deleted after two days; one that won't open is a run that can't be checked, so an instruction under its id isn't started",
 };
 

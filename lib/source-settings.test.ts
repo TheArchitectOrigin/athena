@@ -100,7 +100,8 @@ test("every manifest's settings and services make sense", () => {
     for (const service of SERVICE_IDS as readonly ServiceId[]) {
       if (!providersOf([m], service).length) continue;
       assert.ok(m.account === false, `${m.id}: a service source has no account in the directory`);
-      assert.ok((m.capabilities as Record<string, { model?: string }>)[service]?.model, `${m.id}: says which model does ${service}`);
+      const meta = (m.capabilities as Record<string, { model?: string; about?: string }>)[service];
+      assert.ok(meta?.model || meta?.about, `${m.id}: says which model does ${service}, or what it does`);
     }
   }
   // At most one default per service: the built-in one.

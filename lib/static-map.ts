@@ -4,17 +4,19 @@
  *
  *  - The stops are the day's merged visits (lib/places-visits.ts, the sealed
  *    'day' row), in time order. Repeat visits to one spot are one marker.
- *  - Tiles come from the owner's own MapTiler or Stadia Maps key (Settings →
- *    Maps and artwork), light and dark styles. The provider is only ever sent
- *    tile numbers (zoom, x, y) and the key: never a place's name, id or
- *    coordinates. The route and markers are drawn here, in Athena's colours.
+ *  - Tiles come from the Maps service (lib/capabilities/maps.server.ts): the
+ *    source the owner picked in Settings → Services, with their own key, light
+ *    and dark styles; its backup when that one refuses the key. The source is
+ *    only ever sent tile numbers (zoom, x, y) and the key: never a place's
+ *    name, id or coordinates. The route and markers are drawn here, in
+ *    Athena's colours.
  *  - The route is dotted on purpose: Athena knows the stops, not the path.
  *  - The result is WebP, sealed under the data key in Netlify Blobs (store
- *    "athena-maps"), keyed by a blind index of the stops, provider, style and
+ *    "athena-maps"), keyed by a blind index of the stops, source, style and
  *    size: a day whose places change gets a new map, and the same day is
  *    never drawn twice.
- *  - Without a key the answer is { state: "no_key" }, which the app shows as
- *    "Add a map key in Settings". Nothing is fetched.
+ *  - With no tile source set up the answer is { state: "no_key" }, which the
+ *    app shows as "Add a map key in Settings". Nothing is fetched.
  *  - The same drawing and cache make one-pin stills for rich links: a Place's
  *    mini map (its sealed place_geo spot, else its typed address looked up
  *    once) and a map link's still (pinMap).
@@ -28,12 +30,14 @@ import { isValidDate } from "./dates";
 import { q, qRaw } from "./db";
 import { geocodeAddress } from "./places-visits";
 import { isEncryptedPlaceholder } from "./encrypted";
-import { setKeyStatus, tileCredentials, type TileProvider } from "./art-settings";
+import type { MapTilesImplementation } from "./capabilities/maps.server";
+import type { MapTheme } from "./capabilities/maps";
+import type { OpenSettings } from "../netlify/lib/source-settings";
 
 /** A map tile is at most 1024px square; anything claiming more is refused before decoding. */
 const MAX_TILE_PIXELS = 4_000_000;
 
-export type MapTheme = "light" | "dark";
+export type { MapTheme };
 export type MapSize = "card" | "full" | "tall";
 
 /**
@@ -56,35 +60,15 @@ const TILE_TIMEOUT_MS = 6_000;
 const MAX_TILE_BYTES = 1024 * 1024;
 const PARALLEL = 6;
 
-export interface Provider {
-  label: string;
-  host: string;
-  styles: Record<MapTheme, string>;
-  /** A 512-pixel (@2x) tile on the 256 grid. Only z, x, y and the key go in it. */
-  tile: (style: string, z: number, x: number, y: number, key: string) => string;
-  attribution: string;
-  /** Where the owner gets a free key. */
-  keysUrl: string;
+/** A tile source the Maps service hands over: its id, how it makes tile addresses, and its settings, opened. */
+export interface TileSource {
+  id: string;
+  impl: MapTilesImplementation;
+  settings: OpenSettings;
 }
 
-export const PROVIDERS: Record<TileProvider, Provider> = {
-  maptiler: {
-    label: "MapTiler",
-    host: "api.maptiler.com",
-    styles: { light: "dataviz", dark: "dataviz-dark" },
-    tile: (style, z, x, y, key) => `https://api.maptiler.com/maps/${style}/256/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(key)}`,
-    attribution: "© MapTiler © OpenStreetMap contributors",
-    keysUrl: "https://cloud.maptiler.com/account/keys/",
-  },
-  stadia: {
-    label: "Stadia Maps",
-    host: "tiles.stadiamaps.com",
-    styles: { light: "alidade_smooth", dark: "alidade_smooth_dark" },
-    tile: (style, z, x, y, key) => `https://tiles.stadiamaps.com/tiles/${style}/${z}/${x}/${y}@2x.png?api_key=${encodeURIComponent(key)}`,
-    attribution: "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors",
-    keysUrl: "https://client.stadiamaps.com/dashboard/",
-  },
-};
+/** A refused key is tried again after this, in case it was only the month's free tiles running out. */
+const RETRY_REFUSED_MS = 6 * 3_600_000;
 
 /** Athena's colours on the map (tokens.css: --accent, --surface, --sunken). */
 export const MAP_COLOURS: Record<MapTheme, { accent: string; halo: string; empty: string; shadow: string }> = {
@@ -215,15 +199,20 @@ export function overlaySvg(stops: Stop[], view: View, theme: MapTheme, markerSca
 
 export class TileKeyRejected extends Error {}
 
-/** Replaceable in tests: the network and the DNS check. */
+/** Replaceable in tests: the network, the DNS check, and the tile sources to try (the Maps service, in order). */
 export const mapDeps = {
   fetch: (input: string | URL, init?: RequestInit) => publicFetch(input, init),
   assertPublic: (url: URL) => assertPublicHost(url),
+  sources: async (): Promise<TileSource[]> => {
+    const { useService } = await import("../netlify/lib/source-settings");
+    return (await useService("map.tiles")).map((x) => ({ id: x.manifest.id, impl: x.impl, settings: x.settings }));
+  },
 };
 
-async function fetchTile(provider: Provider, url: string): Promise<Buffer | null> {
+async function fetchTile(host: string, url: string | null): Promise<Buffer | null> {
+  if (!url) throw new TileKeyRejected();
   const u = new URL(url);
-  if (u.protocol !== "https:" || u.hostname !== provider.host) return null;
+  if (u.protocol !== "https:" || u.hostname !== host) return null;
   await mapDeps.assertPublic(u);
   const res = await mapDeps.fetch(u, { redirect: "error", signal: AbortSignal.timeout(TILE_TIMEOUT_MS), headers: { Accept: "image/png,image/*", "User-Agent": "Athena-personal-notes/1.0" } });
   if (res.status === 401 || res.status === 403) throw new TileKeyRejected();
@@ -238,11 +227,11 @@ async function fetchTile(provider: Provider, url: string): Promise<Buffer | null
 }
 
 /** Draw the map: tiles, then the route and markers. Throws TileKeyRejected when the provider refuses the key. */
-export async function renderMap(stops: Stop[], opts: { provider: TileProvider; key: string; theme: MapTheme; size: MapSize }): Promise<{ image: Buffer; tiles: number; missing: number }> {
-  const provider = PROVIDERS[opts.provider];
+export async function renderMap(stops: Stop[], opts: { tiles: TileSource; theme: MapTheme; size: MapSize }): Promise<{ image: Buffer; tiles: number; missing: number }> {
+  const { impl, settings } = opts.tiles;
   const view = fitView(stops, MAP_SIZES[opts.size]);
   const grid = tilesFor(view);
-  const style = provider.styles[opts.theme];
+  const style = impl.styles[opts.theme];
   const T = TILE * MAP_SCALE;
   const got: Array<{ input: Buffer; left: number; top: number }> = [];
   let missing = 0;
@@ -252,7 +241,7 @@ export async function renderMap(stops: Stop[], opts: { provider: TileProvider; k
     while (next < grid.tiles.length && !rejected) {
       const t = grid.tiles[next++];
       try {
-        const bytes = await fetchTile(provider, provider.tile(style, t.z, t.x, t.y, opts.key));
+        const bytes = await fetchTile(impl.host, impl.tile(settings, style, t.z, t.x, t.y));
         if (bytes) got.push({ input: await sharp(bytes, { limitInputPixels: MAX_TILE_PIXELS }).resize(T, T).png().toBuffer(), left: t.col * T, top: t.row * T });
         else missing++;
       } catch (error) {
@@ -311,16 +300,16 @@ export function useMapStore(make: () => ReturnType<typeof getStore>): void {
   storeFor = make;
 }
 
-/** Same stops, provider, style and size → same map. A blind index, so the key says nothing about where. */
-export function mapSignature(stops: Stop[], provider: TileProvider, theme: MapTheme, size: MapSize): string | null {
+/** Same stops, source, style and size → same map. A blind index, so the key says nothing about where. */
+export function mapSignature(stops: Stop[], tiles: Pick<TileSource, "id" | "impl">, theme: MapTheme, size: MapSize): string | null {
   const where = stops.map((s) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`).join(";");
-  return blindIndex("other", `map\u0000v${RENDER_VERSION}\u0000${provider}\u0000${PROVIDERS[provider].styles[theme]}\u0000${size}\u0000${where}`);
+  return blindIndex("other", `map\u0000v${RENDER_VERSION}\u0000${tiles.id}\u0000${tiles.impl.styles[theme]}\u0000${size}\u0000${where}`);
 }
 
 export type DayMap =
-  | { state: "ready"; image: Buffer; etag: string; stops: number; attribution: string; provider: TileProvider }
+  | { state: "ready"; image: Buffer; etag: string; stops: number; attribution: string; provider: string }
   | { state: "no_key" }
-  | { state: "key_rejected"; provider: TileProvider }
+  | { state: "key_rejected"; provider: string }
   | { state: "no_places" }
   | { state: "unavailable" };
 
@@ -330,43 +319,55 @@ export async function dayMap(date: string, theme: MapTheme, size: MapSize = "car
   return cachedMap(() => dayStops(date), theme, size);
 }
 
-/** Draw `stops` (read only once a key is known), or open the kept copy. Shared by day maps and single-pin stills. */
+/** A key the source refused, not yet due to be tried again. */
+const refusedNow = (t: TileSource, now = Date.now()): boolean =>
+  t.settings.state.problem === "bad_key" && now - Date.parse(String(t.settings.state.refused_at ?? "")) < RETRY_REFUSED_MS;
+
+/**
+ * Draw `stops` (read only once a tile source is known), or open the kept copy. Shared by day maps and single-pin
+ * stills. The Maps service's source first, then its backup when the first refuses its key.
+ */
 async function cachedMap(readStops: () => Promise<Stop[]>, theme: MapTheme, size: MapSize): Promise<DayMap> {
   if (!dataKeyConfigured()) return { state: "unavailable" };
-  const creds = await tileCredentials();
-  if (!creds) return { state: "no_key" };
-  if (creds.status === "rejected") return { state: "key_rejected", provider: creds.provider };
+  const sources = await mapDeps.sources();
+  if (!sources.length) return { state: "no_key" };
+  const usable = sources.filter((t) => !refusedNow(t));
+  if (!usable.length) return { state: "key_rejected", provider: sources[0].id };
   const stops = await readStops();
   if (!stops.length) return { state: "no_places" };
-  const sig = mapSignature(stops, creds.provider, theme, size);
-  if (!sig) return { state: "unavailable" };
   const markers = markerPoints(stops, fitView(stops, MAP_SIZES[size])).length;
-  const ready = (image: Buffer): DayMap => ({ state: "ready", image, etag: sig, stops: markers, attribution: PROVIDERS[creds.provider].attribution, provider: creds.provider });
-  const store = storeFor();
-  const kept = await store.get(sig, { type: "arrayBuffer" });
-  if (kept) {
+  for (const tiles of usable) {
+    const sig = mapSignature(stops, tiles, theme, size);
+    if (!sig) return { state: "unavailable" };
+    const ready = (image: Buffer): DayMap => ({ state: "ready", image, etag: sig, stops: markers, attribution: tiles.impl.attribution, provider: tiles.id });
+    const store = storeFor();
+    const kept = await store.get(sig, { type: "arrayBuffer" });
+    if (kept) {
+      try {
+        return ready(openBytes(new Uint8Array(kept)));
+      } catch {
+        // sealed under a key we no longer hold: draw it again
+      }
+    }
+    let drawn: Awaited<ReturnType<typeof renderMap>>;
     try {
-      return ready(openBytes(new Uint8Array(kept)));
-    } catch {
-      // sealed under a key we no longer hold: draw it again
+      drawn = await renderMap(stops, { tiles, theme, size });
+    } catch (error) {
+      if (error instanceof TileKeyRejected) {
+        await tiles.settings.note({ problem: "bad_key", refused_at: new Date().toISOString() }).catch(() => undefined);
+        continue;
+      }
+      console.error("Athena map: drawing failed", (error as Error)?.message);
+      return { state: "unavailable" };
     }
+    // Every tile failed: say so, and don't keep a blank map.
+    if (drawn.missing === drawn.tiles) return { state: "unavailable" };
+    if (tiles.settings.state.problem === "bad_key") await tiles.settings.note({ problem: null, refused_at: null }).catch(() => undefined);
+    // Some tiles failed: show it, but draw it again next time.
+    if (!drawn.missing) await store.set(sig, new Uint8Array(sealBytes(drawn.image).sealed).buffer as ArrayBuffer);
+    return ready(drawn.image);
   }
-  let drawn: Awaited<ReturnType<typeof renderMap>>;
-  try {
-    drawn = await renderMap(stops, { provider: creds.provider, key: creds.key, theme, size });
-  } catch (error) {
-    if (error instanceof TileKeyRejected) {
-      await setKeyStatus("tiles", "rejected");
-      return { state: "key_rejected", provider: creds.provider };
-    }
-    console.error("Athena map: drawing failed", (error as Error)?.message);
-    return { state: "unavailable" };
-  }
-  // Every tile failed: say so, and don't keep a blank map.
-  if (drawn.missing === drawn.tiles) return { state: "unavailable" };
-  // Some tiles failed: show it, but draw it again next time.
-  if (!drawn.missing) await store.set(sig, new Uint8Array(sealBytes(drawn.image).sealed).buffer as ArrayBuffer);
-  return ready(drawn.image);
+  return { state: "key_rejected", provider: usable[0].id };
 }
 
 // ---------- Single-pin stills (rich links: a Place's card, a map embed's still) ----------
@@ -428,15 +429,35 @@ export const TEST_STOPS: Stop[] = [
   { lat: 51.5138, lng: -0.0984 },
 ];
 
-/** For Settings' test: draw the sample in both themes. */
-export async function testTiles(provider: TileProvider, key: string): Promise<{ ok: true; light: Buffer; dark: Buffer } | { ok: false; reason: "rejected" | "unreachable" }> {
+/** Settings' saved samples, kept sealed beside the maps: a map in each theme, and a poster (netlify/lib/days-art/routes.ts). */
+export type Sample = "light" | "dark" | "poster";
+export const SAMPLES: readonly Sample[] = ["light", "dark", "poster"];
+export const sampleKey = (s: Sample) => `settings-sample/${s}`;
+
+/** Keep a test's samples (sealed, like the maps). Without the data key there's nowhere to keep them: skip. */
+export async function keepSamples(samples: Partial<Record<Sample, Buffer>>): Promise<void> {
   try {
-    const [light, dark] = await Promise.all(
-      (["light", "dark"] as const).map((theme) => renderMap(TEST_STOPS, { provider, key, theme, size: "card" })),
-    );
+    for (const [k, v] of Object.entries(samples)) await mapStore().set(sampleKey(k as Sample), new Uint8Array(sealBytes(v).sealed).buffer as ArrayBuffer);
+  } catch {
+    // no data key here
+  }
+}
+
+/** Draw the sample in both themes with a tile source, for its settings' check. */
+export async function testTiles(tiles: TileSource): Promise<{ ok: true; light: Buffer; dark: Buffer } | { ok: false; reason: "rejected" | "unreachable" }> {
+  try {
+    const [light, dark] = await Promise.all((["light", "dark"] as const).map((theme) => renderMap(TEST_STOPS, { tiles, theme, size: "card" })));
     if (light.missing === light.tiles || dark.missing === dark.tiles) return { ok: false, reason: "unreachable" };
     return { ok: true, light: light.image, dark: dark.image };
   } catch (error) {
     return { ok: false, reason: error instanceof TileKeyRejected ? "rejected" : "unreachable" };
   }
+}
+
+/** A new tile key's check: draw the sample, and keep it for Settings when it works. */
+export async function checkTiles(tiles: TileSource): Promise<{ ok: true } | { ok: false; reason: "rejected" | "unreachable" }> {
+  const tried = await testTiles(tiles);
+  if (!tried.ok) return tried;
+  await keepSamples({ light: tried.light, dark: tried.dark });
+  return { ok: true };
 }

@@ -282,7 +282,7 @@ const GROUPS: Array<{ label: string | null; sections: SectionInfo[] }> = [
     label: "Your sources",
     sections: [
       SOURCES_SECTION,
-      { id: "services", label: "Services", detail: "Who listens and speaks for Athena", icon: "headphones" },
+      { id: "services", label: "Services", detail: "Voice, maps, search and exchange rates", icon: "headphones" },
       { id: "health", label: "Health", detail: "Where sleep, steps, workouts and weight come from", icon: "heart" },
       { id: "maps", label: "Maps and artwork", detail: "Day maps, posters and covers", icon: "pin" },
     ],
@@ -345,7 +345,7 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
   if (id === KIND_WORD.slug) return kindsSection({ go: ctx.go });
   if (id === "health") return healthSection({ open: ctx.open, go: ctx.go });
   if (id === "todo") return todoContextsSection();
-  if (id === "maps") return mapsArtSection();
+  if (id === "maps") return mapsArtSection({ open: (source) => ctx.open(`services/${source}`) });
   if (id === "drafts") return draftSettingsSection();
   if (id === "appearance") return appearanceSection({ open: ctx.theme });
   if (id === "recipes") {

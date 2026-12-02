@@ -1,7 +1,9 @@
-// Open-Meteo's forecast, archive and geocoding APIs (the weather capability, lib/capabilities/weather.ts). No key.
+// Open-Meteo's forecast, archive and geocoding APIs (the weather capability, lib/capabilities/weather.ts, and place
+// search for towns, lib/capabilities/geocode.ts). No key.
 // What leaves Athena: coordinates rounded to two decimals (about 1 km) and dates, or a town's name.
 import { daysBetween, WAKING_HOURS, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherImplementation } from "../../lib/capabilities/weather";
 import type { Spot } from "../../lib/capabilities/transit";
+import { GeocodeBusy, isGeoHit, type GeoHit } from "../../lib/capabilities/geocode";
 
 
 export const ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive";
@@ -145,15 +147,18 @@ export const OPEN_METEO: WeatherImplementation = {
     }
     return out.length ? out : null;
   },
-
-  /** Only the name is sent. */
-  async geocode(name, { fetch: f }) {
-    const clean = name.replace(/[^\p{L}\p{N} ,.'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
-    if (clean.length < 2) return null;
-    const url = new URL(GEOCODE_URL);
-    url.search = new URLSearchParams({ name: clean, count: "1", language: "en", format: "json" }).toString();
-    const hit = ((await getJson(url, f, 10_000)) as { results?: Array<{ latitude?: unknown; longitude?: unknown; name?: unknown; country?: unknown }> } | null)?.results?.[0];
-    if (typeof hit?.latitude !== "number" || typeof hit.longitude !== "number" || typeof hit.name !== "string") return null;
-    return { lat: hit.latitude, lng: hit.longitude, town: [hit.name, typeof hit.country === "string" ? hit.country : ""].filter(Boolean).join(", ").slice(0, 120) };
-  },
 };
+
+/** Towns and cities by name (GeoNames, not street addresses). Only the name is sent. Throws GeocodeBusy when it can't answer. */
+export async function searchTowns(name: string, f: typeof fetch, limit = 1): Promise<GeoHit[]> {
+  const clean = name.replace(/[^\p{L}\p{N} ,.'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (clean.length < 2) return [];
+  const url = new URL(GEOCODE_URL);
+  url.search = new URLSearchParams({ name: clean, count: String(Math.max(1, Math.min(limit, 10))), language: "en", format: "json" }).toString();
+  const body = (await getJson(url, f, 10_000)) as { results?: Array<{ latitude?: unknown; longitude?: unknown; name?: unknown; country?: unknown }> } | null;
+  if (!body) throw new GeocodeBusy("unreachable");
+  return (body.results ?? []).flatMap((r) => {
+    const hit = { lat: Number(r.latitude), lng: Number(r.longitude), label: [r.name, r.country].filter((x): x is string => typeof x === "string" && !!x).join(", ").slice(0, 120) };
+    return typeof r.latitude === "number" && typeof r.longitude === "number" && typeof r.name === "string" && isGeoHit(hit) ? [hit] : [];
+  });
+}

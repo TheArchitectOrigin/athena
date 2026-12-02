@@ -81,9 +81,3 @@ export async function weatherSourceFor(spot: Spot, deps: OfferDeps = {}): Promis
   if (covering.length < 2) return covering[0] ?? null;
   return pickWeather(covering, spot, await ownerCountry().catch(() => null)) ?? null;
 }
-
-/** The weather source that finds towns by name: the first, in pickOffer's order, that can. Null when none can. */
-export async function townFinder(deps: OfferDeps = {}): Promise<WeatherOffer | null> {
-  const offers = await offersFor("weather", deps);
-  return (await chooseOffer(offers, (o) => !!o.implementation.geocode)) ?? null;
-}
