@@ -50,11 +50,16 @@ test("every manifest fits storage, the directory and its own connections", () =>
   }
 });
 
-test("every import has a file connection, a card or an account, and one format", () => {
+test("every import has a file connection, a card or an account, and one format; a public source has neither", () => {
   const formats = new Set<string>();
   for (const m of SOURCE_MANIFESTS) {
     const files = m.connections.filter((c) => c.via === "import");
-    if (m.account === false) {
+    const open = m.connections.filter((c) => c.via === "public");
+    assert.ok(open.every((c) => c.auth === "none") && (!open.length || m.account === false), `${m.id}: a public connection signs in with nothing, and its source has no account`);
+    if (m.account === false && open.length) {
+      assert.equal(open.length, m.connections.length, `${m.id}: a public source has only public connections`);
+      assert.ok(!m.importer, `${m.id}: a public source has no file import`);
+    } else if (m.account === false) {
       assert.ok(m.importer?.card, `${m.id}: a file format with no account has a card in "Add an account"`);
       assert.ok(files.length === m.connections.length, `${m.id}: a file format with no account has only file connections`);
     }
@@ -171,7 +176,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/art.ts", "spotify", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
   ["lib/art.ts", "steam", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
   ["lib/art.ts", "youtube", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/carriers.ts", "amazon", "Amazon as a parcel carrier, not the order import"],
   ["lib/day-imports.ts", "iplayer", "the iPlayer download's Day entries source (IPLAYER_SOURCE)"],
   ["lib/drafts.ts", "gmail", "a draft saved before its provider was recorded is Gmail's"],
   ["lib/embeds.ts", "apple-music", "an embed provider (beside Vimeo and Loom), not an account"],

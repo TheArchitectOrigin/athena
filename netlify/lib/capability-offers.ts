@@ -11,7 +11,7 @@ import { travelKey, type TravelKeyDeps } from "./travel-key";
 import { loadOwnerRegion } from "../../lib/profile";
 import { manifestsWith, pickOffer, type Offer, type Spot } from "../../lib/capabilities/transit";
 import type { CapabilityId } from "../../lib/sources/types";
-import { OPEN_METEO_OFFER, pickWeather, type WeatherOffer } from "../../lib/capabilities/weather";
+import { pickWeather, type WeatherOffer } from "../../lib/capabilities/weather";
 import "../../lib/capabilities/transit.server";
 import "../../lib/capabilities/flights.server";
 import "../../lib/capabilities/weather.server";
@@ -75,10 +75,15 @@ export async function chooseOffer<T extends Offer<unknown, unknown>>(offers: rea
   return pickOffer(fitting, await (country ?? ownerCountry)().catch(() => null), () => true);
 }
 
-/** The weather source for a spot: a registered one that covers it, else Open-Meteo. */
-export async function weatherSourceFor(spot: Spot, deps: OfferDeps = {}): Promise<WeatherOffer> {
+/** The weather source for a spot: the first that covers it (pickWeather), or null when none does. */
+export async function weatherSourceFor(spot: Spot, deps: OfferDeps = {}): Promise<WeatherOffer | null> {
+  const covering = (await offersFor("weather", deps)).filter((o) => o.implementation.covers(spot));
+  if (covering.length < 2) return covering[0] ?? null;
+  return pickWeather(covering, spot, await ownerCountry().catch(() => null)) ?? null;
+}
+
+/** The weather source that finds towns by name: the first, in pickOffer's order, that can. Null when none can. */
+export async function townFinder(deps: OfferDeps = {}): Promise<WeatherOffer | null> {
   const offers = await offersFor("weather", deps);
-  if (!offers.length) return OPEN_METEO_OFFER;
-  const covering = offers.filter((o) => o.implementation.covers(spot));
-  return covering.length ? pickWeather(covering, spot, await ownerCountry().catch(() => null)) : OPEN_METEO_OFFER;
+  return (await chooseOffer(offers, (o) => !!o.implementation.geocode)) ?? null;
 }

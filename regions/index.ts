@@ -10,18 +10,6 @@
 
 import { GB } from "./gb";
 
-/** A parcel carrier Athena can build a tracking link for (lib/carriers.ts). */
-export interface CarrierDef {
-  id: string;
-  /** How the owner sees it: "Royal Mail". */
-  name: string;
-  /** Names it goes by in emails and forms, matched loosely. */
-  aliases: RegExp;
-  /** A tracking number only this carrier uses, for guessing the carrier when none is given. */
-  shape?: RegExp;
-  link: (number: string) => string;
-}
-
 /** Household bill types, as House and Money name them. */
 export type BillKind = "housing" | "council_tax" | "energy" | "water" | "broadband" | "phone" | "tv_licence" | "insurance";
 
@@ -45,8 +33,6 @@ export interface RegionPack {
   outOfOffice: string[];
   /** A postal code in an address: two groups that together make the code, compared without spaces. Null where Athena doesn't read one. */
   postcode: RegExp | null;
-  /** Carriers that deliver mainly here, checked before the global ones. A carrier here replaces a global one with the same id. */
-  carriers: CarrierDef[];
   /**
    * Examples the email-extraction prompts give (netlify/lib/connectors/recipes.ts, runner.ts, precheck.ts and the MCP
    * server). Each is how people there say it, lower case unless it's a name.
@@ -70,8 +56,6 @@ export interface RegionPack {
     vehicleRenewals: string;
     /** What an address's code is called: "postcode". */
     postcode: string;
-    /** Parcel carriers whose emails people get: "Royal Mail, DPD, UPS". */
-    carriers: string;
   };
   /** Words that put a to-do in an area (lib/todo-context.ts), on top of the core words. Regex sources. */
   todoWords: { health: string[]; money: string[] };
@@ -106,7 +90,6 @@ export const NEUTRAL: RegionPack = {
   workingHours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" },
   outOfOffice: ["out\\s*of\\s*(the\\s*)?office", "\\booo\\b", "\\bvacation\\b", "\\bholiday\\b", "day off"],
   postcode: null,
-  carriers: [],
   examples: {
     inspection: "vehicle inspection",
     vehicleTax: "vehicle tax",
@@ -117,7 +100,6 @@ export const NEUTRAL: RegionPack = {
     vehicleAgency: "Vehicle registry",
     vehicleRenewals: "vehicle inspection and tax",
     postcode: "postal code",
-    carriers: "DHL, UPS, FedEx",
   },
   todoWords: { health: [], money: [] },
   sensitiveWords: [],
@@ -163,5 +145,5 @@ export function packFor(country: string | null | undefined, language?: string | 
   return p;
 }
 
-/** Every pack, for lists that must hold whatever any pack says (sensitive field names, carriers by name). */
+/** Every pack, for lists that must hold whatever any pack says (sensitive field names). */
 export const ALL_PACKS: readonly RegionPack[] = Object.values(PACKS);

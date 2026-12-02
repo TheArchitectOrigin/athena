@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ARCHIVE_URL, RECENT_URL, forecastToday, weatherFor, weatherLine, weatherWords, WEATHER_LINE, type DayWeather, type WeatherCache } from "./weather";
+import { forecastToday, weatherFor, weatherLine, weatherWords, WEATHER_LINE, type DayWeather, type WeatherCache } from "./weather";
+import { ARCHIVE_URL, RECENT_URL } from "../sources/open-meteo/api";
 
 test("the line: the day's high and a few words", () => {
   assert.equal(weatherLine({ high: 13.6, code: 63 }, "London"), "14° and rain in London");
