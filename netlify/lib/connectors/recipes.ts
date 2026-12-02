@@ -10,6 +10,7 @@
 import type { RecipeId } from "../../../lib/connector-presets";
 import { NOTE_STYLE } from "../../../lib/writing-style";
 import { fillRegionWords } from "../../../lib/region";
+import { carrierNames } from "../../../lib/carriers";
 import { SOURCE_MANIFESTS } from "../../../sources/index";
 
 export const BASE_PROMPT = `You are one of Athena's collection agents. Athena is the owner's personal second brain: a database of notes, people, projects and metrics. You run on a schedule with nobody watching. Each run you read recent activity from the owner's connected accounts and write a small number of useful, durable records into Athena.
@@ -42,7 +43,7 @@ export const WATCH_READ_RULE =
   "Trakt films partway through are reading; Trakt watchlist items are queued. Goodreads read shelf is done, currently-reading is reading, to-read is queued. " +
   "Pass the rating exactly as the tool gave it, the watched, rated or noticed day as at, the item's link as url, and the source. The day's entries stay as they are.";
 
-/** The email digest recipe, with {{…}} for the region's examples (lib/region.ts fillRegionWords). */
+/** The email digest recipe, with {{…}} for the region's examples (lib/region.ts fillRegionWords) and {{carriers}} for the owner's carriers (lib/carriers.ts). */
 const EMAIL_DIGEST = `Collection: email digest. You read email; you never manage the inbox. Surface what matters and nothing else: most email Athena keeps becomes a record it can act on (an order, a booking, a date, a renewal, a to-do), not a note. Saving nothing from a thread is the usual outcome, and that's fine.
 
 1. Gather: search for threads in the window worth reviewing: direct to the owner, asks to act or reply, receipts and confirmations, travel bookings and changes to them, order confirmations and delivery updates (dispatched, out for delivery, delivered, delayed, returned, refunded), ride and takeaway receipts (Uber, Bolt, Uber Eats, Deliveroo, Just Eat), appointments and deadlines, renewal and expiry notices, and security or account alerts. Read only the threads you'll record. Ignore newsletters, marketing, digests, social and app notifications, and nice-to-know mail with nothing to do, no date and nothing to look up later.
@@ -76,9 +77,9 @@ export const RECIPE_PROMPTS: Record<RecipeId, string> = {
    b. For each event on the owner's calendar, including ones they declined (Athena shows them as declined and keeps them off Home and reminders), but skipping cancelled ones, working-location and out-of-office markers, and focus or "hold" blocks), call athena_save_event: external_id = the event id (for a recurring event, this occurrence's id), title, start = the start exactly as the calendar gives it with its offset (Athena stores it in UTC and shows it in whatever zone the owner is in), end = its end in the same form, or date instead for an all-day event, notes = one line with the place and the other people's names, my_response = the owner's own reply as the calendar gives it, and attendees = everyone else on the invite who hasn't declined (name and email; not the owner, rooms or group addresses), so each is linked to the event. Always give attendees, [] when it's just the owner. Save every event in the range on every run, including ones Athena already has and ones that look unchanged: saving again is how a moved time, a new title or a changed guest list reaches Athena, so this step is the exception to being economical. Save several in one turn.
    c. Then athena_list_collected kind "event" for the same range. For each listed event, if it wasn't in the calendar listing, fetch it by id: if it's cancelled or not found, athena_archive_collected kind "event". A moved event keeps its id, so it's updated, not archived. An event listed with people 0 whose invite has other guests is missing them: save it again with its attendees.`,
 
-  // A getter: the examples are the owner's region's ("council tax", "MOT" in the United Kingdom).
+  // A getter: the examples are the owner's region's ("council tax", "MOT" in the United Kingdom), and its carriers'.
   get "email-digest"() {
-    return fillRegionWords(EMAIL_DIGEST);
+    return fillRegionWords(EMAIL_DIGEST.replace("{{carriers}}", carrierNames().join(", ")));
   },
 
   "work-activity": `Collection: work activity.

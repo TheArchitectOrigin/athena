@@ -2,21 +2,22 @@
  * The day's weather, in one line for the Life log ("14° and rain in London"), House's daily means, today's hours for
  * the briefing and the days ahead for Ask.
  *
- * The weather capability (lib/capabilities/weather.ts) answers: a source that provides `weather` and covers the place,
- * else Open-Meteo, built in (no key, no account). Only coordinates rounded to two decimals (about 1 km) and dates are
- * sent, or a town's name, never anything about the owner. Figures are SI (°C, mm, m/s).
+ * The weather capability (lib/capabilities/weather.ts) answers: the first source that provides `weather` and covers
+ * the place (Open-Meteo, sources/open-meteo/, covers everywhere). Only coordinates and dates are sent, or a town's
+ * name, never anything about the owner. Figures are SI (°C, mm, m/s).
  *
  * Past days are cached per day and place (location_cache, sealed: together they say where you were), so a day is
  * fetched once. Today isn't cached: it isn't over. Forecasts aren't cached: they change.
  */
 import { sealText, openStrict, blindIndex, dataKeyConfigured } from "./data-box";
 import { qRaw } from "./db";
-import { ARCHIVE_LAG_DAYS, daysBetween, OPEN_METEO, OPEN_METEO_OFFER, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherOffer } from "./capabilities/weather";
+import { daysBetween, SETTLED_DAYS, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherCapability, type WeatherOffer } from "./capabilities/weather";
+import { SOURCE_MANIFESTS } from "../sources/index";
 import type { Spot } from "./capabilities/transit";
 import { temperatureIn } from "./region";
 
 export type { DayWeather, ForecastDay, ForecastHour } from "./capabilities/weather";
-export { ARCHIVE_LAG_DAYS, ARCHIVE_URL, FORECAST_DAYS, GEOCODE_URL, RECENT_URL, WAKING_HOURS, weatherWords } from "./capabilities/weather";
+export { WAKING_HOURS, weatherWords } from "./capabilities/weather";
 
 /** "14° and rain in London"; without a town, "14° and rain". In the owner's unit (°F in the United States). */
 export function weatherLine(w: DayWeather, town?: string | null): string {
@@ -26,17 +27,22 @@ export function weatherLine(w: DayWeather, town?: string | null): string {
 /** A weather line weatherLine could have written. */
 export const WEATHER_LINE = /^-?\d{1,3}° and (sunny|sun and cloud|cloudy|fog|drizzle|rain|snow|thunderstorms)( in .{1,80})?$/;
 
-/** Which source answers for a place. Tests pass their own; by default the registry's (netlify/lib/capability-offers.ts), else Open-Meteo. */
-export type WeatherSourceFor = (spot: Spot) => Promise<WeatherOffer>;
+/** Which source answers for a place, or null when none covers it. Tests pass their own; by default the registry's (netlify/lib/capability-offers.ts). */
+export type WeatherSourceFor = (spot: Spot) => Promise<WeatherOffer | null>;
 
 const registered: WeatherSourceFor = async (spot) => {
   const { weatherSourceFor } = await import("../netlify/lib/capability-offers");
-  return weatherSourceFor(spot).catch(() => OPEN_METEO_OFFER);
+  return weatherSourceFor(spot);
 };
 
-/** The source for a spot: the caller's choice, else a registered one that covers it, else Open-Meteo. Never throws. */
-async function sourceFor(spot: Spot, opts: { source?: WeatherSourceFor }): Promise<WeatherOffer> {
-  return (opts.source ?? registered)(spot).catch(() => OPEN_METEO_OFFER);
+/** How many days ahead, today included, the furthest-reaching weather source forecasts: no source answers past it. */
+export function forecastReach(): number {
+  return Math.max(1, ...SOURCE_MANIFESTS.flatMap((m) => (m.capabilities.weather ? [(m.capabilities.weather as unknown as WeatherCapability).days] : [])));
+}
+
+/** The source for a spot: the caller's choice, else the first registered one that covers it. Null when none does. Never throws. */
+export async function weatherSource(spot: Spot, opts: { source?: WeatherSourceFor } = {}): Promise<WeatherOffer | null> {
+  return (opts.source ?? registered)(spot).catch(() => null);
 }
 
 export interface WeatherCache {
@@ -99,7 +105,8 @@ export async function weatherFor(
   for (const list of missing.values()) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const spot = { lat: list[0].lat, lng: list[0].lng };
-    const src = await sourceFor(spot, opts);
+    const src = await weatherSource(spot, opts);
+    if (!src) continue;
     const got = await src.implementation.past(spot, list.map((a) => a.date), opts.today, { key: src.key, fetch: fetchImpl }).catch(() => new Map<string, DayWeather>());
     for (const a of list) {
       const w = got.get(a.date);
@@ -167,7 +174,7 @@ export async function dailyMeans(
   const out = new Map<string, number>();
   if (last < from) return out;
   const want: string[] = [];
-  const settled = (month: string) => daysBetween(monthEnd(month), opts.today) > ARCHIVE_LAG_DAYS;
+  const settled = (month: string) => daysBetween(monthEnd(month), opts.today) > SETTLED_DAYS;
   for (let m = from.slice(0, 7); m <= last.slice(0, 7); m = addDay(monthEnd(m), 1).slice(0, 7)) {
     const hit = settled(m) ? await cache.get(`${m}:${place}`) : null;
     for (let d = `${m}-01`; d <= last && d.slice(0, 7) === m; d = addDay(d, 1)) {
@@ -177,7 +184,8 @@ export async function dailyMeans(
     }
   }
   if (!want.length) return out;
-  const src = await sourceFor(spot, opts);
+  const src = await weatherSource(spot, opts);
+  if (!src) return out;
   const got = await src.implementation.past(spot, want, opts.today, { key: src.key, fetch: fetchImpl, mean: true }).catch(() => new Map<string, DayWeather>());
   const months = new Map<string, MonthMeans>();
   for (const d of want) {
@@ -208,17 +216,27 @@ const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:0
 
 /** Today's forecast for the waking hours (07:00 to 22:00), for the morning briefing. null when it can't be had, so the caller falls back. */
 export async function forecastToday(spot: Spot, opts: { date: string; fetch?: typeof fetch; source?: WeatherSourceFor }): Promise<ForecastHour[] | null> {
-  const src = await sourceFor(spot, opts);
-  return src.implementation.hours(spot, opts.date, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null);
+  const src = await weatherSource(spot, opts);
+  return src ? src.implementation.hours(spot, opts.date, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null) : null;
 }
 
 /** The daily forecast for a spot, for Ask's weather tool. null when it can't be had. */
 export async function forecastDays(spot: Spot, opts: { from: string; to: string; fetch?: typeof fetch; source?: WeatherSourceFor }): Promise<ForecastDay[] | null> {
-  const src = await sourceFor(spot, opts);
-  return src.implementation.days(spot, opts.from, opts.to, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null);
+  const src = await weatherSource(spot, opts);
+  return src ? src.implementation.days(spot, opts.from, opts.to, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null) : null;
 }
 
+/** Which source finds towns by name, or null. Tests pass their own; by default the registry's first that can. */
+export type TownFinder = () => Promise<WeatherOffer | null>;
+
+const registeredFinder: TownFinder = async () => {
+  const { townFinder } = await import("../netlify/lib/capability-offers");
+  return townFinder();
+};
+
 /** A town or city by name ("Lisbon"). Only the name is sent. null when nothing matches or it didn't answer. */
-export async function findTown(name: string, opts: { fetch?: typeof fetch } = {}): Promise<{ lat: number; lng: number; town: string } | null> {
-  return OPEN_METEO.geocode!(name, { key: null, fetch: opts.fetch ?? fetch }).catch(() => null);
+export async function findTown(name: string, opts: { fetch?: typeof fetch; finder?: TownFinder } = {}): Promise<{ lat: number; lng: number; town: string } | null> {
+  const src = await (opts.finder ?? registeredFinder)().catch(() => null);
+  if (!src?.implementation.geocode) return null;
+  return src.implementation.geocode(name, { key: src.key, fetch: opts.fetch ?? fetch }).catch(() => null);
 }

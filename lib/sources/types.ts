@@ -21,6 +21,7 @@ import type { PlaysMeta } from "../capabilities/plays";
 import type { LibraryMeta } from "../capabilities/library";
 import type { HabitsMeta } from "../capabilities/habits";
 import type { ImporterMeta } from "../capabilities/importer";
+import type { ParcelsCapability } from "../capabilities/parcels";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -50,11 +51,15 @@ export const CAPABILITY_IDS = [
   "energy",
   "appliances",
   "weather",
+  "parcels",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
-/** How a connection reaches its source. */
-export type SourceRoute = "direct" | "mcp" | "import" | "email";
+/**
+ * How a connection reaches its source. "public": no account to add; Athena uses it as it is, with nothing to sign in
+ * to (Open-Meteo's forecasts, a parcel carrier's tracking links).
+ */
+export type SourceRoute = "direct" | "mcp" | "import" | "email" | "public";
 
 export interface SourceConnection {
   /** Stable within the source: "oauth", "key", "mcp", "file". */
@@ -96,6 +101,7 @@ export interface CapabilityMeta {
   plays: PlaysMeta;
   library: LibraryMeta;
   habits: HabitsMeta;
+  parcels: ParcelsCapability;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 
@@ -181,8 +187,8 @@ export interface SourceManifest extends ConnectorPreset {
   /** What it provides, by capability. `{}` for a capability with nothing more to say. */
   capabilities: { [K in CapabilityId]?: MetaOf<K> };
   /**
-   * false: a file format with no account to add (Loop, Apple Music). It isn't in the "Add an account" directory as a
-   * service; its importer's card is.
+   * false: no account to add. A file format (Loop, Apple Music) isn't in the "Add an account" directory as a service;
+   * its importer's card is. A public source (Open-Meteo, a parcel carrier) isn't in the directory at all.
    */
   account?: false;
   /** Its file import (lib/capabilities/importer.ts; the parser is sources/<id>/importer.ts). */
