@@ -36,6 +36,9 @@ its own. [Run it locally](https://athena-community.netlify.app/docs/start/run-it
 - Keep a pull request to one change. Two unrelated fixes are two pull
   requests.
 - Add or update tests next to the code (`*.test.ts`).
+- Import from another top-level folder with `#` (`#lib/dates`, `#netlify/lib/sources`,
+  `#app/lib/format`, declared in `package.json` "imports"), not `../../`;
+  `npm run imports:fix` rewrites any that climb.
 - Write commit messages that say what changed and why, in the imperative:
   "Show the sleep score on Days", not "Fixed stuff".
 - If you used an AI assistant, that's fine. Read and test everything it

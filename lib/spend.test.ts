@@ -108,14 +108,14 @@ test("every function that can reach a model loads lib/spend.ts, so the budget is
   // None of these calls a model.
   const none = new Set(["backfill-content-links.ts", "community-check.ts", "encrypt-data.ts", "link-previews-sweep.ts"]);
   // These load it through another file that does.
-  const through: Record<string, string> = { "voice.ts": "./api", "api.ts": "../../lib/spend", "team-run.ts": "../../lib/team-run" };
+  const through: Record<string, string> = { "voice.ts": "./api", "api.ts": "#lib/spend", "team-run.ts": "#lib/team-run" };
   for (const f of readdirSync(dir).filter((n) => n.endsWith(".ts") && !none.has(n))) {
     const text = readFileSync(join(dir, f), "utf8");
-    const via = through[f] ?? "../../lib/spend";
+    const via = through[f] ?? "#lib/spend";
     assert.ok(text.includes(`"${via}"`), `${f} should import ${via}`);
   }
   assert.ok(readFileSync(join(root, "lib/team-run.ts"), "utf8").includes('from "./spend"'));
-  assert.ok(readFileSync(join(root, "netlify/server/routes/assistant.ts"), "utf8").includes('from "../../functions/api"'));
+  assert.ok(readFileSync(join(root, "netlify/server/routes/assistant.ts"), "utf8").includes('from "#netlify/functions/api"'));
 });
 
 test("nothing reaches a model without the budget: every direct call checks it first and records what it cost", () => {

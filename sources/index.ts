@@ -1,5 +1,5 @@
 // Written by `npm run sources:index` from the folders in sources/: every source's manifest. Don't edit by hand.
-import type { SourceManifest } from "../lib/sources/types";
+import type { SourceManifest } from "#lib/sources/types";
 import activepieces from "./activepieces/manifest";
 import airtable from "./airtable/manifest";
 import amazon from "./amazon/manifest";

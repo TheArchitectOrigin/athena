@@ -25,7 +25,7 @@ export function sourceFolders(): string[] {
 export function renderIndex(folders: string[]): string {
   return [
     "// Written by `npm run sources:index` from the folders in sources/: every source's manifest. Don't edit by hand.",
-    'import type { SourceManifest } from "../lib/sources/types";',
+    'import type { SourceManifest } from "#lib/sources/types";',
     ...folders.map((f) => `import ${ident(f)} from "./${f}/manifest";`),
     "",
     `export const SOURCE_MANIFESTS: readonly SourceManifest[] = [${folders.map(ident).join(", ")}];`,
@@ -41,7 +41,7 @@ export function renderServer(folders: string[]): string {
   return [
     "// Written by `npm run sources:index` from the folders in sources/: every source's server module. Server only:",
     "// the app never imports this file (lib/sources/sources.test.ts). Don't edit by hand.",
-    'import type { SourceServer } from "../netlify/lib/sources";',
+    'import type { SourceServer } from "#netlify/lib/sources";',
     ...withServer.map((f) => `import ${ident(f)} from "./${f}/server";`),
     "",
     `export const SOURCE_SERVERS: readonly SourceServer[] = [${withServer.map(ident).join(", ")}];`,
@@ -74,7 +74,7 @@ export function renderArt(folders: string[]): string {
   return [
     "// Written by `npm run sources:index` from the folders in sources/: every source's art lookup for its links",
     "// (sources/<id>/art.ts), which lib/art.ts reads. Don't edit by hand.",
-    'import type { ArtLookup } from "../lib/art";',
+    'import type { ArtLookup } from "#lib/art";',
     ...withArt.map((f) => `import ${ident(f)} from "./${f}/art";`),
     "",
     `export const SOURCE_ART: Readonly<Record<string, ArtLookup>> = { ${withArt.map((f) => (ident(f) === f ? f : `${JSON.stringify(f)}: ${ident(f)}`)).join(", ")} };`,
@@ -129,7 +129,7 @@ export function renderPanels(folders: string[]): string {
     "// Written by `npm run sources:index` from the folders in sources/: every source's own page in Settings → Services",
     "// (sources/<id>/panel.ts), each loaded when it's opened. App only (lib/sources/sources.test.ts). Don't edit by hand.",
     "",
-    'import type { SourcePanel } from "../app/src/components/source-settings";',
+    'import type { SourcePanel } from "#app/components/source-settings";',
     "",
     "type Panel = () => Promise<{ default: SourcePanel }>;",
     "",
