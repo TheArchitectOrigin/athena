@@ -155,7 +155,7 @@ test("Off, Ask me first and Allow: drafts, invites, events and Notion pages, in 
 
     // ---------- invites ----------
     const invite = await upsertEvent({ title: "Design review", kind: "appointment", recurrence: "none", starts_at: new Date(now.getTime() + 2 * 86_400_000).toISOString(), tz } as never);
-    await q(`UPDATE events SET calendar_connector_id = $2, calendar_id = 'primary', calendar_event_id = 'ev_review' WHERE id = $1`, [invite.id, cal.id]);
+    await q(`UPDATE events SET calendar_connector_id = $2, calendar_id = 'primary', calendar_event_id = 'ev_wp_review' WHERE id = $1`, [invite.id, cal.id]);
     const answer = async (a: string, s = ask()) => ({ result: await s.run("answer_invite", { event_id: invite.id, answer: a }), s });
     // Off: the card says it stays in Athena; nothing answered.
     let r = await answer("declined");
@@ -241,5 +241,10 @@ test("Off, Ask me first and Allow: drafts, invites, events and Notion pages, in 
     assert.equal(pages.length, 1);
   } finally {
     setDocumentSources(null);
+    // Leave nothing behind for the next file: its accounts, the event (and anything on it), the note and the person.
+    await q(`DELETE FROM events WHERE calendar_connector_id IN (SELECT id FROM connectors WHERE provider IN ('gmail', 'google-calendar', 'notion')) OR calendar_event_id = 'ev_wp_review'`);
+    await q(`DELETE FROM connectors WHERE provider IN ('gmail', 'google-calendar', 'notion')`);
+    await q(`DELETE FROM notes WHERE title = 'Trip plan' AND source = 'manual'`).catch(() => undefined);
+    await q(`DELETE FROM people WHERE email = 'rowan@example.com'`).catch(() => undefined);
   }
 });
