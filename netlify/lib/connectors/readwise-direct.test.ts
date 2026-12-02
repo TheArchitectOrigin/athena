@@ -62,8 +62,8 @@ test("list_highlights: one day by when it reached Readwise, grouped by book, mos
   assert.deepEqual(
     out.items.map((b: Record<string, unknown>) => [b.title, b.author, b.kind, b.source, b.highlights_count, b.link]),
     [
-      ["The Wager", "David Grann", "book", "Kindle", 3, "https://readwise.io/bookreview/41"],
-      ["How to Do Great Work", "Paul Graham", "article", "Reader", 1, "https://paulgraham.com/greatwork.html"],
+      ["The Long Wreck", "Daniel Grove", "book", "Kindle", 3, "https://readwise.io/bookreview/41"],
+      ["Notes on Good Work", "Pia Grant", "article", "Reader", 1, "https://essays.example.com/good-work"],
     ],
   );
   const wager = out.items[0].highlights;
@@ -111,7 +111,7 @@ test("list_highlights: pages on with Readwise's own cursor until it runs out", a
   assert.equal(F.calls.filter((c) => c.url.pathname === "/api/v2/export/").at(-1)!.url.searchParams.get("pageCursor"), "p2");
   assert.deepEqual(
     second.items.map((b: Record<string, unknown>) => [b.title, b.source]),
-    [["Four Thousand Weeks", "Apple Books"]],
+    [["Nine Hundred Sundays", "Apple Books"]],
   );
   assert.equal(second.next_cursor, undefined);
   // Another tool's cursor isn't taken.
@@ -131,14 +131,14 @@ test("search_highlights: every word, in text, note, tags, title or author, accen
   const cafe = await run("search_highlights", { query: "cafe" });
   assert.deepEqual(
     cafe.items.map((h: Record<string, unknown>) => [h.book, h.text]),
-    [["The Wager", "The sea was a great leveller."]],
+    [["The Long Wreck", "The sea was a great leveller."]],
   );
-  assert.equal((await run("search_highlights", { query: "paul curiosity" })).items[0].book_link, "https://paulgraham.com/greatwork.html");
+  assert.equal((await run("search_highlights", { query: "pia curiosity" })).items[0].book_link, "https://essays.example.com/good-work");
   assert.equal((await run("search_highlights", { query: "craft" })).count, 2);
   assert.equal((await run("search_highlights", { query: "history scurvy" })).count, 1);
   // Page 2 is read too: the Apple Books highlight is found.
-  const weeks = await run("search_highlights", { query: "control" });
-  assert.equal(weeks.items[0].book, "Four Thousand Weeks");
+  const weeks = await run("search_highlights", { query: "arrives" });
+  assert.equal(weeks.items[0].book, "Nine Hundred Sundays");
   assert.equal(weeks.next_cursor, undefined);
   const none = await run("search_highlights", { query: "zebra" });
   assert.deepEqual(none.items, []);
@@ -197,7 +197,7 @@ test("Ask names each link: books as books, articles as pages", async () => {
   const acct = await openReadwise(connector(), secrets, "UTC");
   const kinds = itemKinds("readwise", (await acct.call("list_highlights", { date: "2026-11-06", by: "added" })).text);
   assert.equal(kinds["https://readwise.io/bookreview/41"].kind, "book");
-  assert.equal(kinds["https://paulgraham.com/greatwork.html"].kind, "page");
+  assert.equal(kinds["https://essays.example.com/good-work"].kind, "page");
 });
 
 test("a Life log run reads it, and precheck counts what's new since the last run", async () => {
@@ -208,7 +208,7 @@ test("a Life log run reads it, and precheck counts what's new since the last run
   const open = { connector: c, direct: await openReadwise(c, secrets, "UTC"), close: async () => undefined } as OpenConnector;
   assert.deepEqual((await listAllowedTools(open)).map((t) => t.name), ["list_highlights", "search_highlights"]);
   const r = await callTool(open, "list_highlights", { date: "2026-11-06", text: false, by: "added" });
-  assert.equal(JSON.parse(r.text).items[0].title, "The Wager");
+  assert.equal(JSON.parse(r.text).items[0].title, "The Long Wreck");
   assert.ok(((await glance(open, new Set(["list_highlights"]), new Date("2026-11-06T00:00:00Z"), "UTC")).count ?? 0) > 0);
   // The glance asks what reached Readwise since the last run, so a late Kindle sync wakes the run.
   assert.equal(F.calls.filter((c) => c.url.pathname === "/api/v2/export/").at(-1)!.url.searchParams.get("updatedAfter"), "2026-11-05T23:59:59.000Z");

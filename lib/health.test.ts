@@ -165,11 +165,11 @@ test("weight: in the line only on a day with a weigh-in", () => {
   assert.equal(healthLine({ steps: 9200 }), "9,200 steps");
   assert.equal(healthLine({ weight_kg: 80 }), "80 kg");
   assert.ok(isHealthLine("7h 40m sleep · 9,200 steps · 72.4 kg"));
-  assert.equal(withoutHealth("Health 7h 40m sleep · 72.4 kg Watched Severance"), "Watched Severance");
+  assert.equal(withoutHealth("Health 7h 40m sleep · 72.4 kg Watched Clean Desk"), "Watched Clean Desk");
 });
 
 test("the day note: one Health section at the top, replaced in place, everything else untouched", () => {
-  const day = "## Watched\n- [Severance S2E3](https://example.com)\n\n## Watched on YouTube\n- [Desk](https://www.youtube.com/watch?v=aaaaaaaaaa1) · Shop";
+  const day = "## Watched\n- [Clean Desk S2E3](https://example.com)\n\n## Watched on YouTube\n- [Desk](https://www.youtube.com/watch?v=aaaaaaaaaa1) · Shop";
   const once = withHealthLine(day, "7h 40m sleep · 9,200 steps");
   assert.equal(once, `${HEALTH_HEADING}\n7h 40m sleep · 9,200 steps\n\n${day}`);
   assert.equal(lineIn(once), "7h 40m sleep · 9,200 steps");
@@ -185,10 +185,10 @@ test("the day note: one Health section at the top, replaced in place, everything
 });
 
 test("withoutHealth: Ask and searches don't see it; other notes keep their own Health heading", () => {
-  const note = withHealthLine("## Watched\n- Severance", "7h 40m sleep · 9,200 steps · 5k run");
-  assert.equal(withoutHealth(note), "## Watched\n- Severance");
-  assert.equal(withoutHealth("Health 7h 40m sleep · 9,200 steps · 5k run Watched Severance"), "Watched Severance");
-  assert.equal(withoutHealth("…sleep · 9,200 steps · 5k run · 52 bpm resting Watched Severance").includes("steps"), false);
+  const note = withHealthLine("## Watched\n- Clean Desk", "7h 40m sleep · 9,200 steps · 5k run");
+  assert.equal(withoutHealth(note), "## Watched\n- Clean Desk");
+  assert.equal(withoutHealth("Health 7h 40m sleep · 9,200 steps · 5k run Watched Clean Desk"), "Watched Clean Desk");
+  assert.equal(withoutHealth("…sleep · 9,200 steps · 5k run · 52 bpm resting Watched Clean Desk").includes("steps"), false);
   const own = "## Health\nRenew the insurance by March\n\n## Car\nMOT due";
   assert.equal(withoutHealth(own), own);
   assert.equal(withoutHealth(""), "");

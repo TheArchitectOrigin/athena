@@ -79,16 +79,16 @@ test("ListenBrainz: listens for one day, newest first, with the window's end as 
   assert.equal(out.count, 5);
   assert.equal(out.next_cursor, undefined);
   assert.deepEqual(out.items[0], {
-    track: "Some Resolve",
-    artist: "Röyksopp",
-    album: "Profound Mysteries II",
+    track: "Some Patience",
+    artist: "Skögen",
+    album: "Hidden Rooms II",
     date: "2026-02-18",
     time: "11:28",
     played_at: "2026-02-18T11:28:29Z",
     minutes: 7,
-    link: "https://musicbrainz.org/recording/30d08f4c-d825-4ae1-b79c-44242cddd7c0",
+    link: "https://musicbrainz.org/recording/f98d6ee7-29d8-c963-0820-b60f24180a25",
   });
-  assert.deepEqual(out.top_artists[0], { artist: "Röyksopp", plays: 3 });
+  assert.deepEqual(out.top_artists[0], { artist: "Skögen", plays: 3 });
 });
 
 test("ListenBrainz paging: a full page gives a cursor, which becomes the next call's max_ts", async () => {
@@ -103,7 +103,7 @@ test("ListenBrainz paging: a full page gives a cursor, which becomes the next ca
   const two = await parse(acct.call("list_listens", { limit: 3, cursor: one.next_cursor }));
   const last = F.calls.at(-1)!;
   assert.equal(last.url.searchParams.get("max_ts"), String(F.LISTENS[2].listened_at));
-  assert.deepEqual(two.items.map((i: { track: string }) => i.track), ["It Was a Good Thing", "Control"]);
+  assert.deepEqual(two.items.map((i: { track: string }) => i.track), ["It Was a Fine Thing", "Steady"]);
   assert.equal(two.next_cursor, undefined);
 });
 
@@ -139,10 +139,10 @@ test("ListenBrainz backfill: listens folded per album per day, a day split over 
   assert.deepEqual(
     rest.map((e) => [e.date, e.entry.title, e.entry.subtitle, e.entry.count]),
     [
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp", 3],
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp feat. Susanne Sundfør", undefined],
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp feat. Pixx", undefined],
-      ["2026-02-17", "The Understanding", "Röyksopp", undefined],
+      ["2026-02-18", "Hidden Rooms II", "Skögen", 3],
+      ["2026-02-18", "Hidden Rooms II", "Skögen feat. Selma Lund", undefined],
+      ["2026-02-18", "Hidden Rooms II", "Skögen feat. Ivy", undefined],
+      ["2026-02-17", "The Accord", "Skögen", undefined],
     ],
   );
   for (const e of rest) assert.equal(e.entry.kind, "listened"), assert.equal(e.entry.source, "listenbrainz");

@@ -76,9 +76,9 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const runDay = {
     date: "2026-07-03",
     entries: [
-      { kind: "watched", source: "trakt", external_id: "h-1", title: "Severance", subtitle: "S2E3 · Who Is Alive?" },
-      { kind: "read", source: "goodreads", external_id: "review-1", title: "Dune (Dune #1)", subtitle: "Frank Herbert", url: "https://www.goodreads.com/review/show/1", note: "finished" },
-      { kind: "read", source: "goodreads", external_id: "review-9", title: "Piranesi", url: "https://www.goodreads.com/review/show/9", note: "started" },
+      { kind: "watched", source: "trakt", external_id: "h-1", title: "Clean Desk", subtitle: "S2E3 · Who Is Upstairs?" },
+      { kind: "read", source: "goodreads", external_id: "review-1", title: "Salt Meridian (Salt Meridian #1)", subtitle: "Corin Ashdale", url: "https://www.goodreads.com/review/show/1", note: "finished" },
+      { kind: "read", source: "goodreads", external_id: "review-9", title: "Halls of Tide", url: "https://www.goodreads.com/review/show/9", note: "started" },
     ],
   };
   await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_entry", runDay);
@@ -91,14 +91,14 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const { getDay } = await import("../../../lib/days");
   const shown = async (date: string) =>
     (await getDay(date, { tz: "Europe/London", health: false, places: false }))!.entries.map((e) => [e.kind, e.title, e.subtitle ?? null, e.rating ?? null, e.note ?? null]);
-  // The run's Dune and the export's are one entry, which takes the export's stars.
+  // The run's Salt Meridian and the export's are one entry, which takes the export's stars.
   assert.deepEqual(await shown("2026-07-03"), [
-    ["watched", "Severance", "S2E3 · Who Is Alive?", null, null],
-    ["read", "Dune (Dune #1)", "Frank Herbert", 5, "finished"],
-    ["read", "Piranesi", null, null, "started"],
-    ["read", "Atomic Habits", "James Clear", 4, "finished"],
+    ["watched", "Clean Desk", "S2E3 · Who Is Upstairs?", null, null],
+    ["read", "Salt Meridian (Salt Meridian #1)", "Corin Ashdale", 5, "finished"],
+    ["read", "Halls of Tide", null, null, "started"],
+    ["read", "Anchor Habits", "Jonah Pell", 4, "finished"],
   ]);
-  assert.deepEqual(await shown("2023-01-15"), [["read", "The Way of Kings (The Stormlight Archive #1)", "Brandon Sanderson", null, "finished"]]);
+  assert.deepEqual(await shown("2023-01-15"), [["read", "The Road of Crowns (The Tempest Archive #1)", "Bram Sutter", null, "finished"]]);
   // Sealed at rest.
   for (const r of await (await import("../../../lib/db")).qRaw<{ title: string }>(`SELECT title FROM day_entries`)) assert.ok(r.title.startsWith("enc:"));
   assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes WHERE source LIKE 'life-log%'`))[0].n, 0, "no day notes");
@@ -106,14 +106,14 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const metrics = await q<{ value: number; day: string }>(`SELECT value, metadata->>'day' AS day FROM metrics WHERE metric = 'books_finished_day_personal' ORDER BY 2`);
   assert.deepEqual(metrics.map((m) => [m.day, Number(m.value)]), [["2015-03-02", 1], ["2023-01-15", 1], ["2026-07-03", 2], ["2026-07-04", 1]], "to-read books aren't finished books");
   // No finish date: on the day you shelved it. To read: saved, on the day you added it.
-  assert.deepEqual(await shown("2015-03-02"), [["read", "Harry Potter and the Deathly Hallows", "J.K. Rowling", 3, "finished"]]);
-  assert.deepEqual(await shown("2026-10-01"), [["saved", "1984", "George Orwell", null, "want to read"]]);
+  assert.deepEqual(await shown("2015-03-02"), [["read", "Wren Hollow and the Last Lantern", "J.T. Rowan", 3, "finished"]]);
+  assert.deepEqual(await shown("2026-10-01"), [["saved", "2084", "Gideon Ormsby", null, "want to read"]]);
 
   // The account remembers (sealed) which books it placed, so the shelf tool won't log them again.
   const sealedSecrets = (await C.getConnectorWithSecrets(gr.id))!.secrets as { goodreadsImported?: Record<string, string> };
-  assert.equal(sealedSecrets.goodreadsImported?.["dune"], "2026-07-03");
+  assert.equal(sealedSecrets.goodreadsImported?.["salt meridian"], "2026-07-03");
   assert.equal(Object.keys(sealedSecrets.goodreadsImported ?? {}).length, 5);
-  assert.deepEqual((sealedSecrets as { goodreadsWanted?: Record<string, string> }).goodreadsWanted, { "1984": "2026-10-01" });
+  assert.deepEqual((sealedSecrets as { goodreadsWanted?: Record<string, string> }).goodreadsWanted, { "2084": "2026-10-01" });
 
   // Every device sees when, from the server.
   target = await api("GET", `/import/goodreads?account=${gr.id}`);
@@ -126,17 +126,17 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const before = await shown("2026-07-03");
   const again = await api("POST", `/import/goodreads?account=${gr.id}`, { days, metrics: true, file });
   assert.deepEqual(again.json, { days_created: 0, days_updated: 0, days_unchanged: 5, days_skipped: 0, added: 0, added_to_read: 0, watch_read: { created: 0, updated: 0 } });
-  // A Life log run over 3 July again: still one Dune, its stars kept.
+  // A Life log run over 3 July again: still one Salt Meridian, its stars kept.
   await writer(new Date("2026-07-05T09:00:00Z")).run("athena_day_entry", runDay);
   assert.deepEqual(await shown("2026-07-03"), before);
   // A run that posts on 4 July: the book stays beside it.
   await writer(new Date("2026-07-05T09:00:00Z")).run("athena_day_entry", { date: "2026-07-04", entries: [{ kind: "posted", source: "bluesky", external_id: "p-1", title: "A photo" }] });
-  assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Hitchhiker's Guide to the Galaxy [Illustrated] *Special*", "A photo"]);
+  assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Wanderer's Map of the Stars [Illustrated] *Special*", "A photo"]);
 
   // And YouTube's import into the same day sits beside them.
   const yr = await api("POST", `/import/youtube?account=${yt.id}`, { days: [{ day: "2026-07-04", videos: [{ id: "aaaaaaaaaa1", title: "Trailer", channel: "Studio", count: 1 }] }], metrics: false, file: { items: 1, days: 1 } });
   assert.equal(yr.status, 200);
-  assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Hitchhiker's Guide to the Galaxy [Illustrated] *Special*", "A photo", "Trailer"]);
+  assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Wanderer's Map of the Stars [Illustrated] *Special*", "A photo", "Trailer"]);
   assert.equal((await api("GET", `/import/youtube?account=${yt.id}`)).json.last_import.items, 1, "YouTube's last import is on the server too");
 });
 

@@ -90,8 +90,8 @@ test("list_history: episodes and films with the owner's day and time, links, cou
   const r = await call("list_history", { after: "2026-11-06", before: "2026-11-07", limit: 2 });
   assert.deepEqual(r.json, {
     watched: [
-      { kind: "episode", show: "Severance", season: 2, episode: 3, title: "Who Is Alive?", day: "2026-11-06", time: "21:14", link: "https://trakt.tv/shows/severance/seasons/2/episodes/3" },
-      { kind: "film", title: "Paddington in Peru", year: 2024, day: "2026-11-06", time: "19:02", link: "https://trakt.tv/movies/paddington-in-peru-2024" },
+      { kind: "episode", show: "Clean Desk", season: 2, episode: 3, title: "Who Is Upstairs?", day: "2026-11-06", time: "21:14", link: "https://trakt.tv/shows/clean-desk/seasons/2/episodes/3" },
+      { kind: "film", title: "Bramble in the Hills", year: 2024, day: "2026-11-06", time: "19:02", link: "https://trakt.tv/movies/bramble-in-the-hills-2024" },
     ],
     count: 2,
     episodes: 1,
@@ -109,7 +109,7 @@ test("list_history: episodes and films with the owner's day and time, links, cou
 test("list_history: the next page, and the last page has no token", async () => {
   F.stub(settings, (url) => (url.pathname === "/users/yourname/history/episodes" && url.searchParams.get("page") === "2" ? { body: F.TRAKT_HISTORY_PAGE_2, headers: { "X-Pagination-Page": "2", "X-Pagination-Page-Count": "2" } } : undefined));
   const r = await call("list_history", { type: "episodes", page_token: "2" });
-  assert.equal(r.json.watched[0].title, "Goodbye, Mrs. Selvig");
+  assert.equal(r.json.watched[0].title, "Goodbye, Mrs. Halloran");
   assert.equal(r.json.next_page_token, undefined);
   assert.equal((await call("list_history", { page_token: "abc" })).isError, true);
 });
@@ -117,11 +117,11 @@ test("list_history: the next page, and the last page has no token", async () => 
 test("ratings, watchlist and in progress: filtered to the window, newest first", async () => {
   F.stub(settings, api("/users/yourname/ratings/", F.TRAKT_RATINGS), api("/users/yourname/watchlist/movie,show/added", F.TRAKT_WATCHLIST), api("/sync/playback", F.TRAKT_PLAYBACK));
   const ratings = await call("list_ratings", { after: "2026-11-06" });
-  assert.deepEqual(ratings.json.ratings, [{ kind: "episode", show: "Severance", season: 2, episode: 3, title: "Who Is Alive?", day: "2026-11-06", time: "21:20", link: "https://trakt.tv/shows/severance/seasons/2/episodes/3", rating: "9/10" }]);
+  assert.deepEqual(ratings.json.ratings, [{ kind: "episode", show: "Clean Desk", season: 2, episode: 3, title: "Who Is Upstairs?", day: "2026-11-06", time: "21:20", link: "https://trakt.tv/shows/clean-desk/seasons/2/episodes/3", rating: "9/10" }]);
   assert.equal((await call("list_watchlist", { after: "2026-11-06" })).json.count, 0);
-  assert.equal((await call("list_watchlist")).json.watchlist[0].title, "Slow Horses");
+  assert.equal((await call("list_watchlist")).json.watchlist[0].title, "Grey Station");
   const playing = await call("list_in_progress", { after: "2026-11-06" });
-  assert.deepEqual(playing.json.in_progress, [{ kind: "film", title: "Dune", year: 2021, day: "2026-11-06", time: "22:40", link: "https://trakt.tv/movies/dune-2021", progress: "42%" }]);
+  assert.deepEqual(playing.json.in_progress, [{ kind: "film", title: "Salt Meridian", year: 2021, day: "2026-11-06", time: "22:40", link: "https://trakt.tv/movies/salt-meridian-2021", progress: "42%" }]);
 });
 
 test("a refused token: renewal refused too (Trakt's real reply) means sign in again", async () => {

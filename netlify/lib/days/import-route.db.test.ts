@@ -81,7 +81,7 @@ test("backfill imports: idempotent, sealed, and the owner's mood wins", { skip: 
   assert.equal(d1.json.journals_added, 4);
   const nov3 = (await getDay("2026-11-03"))!;
   assert.equal(nov3.mood, 2);
-  assert.equal(nov3.journal, "My own words.\n\nFrom Daylio\n21:40 · A slow evening\nMade soup.\nCalled Mum.");
+  assert.equal(nov3.journal, "My own words.\n\nFrom Daylio\n21:40 · A slow evening\nMade soup.\nCalled Priya.");
   assert.equal((await getDay("2026-11-02"))!.mood, 5);
   const d2 = await call("POST", "/import/daylio", { days: daylio.days, file: { items: daylio.marks, days: daylio.days.length } });
   assert.deepEqual([d2.json.added, d2.json.moods_set, d2.json.journals_added], [0, 0, 0]);

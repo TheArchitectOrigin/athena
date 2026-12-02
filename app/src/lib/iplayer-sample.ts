@@ -7,15 +7,15 @@
 
 /** Programme, series, episode titles. A film has no series. */
 const SHOWS: Array<[string, string, string[]]> = [
-  ["Doctor Who", "Series 14", ["Space Babies", "The Devil's Chord", "Boom", "73 Yards", "Dot and Bubble", "Rogue", "The Legend of Ruby Sunday", "Empire of Death"]],
-  ["The Traitors", "Series 3", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5", "Episode 6", "Episode 7", "Episode 8", "Episode 9", "Episode 10", "Episode 11", "Episode 12"]],
-  ["Blue Lights", "Series 2", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5", "Episode 6"]],
-  ["Gardeners' World", "2026", ["Episode 3", "Episode 4", "Episode 5", "Episode 6", "Episode 7", "Episode 8", "Episode 9"]],
-  ["Rivals", "Series 1", ["Episode 1", "Episode 2", "Episode 3", "Episode 4"]],
-  ["Race Across the World", "Series 5", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5"]],
-  ["Mr Bates vs The Post Office", "Series 1", ["Episode 1", "Episode 2", "Episode 3", "Episode 4"]],
+  ["Time Ward", "Series 14", ["Space Pups", "The Gallows Tune", "Bang", "73 Steps", "Bead and Bubble", "Stray", "The Legend of Rosie Monday", "Empire of Dust"]],
+  ["The Saboteurs", "Series 3", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5", "Episode 6", "Episode 7", "Episode 8", "Episode 9", "Episode 10", "Episode 11", "Episode 12"]],
+  ["Night Patrol", "Series 2", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5", "Episode 6"]],
+  ["Growers' Hour", "2026", ["Episode 3", "Episode 4", "Episode 5", "Episode 6", "Episode 7", "Episode 8", "Episode 9"]],
+  ["Contenders", "Series 1", ["Episode 1", "Episode 2", "Episode 3", "Episode 4"]],
+  ["Race to the Coast", "Series 5", ["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5"]],
+  ["Ms Hale vs The Water Board", "Series 1", ["Episode 1", "Episode 2", "Episode 3", "Episode 4"]],
 ];
-const FILMS = ["Paddington 2", "Aftersun", "Living"];
+const FILMS = ["Bramble 2", "Low Season", "Lodgers"];
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -56,8 +56,8 @@ export function sampleIplayerExport(today = new Date()): SampleFile[] {
     back += 28 + Math.floor(r() * 20);
   }
   for (const [i, f] of FILMS.entries()) rows.push(row([f, "", "", pid(n + i), at(20 + i * 61, 15), 5400 + Math.floor(r() * 900), "iPlayer"]));
-  rows.push(row(["BBC News at Six", "", "", pid(n + 10), at(3, 18), 1500, "iPlayer"]));
-  rows.push(row(["Desert Island Discs", "", "Dolly Parton", pid(n + 11), at(6, 9), 2400, "Sounds"]));
+  rows.push(row(["Regional News Tonight", "", "", pid(n + 10), at(3, 18), 1500, "iPlayer"]));
+  rows.push(row(["Lighthouse Records", "", "Marnie Holt", pid(n + 11), at(6, 9), 2400, "Sounds"]));
   return [
     { name: "BBC account data/iPlayer Viewing History.csv", text: rows.join("\n") },
     { name: "BBC account data/Account Information.csv", text: "Field,Value\nDisplay name,Sam\n" },

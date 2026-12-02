@@ -65,13 +65,13 @@ test("my_posts: one day of your own posts and replies; reposts left out, quote p
     date: "2026-11-06",
     time: "17:31",
     link: "https://bsky.app/profile/jordan.bsky.social/post/3mznvxo7so22q",
-    in_reply_to: "https://bsky.app/profile/did:plc:djuj57armcsoyzmdfeg7i4qf/post/3mznvf4jkdc2m",
+    in_reply_to: "https://bsky.app/profile/did:plc:samplesomeone222aaaaaaaa/post/3mznvf4jkdc2m",
     likes: 70,
     reposts: 3,
     replies: 2,
   });
   assert.equal(out.items[1].quote, true);
-  assert.equal(out.items[1].quoting, "https://bsky.app/profile/did:plc:djuj57armcsoyzmdfeg7i4qf/post/3mzkeyquote");
+  assert.equal(out.items[1].quoting, "https://bsky.app/profile/did:plc:samplesomeone222aaaaaaaa/post/3mzkeyquote");
   const text = JSON.stringify(out);
   assert.ok(!text.includes("Capuchinbird") && !text.includes("plan to vote"), "reposts are left out");
   assert.ok(!text.includes("someone.bsky.social"), "other people's handles never come back");

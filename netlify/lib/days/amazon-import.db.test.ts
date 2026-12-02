@@ -92,7 +92,7 @@ test("Amazon export: orders, returns, prices encrypted, Days, Watch & read, idem
   const rows = await q<{ kind: string; source: string; title: string; grp: string; minutes: number; date: string }>(
     `SELECT kind, source, title, grp, minutes, to_char(date, 'YYYY-MM-DD') AS date FROM day_entries WHERE archived_at IS NULL ORDER BY date, source`,
   );
-  assert.deepEqual(rows.find((r) => r.source === "kindle" && r.date === "2026-02-02"), { kind: "read", source: "kindle", title: "Tomorrow and Tomorrow and Tomorrow", grp: "Tomorrow and Tomorrow and Tomorrow", minutes: 55, date: "2026-02-02" });
+  assert.deepEqual(rows.find((r) => r.source === "kindle" && r.date === "2026-02-02"), { kind: "read", source: "kindle", title: "Then and Then and Then", grp: "Then and Then and Then", minutes: 55, date: "2026-02-02" });
   assert.equal(rows.filter((r) => r.source === "prime_video" && r.kind === "watched").length, 3);
   assert.equal(rows.find((r) => r.source === "audible")!.kind, "listened");
   for (const b of batchMediaDays(x.days)) assert.equal((await call("POST", { part: "media", days: b, file })).json.added, 0, "same days again: nothing new");
@@ -104,8 +104,8 @@ test("Amazon export: orders, returns, prices encrypted, Days, Watch & read, idem
   // Titles are encrypted at rest, so ORDER BY would sort ciphertext: sort after they're opened.
   const books = (await q<{ title: string; kind: string; status: string }>(`SELECT title, kind, status FROM reading_items WHERE archived_at IS NULL`)).sort((a, b) => a.title.localeCompare(b.title));
   assert.deepEqual(books, [
-    { title: "Project Hail Mary", kind: "book", status: "done" },
-    { title: "Tomorrow and Tomorrow and Tomorrow", kind: "book", status: "done" },
+    { title: "Project Long Shot", kind: "book", status: "done" },
+    { title: "Then and Then and Then", kind: "book", status: "done" },
   ]);
   assert.equal((await call("POST", { part: "finished", finished: x.finished })).json.created, 0);
 

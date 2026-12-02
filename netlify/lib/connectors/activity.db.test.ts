@@ -55,7 +55,7 @@ function standIn(seen: { tools: string[]; system: string; context: string; resul
         [
           { type: "tool_use", id: "t_entries", name: "athena_day_entry", input: { date: "2026-11-06", entries: [{ kind: "posted", source: "bluesky", external_id: "run:post", title: "A post again" }] } },
           { type: "tool_use", id: "t_metric", name: "athena_metric", input: { name: "posts_made_day", value: 99, day: "2026-11-06" } },
-          { type: "tool_use", id: "t_line", name: "athena_day_line", input: { date: "2026-11-06", line: "Highlights from The Wager, a game of chess and a run" } },
+          { type: "tool_use", id: "t_line", name: "athena_day_line", input: { date: "2026-11-06", line: "Highlights from The Long Wreck, a game of chess and a run" } },
         ],
         "tool_use",
       );
@@ -78,7 +78,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
       at("public.api.bsky.app", "/xrpc/app.bsky.actor.getProfile", R.BSKY_PROFILE),
       at("public.api.bsky.app", "/xrpc/app.bsky.feed.getAuthorFeed", (u: URL) => (u.searchParams.get("cursor") ? { feed: [] } : R.BSKY_PAGE_1)),
       at("mastodon.social", "/api/v1/accounts/verify_credentials", R.MASTO_ME),
-      at("mastodon.social", "/api/v1/accounts/13179/statuses", (u: URL) => (u.searchParams.get("max_id") ? [] : R.MASTO_PAGE_1)),
+      at("mastodon.social", "/api/v1/accounts/10042/statuses", (u: URL) => (u.searchParams.get("max_id") ? [] : R.MASTO_PAGE_1)),
       at("lichess.org", `/api/user/${LICHESS_USER.username}`, LICHESS_USER),
       at("lichess.org", `/api/games/user/${LICHESS_USER.username}`, lichessGames),
       at("api.raindrop.io", "/rest/v1/user", L.RAINDROP_USER),
@@ -174,7 +174,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     assert.ok(first.some((s) => s.startsWith("raindrop 2026-11-07 saved How to make sourdough")));
     // Nothing from anyone else: no opponent, no highlight's words, no handle.
     const raw = JSON.stringify((await rows()).map((r) => ({ ...r, title: open(r.title), note: open(r.note), external_id: open(r.external_id) })));
-    assert.doesNotMatch(raw, /grandchecker|Mutiny is a matter of perspective/);
+    assert.doesNotMatch(raw, /forkandpin|Mutiny is a matter of perspective/);
     // The run's line names each kind, and its stats keep counts only.
     assert.equal(typeof r1.stats.highlights_new, "number");
     // Health: sealed, never an entry.
@@ -213,7 +213,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     assert.deepEqual(await shown(), first, "the evening run wrote no entries");
     assert.ok((await rows()).every((r) => r.run_id !== run.id));
     const [line] = await q<{ line: string }>(`SELECT line FROM days WHERE date = '2026-11-06'`);
-    assert.equal(line?.line, "Highlights from The Wager, a game of chess and a run");
+    assert.equal(line?.line, "Highlights from The Long Wreck, a game of chess and a run");
     const [posts] = await q<{ value: number }>(`SELECT value FROM metrics WHERE metric = 'posts_made_day_personal' AND metadata->>'day' = '2026-11-06'`);
     assert.notEqual(posts.value, 99, "Claude's count isn't kept");
 
@@ -223,7 +223,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     await executeRun(run2.id, new Date("2026-11-07T21:30:00Z"));
     assert.equal((await C.listRuns(chessOnly.json.id)).find((r) => r.id === run2.id)!.status, "succeeded");
     assert.match(seen.context, /Read by Your activity, already in Days: .*readwise/);
-    assert.match(seen.context, /2026-11-06 highlight \(readwise\): The Wager/);
+    assert.match(seen.context, /2026-11-06 highlight \(readwise\): The Long Wreck/);
     await qRaw(`DELETE FROM collections WHERE id = $1`, [chessOnly.json.id]);
 
     // ---- Load history again (Raindrop): the same ids, nothing new ----
@@ -245,7 +245,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
       const readwise = sources.accounts.find((a) => a.connector?.provider === "readwise")!;
       assert.ok(readwise.tools.some((t) => t.name === "list_highlights"), "Readwise's live read stays in Ask");
       const live = await readwise.call("list_highlights", { date: "2026-11-06", text: false }, 20_000);
-      assert.match(JSON.stringify(live), /The Wager/);
+      assert.match(JSON.stringify(live), /The Long Wreck/);
     } finally {
       await sources.close();
     }
@@ -253,7 +253,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     const ask = new ReadTools({ tz: "Europe/London", now: new Date("2026-11-07T22:00:00Z"), cite: (kind, id) => `${kind}:${id}` });
     const day = await ask.run("days", { date: "2026-11-06" });
     assert.match(day, /Chess on Lichess/);
-    assert.match(day, /The Wager/);
+    assert.match(day, /The Long Wreck/);
     assert.match(await ask.run("health", { from: "2026-11-06", to: "2026-11-06" }), /run/i, "Strava's run in Ask's health read");
 
     // Only GETs went to the services.

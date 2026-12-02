@@ -76,7 +76,7 @@ test("zones: a day is the owner's day", () => {
 test("merge: sections render, re-importing adds nothing, the rest of the note is untouched", () => {
   const { watches } = parseWatchHistory(fixture("json"));
   const [day] = groupByDay(watches, "UTC").slice(1);
-  const lifeLog = "## Watched\n- Severance S2E3 · Who Is Alive? · [Trakt](https://trakt.tv/x)\n\n## Liked and saved\n- Liked [A video](https://www.youtube.com/watch?v=zzzzzzzzzz9)";
+  const lifeLog = "## Watched\n- Clean Desk S2E3 · Who Is Upstairs? · [Trakt](https://trakt.tv/x)\n\n## Liked and saved\n- Liked [A video](https://www.youtube.com/watch?v=zzzzzzzzzz9)";
   const first = mergeDay(lifeLog, day.videos);
   assert.ok(first.body.startsWith(lifeLog), "the Life log's own sections stay as they were");
   assert.ok(first.body.includes(`${WATCHED_HEADING}\n- [Making a walnut desk](https://www.youtube.com/watch?v=aaaaaaaaaa1) · Fixture Workshop · 2 times`));
@@ -103,7 +103,7 @@ test("merge: sections render, re-importing adds nothing, the rest of the note is
 
 test("keepImported: a Life log rewrite keeps the import's sections, and only those", () => {
   const imported = mergeDay("## Watched\n- Old line", [{ id: "aaaaaaaaaa1", title: "Desk", channel: "Shop", count: 2, music: false }]).body;
-  const rewrite = "## Watched\n- Severance S2E4\n\n## Listened\n- Blackstar, David Bowie: the whole album";
+  const rewrite = "## Watched\n- Clean Desk S2E4\n\n## Listened\n- Brightstar, Davey Bowen: the whole album";
   const kept = keepImported(imported, rewrite);
   assert.ok(kept.startsWith(rewrite));
   assert.ok(kept.endsWith(`${WATCHED_HEADING}\n- [Desk](https://www.youtube.com/watch?v=aaaaaaaaaa1) · Shop · 2 times`));
@@ -127,5 +127,5 @@ test("batches never split a day; titles", () => {
   assert.equal(daySummary(12, 0), "12 YouTube videos");
   assert.equal(daySummary(1, 3), "1 YouTube video and 3 tracks on YouTube Music");
   assert.ok(IMPORT_TITLE.test(`Friday 6 November · ${daySummary(1, 3)}`));
-  assert.ok(!IMPORT_TITLE.test("Friday 6 November · Severance, a film and a book"));
+  assert.ok(!IMPORT_TITLE.test("Friday 6 November · Clean Desk, a film and a book"));
 });

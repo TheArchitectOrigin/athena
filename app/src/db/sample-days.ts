@@ -340,7 +340,7 @@ function makeDay(date: string): Day | null {
   }
   // From the backfill imports (components/backfill-import.ts): Overcast episodes, TfL journeys. Habits come from db/sample-life.ts.
   if (r() > 0.6) {
-    const show = pick(r, ["The Rest Is History", "Desert Island Discs", "In Our Time"]);
+    const show = pick(r, ["Old Ground", "Lighthouse Records", "Long Table"]);
     day.entries.push({ id: `${date}-pod`, kind: "listened", source: "overcast", title: pick(r, ["The fall of Rome", "A life in eight records", "The printing press"]), subtitle: show, group: show, minutes: 25 + Math.floor(r() * 30), url: "https://overcast.fm" });
   }
   // Tuesdays and Thursdays at the client in Canary Wharf: the long commute behind the sample's commute pattern (db/sample-patterns.ts).
@@ -365,7 +365,7 @@ function makeDay(date: string): Day | null {
   // From the connectors audit's sources: a saved link most weekdays, a Sunday album on
   // ListenBrainz and an evening out booked on Eventbrite now and then. Also fixed by the date.
   if (weekday(date) < 5 && dom % 3 === 0) day.entries.push({ id: `${date}-raindrop`, kind: "saved", source: "raindrop", title: "How to make sourdough at home", subtitle: "seriouseats.com", url: "https://www.seriouseats.com", note: "Recipes" });
-  if (dow === 6) day.entries.push({ id: `${date}-lb`, kind: "listened", source: "listenbrainz", title: "Profound Mysteries II", subtitle: "Röyksopp", group: "Röyksopp", count: 9, at: at(date, 11, 5), url: "https://listenbrainz.org" });
+  if (dow === 6) day.entries.push({ id: `${date}-lb`, kind: "listened", source: "listenbrainz", title: "Hidden Rooms II", subtitle: "Skögen", group: "Skögen", count: 9, at: at(date, 11, 5), url: "https://listenbrainz.org" });
   if (dom === 12 || dom === 26) day.entries.push({ id: `${date}-eventbrite`, kind: "other", source: "eventbrite", title: dom === 12 ? "Late night at the museum" : "Talk: a short history of maps", subtitle: dom === 12 ? "19:00 · Natural History Museum, London" : "18:30 · Conway Hall, London", at: at(date, dom === 12 ? 19 : 18, dom === 12 ? 0 : 30), minutes: dom === 12 ? 180 : 90, group: "Events", url: "https://www.eventbrite.co.uk" });
 
   // Places and weather

@@ -72,8 +72,8 @@ test("list_liked_videos: the owner's day and time liked, channel, link; deleted 
   const r = await call("list_liked_videos", { after: "2026-11-06", limit: 3 });
   assert.deepEqual(r.json, {
     videos: [
-      { title: "How the Thames Barrier works", channel: "Practical Engineering", day: "2026-11-06", time: "20:05", link: "https://www.youtube.com/watch?v=vid1" },
-      { title: "A week in Lisbon", channel: "Kara and Nate", day: "2026-11-06", time: "08:00", link: "https://www.youtube.com/watch?v=vid2" },
+      { title: "How the Thames Barrier works", channel: "Applied Works", day: "2026-11-06", time: "20:05", link: "https://www.youtube.com/watch?v=vid1" },
+      { title: "A week in Lisbon", channel: "Mo and Tess", day: "2026-11-06", time: "08:00", link: "https://www.youtube.com/watch?v=vid2" },
     ],
     count: 2,
     next_page_token: "CAIQAA",
@@ -93,7 +93,7 @@ test("playlists, a playlist's videos, and subscriptions in the window", async ()
   assert.deepEqual(pl.json.videos.map((v: { title: string }) => v.title), ["How the Thames Barrier works"]);
   assert.equal(pl.json.next_page_token, "CAIQAA");
   const subs = await call("list_subscriptions", { after: "2026-11-01" });
-  assert.deepEqual(subs.json, { subscriptions: [{ channel: "Tom Scott", day: "2026-11-06", time: "12:00", link: "https://www.youtube.com/channel/UCts" }], count: 1, total_count: 1 });
+  assert.deepEqual(subs.json, { subscriptions: [{ channel: "Tim Sutton", day: "2026-11-06", time: "12:00", link: "https://www.youtube.com/channel/UCts" }], count: 1, total_count: 1 });
   assert.equal((await call("list_playlist_videos", {})).isError, true);
 });
 

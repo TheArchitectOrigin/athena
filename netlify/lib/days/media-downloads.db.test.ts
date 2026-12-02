@@ -49,8 +49,8 @@ test("Apple Music: songs on days, Last.fm's own entry kept, nothing twice, Undo"
     opts,
   );
 
-  // A Life log run already wrote Last.fm's Radiohead session on 14 March.
-  await writeEntries([{ date: "2026-03-14", entry: { kind: "listened", source: "lastfm", external_id: "2026-03-14:radiohead", title: "In Rainbows", subtitle: "Radiohead", group: "Radiohead", count: 2 } }]);
+  // A Life log run already wrote Last.fm's Pale Antenna session on 14 March.
+  await writeEntries([{ date: "2026-03-14", entry: { kind: "listened", source: "lastfm", external_id: "2026-03-14:radiohead", title: "In Static", subtitle: "Pale Antenna", group: "Pale Antenna", count: 2 } }]);
 
   assert.equal((await call("apple_music", "GET")).json.last_import, null);
   const file = { items: 4, days: 3 };
@@ -64,7 +64,7 @@ test("Apple Music: songs on days, Last.fm's own entry kept, nothing twice, Undo"
     skippedLastfm += r.json.skipped_lastfm;
     ids.push(...r.json.ids.entries);
   }
-  assert.equal(added, 2, "Venom and Black Dog; Weird Fishes is Last.fm's");
+  assert.equal(added, 2, "Sting and Grey Dog; Odd Currents is Last.fm's");
   assert.equal(skippedLastfm, 1);
   const rows = await q<{ source: string; title: string; subtitle: string; minutes: number; count: number; date: string }>(
     `SELECT source, title, subtitle, minutes, count, to_char(date, 'YYYY-MM-DD') AS date FROM day_entries WHERE archived_at IS NULL ORDER BY date`,
@@ -72,9 +72,9 @@ test("Apple Music: songs on days, Last.fm's own entry kept, nothing twice, Undo"
   assert.deepEqual(
     rows.map((r) => [r.date, r.source, r.title]),
     [
-      ["2026-03-14", "lastfm", "In Rainbows"],
-      ["2026-03-15", "apple_music", "Venom"],
-      ["2026-03-16", "apple_music", "Black Dog - Live at Maida Vale"],
+      ["2026-03-14", "lastfm", "In Static"],
+      ["2026-03-15", "apple_music", "Sting"],
+      ["2026-03-16", "apple_music", "Grey Dog - Live at Maida Vale"],
     ],
   );
   assert.equal(rows[2].minutes, 7);
@@ -102,16 +102,16 @@ test("iPlayer: programmes watched, series and films into Watch & read, news left
   const file = { items: 6, days: 4 };
   const r = await call("iplayer", "POST", { part: "days", days: batchWatchDays(x.days)[0], file });
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  assert.equal(r.json.added, 5, "two Doctor Who episodes, Paddington, The Traitors, the news");
-  assert.equal(r.json.watch_read.created, 3, "Doctor Who, Paddington, The Traitors; not the news");
+  assert.equal(r.json.added, 5, "two Time Ward episodes, Bramble, The Saboteurs, the news");
+  assert.equal(r.json.watch_read.created, 3, "Time Ward, Bramble, The Saboteurs; not the news");
   const { extKeys } = await import("../../../lib/days");
   const entry = (await q<{ kind: string; title: string; subtitle: string; url: string; minutes: number }>(`SELECT kind, title, subtitle, url, minutes FROM day_entries WHERE source = 'iplayer' AND ext_key = ANY($1::text[])`, [extKeys("iplayer", "2026-05-18:m001zgd2")]))[0];
-  assert.deepEqual(entry, { kind: "watched", title: "Doctor Who", subtitle: "Series 14 · The Devil's Chord", url: "https://www.bbc.co.uk/iplayer/episode/m001zgd2", minutes: 45 });
+  assert.deepEqual(entry, { kind: "watched", title: "Time Ward", subtitle: "Series 14 · The Gallows Tune", url: "https://www.bbc.co.uk/iplayer/episode/m001zgd2", minutes: 45 });
   const items = (await q<{ title: string; kind: string; status: string }>(`SELECT title, kind, status FROM reading_items WHERE archived_at IS NULL`)).sort((a, b) => a.title.localeCompare(b.title));
   assert.deepEqual(items, [
-    { title: "Doctor Who", kind: "tv", status: "reading" },
-    { title: "Paddington", kind: "film", status: "done" },
-    { title: "The Traitors", kind: "tv", status: "reading" },
+    { title: "Bramble", kind: "film", status: "done" },
+    { title: "The Saboteurs", kind: "tv", status: "reading" },
+    { title: "Time Ward", kind: "tv", status: "reading" },
   ]);
 
   const again = await call("iplayer", "POST", { part: "days", days: batchWatchDays(x.days)[0], file });

@@ -21,21 +21,21 @@ test("programmes per day: series and episode, minutes, iPlayer rows only, short 
   assert.deepEqual(x.files, ["a.csv"]);
   assert.deepEqual(x.days.map((d) => d.day), ["2026-05-18", "2026-05-24", "2026-05-25", "2026-05-26"]);
   const who = x.days[0].programmes[0];
-  assert.equal(who.title, "Doctor Who");
+  assert.equal(who.title, "Time Ward");
   assert.equal(who.series, "Series 14");
-  assert.equal(who.episode, "The Devil's Chord");
-  assert.equal(iplayerEntries(x.days[0])[0].subtitle, "Series 14 · The Devil's Chord");
+  assert.equal(who.episode, "The Gallows Tune");
+  assert.equal(iplayerEntries(x.days[0])[0].subtitle, "Series 14 · The Gallows Tune");
   assert.equal(who.minutes, 45);
   assert.equal(who.key, "m001zgd2");
   // Two sittings of one episode on one day: one entry, the minutes added up.
   assert.equal(x.days[2].programmes.length, 1);
   assert.equal(x.days[2].programmes[0].minutes, 53);
-  assert.equal(x.days[1].programmes[0].title, "Paddington");
+  assert.equal(x.days[1].programmes[0].title, "Bramble");
   assert.equal(x.days[1].programmes[0].film, true);
-  assert.equal(x.skipped.other, 1, "Desert Island Discs is Sounds");
-  assert.equal(x.skipped.short, 1, "30 seconds of Gavin & Stacey");
+  assert.equal(x.skipped.other, 1, "Lighthouse Records is Sounds");
+  assert.equal(x.skipped.short, 1, "30 seconds of Rhys & Bethan");
   assert.equal(x.skipped.future, 1);
-  assert.equal(x.top[0].title, "Doctor Who");
+  assert.equal(x.top[0].title, "Time Ward");
 });
 
 test("ids: the BBC's PID, else a stable hash; the same file twice gives the same entries", async () => {
@@ -45,9 +45,9 @@ test("ids: the BBC's PID, else a stable hash; the same file twice gives the same
   assert.deepEqual(ea, b.days.flatMap(iplayerEntries));
   assert.equal(ea[0].external_id, "2026-05-18:m001zgd2");
   assert.equal(ea[0].url, "https://www.bbc.co.uk/iplayer/episode/m001zgd2");
-  assert.equal(programmeKey("Doctor Who", "Boom"), programmeKey("doctor who", "BOOM!"));
-  const noPid = await parseIplayer([{ name: "c", text: "Title,Date,Duration\nLuther: Series 1: Episode 1,2026-04-02T20:00:00Z,58:30\n" }], opts);
-  assert.equal(noPid.days[0].programmes[0].title, "Luther");
+  assert.equal(programmeKey("Time Ward", "Bang"), programmeKey("time ward", "BANG!"));
+  const noPid = await parseIplayer([{ name: "c", text: "Title,Date,Duration\nHarcourt: Series 1: Episode 1,2026-04-02T20:00:00Z,58:30\n" }], opts);
+  assert.equal(noPid.days[0].programmes[0].title, "Harcourt");
   assert.equal(noPid.days[0].programmes[0].series, "Series 1");
   assert.equal(noPid.days[0].programmes[0].episode, "Episode 1");
   assert.equal(noPid.days[0].programmes[0].minutes, 59);
@@ -61,5 +61,5 @@ test("durations in any unit", () => {
   assert.equal(readMinutes("1h 5m", "Time"), 65);
   assert.equal(readMinutes("2700000", "Watch time ms"), 45);
   assert.equal(readMinutes("", "Duration"), undefined);
-  assert.deepEqual(splitProgramme("Gavin & Stacey"), { title: "Gavin & Stacey" });
+  assert.deepEqual(splitProgramme("Rhys & Bethan"), { title: "Rhys & Bethan" });
 });
