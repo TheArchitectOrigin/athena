@@ -24,5 +24,5 @@ export default defineSource({
   embeds: [{ provider: "google-maps", name: "Google Maps", kind: "map", mark: "#34a853", frames: [], read: googleMaps }],
   directions: DIRECTIONS,
   app: { noMark: true },
-  help: "Google Maps links in a note show the spot, and Google Maps can open places and directions.",
+  help: "A Google Maps link in a note shows the spot on Athena's own map. You can also pick Google Maps for Open map and Directions.",
 });

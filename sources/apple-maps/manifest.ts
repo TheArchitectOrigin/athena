@@ -24,5 +24,5 @@ export default defineSource({
   embeds: [{ provider: "apple-maps", name: "Apple Maps", kind: "map", mark: "#3a8bf5", frames: [], read: appleMaps }],
   directions: DIRECTIONS,
   app: { noMark: true },
-  help: "Apple Maps links in a note show the spot, and Apple Maps can open places and directions.",
+  help: "An Apple Maps link in a note shows the spot on Athena's own map. You can also pick Apple Maps for Open map and Directions.",
 });
