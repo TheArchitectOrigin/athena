@@ -10,7 +10,7 @@ export default defineSource({
   order: 530,
   regions: "*",
   hosts: ["www.goodreads.com"],
-  lifeLog: { rule: "Goodreads", noteHosts: /(^|\.)goodreads\.com$/ },
+  lifeLog: { step: { order: 70, text: "Goodreads: list_books with shelf read (finished: read, note \"finished\"), currently-reading (started: read, note \"started\") and to-read (want to read: saved). Subtitle = the author. Goodreads gives no dates, so a book belongs on its noticed_on day, the day Athena first saw it there." }, rule: "Goodreads", noteHosts: /(^|\.)goodreads\.com$/ },
   url: "",
   urlHint: "https://goodreads.com/user/show/…",
   auth: "none",

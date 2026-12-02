@@ -10,7 +10,7 @@ export default defineSource({
   order: 500,
   regions: "*",
   hosts: ["api.trakt.tv"],
-  lifeLog: { rule: "Trakt", noteHosts: /(^|\.)trakt\.tv$/ },
+  lifeLog: { step: { order: 10, text: "Trakt: list_history (episodes and films watched), list_ratings, list_watchlist (added that day) and list_in_progress (started, not finished). An episode is title = the show, subtitle = \"S2E3 · Who Is Alive?\", group = the show; a film is its title with subtitle = its year. A rating goes on the watched entry (\"8/10\"). Watchlist additions are saved. Started but not finished is a watched entry with note \"started, paused at 40%\"." }, rule: "Trakt", noteHosts: /(^|\.)trakt\.tv$/ },
   url: "https://api.trakt.tv",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] }],

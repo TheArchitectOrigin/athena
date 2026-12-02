@@ -20,6 +20,7 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: ["life-log"],
+  lifeLog: { step: { order: 50, text: "Netflix (no API): the owner's import writes Netflix's watched entries. Write your Trakt or Letterboxd entries as usual: Athena folds them into the Netflix entry for the same show or film, with your episode numbers, rating and link." } },
   importer: { format: "netflix", attach: "account", accepts: { ext: ["csv"], mime: ["text/csv"] } },
   help: "No sign-in. Netflix doesn't share your viewing history with apps, so you download it from Netflix and import it here, once for each profile.",
 });

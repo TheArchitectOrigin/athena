@@ -10,7 +10,7 @@ export default defineSource({
   order: 880,
   regions: "*",
   hosts: ["api.listenbrainz.org"],
-  lifeLog: { rule: "ListenBrainz", noteHosts: /(^|\.)(listen|music)brainz\.org$/ },
+  lifeLog: { step: { order: 110, text: "ListenBrainz: list_listens with date for each day, paging until next_cursor is gone; fold it like Last.fm. When Last.fm is connected too, most players send to both: write from Last.fm only." }, rule: "ListenBrainz", noteHosts: /(^|\.)(listen|music)brainz\.org$/ },
   aliases: ["scrobbles", "music history", "MusicBrainz"],
   url: "",
   urlHint: "Your ListenBrainz username",

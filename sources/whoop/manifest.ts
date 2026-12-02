@@ -12,7 +12,7 @@ export default defineSource({
   order: 630,
   regions: "*",
   hosts: ["api.prod.whoop.com"],
-  lifeLog: { rule: "Whoop and Polar" },
+  lifeLog: { step: { order: 180, text: "Whoop and Polar: call day_summary with date for each day and pass its object straight to athena_health_day. Also re-read the last 3 days every run, and for Polar add the dates changed_days returns, so a watch that synced late is still saved." }, rule: "Whoop and Polar" },
   url: WHOOP_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],

@@ -10,7 +10,7 @@ export default defineSource({
   order: 520,
   regions: "*",
   hosts: ["letterboxd.com"],
-  lifeLog: { rule: "Letterboxd", noteHosts: /(^|\.)letterboxd\.com$/ },
+  lifeLog: { step: { order: 20, text: "Letterboxd: list_diary (films logged, with rating and review). Its days are already the owner's. Rating as given (★★★★½); a short quote from the owner's own review as note; \"rewatch\" as note for a rewatch." }, rule: "Letterboxd", noteHosts: /(^|\.)letterboxd\.com$/ },
   url: "",
   urlHint: "https://letterboxd.com/you",
   auth: "none",

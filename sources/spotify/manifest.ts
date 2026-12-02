@@ -11,7 +11,7 @@ export default defineSource({
   order: 550,
   regions: "*",
   hosts: ["api.spotify.com", "accounts.spotify.com"],
-  lifeLog: { rule: "Music (Spotify, Last.fm)", noteHosts: /(^|\.)spotify\.com$/ },
+  lifeLog: { step: { order: 90, text: "Music (Spotify, Last.fm): tracks played, folded by album or artist: one listened entry per album or artist session (title = the album, or the artist when tracks came from many albums; subtitle = the artist; count = tracks; minutes = the time when the source gives durations; note \"the whole album\" when it was played through; group = the artist; hours = plays in each local hour 0-23 from each play's time, 24 numbers). Last.fm: list_scrobbles with date for each day, paging until next_cursor is gone. Spotify: recently_played keeps only the last 50 plays, so call it every run. When both are connected, write from Last.fm (Spotify usually scrobbles to it) and never add the two together." }, rule: "Music (Spotify, Last.fm)", noteHosts: /(^|\.)spotify\.com$/ },
   url: SPOTIFY_API_URL,
   auth: "oauth",
   connections: [

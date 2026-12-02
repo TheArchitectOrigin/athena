@@ -11,7 +11,7 @@ export default defineSource({
   order: 650,
   regions: "*",
   hosts: ["readwise.io"],
-  lifeLog: { rule: "Readwise", noteHosts: /(^|\.)readwise\.io$|(^|\.)amazon\.[a-z.]+$/ },
+  lifeLog: { step: { order: 80, text: "Readwise: list_highlights with by: added, after = the window's start and text: false, then for each day in its days (a late Kindle sync can name earlier days) list_highlights with date and text: false. One highlight entry per book or article per day: title, subtitle = the author, count = that day's highlights, note = where (Kindle), url = its link; never a highlight's or note's words. A book from Goodreads and Readwise on one day is two entries of different kinds, which is right. Metric \"highlights_made_day\" (that day's count), only when Readwise is connected." }, rule: "Readwise", noteHosts: /(^|\.)readwise\.io$|(^|\.)amazon\.[a-z.]+$/ },
   url: READWISE_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],

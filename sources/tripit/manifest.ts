@@ -23,6 +23,7 @@ export default defineSource({
   clientFields: { id: "API key", secret: "API secret" },
   readTools: ["list_trips"],
   recipes: ["life-log", "custom"],
+  lifeLog: { step: { order: 150, text: "TripIt: nothing to write. Its trips are already in Trips, so never call athena_trip_booking for them." } },
   ask: { tools: ["list_trips"], kind: "event", item: () => "event" },
   // Copied into Trips before the glance (./trips.ts): nothing left for Claude.
   glance: { tools: [], copied: true },
