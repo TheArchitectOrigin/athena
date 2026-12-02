@@ -40,7 +40,7 @@ function failure(json: Json, error: unknown): Response {
   throw error;
 }
 
-export const NOT_CONNECTED = { error: "Pick a voice for Talk in Settings → Services first.", reason: "not_connected" } as const;
+export const NOT_CONNECTED = { error: "Set up a voice for Talk in Settings → Services first.", reason: "not_connected" } as const;
 const NO_LIVE = { error: "Talk needs a source that listens as you speak. Pick one for Listening in Settings → Services.", reason: "not_connected" } as const;
 
 // ---------- /api/talk ----------
@@ -87,7 +87,7 @@ export async function handleTalkRoutes(req: Request, segments: string[], json: J
 /** One recording to text: the listening source the owner picked, then its backup if that one can't right now. */
 export async function transcribeDictation(audio: ArrayBuffer, mimeType: string): Promise<string> {
   const sources = await useService("voice.listen");
-  if (!sources.length) throw new VoiceError("Voice isn't available on this deploy. Set up a source for Listening in Settings → Services.", 503, "not_connected");
+  if (!sources.length) throw new VoiceError("Voice isn't available on this site. Set up a source for Listening in Settings → Services.", 503, "not_connected");
   for (const [i, { manifest, impl, settings }] of sources.entries()) {
     try {
       return await impl.transcribe(settings, audio, mimeType);

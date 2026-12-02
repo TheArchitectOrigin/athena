@@ -218,7 +218,7 @@ export function servicesSection(opts: { open: (sourceId: string) => void; page?:
         return groupOf(info.label, `svc-g-${info.id.replace(".", "-")}`, h("p", { class: "svc-group__lede" }, info.detail), h("div", { class: "card card--flush list" }, useRow(s), backupRow(s)));
       }).filter((x): x is HTMLElement => !!x),
       groupOf("Where it comes from", "svc-g-sources", sourcesList()),
-      h("p", { class: "ms-foot" }, "AI models has the model that thinks. These are the services around it.")
+      h("p", { class: "ms-foot" }, "The model that answers you is set in AI models.")
     );
     justSaved = null;
   }

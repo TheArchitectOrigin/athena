@@ -60,7 +60,8 @@ export function sourceHero(m: SourceManifest, sub: string, status: HTMLElement |
 /** How a source stands, in a word. */
 export function sourceStatus(m: SourceManifest, s: SourceSettingsState): HTMLElement {
   if (s.state.problem === "bad_key") return statusLine("warn", "Key refused");
-  if (!s.ready) return statusLine("muted", "Not set up");
+  // Nothing it needs is missing, yet it isn't ready: this site can't reach it (no AI Gateway).
+  if (!s.ready) return statusLine("muted", (m.settings ?? []).some(isRequired) ? "Not set up" : "Not on this site");
   return statusLine("good", m.settings?.some((f) => f.kind === "secret") ? "Connected" : "Ready");
 }
 
@@ -92,7 +93,7 @@ export function doesGroup(m: SourceManifest, services: ServiceState[] | null): H
       ...offered.map((s) => {
         const meta = serviceMeta(m, s.id);
         const r = role(s.id);
-        const how = s.id === "voice.listen" ? (meta.live ? "Listens as you speak, so Talk works" : "Writes down recordings, not Talk") : null;
+        const how = s.id === "voice.listen" ? (meta.live ? "Works in Talk and dictation" : "Dictation only, not Talk") : null;
         return h(
           "div",
           { class: "row svc-does" },

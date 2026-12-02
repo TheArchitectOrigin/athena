@@ -377,7 +377,7 @@ const panel: SourcePanel = (ctx: SourcePanelContext) => {
     toServices.addEventListener("click", ctx.back);
 
     return [
-      sourceHero(manifest, "Athena's voice for Talk, and its ears", statusLine(rejected ? "warn" : "good", rejected ? "Key refused" : "Connected"), ctx.page),
+      sourceHero(manifest, "Speaks and listens in Talk and dictation", statusLine(rejected ? "warn" : "good", rejected ? "Key refused" : "Connected"), ctx.page),
       callout,
       h(
         "div",

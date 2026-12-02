@@ -249,10 +249,11 @@ export async function servicesState(): Promise<{ services: ServiceView[] }> {
   };
 }
 
+/** Merge into the owner's choice for a service: picking the source keeps the backup, and the other way round. */
 async function saveChoice(service: ServiceId, choice: ServiceChoice): Promise<void> {
   await qRaw(
     `INSERT INTO settings (key, value) VALUES ($1, jsonb_build_object($2::text, $3::jsonb))
-     ON CONFLICT (key) DO UPDATE SET value = settings.value || jsonb_build_object($2::text, $3::jsonb), updated_at = now()`,
+     ON CONFLICT (key) DO UPDATE SET value = settings.value || jsonb_build_object($2::text, coalesce(settings.value -> $2::text, '{}'::jsonb) || $3::jsonb), updated_at = now()`,
     [SERVICES_ROW, service, JSON.stringify(choice)],
   );
 }
