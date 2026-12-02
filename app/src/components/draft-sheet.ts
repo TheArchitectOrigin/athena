@@ -26,7 +26,7 @@ import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { autoTextarea, choiceChips, field, input } from "./fields";
 import { ApiError, composeDraft, fetchConnectors, isSampleMode, saveDraftToMail } from "../db/api";
-import { canDraft } from "../../../lib/connector-presets";
+import { canDraft, draftScopeOf, draftsUrlOf, mailName } from "../../../lib/capabilities/mail";
 import { diallingCode, mailtoLink, slackDmLink, smsLink, SLACK_OPEN, telegramLink, whatsappLink } from "../../../lib/draft-links";
 import { DRAFT_CHANNEL_ORDER, draftChannels } from "./draft-settings";
 import type { AssistantChange, Commitment, DraftAccount, DraftChannel, MessageDraft, PersonRef } from "../types";
@@ -40,7 +40,6 @@ const NOUN: Record<DraftChannel, string> = { email: "Email", text: "Text", whats
 const A_NOUN: Record<DraftChannel, string> = { email: "an email", text: "a text", whatsapp: "a WhatsApp", telegram: "a Telegram message", slack: "a Slack message" };
 /** The app you press Send in. */
 const APP: Record<DraftChannel, string> = { email: "your mail app", text: "Messages", whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
-const PROVIDER: Record<DraftAccount["provider"], string> = { gmail: "Gmail", "outlook-mail": "Outlook", fastmail: "Fastmail" };
 
 const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
 const errorText = (error: unknown, fallback: string) =>
@@ -232,7 +231,7 @@ function readyDraft(r: ReadyDraft): { draft: MessageDraft; person: PersonRef | n
 async function readyAccounts(): Promise<{ accounts: DraftAccount[]; canEnable: boolean }> {
   if (isSampleMode()) return { accounts: sampleDraft({ person: null }).accounts, canEnable: false };
   const { connectors } = await fetchConnectors();
-  const mail = connectors.filter((c) => (c.provider === "gmail" || c.provider === "outlook-mail" || c.provider === "fastmail") && c.status === "connected");
+  const mail = connectors.filter((c) => !!draftScopeOf(c.provider) && c.status === "connected");
   return {
     accounts: mail.filter(canDraft).map((c) => ({ id: c.id, label: c.account_label ? `${c.account_label.charAt(0).toUpperCase()}${c.account_label.slice(1)}` : c.name, provider: c.provider as DraftAccount["provider"] })),
     canEnable: mail.some((c) => !canDraft(c)),
@@ -408,7 +407,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
     busy = true;
     btn.disabled = true;
     btn.replaceChildren(icons.mail(), "Saving…");
-    const where = PROVIDER[account.provider];
+    const where = mailName(account.provider);
     try {
       draft.saved = isSampleMode()
         ? { connector_id: account.id, account: account.label, url: null, provider: account.provider }
@@ -489,15 +488,15 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
 
   function emailActions(d: MessageDraft): HTMLElement {
     if (d.saved) {
-      const where = PROVIDER[d.saved.provider ?? "gmail"];
-      const fallback = d.saved.provider === "outlook-mail" ? "https://outlook.office.com/mail/drafts" : d.saved.provider === "fastmail" ? "https://app.fastmail.com/mail/Drafts/" : "https://mail.google.com/mail/#drafts";
+      const where = mailName(d.saved.provider ?? "gmail");
+      const fallback = draftsUrlOf(d.saved.provider ?? "gmail") ?? "";
       const open = h("a", { class: "btn btn--primary", href: d.saved.url ?? fallback, target: "_blank", rel: "noopener noreferrer" }, icons.mail(), `Open in ${where}`);
       return h("div", { class: "draft__actions" }, copyButton(), open);
     }
     const mail = linkOut(icons.mail(), "Open in Mail", () => mailtoLink(recipients(), subjectInput.value, words()), { primary: !d.accounts.length });
     if (!d.accounts.length) return h("div", { class: "draft__actions" }, copyButton(), mail);
     const saveBtn = h("button", { class: "btn btn--primary", type: "button" }) as HTMLButtonElement;
-    const label = (a: DraftAccount) => saveBtn.replaceChildren(icons.mail(), `Save to ${PROVIDER[a.provider]} Drafts`);
+    const label = (a: DraftAccount) => saveBtn.replaceChildren(icons.mail(), `Save to ${mailName(a.provider)} Drafts`);
     const byId = (id: string) => d.accounts.find((a) => a.id === id) ?? d.accounts[0];
     const from = d.accounts.length > 1 ? choiceChips("From", d.accounts.map((a) => ({ value: a.id, label: a.label })), d.accounts[0].id, (id) => label(byId(id))) : null;
     label(d.accounts[0]);
@@ -597,7 +596,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
         : null,
       recipientFields(d.channel),
       paper,
-      d.saved ? h("p", { class: "draft__saved" }, icons.check(), `In your ${PROVIDER[d.saved.provider ?? "gmail"]} Drafts. Check it there and send it when you're ready.`) : tweaks(),
+      d.saved ? h("p", { class: "draft__saved" }, icons.check(), `In your ${mailName(d.saved.provider ?? "gmail")} Drafts. Check it there and send it when you're ready.`) : tweaks(),
       actions(d),
       note(d),
     ];

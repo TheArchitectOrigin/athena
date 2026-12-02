@@ -154,10 +154,10 @@ export async function moveIcloudEvent(
     try {
       got = await session.request("GET", url);
     } catch (error) {
-      if (error instanceof IcloudError && (error.status === 404 || error.status === 410)) throw new ToolInputError("iCloud doesn't have this event any more");
+      if (error instanceof IcloudError && (error.status === 404 || error.status === 410)) throw new ToolInputError(`${session.server.name} doesn't have this event any more`);
       throw error;
     }
-    if (!got.etag) throw new ToolInputError("Athena couldn't check the event with iCloud, so it left it alone. Try again in a minute");
+    if (!got.etag) throw new ToolInputError(`Athena couldn't check the event with ${session.server.name}, so it left it alone. Try again in a minute`);
     const r = rewriteTimes(got.text, opts);
     const { before, after, guests, summary } = r;
     if (!r.changed) return { before, after, guests, summary };
@@ -167,8 +167,8 @@ export async function moveIcloudEvent(
       return { before, after, guests, summary };
     } catch (error) {
       if (error instanceof IcloudError && error.status === 412 && attempt === 0) continue;
-      if (error instanceof IcloudError && error.status === 412) throw new ToolInputError("The event changed in iCloud while Athena was moving it. Try again");
-      if (error instanceof IcloudError && error.status === 403) throw new ToolInputError("iCloud won't let you change events on this calendar");
+      if (error instanceof IcloudError && error.status === 412) throw new ToolInputError(`The event changed in ${session.server.name} while Athena was moving it. Try again`);
+      if (error instanceof IcloudError && error.status === 403) throw new ToolInputError(`${session.server.name} won't let you change events on this calendar`);
       throw error;
     }
   }

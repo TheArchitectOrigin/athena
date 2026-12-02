@@ -17,6 +17,7 @@
  * the same recipe twice gives the same one.
  */
 import { AthenaInputError, getOwnerTimeZone, q, qRaw, sealer } from "./db";
+import { isCalendarSource } from "./capabilities/calendar";
 import { addDays, isValidDate, zonedParts, zonedToday } from "./dates";
 import { aiConfigured, Anthropic } from "./ai";
 import { jobMessage } from "./models";
@@ -649,7 +650,6 @@ export interface PlanCalendar {
   events(accountId: string, from: Date, to: Date): Promise<CalendarEventLite[]>;
 }
 
-const CALENDARS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
 
 /** The Monday of the week holding `date`. */
 export function mondayOf(date: string): string {
@@ -663,7 +663,7 @@ async function eveningsFor(dates: string[], tz: string, calendar: PlanCalendar |
   const busy: BusyTime[] = [];
   const unread: string[] = [];
   if (calendar) {
-    const accounts = (await listConnectors().catch(() => [])).filter((c) => CALENDARS.has(c.provider) && c.status === "connected");
+    const accounts = (await listConnectors().catch(() => [])).filter((c) => isCalendarSource(c.provider) && c.status === "connected");
     await Promise.all(
       accounts.map(async (c) => {
         try {

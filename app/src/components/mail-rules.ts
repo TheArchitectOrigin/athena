@@ -14,6 +14,7 @@
  */
 import "../styles/mail-rules.css";
 import { h } from "../lib/dom";
+import { mailVocabulary } from "../../../lib/capabilities/mail";
 import { icons } from "./icons";
 import { showToast } from "./toast";
 import { errorText } from "../lib/connectors-ui";
@@ -50,8 +51,8 @@ function chip(text: string, onRemove: () => void): HTMLElement {
 }
 
 export function mailRulesGroup(provider: string, port: MailRulesPort): HTMLElement {
-  // Outlook and Fastmail file mail in folders; Gmail labels it.
-  const outlook = provider === "outlook-mail" || provider === "fastmail";
+  // Some sources file mail in folders (Outlook, Fastmail); Gmail labels it.
+  const outlook = mailVocabulary(provider) === "folders";
   const word = outlook ? { one: "folder", many: "folders" } : { one: "label", many: "labels" };
   let rules: MailRules = { ...NO_RULES };
   let labels: MailLabel[] | null = null;

@@ -73,10 +73,9 @@ import {
   type ConnectorTool,
 } from "../../../lib/connectors";
 import { AthenaInputError } from "../../../lib/db";
-import { canDraft, canMove, canRsvp, classifyTool, isCustomServer, CREATE_TOOL, EVENTS_SWITCH, MOVE_TOOL, oauthScope, ownClientName, presetFor, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-
-/** The calendar writes behind "Let Athena add and update events", only through Athena's own adapters. */
-const EVENT_WRITES = new Set([MOVE_TOOL, CREATE_TOOL, UNDO_CREATE_TOOL]);
+import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } from "../../../lib/connector-presets";
+import { isCallToolWrite, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
+import { isMailSource } from "../../../lib/capabilities/mail";
 import { publicFetch, resolveServerInfo } from "./icons";
 import { notionWriteProblem } from "../../../lib/documents-rules";
 
@@ -85,7 +84,10 @@ const mcpFetch = (input: string | URL, init?: RequestInit): Promise<Response> =>
   process.env.NETLIFY_DEV === "true" ? fetch(input, init) : publicFetch(input, init);
 import { directAccountProblem, directFailure, directFor, type DirectAccount, type DirectAdapter } from "./direct";
 import { pkcePair } from "./google-api";
-import { activeRules, guardedMcpGmail, mailGuard } from "./mail-guard";
+import { guardMail, mailGuard } from "./mail-guard";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
+import "../../../lib/capabilities/mail.server";
 
 const REQUEST_TIMEOUT_MS = 45_000;
 /** Cap on one tool result handed to the model (characters). */
@@ -798,42 +800,40 @@ const capped = (text: string) =>
 export async function callTool(open: OpenConnector, name: string, args: Record<string, unknown>, opts: { full?: boolean } = {}): Promise<{ text: string; isError: boolean }> {
   // Athena never sends anything on the owner's behalf, whatever a server calls it.
   if (SENDS.test(name)) throw new Error(`Athena doesn't call ${name}: it never sends on your behalf`);
-  // Answering invites only goes through Athena's own calendar adapters (google-calendar.ts, microsoft-calendar.ts).
-  if (name === RSVP_TOOL && !open.direct) throw new AthenaInputError(`Athena can't answer invites through ${open.connector.name}'s server`);
-  if (EVENT_WRITES.has(name) && !open.direct) throw new AthenaInputError(`Athena can't change events through ${open.connector.name}'s server`);
+  // Athena's writes are a closed map (lib/capabilities/writes.ts): which tools, through which route, behind which switch.
+  const cap = isCallToolWrite(name) ? writeCapabilityOf(name) : undefined;
+  const write = cap ? WRITE_CAPABILITIES[cap] : undefined;
+  // Answering invites and changing events only go through Athena's own calendar adapters.
+  if (write?.directOnly && !open.direct) throw new AthenaInputError(write.viaServer!(open.connector));
   if (open.direct) {
-    // The owner's switches, not an account problem: input errors, so nothing marks the account for them.
-    if (name === "create_draft" && !canDraft(open.connector)) throw new AthenaInputError(`Drafts aren't turned on for ${open.connector.name}`);
-    if (name === RSVP_TOOL && !canRsvp(open.connector)) throw new AthenaInputError(`“Let Athena answer invites” isn't on for ${open.connector.name}`);
-    if (EVENT_WRITES.has(name) && !canMove(open.connector)) throw new AthenaInputError(`“${EVENTS_SWITCH}” isn't on for ${open.connector.name}`);
-    // The write allowlist: these, each behind its switch above. Any other write is refused.
+    if (cap && write) {
+      // A source opts in to a write in its manifest; without that, the tool is refused like any other write.
+      if (!providesWrite(open.connector, cap)) throw new AthenaInputError(`Athena doesn't call ${name}: it only reads from ${open.connector.name}`);
+      // The owner's switches, not an account problem: input errors, so nothing marks the account for them.
+      if (!write.on!(open.connector)) throw new AthenaInputError(write.off!(open.connector));
+    }
+    // Any other write an adapter offers is refused.
     const tool = open.direct.tools.find((t) => t.name === name);
-    if (tool && name !== "create_draft" && name !== RSVP_TOOL && !EVENT_WRITES.has(name) && classifyTool(open.connector.provider, name, tool.annotations) === "write") {
+    if (tool && !cap && classifyTool(open.connector.provider, name, tool.annotations) === "write") {
       throw new AthenaInputError(`Athena doesn't call ${name}: it only reads from ${open.connector.name}`);
     }
     try {
-      const r = await open.direct.call(name, args);
+      const direct = open.direct;
+      // The owner's mail rules on every mail source's replies (mail-guard.ts), with the account's own guard so what they keep out is counted.
+      const r = isMailSource(open.connector.provider)
+        ? await guardMail(direct.mail?.guard ?? mailGuard(open.connector), name, args, (n, a) => direct.call(n, a))
+        : await direct.call(name, args);
       return { text: opts.full ? r.text : capped(r.text), isError: r.isError };
     } catch (error) {
       // Signed out, a permission missing, the API off: say so on the account. Anything else is this call's own failure.
       throw directAccountProblem(error) ? await classifyFailure(open.connector, error) : error;
     }
   }
-  // Gmail on Google's MCP server: the owner's mail rules still apply (mail-guard.ts).
-  if (open.connector.provider === "gmail") {
-    const guard = mailGuard(open.connector);
-    const rules = (() => {
-      try {
-        return activeRules(guard);
-      } catch (error) {
-        return error as Error;
-      }
-    })();
-    if (rules instanceof Error) return { text: rules.message, isError: true };
-    if (rules) {
-      const r = await guardedMcpGmail(rules, name, args, (a) => mcpCall(open.client, name, a));
-      return { text: capped(r.text), isError: r.isError };
-    }
+  // A mail source on its MCP server (Gmail on Google's): the same rules, put in the search too, since Athena can't change that server.
+  if (isMailSource(open.connector.provider)) {
+    const mail = capabilityOf(SOURCE_SERVERS.find((s) => s.id === open.connector.provider), "mail");
+    const r = await guardMail(mailGuard(open.connector), name, args, (n, a) => mcpCall(open.client, n, a), { pushDown: mail?.pushDown });
+    return { text: capped(r.text), isError: r.isError };
   }
   return mcpCall(open.client, name, args, opts.full);
 }

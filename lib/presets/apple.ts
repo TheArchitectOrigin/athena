@@ -36,6 +36,9 @@ export function skippedCalendars(scope: string | null | undefined): string[] {
   return (scope ?? "").split(/\s+/).filter((id) => id && !id.includes(":"));
 }
 
+/** "Let Athena answer invites" on iCloud: no OAuth scopes, so Athena's own marker, kept in `scope` beside the calendars switched off. */
+export const ICLOUD_RSVP_MARKER = "athena:answer-invites";
+
 /** An app-specific password as Apple shows it: four groups of four lowercase letters. */
 export const APP_PASSWORD_SHAPE = /^[a-z]{4}-?[a-z]{4}-?[a-z]{4}-?[a-z]{4}$/;
 

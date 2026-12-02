@@ -13,6 +13,13 @@
 /** Where a token finds its account: the JMAP session. */
 export const FASTMAIL_SESSION_URL = "https://api.fastmail.com/jmap/session";
 
+/**
+ * Fastmail has no OAuth scopes: its API token either has "Make changes" or
+ * it doesn't. This word in the account's scope is Athena's own switch; the
+ * token's permission is Fastmail's, and a read-only token is refused there.
+ */
+export const FASTMAIL_DRAFT_MARKER = "drafts";
+
 /** Does Athena call Fastmail's API itself for this account? Every one with a token. */
 export function fastmailDirect(c: { provider: string; auth_type: string }): boolean {
   return c.provider === "fastmail" && c.auth_type === "token";

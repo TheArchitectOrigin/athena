@@ -185,10 +185,10 @@ export async function answerIcloudInvite(
     try {
       got = await session.request("GET", url);
     } catch (error) {
-      if (error instanceof IcloudError && (error.status === 404 || error.status === 410)) throw new ToolInputError("iCloud doesn't have this event any more");
+      if (error instanceof IcloudError && (error.status === 404 || error.status === 410)) throw new ToolInputError(`${session.server.name} doesn't have this event any more`);
       throw error;
     }
-    if (!got.etag) throw new ToolInputError("Athena couldn't check the event with iCloud, so it left it alone. Try again in a minute");
+    if (!got.etag) throw new ToolInputError(`Athena couldn't check the event with ${session.server.name}, so it left it alone. Try again in a minute`);
     const r = rewritePartstat(got.text, opts);
     if (!r.changed) return { myResponse: SAID[opts.partstat], sent: false };
     try {
@@ -196,8 +196,8 @@ export async function answerIcloudInvite(
       return { myResponse: SAID[opts.partstat], sent: true };
     } catch (error) {
       if (error instanceof IcloudError && error.status === 412 && attempt === 0) continue;
-      if (error instanceof IcloudError && error.status === 412) throw new ToolInputError("The event changed in iCloud while Athena was answering. Try again");
-      if (error instanceof IcloudError && error.status === 403) throw new ToolInputError("iCloud won't let you answer on this calendar");
+      if (error instanceof IcloudError && error.status === 412) throw new ToolInputError(`The event changed in ${session.server.name} while Athena was answering. Try again`);
+      if (error instanceof IcloudError && error.status === 403) throw new ToolInputError(`${session.server.name} won't let you answer on this calendar`);
       throw error;
     }
   }

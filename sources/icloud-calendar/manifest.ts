@@ -1,6 +1,7 @@
 // iCloud Calendar: CalDAV with an app-specific password (netlify/lib/connectors/icloud-direct.ts).
 import { defineSource } from "../../lib/sources/types";
-import { APPLE_ID, ICLOUD_CALDAV_URL, ICLOUD_HELP } from "../../lib/presets/apple";
+import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
+import { APPLE_ID, ICLOUD_CALDAV_URL, ICLOUD_HELP, ICLOUD_RSVP_MARKER } from "../../lib/presets/apple";
 
 export default defineSource({
   id: "icloud-calendar",
@@ -14,7 +15,11 @@ export default defineSource({
   url: ICLOUD_CALDAV_URL,
   auth: "token",
   connections: [{ id: "token", auth: "token", via: "direct", provides: ["calendar", "calendar.rsvp", "calendar.write"] }],
-  capabilities: { calendar: {}, "calendar.rsvp": {}, "calendar.write": { freeBusy: false } },
+  capabilities: {
+    calendar: { name: "iCloud Calendar", choiceStorage: "chosen-off", dayLink: "https://www.icloud.com/calendar/" } satisfies CalendarOptions,
+    "calendar.rsvp": { scope: ICLOUD_RSVP_MARKER, canClearAnswer: false, sendsPendingOnEnable: true } satisfies CalendarRsvpOptions,
+    "calendar.write": { freeBusy: false } satisfies CalendarWriteOptions,
+  },
   scope: "",
   ownClientLabel: "Apple",
   username: APPLE_ID,

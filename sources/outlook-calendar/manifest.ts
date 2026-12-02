@@ -1,6 +1,7 @@
 // Outlook Calendar: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
 import { defineSource } from "../../lib/sources/types";
-import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_CALENDAR_SCOPE } from "../../lib/presets/microsoft";
+import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
+import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_CALENDAR_SCOPE, OUTLOOK_CALENDAR_WRITE_SCOPE } from "../../lib/presets/microsoft";
 
 export default defineSource({
   id: "outlook-calendar",
@@ -14,7 +15,11 @@ export default defineSource({
   url: MICROSOFT_GRAPH_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["calendar", "calendar.rsvp", "calendar.write"] }],
-  capabilities: { calendar: {}, "calendar.rsvp": {}, "calendar.write": { freeBusy: true } },
+  capabilities: {
+    calendar: { name: "Outlook", choiceStorage: "chosen-on", dayLink: "https://outlook.office.com/calendar/view/day/{date}" } satisfies CalendarOptions,
+    "calendar.rsvp": { scope: OUTLOOK_CALENDAR_WRITE_SCOPE, canClearAnswer: false, sendsPendingOnEnable: false } satisfies CalendarRsvpOptions,
+    "calendar.write": { freeBusy: true, scope: OUTLOOK_CALENDAR_WRITE_SCOPE } satisfies CalendarWriteOptions,
+  },
   scope: OUTLOOK_CALENDAR_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Microsoft",

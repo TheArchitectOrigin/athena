@@ -36,6 +36,7 @@ import {
   type RuleMessage,
 } from "../../../lib/mail-rules";
 import { activeRules } from "./mail-guard";
+import { MailQueryError, parseMailQuery, type MailQuery } from "../../../lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
 const THREAD_BODY_BUDGET = 16_000;
@@ -138,15 +139,15 @@ async function folderPath(ctx: GraphContext, name: string): Promise<string> {
   return encodeURIComponent(found.id);
 }
 
-// ---------- Gmail's search syntax, for Graph ----------
+// ---------- A search (lib/capabilities/mail.ts MailQuery), for Graph ----------
 
-export interface MailQuery {
+export interface GraphQuery {
   /** KQL for Graph's $search: words, phrases, from:, to:, subject:, hasattachments… Empty means a $filter listing will do. */
   kql: string[];
   /** Received at or after / before this instant (from after:, before:, newer_than:, older_than:). */
   after?: Date;
   before?: Date;
-  /** Whether after/before came from whole days, which KQL can only take as dates. */
+  /** is:unread (true) or is:read (false). */
   unread?: boolean;
   flagged?: boolean;
   important?: boolean;
@@ -162,28 +163,6 @@ export interface MailQuery {
 
 const DAY = 86_400_000;
 
-/**
- * A Gmail date (2026/11/05, 2026-11-05, or seconds since 1970) as the
- * instant it starts. Gmail counts whole days in the owner's time zone, which
- * Graph won't say without another permission, so the earliest that day
- * starts anywhere (UTC+14) for after:, and the latest (UTC−12) for before:.
- * A day either side at most; never too few.
- */
-export function gmailDate(raw: string, edge: "after" | "before"): Date {
-  if (/^\d{9,11}$/.test(raw)) return new Date(Number(raw) * 1000);
-  const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(raw);
-  if (!m) throw new ToolInputError(`"${raw}" isn't a date Gmail's search takes. Use YYYY/MM/DD`);
-  const midnightUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return new Date(midnightUtc + (edge === "after" ? -14 : 12) * 3_600_000);
-}
-
-function relative(raw: string): number {
-  const m = /^(\d+)([hdmy])$/i.exec(raw);
-  if (!m) throw new ToolInputError(`"${raw}" isn't a span Gmail's search takes. Use a number and d, m or y, like 2d`);
-  const n = Number(m[1]);
-  return n * { h: 3_600_000, d: DAY, m: 30 * DAY, y: 365 * DAY }[m[2].toLowerCase() as "h" | "d" | "m" | "y"];
-}
-
 /** A KQL value: bare when it's one plain word, otherwise quoted. */
 function kqlValue(v: string): string {
   const clean = v.replace(/["\\]/g, "").trim();
@@ -192,81 +171,57 @@ function kqlValue(v: string): string {
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Read a Gmail search into what Graph can be asked, and what Athena checks itself. */
-export function parseGmailQuery(query: string, now: Date): MailQuery {
-  const q: MailQuery = { kql: [], notFolders: [], anywhere: false };
-  const tokens = query.match(/-?[\w]+:"[^"]*"|-?[\w]+:\S+|-?"[^"]*"|\S+/g) ?? [];
-  for (const raw of tokens) {
-    const neg = raw.startsWith("-") && raw.length > 1;
-    const t = neg ? raw.slice(1) : raw;
-    const op = /^([\w]+):(.*)$/.exec(t);
-    if (!op) {
-      if (t === "OR" || t === "AND") {
-        if (q.kql.length) q.kql.push(t);
-        continue;
-      }
-      if (t === "(" || t === ")") continue;
-      const word = t.replace(/^\(+|\)+$/g, "").replace(/^"|"$/g, "");
-      if (word) q.kql.push(`${neg ? "NOT " : ""}${kqlValue(word)}`);
-      continue;
-    }
-    const key = op[1].toLowerCase();
-    const value = op[2].replace(/^"|"$/g, "");
-    switch (key) {
-      case "from":
-      case "to":
-      case "cc":
-      case "bcc":
-      case "subject":
-        q.kql.push(`${neg ? "NOT " : ""}${key}:${kqlValue(value)}`);
+/** A search Claude wrote in Gmail's syntax, read (parseMailQuery) and translated for Graph. */
+export function parseGmailQuery(query: string, now: Date): GraphQuery {
+  try {
+    return graphQuery(parseMailQuery(query, now));
+  } catch (error) {
+    throw error instanceof MailQueryError ? new ToolInputError(error.message) : error;
+  }
+}
+
+/** A search's terms as what Graph can be asked, and what Athena checks itself. */
+export function graphQuery(m: Pick<MailQuery, "terms">): GraphQuery {
+  const q: GraphQuery = { kql: [], notFolders: [], anywhere: false };
+  for (const t of m.terms) {
+    switch (t.kind) {
+      case "join":
+        if (q.kql.length) q.kql.push(t.op);
         break;
-      case "filename":
-        q.kql.push(`${neg ? "NOT " : ""}attachment:${kqlValue(value)}`);
+      case "text":
+        q.kql.push(`${t.not ? "NOT " : ""}${kqlValue(t.value)}`);
         break;
-      case "has":
-        if (value.toLowerCase() === "attachment") q.kql.push(`hasattachments:${neg ? "false" : "true"}`);
+      case "field":
+        q.kql.push(`${t.not ? "NOT " : ""}${t.field === "filename" ? "attachment" : t.field}:${kqlValue(t.value)}`);
+        break;
+      case "attachment":
+        q.kql.push(`hasattachments:${t.has ? "true" : "false"}`);
         break;
       case "after":
-      case "newer":
-        q.after = gmailDate(value, "after");
+        q.after = t.at;
         break;
       case "before":
-      case "older":
-        q.before = gmailDate(value, "before");
+        q.before = t.at;
         break;
-      case "newer_than":
-        q.after = new Date(now.getTime() - relative(value));
+      case "flag":
+        if (t.flag === "unread") q.unread = t.on;
+        else if (t.flag === "starred") q.flagged = t.on;
+        else q.important = t.on;
         break;
-      case "older_than":
-        q.before = new Date(now.getTime() - relative(value));
-        break;
-      case "is": {
-        const v = value.toLowerCase();
-        if (v === "unread") q.unread = !neg;
-        else if (v === "read") q.unread = neg;
-        else if (v === "starred" || v === "flagged") q.flagged = !neg;
-        else if (v === "important") q.important = !neg;
-        break;
-      }
       case "category":
-        q.focused = (value.toLowerCase() === "primary") !== neg;
+        // Focused (category:primary) or Other (the rest of Gmail's categories).
+        q.focused = t.primary;
         break;
-      case "in":
-      case "label": {
-        const v = value.toLowerCase();
-        // Gmail's chats and the All Mail views have no Outlook folder.
-        if (v === "chats" || v === "chat") break;
-        if (v === "anywhere") {
-          q.anywhere = !neg;
-          break;
-        }
-        if (neg) q.notFolders.push(value);
-        else q.folder = value;
+      case "folder":
+        if (t.not) q.notFolders.push(t.name);
+        else q.folder = t.name;
         break;
-      }
-      default:
+      case "anywhere":
+        q.anywhere = t.on;
+        break;
+      case "other":
         // An operator Outlook has no match for: search for the words.
-        q.kql.push(kqlValue(value));
+        q.kql.push(kqlValue(t.value));
     }
   }
   while (q.kql.length && /^(OR|AND)$/.test(q.kql[q.kql.length - 1])) q.kql.pop();
@@ -279,9 +234,9 @@ export function parseGmailQuery(query: string, now: Date): MailQuery {
  * there the check on each message (passes) does it; the inbox rule picks
  * the Inbox folder when the search names none.
  */
-export function withOutlookRules(q: MailQuery, rules: MailRules | null): MailQuery {
+export function withOutlookRules(q: GraphQuery, rules: MailRules | null): GraphQuery {
   if (!hasRules(rules)) return q;
-  const out: MailQuery = { ...q, kql: [...q.kql], notFolders: [...q.notFolders] };
+  const out: GraphQuery = { ...q, kql: [...q.kql], notFolders: [...q.notFolders] };
   if (out.kql.length) {
     for (const s of rules.skip_senders) out.kql.push(`NOT from:${kqlValue(s)}`);
     for (const s of rules.skip_subjects) out.kql.push(`NOT subject:${kqlValue(s)}`);
@@ -291,7 +246,7 @@ export function withOutlookRules(q: MailQuery, rules: MailRules | null): MailQue
 }
 
 /** The first page's URL: $search when there are words to look for, otherwise a $filter listing, newest first. */
-export function firstPageUrl(path: string, q: MailQuery): string {
+export function firstPageUrl(path: string, q: GraphQuery): string {
   if (q.kql.length) {
     // KQL takes dates, not times: whole days, a superset; the exact bounds are checked on each message.
     const dates = [q.after ? `received>=${ymd(q.after)}` : "", q.before ? `received<=${ymd(new Date(q.before.getTime() + DAY))}` : ""].filter(Boolean);
@@ -310,7 +265,7 @@ export function firstPageUrl(path: string, q: MailQuery): string {
 }
 
 /** What Graph couldn't be asked, or was asked only roughly, checked on each message. */
-function matches(m: GraphMessage, q: MailQuery, skip: Set<string>): boolean {
+function matches(m: GraphMessage, q: GraphQuery, skip: Set<string>): boolean {
   if (m.isDraft) return false;
   if (m.parentFolderId && skip.has(m.parentFolderId)) return false;
   const at = Date.parse(m.receivedDateTime ?? "");
@@ -341,7 +296,7 @@ function labelIds(m: GraphMessage, f: Folders): string[] {
   ].filter(Boolean);
 }
 
-function messageOut(m: GraphMessage, f: Folders, o: { format: MessageFormat; body?: string; attachments?: string[]; withThreadId?: boolean }) {
+function messageOut(m: GraphMessage, f: Folders, o: { format: MessageFormat; body?: string; attachments?: string[]; withThreadId?: boolean; rules?: boolean }) {
   const metadataOnly = o.format === "METADATA_ONLY";
   return clean({
     id: m.id,
@@ -355,6 +310,8 @@ function messageOut(m: GraphMessage, f: Folders, o: { format: MessageFormat; bod
     labelIds: labelIds(m, f),
     plaintextBody: o.body,
     attachments: o.attachments,
+    // For the driver's check of the owner's rules (mail-guard.ts guardMail), which match folder ids; it takes them off.
+    ruleLabels: o.rules ? ruleView(m, f).labels : undefined,
   });
 }
 
@@ -457,7 +414,7 @@ function readToken(raw: string | undefined): Position | null {
 const makeToken = (p: Position) => Buffer.from(JSON.stringify(p), "utf8").toString("base64url");
 
 /** Folder ids to leave out of a search: Deleted Items and Junk unless asked for, and any -in: folder. */
-async function skipped(ctx: GraphContext, f: Folders, q: MailQuery, includeTrash: boolean): Promise<Set<string>> {
+async function skipped(ctx: GraphContext, f: Folders, q: GraphQuery, includeTrash: boolean): Promise<Set<string>> {
   const skip = new Set<string>();
   const anywhere = includeTrash || q.anywhere || !!q.folder;
   if (!anywhere) for (const name of ["trash", "spam"]) f.ids.get(name) && skip.add(f.ids.get(name)!);
@@ -475,7 +432,7 @@ async function skipped(ctx: GraphContext, f: Folders, q: MailQuery, includeTrash
 }
 
 /** One page of the whole mailbox for the same search, metadata only: conversations the rules keep out, counted. Never fails the search. */
-async function countSkipped(ctx: GraphContext, f: Folders, asked: MailQuery, rules: MailRules, skip: Set<string>): Promise<void> {
+async function countSkipped(ctx: GraphContext, f: Folders, asked: GraphQuery, rules: MailRules, skip: Set<string>): Promise<void> {
   try {
     const page = await ctx.get<{ value?: GraphMessage[] }>(firstPageUrl("/me/messages", asked));
     for (const m of page.value ?? []) if (m.conversationId && matches(m, asked, skip) && !passes(ruleView(m, f), rules)) ctx.mail?.skipped.add(m.conversationId);
@@ -564,7 +521,7 @@ const searchThreads: GraphTool = {
       const kept = rules ? messages.filter((m) => keepsMessage(ruleView(m, f), rules)) : messages;
       const list = kept.length ? kept : [t.latest];
       const shown = list.slice(-5).map((m) => {
-        const out = messageOut(m, f, { format });
+        const out = messageOut(m, f, { format, rules: !!rules });
         if (summary) {
           delete out.toRecipients;
           delete out.ccRecipients;
@@ -611,13 +568,13 @@ const getThread: GraphTool = {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
       if (!bodies) {
-        out[i] = messageOut(m, f, { format });
+        out[i] = messageOut(m, f, { format, rules: !!rules });
         continue;
       }
       const text = bodyText(m);
       const body = budget > 300 ? clip(text, Math.min(MESSAGE_BODY_MAX, budget)) : undefined;
       if (body) budget -= body.length;
-      out[i] = messageOut(m, f, { format, body, attachments: names[i] });
+      out[i] = messageOut(m, f, { format, body, attachments: names[i], rules: !!rules });
     }
     return clean({ id: threadId, viewUrl: messages[messages.length - 1].webLink, messages: out });
   },
@@ -658,7 +615,7 @@ const getMessage: GraphTool = {
         (!!m.conversationId && (await conversation(ctx, m.conversationId, { bodies: false, skip: new Set() }).catch(() => [])).some((x) => reachesOwner(ruleView(x, f), rules)));
       if (!keepsMessage(v, rules) || !reached) throw new ToolInputError(REFUSED_NOTE);
     }
-    const base = { format, withThreadId: true };
+    const base = { format, withThreadId: true, rules: !!rules };
     if (!bodies) return { ...messageOut(m, f, base), viewUrl: m.webLink };
     return { ...messageOut(m, f, { ...base, body: clip(bodyText(m), 20_000), attachments: await attachmentNames(ctx, m) }), viewUrl: m.webLink };
   },

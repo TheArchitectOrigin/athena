@@ -839,11 +839,12 @@ export interface AssistantTurn {
 /** Where a draft goes out: the owner sends it themselves (lib/drafts.ts). */
 export type DraftChannel = "email" | "text" | "whatsapp" | "telegram" | "slack";
 
-/** A Gmail or Outlook account drafts can be saved to (one with drafts turned on). */
+/** A mail account drafts can be saved to (one with drafts turned on). */
 export interface DraftAccount {
   id: string;
   label: string;
-  provider: "gmail" | "outlook-mail" | "fastmail";
+  /** A mail.drafts source (lib/capabilities/mail.ts DRAFT_SOURCES). */
+  provider: string;
 }
 
 /** A message Athena wrote for you to send (lib/drafts.ts): an email, a text, a WhatsApp or a Slack DM. */

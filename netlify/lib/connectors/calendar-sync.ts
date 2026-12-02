@@ -7,7 +7,8 @@
  * its cost grew with the calendar. Everything in that step is mechanical:
  * Google, Outlook and iCloud all answer list_events with the same JSON
  * (google-calendar.ts, microsoft-calendar.ts, icloud-calendar.ts), and the
- * save itself was already code (AthenaWriter's athena_save_event). Here code
+ * save itself was already code (AthenaWriter's athena_save_event). Every
+ * calendar source answers the same way (lib/capabilities/calendar.ts). Here code
  * builds those same calls from the listing:
  *
  * 1. Lists each chosen calendar account across the range, every page.
@@ -40,11 +41,12 @@ import {
 import { addDays, zonedParts, zonedToday } from "../../../lib/dates";
 import { getEvent } from "../../../lib/db";
 import { fromCalendar } from "../../../lib/rsvp";
+import { isCalendarSource, type ListedEvent } from "../../../lib/capabilities/calendar";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { errorDetail } from "../../../lib/error-detail";
 
-export const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
-export const isCalendarProvider = (provider: string): boolean => CALENDAR_PROVIDERS.has(provider);
+/** Every calendar source answers list_events with the same JSON (lib/capabilities/calendar.ts). */
+export const isCalendarProvider = (provider: string): boolean => isCalendarSource(provider);
 
 /** What the run needs from AthenaWriter (runner.ts), passed in so this file doesn't import the runner. */
 export interface CalendarWriter {
@@ -54,21 +56,8 @@ export interface CalendarWriter {
   run(name: string, raw: unknown): Promise<string>;
 }
 
-/** One event in a list_events or get_event reply, the fields this file reads. */
-export interface ListedEvent {
-  id?: string;
-  summary?: string;
-  start?: string;
-  end?: string;
-  allDay?: boolean;
-  status?: string;
-  eventType?: string;
-  location?: string;
-  myResponse?: string;
-  attendees?: string[];
-  moreAttendees?: number;
-  calendarId?: string;
-}
+/** One event in a list_events or get_event reply: the calendar contract (lib/capabilities/calendar.ts). */
+export type { ListedEvent };
 
 /** The athena_save_event input (runner.ts) for one event. */
 export interface SaveEventInput {

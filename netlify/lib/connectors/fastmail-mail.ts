@@ -35,6 +35,7 @@ import {
   type RuleMessage,
 } from "../../../lib/mail-rules";
 import { activeRules, type MailGuard } from "./mail-guard";
+import { MailQueryError, parseMailQuery, type MailQuery } from "../../../lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
 const THREAD_BODY_BUDGET = 16_000;
@@ -171,29 +172,10 @@ const all = (fs: Filter[]): Filter => (fs.length === 1 ? fs[0] : { operator: "AN
 
 const DAY = 86_400_000;
 
-/**
- * A Gmail date (2026/11/05, 2026-11-05, or seconds since 1970) as the
- * instant it starts. Gmail counts whole days in the owner's time zone, which
- * a token doesn't say, so the earliest that day starts anywhere (UTC+14) for
- * after:, and the latest (UTC−12) for before:. A day either side at most.
- */
-function gmailDate(raw: string, edge: "after" | "before"): Date {
-  if (/^\d{9,11}$/.test(raw)) return new Date(Number(raw) * 1000);
-  const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(raw);
-  if (!m) throw new ToolInputError(`"${raw}" isn't a date Gmail's search takes. Use YYYY/MM/DD`);
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) + (edge === "after" ? -14 : 12) * 3_600_000);
-}
-
-function relative(raw: string): number {
-  const m = /^(\d+)([hdmy])$/i.exec(raw);
-  if (!m) throw new ToolInputError(`"${raw}" isn't a span Gmail's search takes. Use a number and d, m or y, like 2d`);
-  return Number(m[1]) * { h: 3_600_000, d: DAY, m: 30 * DAY, y: 365 * DAY }[m[2].toLowerCase() as "h" | "d" | "m" | "y"];
-}
-
 /** JMAP wants UTC date-times without milliseconds. */
 const utc = (d: Date) => `${d.toISOString().slice(0, 19)}Z`;
 
-export interface MailQuery {
+export interface JmapQuery {
   /** Every condition the search names, to be ANDed. */
   conditions: Filter[];
   /** in: or label: named a folder, so Trash and Junk aren't left out. */
@@ -202,94 +184,74 @@ export interface MailQuery {
   anywhere: boolean;
 }
 
-/** Read a Gmail search into JMAP conditions. `A OR B` joins the terms either side of it. */
-export function parseGmailQuery(query: string, now: Date, boxes: Mailboxes): MailQuery {
-  const q: MailQuery = { conditions: [], namedFolder: false, anywhere: false };
+/** A search Claude wrote in Gmail's syntax, read (parseMailQuery) and translated into JMAP conditions. */
+export function parseGmailQuery(query: string, now: Date, boxes: Mailboxes): JmapQuery {
+  try {
+    return jmapQuery(parseMailQuery(query, now), boxes);
+  } catch (error) {
+    throw error instanceof MailQueryError ? new ToolInputError(error.message) : error;
+  }
+}
+
+/** A search's terms as JMAP conditions. `A OR B` joins the terms either side of it. */
+export function jmapQuery(m: Pick<MailQuery, "terms">, boxes: Mailboxes): JmapQuery {
+  const q: JmapQuery = { conditions: [], namedFolder: false, anywhere: false };
   let orNext = false;
-  const add = (f: Filter | null) => {
-    if (!f) return;
+  const add = (f: Filter) => {
     if (orNext && q.conditions.length) {
       const prev = q.conditions.pop()!;
       q.conditions.push({ operator: "OR", conditions: [...(prev.operator === "OR" ? (prev.conditions as Filter[]) : [prev]), f] });
     } else q.conditions.push(f);
     orNext = false;
   };
-  const tokens = query.match(/-?[\w]+:"[^"]*"|-?[\w]+:\S+|-?"[^"]*"|\S+/g) ?? [];
-  for (const raw of tokens) {
-    const neg = raw.startsWith("-") && raw.length > 1;
-    const t = neg ? raw.slice(1) : raw;
-    const wrap = (f: Filter) => (neg ? not(f) : f);
-    const op = /^([\w]+):(.*)$/.exec(t);
-    if (!op) {
-      if (t === "OR") {
-        orNext = q.conditions.length > 0;
-        continue;
-      }
-      if (t === "AND" || t === "(" || t === ")") continue;
-      const word = t.replace(/^\(+|\)+$/g, "").replace(/^"|"$/g, "");
-      if (word) add(wrap({ text: word }));
-      continue;
-    }
-    const key = op[1].toLowerCase();
-    const value = op[2].replace(/^"|"$/g, "");
-    switch (key) {
-      case "from":
-      case "to":
-      case "cc":
-      case "bcc":
-      case "subject":
-        add(wrap({ [key]: value }));
+  for (const t of m.terms) {
+    switch (t.kind) {
+      case "join":
+        if (t.op === "OR") orNext = q.conditions.length > 0;
         break;
-      case "has":
-        if (value.toLowerCase() === "attachment") add({ hasAttachment: !neg });
+      case "text":
+        add(t.not ? not({ text: t.value }) : { text: t.value });
+        break;
+      case "field": {
+        // filename: has no JMAP match: search for the words.
+        const f = t.field === "filename" ? { text: t.value } : { [t.field]: t.value };
+        add(t.not ? not(f) : f);
+        break;
+      }
+      case "attachment":
+        add({ hasAttachment: t.has });
         break;
       case "after":
-      case "newer":
-        add({ after: utc(gmailDate(value, "after")) });
+        add({ after: utc(t.at) });
         break;
       case "before":
-      case "older":
-        add({ before: utc(gmailDate(value, "before")) });
+        add({ before: utc(t.at) });
         break;
-      case "newer_than":
-        add({ after: utc(new Date(now.getTime() - relative(value))) });
-        break;
-      case "older_than":
-        add({ before: utc(new Date(now.getTime() - relative(value))) });
-        break;
-      case "is": {
-        const v = value.toLowerCase();
-        if (v === "unread") add(neg ? { hasKeyword: "$seen" } : { notKeyword: "$seen" });
-        else if (v === "read") add(neg ? { notKeyword: "$seen" } : { hasKeyword: "$seen" });
-        else if (v === "starred" || v === "flagged") add(neg ? { notKeyword: "$flagged" } : { hasKeyword: "$flagged" });
+      case "flag":
+        if (t.flag === "unread") add(t.on ? { notKeyword: "$seen" } : { hasKeyword: "$seen" });
+        else if (t.flag === "starred") add(t.on ? { hasKeyword: "$flagged" } : { notKeyword: "$flagged" });
         // is:important has no Fastmail match: left out, never a wrong answer.
         break;
-      }
       case "category":
         // Gmail's tabs: Fastmail has none.
         break;
-      case "in":
-      case "label": {
-        const v = value.toLowerCase();
-        if (v === "chats" || v === "chat") break;
-        if (v === "anywhere") {
-          q.anywhere = !neg;
-          break;
-        }
-        if (neg) {
+      case "folder":
+        if (t.not) {
           // A folder this mailbox doesn't have can't hold anything to leave out.
-          const key2 = ALIASES[v] ?? v;
-          const id = boxes.role.get(key2) ?? boxes.list.find((m) => m.name.toLowerCase() === v)?.id;
+          const v = t.name.toLowerCase();
+          const id = boxes.role.get(ALIASES[v] ?? v) ?? boxes.list.find((b) => b.name.toLowerCase() === v)?.id;
           if (id) add(not({ inMailbox: id }));
         } else {
-          add({ inMailbox: mailboxId(boxes, value) });
+          add({ inMailbox: mailboxId(boxes, t.name) });
           q.namedFolder = true;
         }
         break;
-      }
-      default:
+      case "anywhere":
+        q.anywhere = t.on;
+        break;
+      case "other":
         // An operator Fastmail has no match for: search for the words.
-        add(wrap({ text: value }));
+        add(t.not ? not({ text: t.value }) : { text: t.value });
     }
   }
   return q;
@@ -311,7 +273,7 @@ export function ruleConditions(rules: MailRules | null, boxes: Mailboxes): Filte
 }
 
 /** The whole filter for a search: what was asked, without Drafts (and Trash and Junk unless asked for), and the rules. */
-export function searchFilter(q: MailQuery, boxes: Mailboxes, opts: { includeTrash: boolean; rules: MailRules | null }): Filter {
+export function searchFilter(q: JmapQuery, boxes: Mailboxes, opts: { includeTrash: boolean; rules: MailRules | null }): Filter {
   const hide = ["drafts", ...(opts.includeTrash || q.anywhere || q.namedFolder ? [] : ["trash", "junk"])].map((r) => boxes.role.get(r)).filter((id): id is string => !!id);
   return all([...q.conditions, ...(hide.length ? [{ inMailboxOtherThan: hide }] : []), ...ruleConditions(opts.rules, boxes)].filter(Boolean)) ?? {};
 }
@@ -345,7 +307,7 @@ export function ruleView(m: JmapEmail, boxes: Mailboxes): RuleMessage {
 /** Where the owner opens it. Fastmail's web addresses carry the thread and message ids. */
 export const viewUrl = (m: Pick<JmapEmail, "id" | "threadId">): string => (m.threadId ? `https://app.fastmail.com/mail/Inbox/${encodeURIComponent(m.threadId)}.${encodeURIComponent(m.id)}` : "https://app.fastmail.com/mail/");
 
-function messageOut(m: JmapEmail, boxes: Mailboxes, o: { format: MessageFormat; body?: string; attachments?: string[]; withThreadId?: boolean }) {
+function messageOut(m: JmapEmail, boxes: Mailboxes, o: { format: MessageFormat; body?: string; attachments?: string[]; withThreadId?: boolean; rules?: boolean }) {
   const metadataOnly = o.format === "METADATA_ONLY";
   return clean({
     id: m.id,
@@ -355,10 +317,12 @@ function messageOut(m: JmapEmail, boxes: Mailboxes, o: { format: MessageFormat; 
     ccRecipients: (m.cc ?? []).map(person).filter(Boolean),
     subject: metadataOnly ? undefined : (m.subject ?? "").trim(),
     snippet: metadataOnly || o.body ? undefined : clip(tidyText(m.preview ?? ""), SNIPPET_MAX),
-    date: m.receivedAt ? new Date(m.receivedAt).toISOString() : undefined,
+    date: m.receivedAt ? new Date(m.receivedAt).toISOString().replace(/\.\d{3}Z$/, "Z") : undefined,
     labelIds: labelIds(m, boxes),
     plaintextBody: o.body,
     attachments: o.attachments,
+    // For the driver's check of the owner's rules (mail-guard.ts guardMail), which match folder ids; it takes them off.
+    ruleLabels: o.rules ? ruleView(m, boxes).labels : undefined,
   });
 }
 
@@ -505,7 +469,7 @@ const searchThreads: FastmailTool = {
       const list = kept.length ? kept : [t.hit];
       // A one-line summary is the conversation's latest message; otherwise its latest five.
       const shown = (summary ? list.slice(-1) : list.slice(-5)).map((m) => {
-        const out = messageOut(m, boxes, { format });
+        const out = messageOut(m, boxes, { format, rules: !!rules });
         if (summary) {
           delete out.toRecipients;
           delete out.ccRecipients;
@@ -551,12 +515,12 @@ const getThread: FastmailTool = {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
       if (!bodies) {
-        out[i] = messageOut(m, boxes, { format });
+        out[i] = messageOut(m, boxes, { format, rules: !!rules });
         continue;
       }
       const body = budget > 300 ? clip(bodyText(m), Math.min(MESSAGE_BODY_MAX, budget)) : undefined;
       if (body) budget -= body.length;
-      out[i] = messageOut(m, boxes, { format, body, attachments: attachmentNames(m) });
+      out[i] = messageOut(m, boxes, { format, body, attachments: attachmentNames(m), rules: !!rules });
     }
     return clean({ id: threadId, viewUrl: viewUrl(messages[messages.length - 1]), messages: out });
   },
@@ -591,7 +555,7 @@ const getMessage: FastmailTool = {
       const reached = reachesOwner(v, rules) || (!!m.threadId && (await thread(ctx, m.threadId, false).catch(() => [])).some((x) => reachesOwner(ruleView(x, boxes), rules)));
       if (!keepsMessage(v, rules) || !reached) throw new ToolInputError(REFUSED_NOTE);
     }
-    const base = { format, withThreadId: true };
+    const base = { format, withThreadId: true, rules: !!rules };
     if (!bodies) return { ...messageOut(m, boxes, base), viewUrl: viewUrl(m) };
     return { ...messageOut(m, boxes, { ...base, body: clip(bodyText(m), 20_000), attachments: attachmentNames(m) }), viewUrl: viewUrl(m) };
   },

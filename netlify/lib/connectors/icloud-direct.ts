@@ -18,11 +18,9 @@
  */
 import { isAppleProvider, appleDirect, skippedCalendars, type AppleProvider } from "../../../lib/presets/apple";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, canRsvp, CREATE_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
+import { canMove, canRsvp } from "../../../lib/connector-presets";
 import { ledger } from "../../../lib/calendar-creates";
 
-/** The calendar writes behind "Let Athena add and update events" (canMove). */
-const EVENT_WRITES = new Set([MOVE_TOOL, CREATE_TOOL, UNDO_CREATE_TOOL]);
 import { ToolInputError, mapLimit } from "./google-api";
 import type { DirectAccount, DirectAdapter, DirectToolInfo } from "./direct";
 import { ownerZone } from "./lifelog-b-http";
@@ -39,7 +37,7 @@ function info(t: DirectToolInfo): DirectToolInfo {
 export function icloudTools(connector: Pick<Connector, "provider" | "scope">): DirectToolInfo[] {
   // respond_to_event only once "Let Athena answer invites" is on for it.
   // move_event, create_event and undo_create_event only with "Let Athena add and update events" on.
-  if (connector.provider === "icloud-calendar") return ICLOUD_CALENDAR_TOOLS.filter((t) => (t.name !== RSVP_TOOL || canRsvp(connector)) && (!EVENT_WRITES.has(t.name) || canMove(connector))).map(info);
+  if (connector.provider === "icloud-calendar") return ICLOUD_CALENDAR_TOOLS.filter((t) => offersTool(connector, t.name)).map(info);
   if (connector.provider === "icloud-contacts") return ICLOUD_CONTACTS_TOOLS.map(info);
   return [];
 }
@@ -119,20 +117,9 @@ export function pickCalendars(all: IcloudCalendar[], skipped: string[]): IcloudC
   return picked;
 }
 
-export interface CalendarChoice {
-  id: string;
-  name: string;
-  color?: string;
-  /** Someone else's calendar, shared with the owner. */
-  shared: boolean;
-  /** Who shared it, when iCloud says ("Rowan Thorne"). */
-  owner?: string;
-  /** The owner's own calendar, shared with other people. */
-  sharedByYou: boolean;
-  /** Events in the next 30 days, so the owner can see which calendars are busy. */
-  upcoming: number;
-  chosen: boolean;
-}
+export type { CalendarChoice } from "../../../lib/capabilities/calendar";
+import type { CalendarChoice } from "../../../lib/capabilities/calendar";
+import { offersTool } from "../../../lib/capabilities/writes";
 
 /** Every calendar on the account, for the owner to choose from, with how busy each is. */
 export async function icloudCalendarChoices(connector: Connector, secrets: ConnectorSecrets, now = new Date()): Promise<CalendarChoice[]> {

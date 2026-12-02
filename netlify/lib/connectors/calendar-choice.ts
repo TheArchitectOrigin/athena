@@ -1,39 +1,17 @@
 /**
- * Which calendars Athena reads. Google Calendar and Outlook keep the ids
- * switched on in `connectors.calendars` (no secrets, never in `scope`, which
- * holds their OAuth scopes); NULL means only the main calendar, so nothing
- * changes until the owner switches more on, and calendars found later stay
- * off. iCloud keeps the ids switched off in `scope` (icloud-direct.ts), so
- * its new calendars are on.
+ * Which calendars Athena reads, kept as each source's manifest says
+ * (`calendar.choiceStorage`). "chosen-on" (Google Calendar, Outlook) keeps the
+ * ids switched on in `connectors.calendars` (no secrets, never in `scope`,
+ * which holds their OAuth scopes); NULL means only the main calendar, so
+ * nothing changes until the owner switches more on, and calendars found later
+ * stay off. "chosen-off" (iCloud) keeps the ids switched off in `scope`
+ * (icloud-direct.ts), so its new calendars are on.
  */
 import { AthenaInputError } from "../../../lib/db";
 
-/** One calendar on the account, for the picker (GET /api/connectors/:id/calendars). */
-export interface CalendarChoice {
-  id: string;
-  name: string;
-  color?: string;
-  /** The account's main calendar (Google's primary, Outlook's default). */
-  primary?: boolean;
-  /** Someone else's calendar, shared with the owner. */
-  shared: boolean;
-  /** Who shared it, when the calendar says ("Rowan Thorne"). */
-  owner?: string;
-  /** The owner's own calendar, shared with other people. */
-  sharedByYou: boolean;
-  /** A public calendar the owner subscribes to (holidays, sports). */
-  subscribed?: boolean;
-  /** Events in the next 30 days, so the busy ones are easy to spot. */
-  upcoming: number;
-  chosen: boolean;
-}
-
-/** A calendar a tool reads: its id and, for labelling events, its name. */
-export interface ChosenCalendar {
-  id: string;
-  name: string;
-  primary: boolean;
-}
+/** One calendar on the account, and one a tool reads: the calendar contract (lib/capabilities/calendar.ts). */
+export type { CalendarChoice, ChosenCalendar } from "../../../lib/capabilities/calendar";
+import type { ChosenCalendar } from "../../../lib/capabilities/calendar";
 
 /** The main calendar alone: what Google and Outlook read until the owner chooses. */
 export const MAIN_ONLY: ChosenCalendar[] = [{ id: "primary", name: "", primary: true }];

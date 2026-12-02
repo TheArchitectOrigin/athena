@@ -8,13 +8,14 @@
  * accounts of the collection that filed it (its `source`).
  */
 import { getConnector, listCollections, saveMailRules, type Connector } from "./connectors";
+import { isMailSource } from "./capabilities/mail";
 import { NO_RULES, RULE_LIMITS, readRules, readSender, readSubject } from "./mail-rules";
 import { AthenaInputError } from "./db";
 import { listSuggestions, rejectSuggestion, type Suggestion } from "./memory";
 import { caughtBy, sameKey } from "./suggestion-similar";
 
-/** The providers whose accounts carry mail rules (netlify/lib/connectors/routes.ts READS_MAIL). */
-export const MAIL_PROVIDERS = new Set(["gmail", "outlook-mail", "fastmail"]);
+/** Accounts that carry mail rules: every mail source (lib/capabilities/mail.ts). */
+export const MAIL_PROVIDERS = { has: isMailSource };
 
 export interface IgnoreRule {
   kind: "sender" | "subject";

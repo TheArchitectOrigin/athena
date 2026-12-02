@@ -119,7 +119,7 @@ export async function openFastmail(connector: Connector, secrets: ConnectorSecre
   const tools = fastmailTools(connector);
   return {
     tools,
-    mail: { labels: () => fastmailRuleLabels(ctx), preview: (rules) => fastmailPreview(ctx, rules), skipped: () => skippedCount(ctx.mail) },
+    mail: { labels: () => fastmailRuleLabels(ctx), preview: (rules) => fastmailPreview(ctx, rules), skipped: () => skippedCount(ctx.mail), guard: ctx.mail },
     async call(name, args) {
       const tool = tools.find((t) => t.name === name);
       if (!tool) return { text: `${name} isn't one of this account's tools`, isError: true };

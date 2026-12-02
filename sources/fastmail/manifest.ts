@@ -1,6 +1,7 @@
 // Fastmail: email over JMAP with an API token (netlify/lib/connectors/fastmail-direct.ts).
 import { defineSource } from "../../lib/sources/types";
-import { FASTMAIL_SESSION_URL } from "../../lib/presets/fastmail";
+import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
+import { FASTMAIL_DRAFT_MARKER, FASTMAIL_SESSION_URL } from "../../lib/presets/fastmail";
 
 export default defineSource({
   id: "fastmail",
@@ -14,7 +15,10 @@ export default defineSource({
   url: FASTMAIL_SESSION_URL,
   auth: "token",
   connections: [{ id: "token", auth: "token", via: "direct", provides: ["mail", "mail.drafts"] }],
-  capabilities: { mail: { vocabulary: "folders" }, "mail.drafts": {} },
+  capabilities: {
+    mail: { vocabulary: "folders", name: "Fastmail", draftsUrl: "https://app.fastmail.com/mail/Drafts/" } satisfies MailOptions,
+    "mail.drafts": { scope: FASTMAIL_DRAFT_MARKER } satisfies MailDraftsOptions,
+  },
   scope: "",
   aliases: ["jmap", "email"],
   readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
