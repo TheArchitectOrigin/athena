@@ -626,7 +626,7 @@ const ID_NUMBER = /\d[\d\s-]{6,}\d/;
  * (events), renewals (life admin) and account alerts (a to-do for today).
  * Offered to collections that read email, beside TRIP_TOOLS.
  */
-const EMAIL_TOOLS: Anthropic.Tool[] = [
+export const EMAIL_TOOLS: Anthropic.Tool[] = [
   {
     name: "athena_email_date",
     description:

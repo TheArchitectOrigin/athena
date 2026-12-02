@@ -1,0 +1,170 @@
+{
+  "format": {
+    "compact": [
+      "10m",
+      "6h",
+      "Yesterday",
+      "Sat",
+      "5 Oct"
+    ],
+    "longDateTime": "4 Mar 2026, 18:05",
+    "shortDate": "4 Mar",
+    "heading": "Wednesday 2 December",
+    "calendar": [
+      "4 March",
+      "4 March 1992"
+    ],
+    "dayLabel": [
+      "Today",
+      "Saturday",
+      "12 December"
+    ],
+    "days": [
+      "Saturday 5 December",
+      "5 Dec",
+      "Saturday"
+    ],
+    "dayMonth": "2 December",
+    "when": [
+      "Today at 18:00",
+      "Saturday at 09:00",
+      "14 Feb 2027 at 09:00"
+    ],
+    "dayWords": [
+      "Thursday 3 December",
+      "Thursday 10 December"
+    ]
+  },
+  "money": [
+    "£12.50",
+    "-€1,234.50",
+    "$3",
+    "¥1,999"
+  ],
+  "units": {
+    "forecast": "17:00 9°, rain 1.2 mm (80%), wind 14 mph",
+    "pint": [
+      "570ml milk",
+      "2 ½ cups stock"
+    ]
+  },
+  "words": {
+    "tracking": [
+      {
+        "url": "https://www.royalmail.com/track-your-item#/tracking-results/AB123456789GB",
+        "carrier": "Royal Mail",
+        "built": true
+      },
+      {
+        "url": "https://www.royalmail.com/track-your-item#/tracking-results/AB123456789GB",
+        "carrier": "Royal Mail",
+        "built": true
+      },
+      {
+        "url": "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+        "carrier": "UPS",
+        "built": true
+      },
+      {
+        "url": "https://www.dhl.com/gb-en/home/tracking.html?tracking-id=JJD0123456789&submit=1",
+        "carrier": "DHL",
+        "built": true
+      },
+      {
+        "url": "https://inpost.co.uk/tracking/result?parcel_code=X1",
+        "carrier": "InPost",
+        "built": true
+      },
+      {
+        "url": "https://www.evri.com/track/parcel/H00AAA0000000000",
+        "carrier": "Evri",
+        "built": true
+      }
+    ],
+    "sensitive": [
+      [
+        "Sort code",
+        true
+      ],
+      [
+        "NI number",
+        true
+      ],
+      [
+        "NHS number",
+        true
+      ],
+      [
+        "Shoe size",
+        false
+      ],
+      [
+        "IBAN",
+        true
+      ],
+      [
+        "Passport number",
+        true
+      ]
+    ],
+    "areas": [
+      [
+        "Book a GP appointment",
+        "health"
+      ],
+      [
+        "Pay HMRC",
+        "money"
+      ],
+      [
+        "Move money to my ISA",
+        "money"
+      ],
+      [
+        "Collect prescription from the chemist",
+        "health"
+      ],
+      [
+        "Call the plumber",
+        "home"
+      ]
+    ],
+    "postcode": [
+      "Home",
+      "Example Station",
+      null
+    ],
+    "leave": [
+      1,
+      1,
+      1,
+      0
+    ]
+  },
+  "prompts": {
+    "note": "15a0fe94476edfe3",
+    "styles": [
+      "90961f330e49b4ef",
+      "47646bb8cacc478a",
+      "d1411ff5f2862616",
+      "b710f78c0608014a",
+      "3aaa0aa03bec1052"
+    ],
+    "base": "787bd0271cbd78e2",
+    "recipes": {
+      "calendar-meetings": "14d227cadb448c7c",
+      "email-digest": "0df97d125633302c",
+      "work-activity": "43baacb2799b910f",
+      "life-log": "5210a7cb57102ee8",
+      "plays-watches": "e3b0c44298fc1c14",
+      "work-sync": "e3b0c44298fc1c14",
+      "home": "e3b0c44298fc1c14",
+      "calendar-sync": "e3b0c44298fc1c14",
+      "custom": "25c70ea4281928f3"
+    },
+    "lifeLog": "5210a7cb57102ee8",
+    "kinds": "ae0210c9229b6d11",
+    "emailTools": "ef5ccdefbbc903fc",
+    "flow": "55c10fcd00cf6566"
+  }
+}

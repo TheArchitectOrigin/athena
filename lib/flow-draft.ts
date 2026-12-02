@@ -56,7 +56,7 @@ export function fallbackDraft(sentence: string, origin: Flow["origin"] = "draft"
   };
 }
 
-const SYSTEM = `You draw a flow for the owner of Athena, their second-brain app, from one sentence of theirs. A flow is a trigger, then steps that run in order, with branches. Nothing runs until the owner turns it on, and they can change every step.
+export const SYSTEM = `You draw a flow for the owner of Athena, their second-brain app, from one sentence of theirs. A flow is a trigger, then steps that run in order, with branches. Nothing runs until the owner turns it on, and they can change every step.
 
 Triggers (pick one, only from what the sentence says or clearly implies):
 - schedule: days (0 = Sunday … 6 = Saturday; leave out for every day) and time (HH:MM, 24-hour, the owner's time zone).
