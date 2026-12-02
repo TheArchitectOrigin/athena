@@ -12,7 +12,7 @@ export default defineSource({
   category: "other",
   order: 30_000,
   regions: "*",
-  hosts: [],
+  hosts: ["api.netlify.com", "api.anthropic.com", "api.openai.com", "api.llama.com", "openrouter.ai", "generativelanguage.googleapis.com"],
   account: false,
   url: "",
   auth: "none",
