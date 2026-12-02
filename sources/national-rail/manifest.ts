@@ -11,6 +11,7 @@ export default defineSource({
   order: 790,
   regions: ["GB"],
   hosts: ["api1.raildata.org.uk"],
+  keyEnv: "ATHENA_RDM_KEY",
   aliases: ["trains", "rail", "departures", "live departure board", "darwin", "rail data marketplace", "platform", "delays"],
   url: "https://api1.raildata.org.uk",
   auth: "token",

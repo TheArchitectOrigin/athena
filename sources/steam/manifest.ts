@@ -10,6 +10,7 @@ export default defineSource({
   order: 570,
   regions: "*",
   hosts: ["api.steampowered.com"],
+  lifeLog: { rule: "Games (Steam)", noteHosts: /(^|\.)steam(community|powered)\.com$/ },
   url: "",
   urlHint: "https://steamcommunity.com/id/yourname",
   auth: "token",

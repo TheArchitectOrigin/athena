@@ -10,6 +10,7 @@ export default defineSource({
   order: 530,
   regions: "*",
   hosts: ["www.goodreads.com"],
+  lifeLog: { rule: "Goodreads", noteHosts: /(^|\.)goodreads\.com$/ },
   url: "",
   urlHint: "https://goodreads.com/user/show/…",
   auth: "none",

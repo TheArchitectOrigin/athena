@@ -12,6 +12,7 @@ export default defineSource({
   regions: "*",
   // plex.tv's directory, then the owner's own server: any public host.
   hosts: ["clients.plex.tv", "*"],
+  lifeLog: { rule: "Plex, Jellyfin", noteHosts: /(^|\.)plex\.tv$/ },
   url: PLEX_DIRECTORY_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays", "library"] }],

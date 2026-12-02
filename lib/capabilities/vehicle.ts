@@ -149,7 +149,7 @@ export function showPlate(rules: PlateRules, reg: string): string {
 // ---------- The registers, from the manifests ----------
 
 export interface VehicleRegisterInfo {
-  /** The provider id ("dvsa-mot"). */
+  /** The provider id. */
   id: string;
   /** The storage key ("dvsa_mot"): records, renewals' source_id. */
   source: string;

@@ -11,6 +11,8 @@ export default defineSource({
   order: 780,
   regions: ["GB"],
   hosts: ["api.tfl.gov.uk"],
+  keyEnv: "ATHENA_TFL_KEY",
+  lifeLog: { commute: true },
   aliases: ["transport for london", "tube", "underground", "line status", "elizabeth line", "overground", "dlr", "journey planner", "leave by"],
   url: "https://api.tfl.gov.uk",
   auth: "token",

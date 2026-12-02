@@ -27,68 +27,12 @@
  *    PID, else a hash of programme and episode), watched.
  */
 import type { EntryInput } from "./days";
-import { episodeHash, titleKey, type NetflixDay } from "./netflix-csv";
-import type { LibraryDay } from "./goodreads-csv";
-import type { TakeoutDay } from "./youtube-takeout";
+import { titleKey } from "./netflix-csv";
 import type { HabitDay, HabitMark } from "./loop-csv";
 import { HABIT_GROUP, HABIT_KIND, habitEntry as contractHabit, habitKey, SKIPPED_COUNT } from "./capabilities/habits";
-import type { PodcastDay } from "./overcast-opml";
-import type { JourneyDay } from "./tfl-csv";
 import type { MediaDay, MediaSource } from "./amazon-export";
 import type { ListenDay, Track } from "./apple-music-export";
 import type { WatchDay } from "./iplayer-export";
-import type { SpotifyDay } from "./spotify-history";
-
-export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
-export const netflixUrl = (title: string) => `https://www.netflix.com/search?q=${encodeURIComponent(title)}`;
-export const goodreadsUrl = (id: string) => `https://www.goodreads.com/book/show/${id}`;
-
-export const youtubeId = (day: string, videoId: string) => `${day}:${videoId}`;
-export const netflixEpisodeId = (day: string, show: string, season: string, episode: string) => `${day}:${episodeHash(show, season, episode)}`;
-export const netflixFilmId = (day: string, title: string) => `${day}:film:${titleKey(title)}`;
-export const goodreadsId = (bookId: string, want: boolean) => `${want ? "want" : "book"}:${bookId}`;
-
-export function youtubeEntries(d: TakeoutDay): EntryInput[] {
-  return d.videos.map((v) => ({
-    kind: v.music ? "listened" : "watched",
-    source: v.music ? "youtube_music" : "youtube",
-    external_id: youtubeId(d.day, v.id),
-    title: v.title || "A video that's no longer on YouTube",
-    ...(v.channel ? { subtitle: v.channel } : {}),
-    url: youtubeUrl(v.id),
-    ...(v.count > 1 ? { count: v.count } : {}),
-    ...(v.music && v.channel ? { group: v.channel } : {}),
-  }));
-}
-
-export function netflixEntries(d: NetflixDay): EntryInput[] {
-  return d.watched.flatMap((w): EntryInput[] => {
-    if (!w.episodes) return [{ kind: "watched", source: "netflix", external_id: netflixFilmId(d.day, w.title), title: w.title, url: netflixUrl(w.title) }];
-    const season = w.season ?? "";
-    return w.episodes.map((ep) => ({
-      kind: "watched",
-      source: "netflix",
-      external_id: netflixEpisodeId(d.day, w.title, season, ep),
-      title: w.title,
-      ...(season || ep ? { subtitle: [season, ep].filter(Boolean).join(" · ") } : {}),
-      url: netflixUrl(w.title),
-      group: w.title,
-    }));
-  });
-}
-
-export function goodreadsEntries(d: LibraryDay): EntryInput[] {
-  return d.books.map((b) => ({
-    kind: b.want ? "saved" : "read",
-    source: "goodreads",
-    external_id: goodreadsId(b.id, !!b.want),
-    title: b.title,
-    ...(b.author ? { subtitle: b.author } : {}),
-    url: goodreadsUrl(b.id),
-    ...(b.rating && !b.want ? { rating: b.rating } : {}),
-    note: b.want ? "want to read" : "finished",
-  }));
-}
 
 // ---------- Habits, podcasts and journeys (backfill imports) ----------
 
@@ -100,9 +44,6 @@ export { SKIPPED_COUNT };
 export const COMMUTE_GROUP = "commute";
 
 export const habitId = (day: string, name: string) => `${day}:${habitKey(name)}`;
-export const overcastId = (id: string) => `ep:${id}`;
-const journeyKey = (title: string) => habitKey(title).slice(0, 60);
-export const tflId = (day: string, start: string | undefined, title: string, n: number) => `${day}:${start ?? `n${n}`}:${journeyKey(title)}`;
 
 /** A habit done (count 1), or skipped (count 0, note "skipped"), keyed by its name: a file has no habit ids. */
 export function habitEntry(source: string, day: string, h: HabitMark): EntryInput {
@@ -110,33 +51,6 @@ export function habitEntry(source: string, day: string, h: HabitMark): EntryInpu
 }
 
 export const habitEntries = (source: string) => (d: HabitDay): EntryInput[] => d.habits.map((h) => habitEntry(source, d.day, h));
-
-export function overcastEntries(d: PodcastDay): EntryInput[] {
-  return d.episodes.map((e) => ({
-    kind: "listened",
-    source: "overcast",
-    external_id: overcastId(e.id),
-    title: e.title,
-    subtitle: e.show,
-    group: e.show,
-    ...(e.url ? { url: e.url } : {}),
-    ...(e.minutes ? { minutes: e.minutes } : {}),
-    ...(e.partial ? { note: "part played" } : {}),
-  }));
-}
-
-export function tflEntries(d: JourneyDay): EntryInput[] {
-  return d.journeys.map((j, i) => ({
-    kind: "other",
-    source: "tfl",
-    external_id: tflId(d.day, j.start, j.title, i),
-    title: j.title,
-    ...(j.start ? { subtitle: j.end ? `${j.start}–${j.end}` : j.start } : {}),
-    group: COMMUTE_GROUP,
-    ...(j.minutes ? { minutes: j.minutes } : {}),
-    ...(j.note ? { note: j.note } : {}),
-  }));
-}
 
 // ---------- Amazon export (Kindle, Audible, Prime Video) ----------
 
@@ -202,22 +116,6 @@ export function iplayerEntries(d: WatchDay): EntryInput[] {
  * way uses it, so the same day from two of them is one entry, not two.
  */
 export const albumDayId = (day: string, title: string, artist?: string) => `${day}:${titleKey(`${title}\u0000${artist ?? ""}`)}`.slice(0, 300);
-
-export const SPOTIFY_SOURCE = "spotify";
-
-/** A day of Spotify's streaming history as listened entries, one per album. */
-export function spotifyHistoryEntries(d: SpotifyDay): EntryInput[] {
-  return d.albums.map((a) => ({
-    kind: "listened",
-    source: SPOTIFY_SOURCE,
-    external_id: albumDayId(d.day, a.title, a.artist),
-    title: a.title,
-    ...(a.artist ? { subtitle: a.artist, group: a.artist } : {}),
-    ...(a.plays > 1 ? { count: a.plays } : {}),
-    minutes: a.minutes,
-    hours: a.hours,
-  }));
-}
 
 /** What a Last.fm entry says, enough to match: its title, subtitle (artist) and group. */
 export type LastfmLine = Pick<EntryInput, "title" | "subtitle" | "group">;

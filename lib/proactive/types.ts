@@ -110,7 +110,7 @@ export interface ProactiveInput {
         mode: TravelMode;
         from: string;
         disruption?: string | null;
-        /** A planner's storage key ("tfl"), "estimate" from the distance, or "none" (a drive with no planner that times drives). */
+        /** A planner's storage key, "estimate" from the distance, or "none" (a drive with no planner that times drives). */
         source?: string;
         /** A live planner's name, for the why: "TfL's Journey Planner". Set only when a planner answered. */
         planner?: string;

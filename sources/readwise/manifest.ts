@@ -11,6 +11,7 @@ export default defineSource({
   order: 650,
   regions: "*",
   hosts: ["readwise.io"],
+  lifeLog: { rule: "Readwise", noteHosts: /(^|\.)readwise\.io$|(^|\.)amazon\.[a-z.]+$/ },
   url: READWISE_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],

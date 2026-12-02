@@ -2,7 +2,7 @@
 // owner's zone (lib/youtube-takeout.ts), for one of the owner's YouTube accounts. One entry per video a day with its
 // plays as count, `<day>:<video id>`; YouTube Music plays are listened, under youtube_music.
 import { ImportInputError, readDays, type Importer } from "../../lib/capabilities/importer";
-import { youtubeEntries } from "../../lib/day-imports";
+import { youtubeEntries } from "./entries";
 import { groupByDay, parseWatchHistory, type DayVideo, type TakeoutDay } from "../../lib/youtube-takeout";
 
 const fail = (m: string) => new ImportInputError(m);

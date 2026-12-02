@@ -126,6 +126,16 @@ export interface GlanceMeta {
   copied?: boolean;
 }
 
+/** The Life log's view of a source. */
+export interface LifeLogMeta {
+  /** The heading of its rule in the recipe's step 3 ("Trakt", "Plex, Jellyfin"): dropped once Your activity writes the source whole. */
+  rule?: string;
+  /** The hosts of its links, for reading an old day note's lines as its entries. */
+  noteHosts?: RegExp;
+  /** Its "other" entries are journeys: Patterns counts them as the commute (lib/patterns-data.ts). */
+  commute?: true;
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
@@ -147,6 +157,12 @@ export interface SourceManifest extends ConnectorPreset {
   entryName?: string;
   /** What Your activity reads from it, as the offer says: "the games you played". */
   activity?: string;
+  /** How the Life log recipe and the old Life log day notes name it (netlify/lib/connectors/recipes.ts, lib/days-convert.ts). */
+  lifeLog?: LifeLogMeta;
+  /** The environment variable an older deploy set its key in, read when no key is pasted (netlify/lib/travel-key.ts). */
+  keyEnv?: string;
+  /** Read only by Athena's own sync and sealed: its tools never reach Claude, in a run or in Ask (netlify/lib/connectors/runner.ts). */
+  sealed?: true;
   /** Country codes it's useful in ("GB"), or "*" for anywhere. */
   regions: "*" | string[];
   /** Every host Athena calls for it. Empty for an MCP-only source (its server's host is the account's URL). */
@@ -196,7 +212,7 @@ export function defineFileSource<const M extends Omit<SourceManifest, "url" | "a
 export const importHome = (m: Pick<SourceManifest, "category" | "importer">): ConnectorCategory => m.importer?.card?.home ?? m.category;
 
 /**
- * The id storage uses for a source: its provider id with hyphens as underscores ("dvsa-mot" → "dvsa_mot").
+ * The id storage uses for a source: its provider id with hyphens as underscores (a-b → a_b).
  * sensitive_blobs takes ^[a-z_]{2,30}$ and day_entries ^[a-z][a-z0-9_]{1,29}$; a valid key fits both.
  */
 export function storageKeyOf(id: string): string {

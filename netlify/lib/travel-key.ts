@@ -14,11 +14,10 @@
  * and never put in an error message.
  */
 import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
-import { TRAVEL_KEY_ENV } from "../../lib/presets/live-travel";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import type { CapabilityId } from "../../lib/sources/types";
 
-/** A keyed source's id (its accounts' provider): "tfl", "google-routes". */
+/** A keyed source's id (its accounts' provider). */
 export type TravelKeyKind = string;
 
 /** The capabilities Athena asks a source for itself, live, rather than through a collection. */
@@ -82,7 +81,7 @@ async function storedKeys(deps: TravelKeyDeps): Promise<Partial<Record<TravelKey
 }
 
 const fromEnv = (kind: TravelKeyKind, deps: TravelKeyDeps) => {
-  const name = (TRAVEL_KEY_ENV as Readonly<Record<string, string>>)[kind];
+  const name = SOURCE_MANIFESTS.find((m) => m.id === kind)?.keyEnv;
   return (name && (deps.env ?? readEnv)(name)?.trim()) || null;
 };
 

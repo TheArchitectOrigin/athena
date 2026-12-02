@@ -17,6 +17,12 @@ function metaFor(source: string): LibraryMeta | undefined {
   return undefined;
 }
 
+/** The sources whose titles are only videos (library kinds ["video"]): their watched entries aren't films or shows. */
+export const VIDEO_SOURCES: readonly string[] = LIBRARY.filter((m) => m.capabilities.library!.kinds?.every((k) => k === "video")).map((m) => storageKeyOf(m.id));
+
+/** What Something to watch tonight calls a source's queued titles, when it says. */
+export const watchlistName = (source: string | null): string | undefined => (source ? metaFor(source)?.watchlist : undefined);
+
 /** Every source value Watch & read takes. */
 export const WATCH_READ_SOURCES: readonly string[] = LIBRARY.flatMap((m) => [storageKeyOf(m.id), ...Object.keys(m.capabilities.library!.writes ?? {})]);
 

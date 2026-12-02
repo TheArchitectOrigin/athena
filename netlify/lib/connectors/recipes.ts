@@ -10,6 +10,7 @@
 import type { RecipeId } from "../../../lib/connector-presets";
 import { NOTE_STYLE } from "../../../lib/writing-style";
 import { fillRegionWords } from "../../../lib/region";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 
 export const BASE_PROMPT = `You are one of Athena's collection agents. Athena is the owner's personal second brain: a database of notes, people, projects and metrics. You run on a schedule with nobody watching. Each run you read recent activity from the owner's connected accounts and write a small number of useful, durable records into Athena.
 
@@ -133,25 +134,12 @@ export const RECIPE_PROMPTS: Record<RecipeId, string> = {
   custom: `Collection: custom. Follow the owner's instructions below, within the rules above. If the instructions would need a write on a source account, you can't: say so in your summary. If you come across travel bookings, orders, appointments, renewals or account alerts, record them with athena_trip_booking, athena_purchase, athena_email_date, athena_renewal and athena_alert rather than notes.`,
 };
 
-/** Step 3's rules for sources Your activity can write whole (activity-recent.ts), by how each starts. Health and places stay: they say what never to write. */
-const WHOLE_RULES: Array<[string, string[]]> = [
-  ["   - Trakt:", ["trakt"]],
-  ["   - Letterboxd:", ["letterboxd"]],
-  ["   - Plex, Jellyfin:", ["plex", "jellyfin"]],
-  ["   - YouTube:", ["youtube"]],
-  ["   - Music (Spotify, Last.fm):", ["spotify", "lastfm"]],
-  ["   - ListenBrainz:", ["listenbrainz"]],
-  ["   - Goodreads:", ["goodreads"]],
-  ["   - Readwise:", ["readwise"]],
-  ["   - Games (Steam):", ["steam"]],
-  ["   - Raindrop.io:", ["raindrop"]],
-  ["   - Eventbrite:", ["eventbrite"]],
-  ["   - Chess (Lichess, Chess.com):", ["lichess", "chesscom"]],
-  ["   - Whoop and Polar:", ["whoop", "polar"]],
-  ["   - Habits (Habitify):", ["habitify"]],
-  ["   - Habits (Todoist):", ["todoist"]],
-  ["   - Reddit and other social accounts:", ["reddit", "bluesky", "mastodon"]],
-];
+/** Step 3's rules for sources Your activity can write whole (activity-recent.ts), by how each starts: each manifest's lifeLog.rule. Health and places stay: they say what never to write. */
+const WHOLE_RULES: Array<[string, string[]]> = (() => {
+  const rules = new Map<string, string[]>();
+  for (const m of SOURCE_MANIFESTS) if (m.lifeLog?.rule) rules.set(`   - ${m.lifeLog.rule}:`, [...(rules.get(`   - ${m.lifeLog.rule}:`) ?? []), m.id]);
+  return [...rules];
+})();
 
 /**
  * The Life log's recipe for one run: without the rules for sources Your

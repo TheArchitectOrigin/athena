@@ -10,10 +10,11 @@ export default defineSource({
   order: 500,
   regions: "*",
   hosts: ["api.trakt.tv"],
+  lifeLog: { rule: "Trakt", noteHosts: /(^|\.)trakt\.tv$/ },
   url: "https://api.trakt.tv",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] }],
-  capabilities: { plays: { kinds: ["watched", "saved"], whole: true, metrics: ["episodes_watched_day", "films_watched_day"] }, library: { kinds: ["film", "tv"], outOf: 10, links: { hosts: ["trakt.tv"], key: (p) => ((p[0] === "movies" || p[0] === "shows") && p[1] ? `trakt:${p[0]}:${p[1].toLowerCase()}` : undefined), title: (url) => url.replace(/^(https:\/\/trakt\.tv\/shows\/[^/]+)\/.*$/i, "$1") } } },
+  capabilities: { plays: { kinds: ["watched", "saved"], whole: true, metrics: ["episodes_watched_day", "films_watched_day"] }, library: { kinds: ["film", "tv"], outOf: 10, watchlist: "Trakt watchlist", links: { hosts: ["trakt.tv"], key: (p) => ((p[0] === "movies" || p[0] === "shows") && p[1] ? `trakt:${p[0]}:${p[1].toLowerCase()}` : undefined), title: (url) => url.replace(/^(https:\/\/trakt\.tv\/shows\/[^/]+)\/.*$/i, "$1") } } },
   loadsHistory: true,
   // Trakt has no scopes: read-only is Athena's own rule (GETs only).
   scope: "",

@@ -11,6 +11,7 @@ export default defineSource({
   order: 820,
   regions: "*",
   hosts: ["api.habitify.me"],
+  lifeLog: { rule: "Habits (Habitify)" },
   url: HABITIFY_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["habits"] }],

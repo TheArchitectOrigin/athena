@@ -11,6 +11,7 @@ export default defineSource({
   order: 710,
   regions: "*",
   hosts: ["lichess.org"],
+  lifeLog: { rule: "Chess (Lichess, Chess.com)", noteHosts: /(^|\.)lichess\.org$/ },
   url: "",
   urlHint: "Your Lichess username",
   address: { section: "Your Lichess", label: "Username", missing: "Add your Lichess username.", text: true },

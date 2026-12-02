@@ -12,6 +12,7 @@ export default defineSource({
   order: 640,
   regions: "*",
   hosts: ["www.polaraccesslink.com", "polarremote.com"],
+  lifeLog: { rule: "Whoop and Polar" },
   url: POLAR_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],

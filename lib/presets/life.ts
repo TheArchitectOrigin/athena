@@ -21,7 +21,7 @@ import { OCTOPUS_API_URL } from "./octopus-meters";
 
 export { OCTOPUS_API_URL };
 
-export type LifeProvider = "habitify" | "monzo" | "starling" | "octopus";
+export type LifeProvider = "monzo" | "starling" | "octopus";
 
 export const HABITIFY_API_URL = "https://api.habitify.me";
 export const MONZO_API_URL = "https://api.monzo.com";

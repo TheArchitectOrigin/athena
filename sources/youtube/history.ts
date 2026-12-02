@@ -4,7 +4,7 @@
  * is one Day entry (watched, or listened for YouTube Music), written through
  * importToDays (netlify/lib/connectors/day-import.ts).
  */
-import { youtubeEntries } from "../../lib/day-imports";
+import { youtubeEntries } from "./entries";
 import type { TakeoutDay } from "../../lib/youtube-takeout";
 import { importToDays, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
 

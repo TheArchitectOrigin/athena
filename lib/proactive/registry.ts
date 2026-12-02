@@ -48,7 +48,7 @@ export const EXTRA_RULE = /^(cap|source):[a-z_]+(:[a-z_]+)?$/;
 export const sourceRule = (key: string): SourceRuleId => `source:${key}`;
 export const duesRule = (key: string): SourceRuleId => `source:${key}:dues`;
 
-/** The source a rule belongs to, by storage key: `source:dvla:dues` → "dvla". Null for core and capability rules. */
+/** The source a rule belongs to, by storage key: `source:<key>:dues` → its key. Null for core and capability rules. */
 export function sourceOfRule(id: string): string | null {
   const m = /^source:([a-z_]+)(?::[a-z_]+)?$/.exec(id);
   return m ? m[1] : null;

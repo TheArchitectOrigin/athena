@@ -14,6 +14,7 @@ import { q } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { listReading } from "./memory";
 import { ratingField } from "./watch-read-sync";
+import { VIDEO_SOURCES } from "./capabilities/library-registry";
 
 export const TASTE_AREAS = ["films", "tv", "books", "youtube", "music"] as const;
 export type TasteArea = (typeof TASTE_AREAS)[number];
@@ -101,17 +102,17 @@ export async function tasteProfile(opts: { area?: TasteArea; from?: string; to?:
   const watched = rows.filter((r) => r.kind === "watched");
   if (want("films")) {
     const films = new Map<string, number>();
-    for (const r of watched) if (!r.grp && r.source !== "youtube" && r.source !== "iplayer") bump(films, r.title);
+    for (const r of watched) if (!r.grp && !VIDEO_SOURCES.includes(r.source) && r.source !== "iplayer") bump(films, r.title);
     out.films = { ...rated("film"), watched_most: top(films, (title, times) => ({ title, times })).filter((f) => f.times > 1) };
   }
   if (want("tv")) {
     const shows = new Map<string, number>();
-    for (const r of watched) if (r.grp && r.source !== "youtube") bump(shows, r.grp, r.count || 1);
+    for (const r of watched) if (r.grp && !VIDEO_SOURCES.includes(r.source)) bump(shows, r.grp, r.count || 1);
     out.tv = { ...rated("tv"), watched_most: top(shows, (show, episodes) => ({ show, episodes })) };
   }
   if (want("books")) out.books = rated("book");
   if (want("youtube")) {
-    const yt = rows.filter((r) => r.source === "youtube" && r.kind === "saved");
+    const yt = rows.filter((r) => VIDEO_SOURCES.includes(r.source) && r.kind === "saved");
     const channels = new Map<string, number>();
     const playlists = new Map<string, number>();
     for (const r of yt) {

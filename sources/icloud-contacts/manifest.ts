@@ -1,6 +1,6 @@
 // iCloud Contacts: CardDAV with an app-specific password (sources/_shared/apple/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { APPLE_ID, ICLOUD_CARDDAV_URL, ICLOUD_HELP } from "../../lib/presets/apple";
+import { APPLE_ID, ICLOUD_CARDDAV_URL, ICLOUD_HELP } from "../_shared/apple/preset";
 
 export default defineSource({
   id: "icloud-contacts",

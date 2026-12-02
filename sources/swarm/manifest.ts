@@ -11,6 +11,7 @@ export default defineSource({
   order: 750,
   regions: "*",
   hosts: ["api.foursquare.com", "foursquare.com"],
+  sealed: true,
   url: SWARM_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["places"] }],

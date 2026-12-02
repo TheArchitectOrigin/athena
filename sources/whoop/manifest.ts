@@ -12,6 +12,7 @@ export default defineSource({
   order: 630,
   regions: "*",
   hosts: ["api.prod.whoop.com"],
+  lifeLog: { rule: "Whoop and Polar" },
   url: WHOOP_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],

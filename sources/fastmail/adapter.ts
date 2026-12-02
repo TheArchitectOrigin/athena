@@ -15,7 +15,7 @@
  * "Let Athena save drafts" on, is a new draft in the Drafts folder
  * (isDraftCreate); nothing can send, move, flag or delete.
  */
-import { FASTMAIL_SESSION_URL, fastmailDirect } from "../../lib/presets/fastmail";
+import { FASTMAIL_SESSION_URL, fastmailDirect } from "./preset";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { canDraft } from "../../lib/connector-presets";
 import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";

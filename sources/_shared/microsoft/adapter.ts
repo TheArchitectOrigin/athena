@@ -14,7 +14,7 @@
  * invite reply for a calendar allowed to answer invites, and a new draft for
  * a mail account allowed to save drafts (never a send).
  */
-import { microsoftDirect, type MicrosoftProvider } from "../../../lib/presets/microsoft";
+import { microsoftDirect, type MicrosoftProvider } from "./preset";
 import { canDraft, canMove, canRsvp, RSVP_TOOL } from "../../../lib/connector-presets";
 
 /** The calendar writes behind "Let Athena add and update events" (lib/capabilities/writes.ts). */

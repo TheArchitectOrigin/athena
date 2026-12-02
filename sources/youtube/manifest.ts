@@ -11,6 +11,7 @@ export default defineSource({
   order: 510,
   regions: "*",
   hosts: ["www.googleapis.com", "oauth2.googleapis.com"],
+  lifeLog: { rule: "YouTube", noteHosts: /(^|\.)youtube\.com$|^youtu\.be$/ },
   url: "https://www.googleapis.com/youtube/v3",
   auth: "oauth",
   connections: [
