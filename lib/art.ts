@@ -36,6 +36,7 @@ import { blindIndex, blindIndexes, currentKeyId, dataKeyConfigured, openBytes, s
 import { qRaw } from "./db";
 import { youtubeId } from "./watch-meta";
 import { NOT_MUSIC, TRACK_SOURCES } from "./music";
+import { VIDEO_SOURCES } from "./capabilities/library-registry";
 
 // ---------- Shapes ----------
 
@@ -887,7 +888,7 @@ export interface ArtExtras {
 /** Kinds that have artwork. Posts, saves, chess, workouts and the rest never get any: they could be people's photos. */
 export const ART_KINDS: readonly string[] = ["watched", "listened", "read", "highlight", "played"];
 /** Sources whose "watched" isn't a film or a show, so TMDB isn't asked. */
-const NOT_TMDB = new Set(["youtube", "youtube_music"]);
+const NOT_TMDB = new Set([...VIDEO_SOURCES, "youtube_music"]);
 
 /** The hints for one day entry, best first. */
 export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[] {
@@ -923,7 +924,7 @@ export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[]
  * audiobooks never.
  */
 export function albumHint(e: { source: string; title: string; subtitle?: string }): ArtHint | null {
-  if ((NOT_MUSIC as readonly string[]).includes(e.source)) return null;
+  if (NOT_MUSIC.includes(e.source)) return null;
   const artist = e.subtitle?.trim();
   if (!artist || !musicKey(artist)) return null;
   const title = e.title.trim();

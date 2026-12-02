@@ -11,6 +11,7 @@ export default defineSource({
   order: 890,
   regions: "*",
   hosts: ["api.raindrop.io"],
+  lifeLog: { rule: "Raindrop.io" },
   aliases: ["bookmarks", "read later", "links"],
   url: RAINDROP_API_URL,
   auth: "token",

@@ -18,7 +18,7 @@ const STATES: readonly FlightState[] = ["on_time", "late", "delayed", "cancelled
 
 /** Where a flight is, from one source. */
 export interface FlightStatus {
-  /** The source's storage key ("opensky"). */
+  /** The source's storage key. */
   provider: string;
   /** "BA 432" */
   flight: string;

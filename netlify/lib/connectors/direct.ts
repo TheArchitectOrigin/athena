@@ -47,9 +47,21 @@ export interface AddressChoice {
   label: string;
 }
 
+/**
+ * Revoking a sign-in at the provider when its account is removed (revoke.ts). `family` groups adapters that share
+ * one OAuth client (Google's): revoking ends every sign-in the client has for that person. `revoke` returns null
+ * when there's nothing to revoke with.
+ */
+export interface SignInRevoker {
+  family: string;
+  revoke(tokens: Record<string, unknown>, client: { client_id: string; client_secret?: string } | undefined, signal: AbortSignal): Promise<Response> | null;
+}
+
 export interface DirectAdapter {
   /** "google", "microsoft": for logs and tests. */
   id: string;
+  /** Its provider's revoke endpoint, when it has one. */
+  revoker?: SignInRevoker;
   /** Does this adapter reach the account? */
   handles(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): boolean;
   /** The tools the account offers, without opening it. */
@@ -97,11 +109,8 @@ export interface DirectAdapter {
   failure(error: unknown): { status: "needs_auth" | "error"; detail: string } | null;
 }
 
-/** Adapters not yet named by a source in sources/. Each line goes when its source moves. */
-const LEGACY_ADAPTERS: DirectAdapter[] = [];
-
-/** Every adapter: the ones sources/ names (sources/server.ts), then the rest. One adapter may serve several sources. */
-export const DIRECT_ADAPTERS: DirectAdapter[] = [...new Set([...SOURCE_SERVERS.flatMap((s) => (s.adapter ? [s.adapter] : [])), ...LEGACY_ADAPTERS])];
+/** Every adapter, as sources/ names them (sources/server.ts). One adapter may serve several sources. */
+export const DIRECT_ADAPTERS: DirectAdapter[] = [...new Set(SOURCE_SERVERS.flatMap((s) => (s.adapter ? [s.adapter] : [])))];
 
 /** The adapter that reaches this account directly, or undefined when it goes through MCP. */
 export function directFor(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): DirectAdapter | undefined {

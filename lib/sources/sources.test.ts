@@ -1,5 +1,6 @@
 // The source registry (sources/): generated lists up to date, manifests that fit storage and the directory, the
-// app kept away from server code, and the count of provider ids named outside sources/ only ever going down.
+// app kept away from server code, no source reaching into another's folder, and provider ids named outside sources/
+// only where ALLOWED says why.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -7,7 +8,6 @@ import { join, relative } from "node:path";
 import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
-import { PRESET_ORDER, presetOrder } from "./order";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 
@@ -33,7 +33,6 @@ test("every manifest fits storage, the directory and its own connections", () =>
     assert.ok(!ids.has(m.id), `${m.id}: one manifest per id`);
     ids.add(m.id);
     assert.match(storageKeyOf(m.id), STORAGE_KEY, `${m.id}: its storage key must fit ^[a-z_]{2,30}$`);
-    if (PRESET_ORDER.includes(m.id)) assert.equal(m.order, presetOrder(m.id), `${m.id}: order is its place in lib/sources/order.ts`);
     assert.ok(m.connections.length, `${m.id}: at least one connection`);
     // A file connection that needs no account (TfL's journey history beside its key) isn't a way to sign in.
     const fileOnly = (c: (typeof m.connections)[number]) => c.via === "import" && m.importer?.attach !== "account" && m.connections.some((x) => x.via !== "import");
@@ -84,21 +83,149 @@ test("the app never imports a source's server code, and manifests import nothing
   }
 });
 
+test("no source imports another source's folder: what two share is in sources/_shared/", () => {
+  const SOURCES = join(ROOT, "sources");
+  for (const f of files(SOURCES)) {
+    const r = relative(SOURCES, f);
+    if (!r.includes("/")) continue; // index.ts and server.ts list every source
+    const own = r.split("/")[0];
+    for (const m of readFileSync(f, "utf8").matchAll(/(?:from\s+|import\()\s*["']([^"']+)["']/g)) {
+      if (!m[1].startsWith(".")) continue;
+      const to = relative(SOURCES, join(f, "..", m[1]));
+      if (to.startsWith("..")) continue;
+      const folder = to.split("/")[0];
+      assert.ok(folder === own || folder === "_shared", `sources/${r} imports sources/${to}`);
+    }
+  }
+});
+
+/** Ids that are also everyday words ("make", "close"), so a literal of one is rarely the source. */
+const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop"];
+
 /**
- * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
- * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.
+ * Provider ids written as string literals in product code outside sources/ (and the region packs): each one that
+ * must stay, by file, with why. Everything else about a source belongs in sources/<id>/, read through the registry.
+ * A move into sources/ takes its line out; a new line needs a reason no manifest field could carry.
  */
-const ALLOWANCE = 446;
-test("provider ids named outside sources/ never go up", () => {
-  const counted = PRESET_ORDER.filter((id) => !["custom", "make", "box", "close", "front", "neon", "monday", "linear"].includes(id));
+const ALLOWED: Array<[file: string, id: string, reason: string]> = [
+  ["app/src/components/amazon-import.ts", "amazon", "its file import sheet posts this format"],
+  ["app/src/components/ask-answer.ts", "reddit", "Ask's topic words for questions about posts"],
+  ["app/src/components/backfill-import.ts", "bearable", "a file format with its own import sheet spec (BackfillFormat)"],
+  ["app/src/components/backfill-import.ts", "daylio", "a file format with its own import sheet spec (BackfillFormat)"],
+  ["app/src/components/backfill-import.ts", "overcast", "a file format with its own import sheet spec (BackfillFormat)"],
+  ["app/src/components/backfill-import.ts", "tfl", "a file format with its own import sheet spec (BackfillFormat)"],
+  ["app/src/components/backfill-marks.ts", "amazon", "a file format with its own import sheet (FileImportFormat)"],
+  ["app/src/components/backfill-marks.ts", "iplayer", "a file format with its own import sheet (FileImportFormat)"],
+  ["app/src/components/brand-logo.ts", "google-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/apple.ts", "icloud-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/apple.ts", "icloud-contacts", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/documents.ts", "google-docs", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/live-travel.ts", "google-routes", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/live-travel.ts", "national-rail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/microsoft.ts", "outlook-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/microsoft.ts", "outlook-mail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/brand-marks/reading-social.ts", "readwise-reader", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
+  ["app/src/components/connector-settings.ts", "gmail", "sample mode's email-rules account"],
+  ["app/src/components/download-import.ts", "iplayer", "the download-file sheets' formats"],
+  ["app/src/components/draft-settings.ts", "slack", "Slack is a draft channel (DraftChannel)"],
+  ["app/src/components/draft-sheet.ts", "gmail", "sample mode's mail accounts, and a draft saved with no provider (Gmail's, from before it was recorded)"],
+  ["app/src/components/draft-sheet.ts", "outlook-mail", "sample mode's second mail account"],
+  ["app/src/components/draft-sheet.ts", "slack", "Slack is a draft channel (DraftChannel), not only a source"],
+  ["app/src/components/iplayer-import.ts", "iplayer", "its file import sheet posts this format"],
+  ["app/src/components/notion-write.ts", "notion", "Notion's own \"Let Athena create pages\" panel"],
+  ["app/src/components/person-memory.ts", "slack", "Slack is a person identity kind (@handle)"],
+  ["app/src/db/documents.ts", "google-docs", "sample mode's pretend account"],
+  ["app/src/db/documents.ts", "notion", "sample mode's pretend account"],
+  ["app/src/db/health.ts", "oura", "sample mode's connected accounts"],
+  ["app/src/db/health.ts", "strava", "sample mode's connected accounts"],
+  ["app/src/db/health.ts", "withings", "sample mode's connected accounts"],
+  ["app/src/db/item-accounts.ts", "gmail", "sample mode's accounts"],
+  ["app/src/db/item-accounts.ts", "google-calendar", "sample mode's accounts"],
+  ["app/src/db/scheduling.ts", "google-calendar", "sample mode's calendars"],
+  ["app/src/db/scheduling.ts", "icloud-calendar", "sample mode's calendars"],
+  ["app/src/editor/link-data.ts", "apple-music", "sample mode's link previews"],
+  ["app/src/editor/link-data.ts", "spotify", "sample mode's link previews"],
+  ["app/src/editor/link-data.ts", "youtube", "sample mode's link previews"],
+  ["app/src/editor/link-render.ts", "apple-music", "an embed's button and colour, beside other embed providers"],
+  ["app/src/lib/collection-words.ts", "todoist", "habits are read only with a token; signed in, it's Todoist's MCP"],
+  ["app/src/types.ts", "slack", "Slack is an identity kind and a draft channel"],
+  ["app/src/views/ask.ts", "google-docs", "sample mode's drafts and send-to cards"],
+  ["app/src/views/ask.ts", "notion", "sample mode's drafts and send-to cards"],
+  ["app/src/views/ask.ts", "slack", "sample mode's drafts and send-to cards"],
+  ["app/src/views/connect.ts", "amazon", "opens the format's own import sheet"],
+  ["app/src/views/connect.ts", "iplayer", "opens the format's own import sheet"],
+  ["app/src/views/habits.ts", "todoist", "Todoist logs only done days, so no \"of N\" (HabitsMeta can't say so yet)"],
+  ["app/src/views/health.ts", "polar", "recovery scales differ by service"],
+  ["app/src/views/health.ts", "strava", "workouts always merge Strava's, and the line names it"],
+  ["app/src/views/health.ts", "whoop", "recovery scales differ by service"],
+  ["app/src/views/money.ts", "dropbox", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "github", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "letterboxd", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "netflix", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "notion", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "octopus", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "oura", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "plex", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "readwise", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "spotify", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "strava", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "todoist", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "whoop", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["app/src/views/money.ts", "youtube", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
+  ["lib/art.ts", "letterboxd", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
+  ["lib/art.ts", "spotify", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
+  ["lib/art.ts", "steam", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
+  ["lib/art.ts", "youtube", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
+  ["lib/assistant.ts", "slack", "the label for a Slack-channel draft"],
+  ["lib/carriers.ts", "amazon", "Amazon as a parcel carrier, not the order import"],
+  ["lib/data-box.ts", "slack", "the Slack identity's blind-index purpose, stored"],
+  ["lib/day-imports.ts", "iplayer", "the iPlayer download's Day entries source (IPLAYER_SOURCE)"],
+  ["lib/draft-prefs.ts", "slack", "Slack's place in the draft channel order"],
+  ["lib/drafts.ts", "gmail", "a draft saved before its provider was recorded is Gmail's"],
+  ["lib/drafts.ts", "slack", "Slack is a draft channel and identity kind (MessageChannel, SlackPort)"],
+  ["lib/embeds.ts", "apple-music", "an embed provider (beside Vimeo and Loom), not an account"],
+  ["lib/embeds.ts", "spotify", "an embed provider (beside Vimeo and Loom), not an account"],
+  ["lib/embeds.ts", "youtube", "an embed provider (beside Vimeo and Loom), not an account"],
+  ["lib/flow-draft.ts", "gmail", "an example account in the flow-drafting prompt"],
+  ["lib/iplayer-export.ts", "iplayer", "the iPlayer download's entries name their source"],
+  ["lib/memory.ts", "slack", "Slack is a person identity kind, stored in identities.kind and its blind indexes"],
+  ["lib/music-genre-store.ts", "spotify", "the same stored value, as a type"],
+  ["lib/places-visits.ts", "swarm", "the check-in rows in sealed location storage are named for Swarm, and the merge reads its check-in shape"],
+  ["lib/playlists.ts", "spotify", "a value stored on playlist rows"],
+  ["lib/recurring.ts", "netflix", "merchant names in an example of the merchant key, not accounts"],
+  ["lib/recurring.ts", "spotify", "merchant names in an example of the merchant key, not accounts"],
+  ["lib/shared-scope-db.ts", "slack", "the Slack accounts the SlackPort scope reads"],
+  ["lib/skill-fetch.ts", "github", "a skill link to a GitHub repository, not an account"],
+  ["lib/steps.ts", "slack", "the step line for writing a Slack message"],
+  ["lib/taste.ts", "iplayer", "iPlayer's programmes aren't films"],
+  ["lib/taste.ts", "spotify", "Music's saved songs and albums are Spotify's own entry notes"],
+  ["lib/taste.ts", "youtube", "TASTE_AREAS' public area name, part of the taste profile's API"],
+  ["lib/team-share-store.ts", "slack", "the Slack identity kind in a query on identities.kind"],
+  ["lib/team-share.ts", "github", "a shared folder link to a GitHub repository, not an account"],
+  ["lib/trip-text.ts", "amazon", "a merchant's name in a receipt"],
+  ["lib/writing-style.ts", "slack", "Slack is a message channel with its own writing style"],
+  ["netlify/functions/api.ts", "slack", "the Slack identity in the people lookup's query"],
+  ["netlify/functions/mcp.ts", "slack", "the Slack identity kind in the MCP tool's enum"],
+  ["netlify/lib/connectors/mcp-client.ts", "notion", "callNotionWrite checks the account is Notion's before notionWriteProblem allows its page tools"],
+  ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
+  ["netlify/lib/days/amazon-import.ts", "amazon", "Amazon's order import writes its own entries"],
+  ["netlify/lib/music-genres.ts", "spotify", "where a genre came from, stored in Music's genre cache"],
+];
+
+test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {
+  const counted = SOURCE_MANIFESTS.map((m) => m.id).filter((id) => !WORDS.includes(id));
   const pattern = new RegExp(`["'\`](${counted.map((id) => id.replace(/[-]/g, "\\-")).join("|")})["'\`]`, "g");
-  let n = 0;
+  const found = new Set<string>();
   for (const dir of ["lib", "netlify", "app/src"])
     for (const f of files(join(ROOT, dir))) {
       const r = relative(ROOT, f);
-      if (/\.test\.ts$|fixtures|\/sample-|sources-golden|lib\/sources\/order\.ts/.test(r)) continue;
-      n += (readFileSync(f, "utf8").match(pattern) ?? []).length;
+      if (/\.test\.ts$|fixtures|\/sample-|sources-golden/.test(r)) continue;
+      for (const m of readFileSync(f, "utf8").matchAll(pattern)) found.add(`${r} ${m[1]}`);
     }
-  console.log(`provider ids outside sources/: ${n}`);
-  assert.ok(n <= ALLOWANCE, `${n} provider ids outside sources/, allowance ${ALLOWANCE}`);
+  const allowed = new Set(ALLOWED.map(([f, id]) => `${f} ${id}`));
+  assert.equal(allowed.size, ALLOWED.length, "one line per file and id");
+  const extra = [...found].filter((k) => !allowed.has(k));
+  assert.deepEqual(extra, [], "named outside sources/: move it into the source's folder or manifest, or add it to ALLOWED with why");
+  const gone = [...allowed].filter((k) => !found.has(k));
+  assert.deepEqual(gone, [], "no longer named there: take it out of ALLOWED");
 });

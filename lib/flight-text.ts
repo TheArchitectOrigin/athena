@@ -120,7 +120,7 @@ export interface FlightStatusReportDeps {
   now: Date;
   today: string;
   tz: string;
-  /** Which source answers: its storage key ("opensky"). */
+  /** Which source answers: its storage key. */
   provider: string;
   lookup: (b: BookingLike) => Promise<FlightStatus | null>;
 }

@@ -15,7 +15,7 @@ if (url) {
 test("a day written under the old habit ids keeps them; a new day takes the contract's", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { qRaw, q } = await import("../../../lib/db");
   const { writeEntries } = await import("../../../lib/days");
-  const { habitifyRows } = await import("./activity-recent");
+  const { habitifyRows } = await import("../../../sources/habitify/recent");
   const { keepOldHabitIds } = await import("./media-sync");
   await qRaw(`DELETE FROM day_entries`);
 

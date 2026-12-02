@@ -8,7 +8,7 @@ import { h } from "../lib/dom";
 import { openSheet } from "../components/sheet";
 import type { FlowTrigger } from "../../../lib/flow-types";
 import type { EventFilter, TeamWeekday } from "../../../lib/team-types";
-import { EMAIL_KINDS, WEEK } from "../team/trigger-editor-words";
+import { connectorForKind, EMAIL_KINDS, WEEK } from "../team/trigger-editor-words";
 import { segmented, switchInput } from "./parts";
 import { DATE_KINDS, triggerWords } from "./words";
 import { NOTE_FROM } from "../../../lib/note-from";
@@ -24,15 +24,15 @@ const ARRIVALS: ReadonlyArray<{ id: string; label: string; event: EventFilter }>
   { id: "saved:link", label: "You save a link", event: { source: "saved", savedAction: "saved" } },
   { id: "note:new", label: "A note is added", event: { source: "note", from: "any" } },
   { id: "note", label: "You tag a note", event: { source: "note", tag: "" } },
-  { id: "linear", label: "A Linear issue is assigned to you", event: { source: "collected", connector: "linear", kind: "issue" } },
-  { id: "calendar", label: "A calendar event is added", event: { source: "collected", connector: "google-calendar", kind: "event" } },
+  { id: "linear", label: "A Linear issue is assigned to you", event: { source: "collected", connector: connectorForKind("issue"), kind: "issue" } },
+  { id: "calendar", label: "A calendar event is added", event: { source: "collected", connector: connectorForKind("event"), kind: "event" } },
 ];
 
 function arrivalId(e: EventFilter): string {
   if (e.source === "saved") return e.savedAction?.startsWith("gift") ? "saved:gift" : "saved:link";
   if (e.source === "note") return e.from ? "note:new" : "note";
-  if (e.connector === "linear") return "linear";
-  if (e.connector === "google-calendar") return "calendar";
+  if (e.connector && e.connector === connectorForKind("issue")) return "linear";
+  if (e.connector && e.connector === connectorForKind("event")) return "calendar";
   return `mail:${e.kind ?? "email"}`;
 }
 

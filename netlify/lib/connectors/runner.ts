@@ -109,7 +109,7 @@ import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
 import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";
 import { runWorkSync } from "./work-sync";
 import { runCalendarSync, withoutCoveredSync } from "./calendar-sync";
-import { activitySources, addRatings, applyTraktRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
+import { activitySources, addRatings, applyRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
 import { artStorable, fillDayArt } from "../../../lib/art";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { contactsDirectory, type ContactsDirectory } from "./icloud-people";
@@ -120,6 +120,10 @@ import { SYNC_KINDS, SYNC_SOURCES, syncWatchRead } from "../../../lib/watch-read
 import { copyTripItAccounts } from "../../../sources/tripit/trips";
 import { checkBudget, isBudgetUnchecked, recordUsage } from "../../../lib/spend";
 import { errorDetail, stackLines } from "../../../lib/error-detail";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+
+/** Read by Athena's own syncs and sealed, never by Claude: a manifest that says `sealed`, and the banks and the meter. */
+const readByAthena = (provider: string): boolean => SOURCE_MANIFESTS.some((m) => m.id === provider && m.sealed) || isSealedSync(provider);
 
 const MAX_TURNS = 40;
 /** Background functions stop at 15 minutes; leave room to record the run. */
@@ -1090,7 +1094,7 @@ export class AthenaWriter {
     private readonly tz: string,
   ) {}
 
-  /** The providers of this run's accounts ("linear", "gmail"): a Team event's connector (lib/team-events.ts). */
+  /** The providers of this run's accounts: a Team event's connector (lib/team-events.ts). */
   providers: string[] = [];
 
   /**
@@ -2116,7 +2120,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       }
       opened.push(open);
       // Swarm, banks and the meter are read by Athena's own syncs below, never by Claude: where you've been, what you spent and when you're home stay sealed (sources/swarm/sync.ts, money-sync.ts).
-      if (open.connector.provider === "swarm" || isSealedSync(open.connector.provider)) {
+      if (readByAthena(open.connector.provider)) {
         await markConnectorUsed(id);
         continue;
       }
@@ -2124,9 +2128,9 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       while (usedPrefixes.has(prefix)) prefix = `${prefix}_${usedPrefixes.size + 1}`;
       usedPrefixes.add(prefix);
       const recent = hourly.get(id);
-      // A week back for Last.fm and ListenBrainz, for scrobbles that arrived late; Trakt's ratings go on the day's entries.
+      // A week back, for plays that arrived late; an account's ratings go on the day's entries.
       if (recent) await syncRecent(id, { budgetMs: 60_000, source: recent.collection, mates: recent.mates, clock: () => now.getTime(), lookbackMs: 7 * 86_400_000, lifeLogSource: collection.source }).catch((error) => console.error("Athena collect: the last hourly check failed", error instanceof Error ? error.message : "unknown error"));
-      if (recent && open.connector.provider === "trakt") await applyTraktRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
+      if (recent?.ratingsSince) await applyRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
       step = `listing ${open.connector.name}'s tools`;
       const listed = (await listAllowedTools(open)).filter((t) => !recent?.tools.includes(t.name));
       allowed.set(open, new Set(listed.map((t) => t.name)));
@@ -2152,7 +2156,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     if (opened.length === 0) throw new RunStop(blockedRunError(blocked));
     // Swarm check-ins, then names and weather for waiting days (lib/places-visits.ts).
     const placesNote = collection.recipe === "life-log" ? [await syncPlaces(opened, { now, tz, lifeLogSource: collection.source }).catch(() => ""), await syncMoneyHome(opened, { now, tz }).catch(() => ""), await syncPlaylists(opened, { now }).catch(() => "")].filter(Boolean).join(" ") : "";
-    if (sourceTools.size === 0 && opened.every((o) => o.connector.provider === "swarm" || isSealedSync(o.connector.provider))) {
+    if (sourceTools.size === 0 && opened.every((o) => readByAthena(o.connector.provider))) {
       await finishRun(runId, { status: "succeeded", summary: placesNote || "Nothing new.", stats: final() });
       return;
     }
@@ -2167,7 +2171,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
 
     // ---- before Claude: anything new? which emails matter? (precheck.ts, Jev) ----
     step = "checking for anything new";
-    const check = await precheck({ collection, run, opened: opened.filter((o) => o.connector.provider !== "swarm" && !isSealedSync(o.connector.provider)), allowed, unreachable: skipped.length, tz });
+    const check = await precheck({ collection, run, opened: opened.filter((o) => !readByAthena(o.connector.provider)), allowed, unreachable: skipped.length, tz });
     stats.triaged_out = check.triagedOut;
     const hourlySources = [...new Set([...[...hourly.values()].map((r) => r.source), ...activity.map((a) => a.source)])];
     // New plays from the hourly check still want the day's line.
@@ -2388,7 +2392,7 @@ export async function collectOneItem(
   const open = await (opts.open ?? openConnector)(item.connectorId);
   try {
     const connector = open.connector;
-    if (connector.provider === "swarm" || isSealedSync(connector.provider)) throw new Error(`${connector.name} is read by Athena itself, not saved from Ask.`);
+    if (readByAthena(connector.provider)) throw new Error(`${connector.name} is read by Athena itself, not saved from Ask.`);
     const collection = await collectionForItem(connector, opts.collections);
     const tz = await getOwnerTimeZone();
     const stats = { turns: 0, tool_calls: 0, source_calls: 0, notes_created: 0, notes_updated: 0, skipped_dismissed: 0, archived: 0, restored: 0, events_created: 0, events_updated: 0,

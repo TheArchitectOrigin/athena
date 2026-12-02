@@ -6,7 +6,8 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { mediaServerNet, openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "../../../sources/plex/adapter";
+import { mediaServerNet } from "../../../sources/_shared/media-server/net";
+import { openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "../../../sources/plex/adapter";
 import { jellyfinAddress, jellyfinAdapter, openJellyfin, ownerUser } from "../../../sources/jellyfin/adapter";
 import * as M from "./fixtures/media-servers";
 

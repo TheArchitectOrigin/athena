@@ -34,4 +34,5 @@ export default defineSource({
   ],
   recipes: ["calendar-meetings", "custom"],
   help: "Signs in with your Circleback account, read-only.",
+  app: { noMark: true },
 });

@@ -35,4 +35,5 @@ export default defineSource({
   recipes: ["work-activity", "work-sync", "custom"],
   ask: { tools: ["search_issues", "search_pull_requests", "issue_read", "pull_request_read"] },
   help: "GitHub's hosted MCP server. Paste a fine-grained personal access token with read-only access to the repositories you want collected.",
+  app: { keyGuide: { steps: [{ title: "Make a fine-grained token", sub: "Pick the repositories, then give Contents, Issues, Pull requests and Metadata read-only access.", open: "https://github.com/settings/personal-access-tokens/new" }] }, keyShape: { test: /^(github_pat_|ghp_|gho_)[A-Za-z0-9_]{20,}$/, hint: "GitHub keys start with github_pat_." }, trigger: { label: "GitHub", kind: "pull-request", when: "a GitHub pull request comes in", order: 3 } },
 });

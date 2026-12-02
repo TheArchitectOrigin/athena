@@ -3,7 +3,7 @@
 // watching) and film (as watched) into Watch & read under `show:<title key>` and `film:<title key>`.
 import { ImportInputError, readDays, text, type Importer } from "../../lib/capabilities/importer";
 import type { WatchReadInput } from "../../lib/capabilities/library";
-import { netflixEntries } from "../../lib/day-imports";
+import { netflixEntries } from "./entries";
 import { groupViewsByDay, parseViewingActivity, titleKey, type DayWatch, type NetflixDay } from "../../lib/netflix-csv";
 
 const fail = (m: string) => new ImportInputError(m);

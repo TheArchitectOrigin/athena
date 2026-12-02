@@ -18,7 +18,8 @@ import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { PLEX_DIRECTORY_URL } from "../../lib/presets/media-travel";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { assertPublicHost, publicFetch } from "../../netlify/lib/connectors/icons";
+import { publicFetch } from "../../netlify/lib/connectors/icons";
+import { mediaServerNet } from "../_shared/media-server/net";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -40,8 +41,6 @@ import {
 /** Plex's own account owner on every server. */
 export const PLEX_OWNER_ACCOUNT = 1;
 const PROBE_TIMEOUT_MS = 8_000;
-/** The check that a server address is public (icons.ts). Tests swap it, since they can't look names up. */
-export const mediaServerNet = { assertPublic: assertPublicHost };
 
 export const PLEX_UNREACHABLE =
   "Athena can't reach your Plex server from the internet. In Plex, open Settings, then Remote Access, and check it says Fully accessible outside your network.";

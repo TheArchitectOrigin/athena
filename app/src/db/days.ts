@@ -33,7 +33,7 @@ export const addEntry = (date: string, entry: ManualEntryInput) =>
 /** Delete an entry added by hand (anything else is hidden instead). */
 export const removeEntry = (date: string, id: string) => request<{ ok: true }>(`/days/${encodeURIComponent(date)}/entries/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-/** Filters: kind, from, to, source ("trakt"), place (a place's name), person (a person's name or id). */
+/** Filters: kind, from, to, source (a source id), place (a place's name), person (a person's name or id). */
 export const searchDays = (q: string, opts: { kind?: string; from?: string; to?: string; source?: string; place?: string; person?: string } = {}) =>
   request<DaySearch>(`/days/search?${new URLSearchParams({ q, ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v)) })}`);
 

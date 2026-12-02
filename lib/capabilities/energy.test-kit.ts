@@ -9,7 +9,7 @@
  *
  *   energyContract("Octopus Energy", {
  *     manifest, implementation: octopusEnergy, tz: "UTC",
- *     connector: { id: "o1", provider: "octopus", url: address }, secrets: { token: "sk_test" },
+ *     connector: { id: "o1", provider: manifest.id, url: address }, secrets: { token: "sk_test" },
  *     fixtures: () => stub(...), refused: () => stub(...401),
  *     window: { after: "2026-11-06", before: "2026-11-07", days: { "2026-11-06": { kwh: 8.4 } } },
  *   });

@@ -4,7 +4,7 @@
 import { defineServer } from "../../netlify/lib/sources";
 import type { ImportServer } from "../../netlify/lib/days/importer";
 import { goodreadsAdapter } from "./adapter";
-import { goodreadsRecent } from "../../netlify/lib/connectors/activity-recent";
+import { goodreadsRecent } from "./recent";
 import { importBooks, libraryTarget, rememberImportedBooks } from "./library";
 import type { LibraryDay } from "../../lib/goodreads-csv";
 import { goodreadsImporter } from "./importer";

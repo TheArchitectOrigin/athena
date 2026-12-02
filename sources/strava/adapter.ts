@@ -17,7 +17,7 @@
 import { STRAVA_API_URL, STRAVA_SCOPE } from "../../lib/presets/health";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { DirectAccount, DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -307,8 +307,19 @@ export const stravaHealth: HealthImplementation = {
   day: daySummary,
 };
 
+/** Strava's deauthorize endpoint, for a removed account (netlify/lib/connectors/revoke.ts). */
+const stravaRevoker: SignInRevoker = {
+  family: "strava",
+  revoke: (t, _client, signal) => {
+    const token = typeof t.access_token === "string" && t.access_token ? t.access_token : undefined;
+    if (!token) return null;
+    return fetch("https://www.strava.com/oauth/deauthorize", { method: "POST", body: new URLSearchParams({ access_token: token }), signal });
+  },
+};
+
 export const stravaAdapter: DirectAdapter = {
   id: "strava",
+  revoker: stravaRevoker,
   /** Your activity: read every hour without a model (activity-recent.ts). */
   recent: healthRecent(storageKeyOf(manifest.id), stravaHealth),
   handles: (c) => c.provider === "strava" && c.auth_type === "oauth",

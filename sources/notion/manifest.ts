@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
 import { NOTION_WRITE_TOOLS } from "./tools";
+import { isNotionUrl, notionPreview } from "../../lib/link-preview-sources";
 
 export default defineSource({
   id: "notion",
@@ -14,6 +15,8 @@ export default defineSource({
   hosts: [],
   url: "https://mcp.notion.com/mcp",
   auth: "oauth",
+  // A notion.so or *.notion.site link, read through notion-fetch, so a private page gets its real title.
+  linkPreview: { tool: "notion-fetch", matches: isNotionUrl, read: notionPreview },
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: ["documents"] }],
   capabilities: {
     documents: {

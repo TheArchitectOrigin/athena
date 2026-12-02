@@ -6,7 +6,7 @@
  *   triggersFromText("Every Friday at 5, sum up my week") → [{ kind: "schedule", days: [5], time: "17:00" }]
  */
 import type { TeamTriggerInput } from "../../../lib/team-types";
-import { WEEK } from "./trigger-editor-words";
+import { connectorForKind, WEEK } from "./trigger-editor-words";
 
 const IRREGULAR: Record<string, string> = { do: "Does", go: "Goes", have: "Has", be: "Is" };
 
@@ -58,10 +58,10 @@ export function triggersFromText(text: string): TeamTriggerInput[] {
         : /\b(flights?|bookings?|trains?|hotels?)\b/.test(t) && /\b(email|gmail|changed?|cancel+ed|delay(?:ed)?)\b/.test(t)
           ? "booking"
           : null;
-  if (mailKind) out.push({ kind: "event", event: { source: "collected", connector: "gmail", kind: mailKind } });
-  else if (/\blinear\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: "linear", kind: "issue" } });
-  else if (/\b(email|gmail)\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: "gmail", kind: "email" } });
-  else if (/\bcalendar\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: "google-calendar", kind: "event" } });
+  if (mailKind) out.push({ kind: "event", event: { source: "collected", connector: connectorForKind("email"), kind: mailKind } });
+  else if (/\blinear\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: connectorForKind("issue"), kind: "issue" } });
+  else if (/\b(email|gmail)\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: connectorForKind("email"), kind: "email" } });
+  else if (/\bcalendar\b/.test(t)) out.push({ kind: "event", event: { source: "collected", connector: connectorForKind("event"), kind: "event" } });
   else if (/\bgift idea\b/.test(t)) out.push({ kind: "event", event: { source: "saved", savedAction: "gift-idea" } });
   else if (/\bwhen i save\b|\bsaved? (a )?link\b/.test(t)) out.push({ kind: "event", event: { source: "saved" } });
   else {

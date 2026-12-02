@@ -14,7 +14,7 @@
  *    the bank feed already counts this spend.
  *  - a ride's pick-up and drop-off addresses and the Places they are, sealed:
  *    one row per day, domain 'location', source 'rides'. lib/places-visits.ts
- *    reads its own sources by name ('timeline', 'swarm', 'day'), so this row
+ *    reads its own sources by name (its timeline, check-in and day rows), so this row
  *    sits beside them untouched; after a key rotation the backfill re-seals
  *    both with every other day row (lib/encryption.ts ENCRYPTED).
  *

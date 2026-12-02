@@ -1,6 +1,7 @@
 // YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
+import { googleClientGuide } from "../_shared/google/setup";
 
 export default defineSource({
   id: "youtube",
@@ -11,6 +12,7 @@ export default defineSource({
   order: 510,
   regions: "*",
   hosts: ["www.googleapis.com", "oauth2.googleapis.com"],
+  lifeLog: { rule: "YouTube", noteHosts: /(^|\.)youtube\.com$|^youtu\.be$/ },
   url: "https://www.googleapis.com/youtube/v3",
   auth: "oauth",
   connections: [
@@ -30,4 +32,5 @@ export default defineSource({
   glance: { tools: ["list_liked_videos", "list_subscriptions"] },
   importer: { format: "youtube", attach: "account", accepts: { ext: ["zip", "json", "html"], mime: ["application/zip", "application/json", "text/html"] } },
   help: "Use the Google client you made for Gmail, if you have one. In that Google Cloud project, turn on the YouTube Data API v3, add the address above to the client, then paste its ID and secret. YouTube doesn't share your watch history with apps, so Athena sees the videos you like, your playlists and your subscriptions.",
+  app: { clientGuide: googleClientGuide({ name: "YouTube Data API v3", id: "youtube.googleapis.com" }) },
 });

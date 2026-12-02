@@ -126,6 +126,54 @@ export interface GlanceMeta {
   copied?: boolean;
 }
 
+/** The Life log's view of a source. */
+export interface LifeLogMeta {
+  /** The heading of its rule in the recipe's step 3 ("Trakt", "Plex, Jellyfin"): dropped once Your activity writes the source whole. */
+  rule?: string;
+  /** The hosts of its links, for reading an old day note's lines as its entries. */
+  noteHosts?: RegExp;
+  /** Its "other" entries are journeys: Patterns counts them as the commute (lib/patterns-data.ts). */
+  commute?: true;
+}
+
+/**
+ * One numbered setup step (app/src/components/setup-steps.ts). `copy` is Athena's redirect address, or its host alone;
+ * `fields` places the client ID, the secret, both, or the key in this step. A guide with no `fields` step gets a last
+ * "Paste it here".
+ */
+export interface GuideStep {
+  title: string;
+  sub?: string;
+  open?: string;
+  /** A path on the server typed in the form's address field (Mastodon's). */
+  openOn?: string;
+  copy?: "redirect" | "host";
+  fields?: "id" | "secret" | "both" | "key";
+}
+export interface SetupGuideMeta {
+  steps: GuideStep[];
+  heads_up?: string;
+  minutes?: number;
+}
+
+/** What the app shows for a source beyond the preset's fields. */
+export interface SourceAppMeta {
+  /** Steps for making its own sign-in client. */
+  clientGuide?: SetupGuideMeta;
+  /** Where to find its key. */
+  keyGuide?: SetupGuideMeta;
+  /** How its keys look, so a wrong paste is caught before it's sent. */
+  keyShape?: { test: RegExp; hint: string };
+  /** No mark Athena can draw faithfully: it shows its category icon (app/src/components/brand-logo.ts). */
+  noMark?: true;
+  /** Directory groups it also shows under, besides its category ("food", "habits"). */
+  alsoIn?: string[];
+  /** Terms the owner accepts by connecting, said at the foot of the add form. */
+  terms?: string;
+  /** What it can set a Team trigger off with; `order` is its place in setup's list. */
+  trigger?: { label: string; kind: string; when: string; order: number };
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
@@ -147,6 +195,12 @@ export interface SourceManifest extends ConnectorPreset {
   entryName?: string;
   /** What Your activity reads from it, as the offer says: "the games you played". */
   activity?: string;
+  /** How the Life log recipe and the old Life log day notes name it (netlify/lib/connectors/recipes.ts, lib/days-convert.ts). */
+  lifeLog?: LifeLogMeta;
+  /** The environment variable an older deploy set its key in, read when no key is pasted (netlify/lib/travel-key.ts). */
+  keyEnv?: string;
+  /** Read only by Athena's own sync and sealed: its tools never reach Claude, in a run or in Ask (netlify/lib/connectors/runner.ts). */
+  sealed?: true;
   /** Country codes it's useful in ("GB"), or "*" for anywhere. */
   regions: "*" | string[];
   /** Every host Athena calls for it. Empty for an MCP-only source (its server's host is the account's URL). */
@@ -154,10 +208,26 @@ export interface SourceManifest extends ConnectorPreset {
   /** Read history on connect (netlify/lib/connectors/backfill.ts); the adapter has a `backfill`. */
   loadsHistory?: boolean;
   /**
+   * The pre-check's "what's new" listing for an account that isn't mail, calendar or the Life log
+   * (netlify/lib/connectors/precheck.ts): the tool, the argument that takes the last good run's time, and the rest.
+   */
+  newSince?: { tool: string; param: string; args?: Record<string, unknown> };
+  /** The id a collection files an item under, from the item's link (an email thread, an event, a meeting). */
+  itemId?: (url: URL) => string | null;
+  /** Links a tool's result points at without writing them out (Granola's meeting ids). */
+  resultLinks?: (text: string) => string[];
+  /**
+   * Link previews through a connected account (netlify/lib/rich-links/connector-previews.ts): the links it reads, the
+   * read tool that takes the link as `id`, and the preview from its answer.
+   */
+  linkPreview?: { tool: string; matches(url: URL): boolean; read(answer: string): { title: string; summary: string | null; site_name: string; author: null } | null };
+  /**
    * Panels on the account's page that only this source has (app/src/components/account-panels.ts SOURCE_PANELS):
    * "playlists", "watch-history". Panels for a capability come from `connections` and need no flag.
    */
   panels?: string[];
+  /** What the app shows for it beyond the preset's fields. */
+  app?: SourceAppMeta;
   /** Dates it keeps in Life admin, by kind ("inspection", "tax"). */
   dues?: Record<string, DueKind>;
   notifications?: SourceNotification[];
@@ -181,8 +251,11 @@ export function defineFileSource<const M extends Omit<SourceManifest, "url" | "a
 /** The category a source's file import sits in, in the directory: its importer's, else the source's. */
 export const importHome = (m: Pick<SourceManifest, "category" | "importer">): ConnectorCategory => m.importer?.card?.home ?? m.category;
 
+/** An account Athena never signs in to: everything it gives comes from files (Netflix). */
+export const fileAccount = (m: Pick<SourceManifest, "account" | "connections"> | undefined): boolean => !!m && m.account !== false && m.connections.every((c) => c.via === "import");
+
 /**
- * The id storage uses for a source: its provider id with hyphens as underscores ("dvsa-mot" → "dvsa_mot").
+ * The id storage uses for a source: its provider id with hyphens as underscores (a-b → a_b).
  * sensitive_blobs takes ^[a-z_]{2,30}$ and day_entries ^[a-z][a-z0-9_]{1,29}$; a valid key fits both.
  */
 export function storageKeyOf(id: string): string {
@@ -204,3 +277,6 @@ export function connectionFor(
     cs.find((c) => c.auth === account.auth_type && c.oauthRoute === undefined);
   return pick(m.connections.filter((c) => c.via !== "import")) ?? pick(m.connections);
 }
+
+/** A link's query parameter, in its search or after the # (Outlook's item links put it there). */
+export const linkParam = (url: URL, name: string): string | null => url.searchParams.get(name) ?? new URLSearchParams(url.hash.replace(/^#[^?]*\?/, "")).get(name);

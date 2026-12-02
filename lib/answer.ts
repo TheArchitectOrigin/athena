@@ -229,7 +229,7 @@ export interface LinkInfo {
 
 /** One connected account, open for the length of an answer. */
 export interface SourceAccount {
-  /** Unique and safe in a tool name: "granola", "gmail_work". */
+  /** Unique and safe in a tool name: its provider id, with the account's label when there's more than one (`mail_work`). */
   key: string;
   /** As the owner knows it: "Granola", "Gmail (work)". */
   name: string;

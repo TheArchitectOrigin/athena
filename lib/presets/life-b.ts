@@ -15,7 +15,6 @@
  * All three have history, which Athena loads when the account is connected
  * (backfill-tools.ts).
  */
-export type LifeBProvider = "listenbrainz" | "raindrop" | "eventbrite";
 
 export const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org/1";
 export const RAINDROP_API_URL = "https://api.raindrop.io/rest/v1";

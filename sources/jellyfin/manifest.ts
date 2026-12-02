@@ -12,6 +12,7 @@ export default defineSource({
   regions: "*",
   // The owner's own server, at the address they give: any public host.
   hosts: ["*"],
+  lifeLog: { rule: "Plex, Jellyfin" },
   url: "",
   urlHint: "https://jellyfin.you.com",
   address: { section: "Your server", label: "Address", missing: "Paste your Jellyfin server's address." },
@@ -35,4 +36,5 @@ export default defineSource({
     paste: { title: "Paste it here" },
     heads_up: "Athena reads only what the server's administrator watches. Anyone else on your server stays private.",
   },
+  app: { keyShape: { test: /^[a-f0-9]{32}$/i, hint: "Jellyfin keys are 32 letters and numbers." } },
 });

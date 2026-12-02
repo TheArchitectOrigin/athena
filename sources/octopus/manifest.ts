@@ -35,4 +35,5 @@ export default defineSource({
     paste: { title: "Paste the API key here", sub: "Athena only reads your meters. You need a smart meter for half-hourly figures." },
   },
   help: "Athena reads how much electricity and gas you used each half hour, from whichever meters you add. Half-hourly use shows when you're home, so Athena encrypts it and shows it only to you: on the House page, and on Days if you turn Home on in Settings → Days.",
+  app: { noMark: true },
 });

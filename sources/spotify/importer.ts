@@ -3,7 +3,7 @@
 // writes the same ids, so a day from both is one entry.
 import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
 import { readHours } from "../../lib/day-hours";
-import { spotifyHistoryEntries } from "../../lib/day-imports";
+import { spotifyHistoryEntries } from "./entries";
 import { parseSpotifyHistory, sniffSpotifyName, type AlbumDay, type SpotifyDay } from "../../lib/spotify-history";
 
 const fail = (m: string) => new ImportInputError(m);

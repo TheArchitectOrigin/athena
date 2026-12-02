@@ -52,6 +52,7 @@ import {
 } from "../lib/collection-words";
 import type { Collection, Connector, RecipeId } from "../types";
 import { locale as ownerLocale } from "../../../lib/region";
+import { sourceOf } from "./account-panels";
 
 /** What a collection's detail can ask of the page around it. Slice A passes the optional ones in. */
 export interface CollectionDetailContext extends DetailContext {
@@ -398,7 +399,7 @@ export function collectionDetail(input: Collection, ctx: CollectionDetailContext
     }
     // Home saves sealed days, not notes: they're on House and Money.
     if (col.recipe === "home") {
-      const banks = ctx.state().connectors.some((c) => col.connector_ids.includes(c.id) && (c.provider === "monzo" || c.provider === "starling"));
+      const banks = ctx.state().connectors.some((c) => col.connector_ids.includes(c.id) && !!sourceOf(c.provider)?.capabilities.transactions);
       box.append(link("See it on House", "#/house", "cl-link cl-items__all"), banks ? link("See it in Money", "#/money", "cl-link cl-items__all") : "");
       return box;
     }

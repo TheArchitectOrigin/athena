@@ -143,7 +143,8 @@ test("Trakt and YouTube offer a history load; a service without one doesn't", as
 });
 
 test("Last.fm: one listened entry per album a day, and a day split across two pages is still one entry", async () => {
-  const { lastfmStream } = await import("./backfill-tools");
+  const { listensStream } = await import("./backfill-tools");
+  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
   const pages: Record<string, unknown> = {
     first: { items: [
       { track: "a", artist: "Bowie", album: "Low", date: "2019-03-03" },
@@ -155,7 +156,7 @@ test("Last.fm: one listened entry per album a day, and a day split across two pa
     ] },
   };
   const account = { call: async (_n: string, args: Record<string, unknown>) => ({ text: JSON.stringify(pages[(args.cursor as string) ?? "first"]), isError: false }) };
-  const s = lastfmStream(account);
+  const s = listensStream(account, LASTFM_LISTENS);
   const p1 = await s.page(undefined);
   assert.deepEqual(p1.entries.map((e) => [e.date, e.entry.title, e.entry.count]), [["2019-03-03", "Low", undefined]], "2 March waits for the next page");
   const p2 = await s.page(p1.next);
@@ -166,7 +167,8 @@ test("Last.fm: one listened entry per album a day, and a day split across two pa
 });
 
 test("Last.fm: each scrobble's local hour is kept on the folded entry, across a page break too", async () => {
-  const { lastfmStream } = await import("./backfill-tools");
+  const { listensStream } = await import("./backfill-tools");
+  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
   const pages: Record<string, unknown> = {
     first: { items: [
       { track: "a", artist: "Bowie", album: "Low", date: "2019-03-03", time: "21:40" },
@@ -179,7 +181,7 @@ test("Last.fm: each scrobble's local hour is kept on the folded entry, across a 
     ] },
   };
   const account = { call: async (_n: string, args: Record<string, unknown>) => ({ text: JSON.stringify(pages[(args.cursor as string) ?? "first"]), isError: false }) };
-  const s = lastfmStream(account);
+  const s = listensStream(account, LASTFM_LISTENS);
   const p1 = await s.page(undefined);
   assert.equal(p1.entries[0].entry.hours?.[21], 1);
   const p2 = await s.page(p1.next);
@@ -192,7 +194,9 @@ test("Last.fm: each scrobble's local hour is kept on the folded entry, across a 
 });
 
 test("Plex and Jellyfin plays, Letterboxd diary and Spotify saves map to entries and Watch & read", async () => {
-  const { mediaServerRows, letterboxdRows, spotifySavedRows } = await import("./backfill-tools");
+  const { mediaServerRows } = await import("../../../sources/_shared/media-server/rows");
+  const { letterboxdRows } = await import("../../../sources/letterboxd/backfill");
+  const { spotifySavedRows } = await import("../../../sources/spotify/backfill");
   const plex = mediaServerRows("plex")([
     { kind: "film", title: "Arrival", year: 2016, date: "2019-03-02", id: "55", link: "https://app.plex.tv/x/55" },
     { kind: "episode", show: "Andor", season: 1, episode: 2, title: "That Would Be Me", date: "2019-03-03", show_id: "7", link: "https://app.plex.tv/x/9", show_link: "https://app.plex.tv/x/7" },
@@ -238,10 +242,11 @@ test("every stream names the reads it needs, and each is one of the account's ow
 });
 
 test("Last.fm reads up to 100,000 scrobbles; other streams keep the 20,000 default", async () => {
-  const { lastfmStream, LASTFM_CAP } = await import("./backfill-tools");
+  const { listensStream, LISTENS_CAP } = await import("./backfill-tools");
+  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
   const { HISTORY_CAP } = await import("./backfill");
-  assert.equal(LASTFM_CAP, 100_000);
-  assert.equal(lastfmStream({ call: async () => ({ text: "{}", isError: false }) }).cap, 100_000);
+  assert.equal(LISTENS_CAP, 100_000);
+  assert.equal(listensStream({ call: async () => ({ text: "{}", isError: false }) }, LASTFM_LISTENS).cap, 100_000);
   assert.equal(HISTORY_CAP, 20_000);
   assert.equal(traktStreams({ get: async () => ({}) } as never, TZ)[0].cap, undefined);
 });

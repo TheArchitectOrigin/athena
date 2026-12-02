@@ -189,7 +189,7 @@ export type ContextReason = "correction" | "source" | "words" | "account" | "mod
 export interface ContextSignals {
   title: string;
   notes?: string | null;
-  /** The item's source ("email-digest-work", "slack", "assistant"). */
+  /** The item's source ("email-digest-work", "assistant", or a provider id). */
   source?: string | null;
   /** The collection's label ("Work", "Personal"), when the writer knows it. */
   label?: string | null;

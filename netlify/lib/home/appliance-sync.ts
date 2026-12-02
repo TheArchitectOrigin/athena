@@ -132,7 +132,7 @@ export async function syncAppliances(deps: ApplianceSyncDeps = {}): Promise<Appl
     }
 
     // Days first: if that fails, the run is still remembered as under way and the cycle is found again next time.
-    // Each under its source's id as the collection that wrote it, as before ("home-connect").
+    // Each under its source's id, as the collection that wrote it.
     for (const provider of new Set(entries.map((e) => e.provider))) await writeEntries(entries.filter((e) => e.provider === provider).map(({ date, entry }) => ({ date, entry })), { collection: provider });
     result.finished = entries.length;
     if (changed) await saveAppliances(store);

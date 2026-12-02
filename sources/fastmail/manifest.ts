@@ -1,7 +1,7 @@
 // Fastmail: email over JMAP with an API token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
-import { FASTMAIL_DRAFT_MARKER, FASTMAIL_SESSION_URL } from "../../lib/presets/fastmail";
+import { FASTMAIL_DRAFT_MARKER, FASTMAIL_SESSION_URL } from "./preset";
 
 export default defineSource({
   id: "fastmail",
@@ -14,6 +14,8 @@ export default defineSource({
   hosts: ["api.fastmail.com"],
   url: FASTMAIL_SESSION_URL,
   auth: "token",
+  // app.fastmail.com/mail/Inbox/<thread>.<message> (./mail.ts viewUrl): the thread.
+  itemId: (url) => /\/mail\/[^/]+\/([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(url.pathname)?.[1] ?? null,
   connections: [{ id: "token", auth: "token", via: "direct", provides: ["mail", "mail.drafts"] }],
   capabilities: {
     mail: { vocabulary: "folders", name: "Fastmail", draftsUrl: "https://app.fastmail.com/mail/Drafts/" } satisfies MailOptions,
@@ -34,4 +36,5 @@ export default defineSource({
   },
   ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help: "Athena reads your Fastmail email with an API token you make in Fastmail: no app to register. Choose the JMAP protocol and tick Read data. To let Athena save drafts, tick Make changes as well and turn on drafts below; never tick Send email. Athena reads email only, not your calendars or contacts.",
+  app: { noMark: true },
 });

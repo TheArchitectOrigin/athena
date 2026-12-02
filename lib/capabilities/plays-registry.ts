@@ -28,6 +28,9 @@ export const MUSIC_ORDER: readonly string[] = PLAYS_SOURCES.filter((m) => m.capa
   .map((m) => m.id);
 
 /** Does the hourly check write everything the Life log would for this source? */
+/** The `day_entries.source` of each source whose listened entries are podcasts (PlaysMeta.podcasts). */
+export const PODCAST_SOURCES: readonly string[] = PLAYS_SOURCES.filter((m) => m.capabilities.plays?.podcasts).map((m) => storageKeyOf(m.id));
+
 export const writesWhole = (source: string): boolean => !!(manifestOf(source)?.capabilities.plays?.whole || manifestOf(source)?.capabilities.habits?.whole);
 
 /** The name Days shows for an entry's source: a source's label, or the name it gives one of its `writes`. */

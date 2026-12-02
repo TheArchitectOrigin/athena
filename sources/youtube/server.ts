@@ -3,7 +3,7 @@
 import { defineServer } from "../../netlify/lib/sources";
 import type { ImportServer } from "../../netlify/lib/days/importer";
 import { youtubeAdapter } from "./adapter";
-import { youtubeRecent } from "../../netlify/lib/connectors/media-recent";
+import { youtubeRecent } from "./recent";
 import { youtubeBackfill } from "./backfill";
 import { historyTarget } from "../../netlify/lib/connectors/day-import";
 import { importDays } from "./history";

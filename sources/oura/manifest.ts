@@ -30,4 +30,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your sleep and workouts",
   help: `Make an Oura app once at cloud.ouraring.com/oauth/applications. Athena reads your sleep, readiness, activity and workouts, your meditation and breathing sessions, and your coffee and alcohol tags, while your Oura Membership is active. ${SEALED}`,
+  app: { clientGuide: { minutes: 2, steps: [{ title: "Make an Oura app", sub: "Choose New application, name it Athena and paste this under Redirect URIs.", open: "https://cloud.ouraring.com/oauth/applications", copy: "redirect" }, { title: "Paste the Client ID and Client Secret", fields: "both" }], heads_up: "Oura only shares your data while your Oura Membership is active." }, alsoIn: ["food", "habits"] },
 });

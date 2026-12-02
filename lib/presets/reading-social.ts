@@ -10,7 +10,6 @@
  *  - Mastodon: your profile link (which names your server) and an access
  *    token with read access only, made in Preferences → Development.
  */
-export type ReadingSocialProvider = "readwise" | "readwise-reader" | "bluesky" | "mastodon";
 
 export const READWISE_API_URL = "https://readwise.io/api/v2";
 /** Bluesky's public AppView: reads anyone's public posts, no sign-in. */

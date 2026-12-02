@@ -10,6 +10,7 @@ export default defineSource({
   order: 880,
   regions: "*",
   hosts: ["api.listenbrainz.org"],
+  lifeLog: { rule: "ListenBrainz", noteHosts: /(^|\.)(listen|music)brainz\.org$/ },
   aliases: ["scrobbles", "music history", "MusicBrainz"],
   url: "",
   urlHint: "Your ListenBrainz username",

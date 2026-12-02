@@ -17,7 +17,7 @@ import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { AthenaInputError } from "../../lib/db";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { mediaServerNet } from "../plex/adapter";
+import { mediaServerNet } from "../_shared/media-server/net";
 import {
   CURSOR_PROP,
   LifeApiError,

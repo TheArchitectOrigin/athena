@@ -21,3 +21,9 @@ export const GOOGLE_API_URL: Record<GoogleProvider, string> = {
   gmail: "https://gmail.googleapis.com/gmail/v1",
   "google-calendar": "https://www.googleapis.com/calendar/v3",
 };
+
+/** Google's MCP servers, for an account switched to them (`oauth.google_route`). */
+export const GOOGLE_MCP_URL: Record<GoogleProvider, string> = {
+  gmail: "https://gmailmcp.googleapis.com/mcp/v1",
+  "google-calendar": "https://calendarmcp.googleapis.com/mcp/v1",
+};

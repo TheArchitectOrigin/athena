@@ -11,6 +11,7 @@ export default defineSource({
   order: 650,
   regions: "*",
   hosts: ["readwise.io"],
+  lifeLog: { rule: "Readwise", noteHosts: /(^|\.)readwise\.io$|(^|\.)amazon\.[a-z.]+$/ },
   url: READWISE_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
@@ -23,4 +24,5 @@ export default defineSource({
   glance: { tools: ["list_highlights"], args: { by: "added", text: false } },
   activity: "how many highlights you made",
   help: "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, never the highlights themselves.",
+  app: { keyGuide: { steps: [{ title: "Copy your access token", sub: "If the page shows none, choose Get Access Token.", open: "https://readwise.io/access_token" }], heads_up: "Your days name the books you highlighted, never the highlights. Ask can still search them for you." }, keyShape: { test: /^[A-Za-z0-9]{30,80}$/, hint: "A Readwise token is one long run of letters and numbers." } },
 });

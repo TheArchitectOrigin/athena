@@ -116,7 +116,7 @@ function latest(books: LibraryBook[]): HTMLElement {
 /** `changed`: books were added, so the account page can say when. */
 export function openGoodreadsImport(account: Connector, changed?: () => void): void {
   const body = h("div", { class: "ytimp grimp" });
-  const path = importPath("goodreads", account.id);
+  const path = importPath(account.provider, account.id);
   let target: Target | null = null;
   let targetLoad: Promise<Target | null> | null = null;
   let abort: AbortController | null = null;

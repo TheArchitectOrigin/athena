@@ -6,9 +6,9 @@
  * few seconds at most, never an error for the owner, and nothing about the
  * tokens is ever logged.
  *
- * Providers with a revoke endpoint: Google (Gmail, Calendar, Drive, Docs,
- * YouTube), Trakt, Reddit and Strava. Microsoft, Spotify and most others
- * have none; the owner removes Athena from the provider's own account page.
+ * A provider with a revoke endpoint has a `revoker` on its adapter
+ * (DirectAdapter). Most have none; the owner removes Athena from the
+ * provider's own account page.
  *
  * Revoking at Google or Strava ends every sign-in that OAuth client has for
  * that person, not just this account's. So an account whose client another
@@ -16,73 +16,13 @@
  * left signed in at the provider: revoking would sign the other out too.
  */
 import { deleteConnector, getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { directFor } from "./direct";
-import { REDDIT_USER_AGENT } from "../../../sources/reddit/adapter";
-import { TRAKT_API } from "../../../sources/trakt/api";
+import { directFor, type SignInRevoker } from "./direct";
 
 const TIMEOUT_MS = 4000;
 
-type Revoke = (tokens: Record<string, unknown>, client: { client_id: string; client_secret?: string } | undefined, signal: AbortSignal) => Promise<Response> | null;
-
-const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
-const form = (fields: Record<string, string>) => new URLSearchParams(fields);
-
-/** By direct adapter id. Each returns null when there's nothing to revoke with. */
-export const REVOKERS: Record<string, { family: string; revoke: Revoke }> = {
-  google: { family: "google", revoke: googleRevoke },
-  "google-docs": { family: "google", revoke: googleRevoke },
-  youtube: { family: "google", revoke: googleRevoke },
-  trakt: {
-    family: "trakt",
-    revoke: (t, client, signal) => {
-      const token = str(t.access_token);
-      if (!token || !client?.client_id) return null;
-      return fetch(`${TRAKT_API}/oauth/revoke`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, client_id: client.client_id, client_secret: client.client_secret ?? "" }),
-        signal,
-      });
-    },
-  },
-  reddit: {
-    family: "reddit",
-    revoke: (t, client, signal) => {
-      const refresh = str(t.refresh_token);
-      const token = refresh ?? str(t.access_token);
-      if (!token || !client?.client_id) return null;
-      return fetch("https://www.reddit.com/api/v1/revoke_token", {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${Buffer.from(`${client.client_id}:${client.client_secret ?? ""}`).toString("base64")}`,
-          "User-Agent": REDDIT_USER_AGENT,
-        },
-        body: form({ token, token_type_hint: refresh ? "refresh_token" : "access_token" }),
-        signal,
-      });
-    },
-  },
-  strava: {
-    family: "strava",
-    revoke: (t, _client, signal) => {
-      const token = str(t.access_token);
-      if (!token) return null;
-      return fetch("https://www.strava.com/oauth/deauthorize", { method: "POST", body: form({ access_token: token }), signal });
-    },
-  },
-};
-
-function googleRevoke(t: Record<string, unknown>, _client: unknown, signal: AbortSignal): Promise<Response> | null {
-  // The refresh token ends the whole grant; an access token alone only itself.
-  const token = str(t.refresh_token) ?? str(t.access_token);
-  if (!token) return null;
-  return fetch("https://oauth2.googleapis.com/revoke", { method: "POST", body: form({ token }), signal });
-}
-
-function revokerFor(c: Pick<Connector, "provider" | "auth_type" | "oauth">): { family: string; revoke: Revoke } | undefined {
+function revokerFor(c: Pick<Connector, "provider" | "auth_type" | "oauth">): SignInRevoker | undefined {
   if (c.auth_type !== "oauth") return undefined;
-  const adapter = directFor(c);
-  return adapter ? REVOKERS[adapter.id] : undefined;
+  return directFor(c)?.revoker;
 }
 
 /** Does another account still use this OAuth client with the same provider? Then revoking would sign it out too. */

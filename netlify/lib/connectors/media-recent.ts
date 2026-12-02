@@ -1,22 +1,18 @@
 /**
- * The hourly check's streams (media-sync.ts), one set per account, built
- * from the history load's own readers and mappers (backfill-tools.ts,
- * sources/trakt/backfill.ts, sources/youtube/backfill.ts) so the ids match. Each reads from
- * a point in time, newest first: a dated tool is asked with `after`; Trakt's
- * history and YouTube's likes are paged until a page reaches back past it.
- * GETs only, the same requests a Life log run makes.
+ * The toolkit for the hourly check's plays and watches streams (media-sync.ts), each source's in its own
+ * sources/<id>/recent.ts, built from the history load's own readers and mappers (backfill-tools.ts,
+ * sources/<id>/backfill.ts) so the ids match. Each reads from a point in time, newest first: a dated tool is asked
+ * with `after`; a listing with no time filter is paged until a page reaches back past it (untilSeen), or read whole
+ * (fullRead). GETs only, the same requests a Life log run makes.
  */
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { zonedParts, zonedToInstant } from "../../../lib/dates";
 import type { BackfillStream } from "./backfill";
-import { letterboxdRows, listenedEntry, listenSession, mediaServerRows, spotifySavedRows } from "./backfill-tools";
+import { listenedEntry, listenSession } from "./backfill-tools";
 import type { DirectAccount } from "./direct";
-import { ServiceError } from "./feeds-shared";
 import type { RecentRead, RecentStream, RecentSync } from "./media-sync";
-import { historyRow, PAGE_SIZE, traktStreams, type TraktRow } from "../../../sources/trakt/backfill";
-import { TRAKT_READ, TraktSession } from "../../../sources/trakt/api";
 
-/** Pages a stream reads at most in one check (Last.fm: 200 plays a page). */
+/** Pages a stream reads at most in one check. */
 export const MAX_PAGES = 10;
 
 /** A play's local day and hour. */
@@ -51,7 +47,7 @@ async function* toolPages(account: Pick<DirectAccount, "call">, tool: string, ar
   }
 }
 
-/** A dated tool (Plex, Jellyfin, Letterboxd) mapped by the history load's own mapper. */
+/** A dated tool mapped by the history load's own mapper. */
 export function recentToolStream(account: Pick<DirectAccount, "call">, spec: { tool: string; args?: Record<string, unknown>; list: string; map(rows: Row[], tz: string): Pick<RecentRead, "entries" | "watchRead"> }, tz: string): RecentStream {
   return {
     id: spec.tool,
@@ -73,7 +69,7 @@ export function recentToolStream(account: Pick<DirectAccount, "call">, spec: { t
   };
 }
 
-/** Plays (Spotify, Last.fm, ListenBrainz), each with its time, folded by album or artist as the history load folds them. */
+/** Plays, each with its time, folded by album or artist as the history load folds them. */
 export function recentPlaysStream(account: Pick<DirectAccount, "call">, opts: { tool: string; source: string; limit: number; rereads?: boolean }, tz: string): RecentStream {
   return {
     id: "plays",
@@ -98,7 +94,7 @@ export function recentPlaysStream(account: Pick<DirectAccount, "call">, opts: { 
   };
 }
 
-/** A history load stream with no time filter (Trakt, YouTube likes): pages from the newest until one reaches back past `since`. */
+/** A history load stream with no time filter: pages from the newest until one reaches back past `since`. */
 export function untilSeen(stream: BackfillStream): RecentStream {
   return {
     id: stream.id,
@@ -153,30 +149,15 @@ export function fullRead(stream: BackfillStream, opts: { everyMs?: number; maxPa
   };
 }
 
-/** Trakt's playback progress: started and paused, a watched entry with "started, paused at 40%" (the Life log recipe), and a film partway through as reading. */
-export function inProgressRows(rows: Array<TraktRow & { progress?: number; paused_at?: string }>, since: number, tz: string): Pick<RecentRead, "entries" | "watchRead"> {
-  const out: Pick<RecentRead, "entries" | "watchRead"> = { entries: [], watchRead: [] };
-  for (const row of rows) {
-    const at = Date.parse(row.paused_at ?? "");
-    if (!Number.isFinite(at) || at < since || row.id === undefined) continue;
-    const h = historyRow({ ...row, watched_at: row.paused_at }, tz);
-    if (!h.entry) continue;
-    const note = `started, paused at ${Math.round(row.progress ?? 0)}%`;
-    out.entries.push({ date: h.entry.date, entry: { ...h.entry.entry, external_id: `progress:${row.id}`, note } });
-    if (h.item) out.watchRead!.push({ ...h.item, status: "reading" });
-  }
-  return out;
-}
-
 /** An account opened the way a run opens it, for its own tools. */
-async function opened(connector: Connector, secrets: ConnectorSecrets): Promise<DirectAccount> {
+export async function opened(connector: Connector, secrets: ConnectorSecrets): Promise<DirectAccount> {
   // Loaded here: direct.ts registers the adapters that use this file.
   const { directFor } = await import("./direct");
   return directFor(connector)!.open(connector, secrets);
 }
 
-/** A music service that keeps every play and takes late ones (Last.fm, ListenBrainz): each check reads again from yesterday. */
-const plays = (source: string, tool: string, limit: number): RecentSync => ({
+/** A music service that keeps every play and takes late ones: each check reads again from yesterday. */
+export const playsRecent = (source: string, tool: string, limit: number): RecentSync => ({
   source,
   tools: [tool],
   async open(connector, secrets, ctx) {
@@ -184,7 +165,8 @@ const plays = (source: string, tool: string, limit: number): RecentSync => ({
   },
 });
 
-const dated = (source: string, tool: string, list: string, limit: number, map: (rows: Row[], tz: string) => Pick<RecentRead, "entries" | "watchRead">): RecentSync => ({
+/** One dated tool, mapped by the history load's mapper. */
+export const datedRecent = (source: string, tool: string, list: string, limit: number, map: (rows: Row[], tz: string) => Pick<RecentRead, "entries" | "watchRead">): RecentSync => ({
   source,
   tools: [tool],
   async open(connector, secrets, ctx) {
@@ -192,86 +174,5 @@ const dated = (source: string, tool: string, list: string, limit: number, map: (
   },
 });
 
-/** Spotify: plays, and Liked Songs and saved albums on the day saved (the history load's ids). Its top items and playlists are Music's, not the Life log's. */
-export const spotifyRecent: RecentSync = {
-  source: "spotify",
-  tools: ["recently_played", "saved_tracks", "saved_albums"],
-  withhold: ["top_items", "list_playlists", "list_playlist_tracks"],
-  async open(connector, secrets, ctx) {
-    const account = await opened(connector, secrets);
-    return [
-      recentPlaysStream(account, { tool: "recently_played", source: "spotify", limit: 50 }, ctx.tz),
-      recentToolStream(account, { tool: "saved_tracks", args: { limit: 50 }, list: "items", map: spotifySavedRows("tracks") }, ctx.tz),
-      recentToolStream(account, { tool: "saved_albums", args: { limit: 50 }, list: "items", map: spotifySavedRows("albums") }, ctx.tz),
-    ];
-  },
-};
-export const lastfmRecent: RecentSync = { ...plays("lastfm", "list_scrobbles", 200), withhold: ["top_artists"] };
-export const listenbrainzRecent: RecentSync = { ...plays("listenbrainz", "list_listens", 100) };
-export const plexRecent: RecentSync = { ...dated("plex", "watch_history", "items", 100, mediaServerRows("plex")) };
-export const jellyfinRecent: RecentSync = { ...dated("jellyfin", "watch_history", "items", 100, mediaServerRows("jellyfin")) };
-export const letterboxdRecent: RecentSync = { ...dated("letterboxd", "list_diary", "films", 50, letterboxdRows) };
-
-const SIX_HOURS = 6 * 3600_000;
-
-/**
- * Trakt: history hourly, the watchlist (added that day: saved), what's partway through (a watched entry
- * "started, paused at 40%"), and ratings into Watch & read every 6 hours. The evening run puts the day's
- * ratings on its watched entries (traktRatingsSince) and writes only the line.
- */
-export const traktRecent: RecentSync = {
-  source: "trakt",
-  tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"],
-  async open(connector, secrets, ctx) {
-    if (!secrets.tokens) throw new ServiceError("trakt", 401, "Not signed in yet", true);
-    const session = new TraktSession(connector, secrets);
-    const streams = traktStreams(session, ctx.tz);
-    const progress: RecentStream = {
-      id: "in_progress",
-      tools: ["list_in_progress"],
-      async read(since) {
-        const r = await session.get<Array<TraktRow & { progress?: number; paused_at?: string }>>("/sync/playback", {});
-        const rows = Array.isArray(r.items) ? r.items : [];
-        return { ...inProgressRows(rows, since, ctx.tz), read: rows.length, newest: Date.now() };
-      },
-    };
-    return [
-      untilSeen(streams.find((s) => s.id === "history")!),
-      fullRead(streams.find((s) => s.id === "watchlist")!, { maxPages: 5 }),
-      progress,
-      fullRead(streams.find((s) => s.id === "ratings")!, { everyMs: SIX_HOURS }),
-    ];
-  },
-};
-
-/** YouTube: liked videos hourly; videos added to the owner's playlists and new subscriptions every 6 hours (each is a whole read). */
-export const youtubeRecent: RecentSync = {
-  source: "youtube",
-  tools: ["list_liked_videos", "list_playlists", "list_playlist_videos", "list_subscriptions"],
-  async open(connector, secrets, ctx) {
-    if (!secrets.tokens) throw new ServiceError("youtube", 401, "Not signed in yet", true);
-    const { youtubeGet } = await import("../../../sources/youtube/adapter");
-    const { youtubeStreams } = await import("../../../sources/youtube/backfill");
-    const get = youtubeGet(connector, secrets);
-    const me = await get<{ items?: Array<{ contentDetails?: { relatedPlaylists?: { likes?: string } } }> }>("/channels", { part: "contentDetails", mine: "true" });
-    const streams = youtubeStreams(get, me.items?.[0]?.contentDetails?.relatedPlaylists?.likes || "LL", ctx.tz);
-    return [untilSeen(streams.find((s) => s.id === "likes")!), fullRead(streams.find((s) => s.id === "playlists")!, { everyMs: SIX_HOURS, maxPages: 40 }), fullRead(streams.find((s) => s.id === "subscriptions")!, { everyMs: SIX_HOURS })];
-  },
-};
-
-/** Trakt's film and show ratings given since then, with the owner's day: up to five pages, whatever order Trakt sends them in. */
-export async function traktRatingsSince(connector: Connector, secrets: ConnectorSecrets, since: number, tz: string, session: Pick<TraktSession, "get"> = new TraktSession(connector, secrets)): Promise<Array<{ date: string; title: string; rating: number }>> {
-  if (!secrets.tokens) return [];
-  const out: Array<{ date: string; title: string; rating: number }> = [];
-  for (let page = 1; page <= 5; page++) {
-    const r = await session.get<TraktRow[]>(TRAKT_READ.ratings, { page, limit: PAGE_SIZE });
-    for (const row of Array.isArray(r.items) ? r.items : []) {
-      const t = Date.parse(row.rated_at ?? "");
-      const titled = row.type === "movie" ? row.movie : row.type === "show" ? row.show : undefined;
-      if (!titled?.title || !row.rating || !Number.isFinite(t) || t < since) continue;
-      out.push({ date: playSlot(t, tz).date, title: titled.title, rating: row.rating });
-    }
-    if (r.page >= r.pageCount) break;
-  }
-  return out;
-}
+/** How often a whole read (fullRead) runs, for listings that change slowly. */
+export const SIX_HOURS = 6 * 3600_000;

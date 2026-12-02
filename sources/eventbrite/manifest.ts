@@ -11,6 +11,7 @@ export default defineSource({
   order: 900,
   regions: "*",
   hosts: ["www.eventbriteapi.com"],
+  lifeLog: { rule: "Eventbrite", noteHosts: /(^|\.)eventbrite\.[a-z.]+$/ },
   aliases: ["tickets", "events", "gigs", "talks"],
   url: EVENTBRITE_API_URL,
   auth: "token",

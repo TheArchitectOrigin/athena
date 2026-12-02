@@ -11,6 +11,7 @@ export default defineSource({
   order: 820,
   regions: "*",
   hosts: ["api.habitify.me"],
+  lifeLog: { rule: "Habits (Habitify)" },
   url: HABITIFY_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["habits"] }],
@@ -29,4 +30,5 @@ export default defineSource({
   },
   activity: "your habits",
   help: "Athena reads each day's habits from Habitify: done, skipped or missed, and how far you got on a counted goal. They show as chips on each day.",
+  app: { noMark: true },
 });

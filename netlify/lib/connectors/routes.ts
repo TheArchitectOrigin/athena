@@ -81,7 +81,7 @@ import {
   type RecipeId,
   isCustomServer,
 } from "../../../lib/connector-presets";
-import { isMicrosoftProvider } from "../../../lib/presets/microsoft";
+import { isMicrosoftProvider } from "../../../sources/_shared/microsoft/preset";
 import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
@@ -98,6 +98,7 @@ import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
 import { readRules } from "../../../lib/mail-rules";
 import { isMailSource } from "../../../lib/capabilities/mail";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { DataKeyMissing } from "../../../lib/data-box";
 import { zonedToday } from "../../../lib/dates";
 import { siteOrigin } from "../site-origin";
@@ -640,8 +641,8 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       if (!c) return json({ error: "Not found" }, 404);
       const status = await backfillStatus(c);
       if (!status.supported) return json({ error: "Not found" }, 404);
-      // YouTube: watch history isn't in the API, so a Takeout import is the rest of it.
-      const takeout = c.provider === "youtube" ? await lastImport(c.id) : null;
+      // A file import that adds to the account (YouTube's Takeout: watch history isn't in the API) is the rest of it.
+      const takeout = SOURCE_MANIFESTS.find((s) => s.id === c.provider)?.importer?.attach === "account" ? await lastImport(c.id) : null;
       if (m === "GET") return json({ ...status, takeout });
       if (m === "POST") {
         await startBackfill(c.id, siteOrigin(origin), { again: true });

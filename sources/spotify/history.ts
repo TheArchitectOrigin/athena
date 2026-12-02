@@ -5,7 +5,7 @@
  */
 import { q } from "../../lib/db";
 import { extKeys, fillEntryHours } from "../../lib/days";
-import { spotifyHistoryEntries } from "../../lib/day-imports";
+import { spotifyHistoryEntries } from "./entries";
 import type { SpotifyDay } from "../../lib/spotify-history";
 import { storageKeyOf } from "../../lib/sources/types";
 import { writeImport, type ImportServer } from "../../netlify/lib/days/importer";

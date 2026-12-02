@@ -37,4 +37,5 @@ export default defineSource({
     paste: { title: "Paste its Client ID and Client Secret here", sub: "From the application's page. Then sign in with your Home Connect account." },
   },
   help: "Once Home reads it, Athena looks at your appliances every 15 minutes and never starts, stops or changes one: it asks Home Connect only for permission to see them. A programme's start and end are known to the nearest look. What your appliances do shows when you're home, so Athena encrypts it and shows it only to you: on Days, on the House page, and to Ask when you ask about an appliance.",
+  app: { noMark: true },
 });

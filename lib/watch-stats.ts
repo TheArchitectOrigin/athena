@@ -14,6 +14,7 @@
 import type { WatchMeta } from "./watch-meta";
 import { addPlays, filmGenres, mixOf, type GenreMix } from "./genre-mix";
 import { PARTS_LOCALE } from "./dates";
+import { VIDEO_SOURCES as VIDEO_KEYS } from "./capabilities/library-registry";
 
 export interface StatEntry {
   /** YYYY-MM-DD, the owner's local day. */
@@ -71,7 +72,7 @@ const fold = (t: string) =>
     .trim()
     .replace(/^the /, "");
 
-const VIDEO_SOURCES = new Set(["youtube", "youtube_music"]);
+const VIDEO_SOURCES = new Set([...VIDEO_KEYS, "youtube_music"]);
 const EPISODE = /\bS\d+\s*·?\s*E\d+\b|\bepisode\b/i;
 
 /** What a watched entry is: a video, an episode of a show, or a film. */

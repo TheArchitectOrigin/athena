@@ -21,8 +21,9 @@
  * came from or the lookups art already uses (docs: security/outside-services). Never throws.
  */
 import { artKeys, ArtFetchError, safeFetch, tmdbAuth } from "../../lib/art";
-import { getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "../../lib/connectors";
 import { q, sealer } from "../../lib/db";
+import { youtubeSaves, youtubeVideos } from "../../sources/youtube/enrich";
+import { traktSummary } from "../../sources/trakt/enrich";
 import { isEncryptedPlaceholder } from "../../lib/encrypted";
 import { bookGenres, isoMinutes, mergeMeta, nameList, readMeta, sameMeta, themesFromKeywords, youtubeGenres, youtubeId, type WatchMeta } from "../../lib/watch-meta";
 
@@ -174,24 +175,11 @@ export interface EnrichSources {
   openLibrary(title: string, author: string): Promise<OpenLibraryDoc[]>;
 }
 
-async function connected(provider: string): Promise<{ connector: Connector; secrets: ConnectorSecrets } | null> {
-  const found = (await listConnectors()).find((c) => c.provider === provider && c.status === "connected");
-  return found ? getConnectorWithSecrets(found.id) : null;
-}
-
 const json = async <T>(url: string, headers: Record<string, string> = {}): Promise<T> => JSON.parse((await safeFetch(url, { accept: "json", headers, maxBytes: 1024 * 1024 })).toString("utf8")) as T;
 
 const live: EnrichSources = {
-  async youtubeVideos(ids) {
-    const account = await connected("youtube");
-    if (!account?.secrets.tokens) return null;
-    // Loaded here: the connector code is heavy, and most loads have nothing to ask.
-    const { youtubeGet } = await import("../../sources/youtube/adapter");
-    const get = youtubeGet(account.connector, account.secrets);
-    const r = await get<{ items?: YtVideo[] }>("/videos", { part: "snippet,contentDetails,topicDetails", id: ids.join(","), maxResults: 50 });
-    return r.items ?? [];
-  },
-  youtubeSaves: () => q<{ url: string | null; grp: string | null }>(`SELECT url, grp FROM day_entries WHERE source = 'youtube' AND kind = 'saved' AND grp IS NOT NULL AND archived_at IS NULL`),
+  youtubeVideos,
+  youtubeSaves,
   async tmdb(kind, title, year) {
     const key = await artKeys.tmdb();
     if (!key) return undefined;
@@ -209,13 +197,7 @@ const live: EnrichSources = {
     for (const [k, v] of Object.entries(auth.params)) details.searchParams.set(k, v);
     return json<TmdbDetails>(details.toString(), auth.headers);
   },
-  async trakt(path) {
-    const account = await connected("trakt");
-    if (!account?.secrets.tokens) return undefined;
-    const { TraktSession } = await import("../../sources/trakt/api");
-    const r = await new TraktSession(account.connector, account.secrets).get<TraktSummary>(path, { extended: "full" });
-    return r.items ?? null;
-  },
+  trakt: traktSummary,
   async openLibrary(title, author) {
     const u = new URL("https://openlibrary.org/search.json");
     u.searchParams.set("q", [title, author].filter(Boolean).join(" "));

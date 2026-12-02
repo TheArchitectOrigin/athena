@@ -11,7 +11,9 @@ import { lifeRetryWaits } from "./lifelog-b-http";
 import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "../../../sources/listenbrainz/adapter";
 import { openRaindrop, raindropAdapter } from "../../../sources/raindrop/adapter";
 import { eventbriteAdapter, openEventbrite } from "../../../sources/eventbrite/adapter";
-import { eventbriteRows, lastfmStream, raindropRows } from "./backfill-tools";
+import { listensStream } from "./backfill-tools";
+import { eventbriteRows } from "../../../sources/eventbrite/backfill";
+import { raindropRows } from "../../../sources/raindrop/backfill";
 import type { BackfillPage } from "./backfill";
 
 const TZ = "Europe/London";
@@ -122,7 +124,7 @@ test("ListenBrainz backfill: listens folded per album per day, a day split over 
     }),
   );
   const acct = await openListenbrainz({ url: "someone" }, TZ);
-  const stream = lastfmStream(acct, { tool: "list_listens", source: "listenbrainz", limit: 3 });
+  const stream = listensStream(acct, { tool: "list_listens", source: "listenbrainz", label: "ListenBrainz", limit: 3 });
   assert.deepEqual(stream.tools, ["list_listens"]);
   const first = await stream.page(undefined);
   // 18 Feb may go on into the next page: nothing written yet.

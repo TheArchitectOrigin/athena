@@ -10,6 +10,7 @@ export default defineSource({
   order: 670,
   regions: "*",
   hosts: ["public.api.bsky.app"],
+  lifeLog: { rule: "Reddit and other social accounts", noteHosts: /(^|\.)bsky\.app$/ },
   url: "",
   urlHint: "https://bsky.app/profile/you.bsky.social",
   auth: "none",

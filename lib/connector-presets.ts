@@ -8,11 +8,10 @@
  */
 
 import type { AddressFields } from "./address-fields";
-import { netflixDirect } from "./presets/netflix";
+import { netflixDirect } from "../sources/netflix/preset";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
-import { presetOrder } from "./sources/order";
-import type { GoogleProvider } from "../sources/_shared/google/api";
+import { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
 import { DRAFT_SOURCES, draftScopeOf } from "./capabilities/mail";
 import { CALENDAR_SOURCES, calendarWriteScope, canMove, rsvpScopeOf, writesEvents } from "./capabilities/calendar";
 
@@ -189,8 +188,8 @@ export interface PresetSetup {
 }
 
 export { GMAIL_READ_SCOPE, GMAIL_DRAFT_SCOPE } from "../sources/_shared/google/api";
-export { OUTLOOK_DRAFT_SCOPE } from "./presets/microsoft";
-export { FASTMAIL_DRAFT_MARKER } from "./presets/fastmail";
+export { OUTLOOK_DRAFT_SCOPE } from "../sources/_shared/microsoft/preset";
+export { FASTMAIL_DRAFT_MARKER } from "../sources/fastmail/preset";
 
 /*
  * Drafts, answering invites and adding and moving events: each source says in its manifest whether it can, and
@@ -230,16 +229,11 @@ export function oauthScope(c: { provider: string; scope: string }): string {
   return parts.join(" ");
 }
 
-export { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
+export { GOOGLE_API_URL, GOOGLE_MCP_URL, type GoogleProvider } from "../sources/_shared/google/api";
 
-/** Google's MCP servers, for an account switched to them (`oauth.google_route`). */
-export const GOOGLE_MCP_URL: Record<GoogleProvider, string> = {
-  gmail: "https://gmailmcp.googleapis.com/mcp/v1",
-  "google-calendar": "https://calendarmcp.googleapis.com/mcp/v1",
-};
-
+/** A Google source an account can switch between Google's API and its MCP server (GOOGLE_API_URL lists them). */
 export function isGoogleProvider(provider: string): provider is GoogleProvider {
-  return provider === "gmail" || provider === "google-calendar";
+  return Object.hasOwn(GOOGLE_API_URL, provider);
 }
 
 /**
@@ -279,14 +273,11 @@ const CUSTOM_PRESET: ConnectorPreset = {
     "Any remote MCP server that speaks Streamable HTTP. For OAuth, Athena finds the server's sign-in settings and registers itself where it can. Otherwise, add your own client and the provider's URLs under OAuth settings, or use client credentials for server-to-server access. Every tool starts switched off: you choose what Athena may read.",
 };
 
-/** Presets not yet moved into sources/. Each area's list empties as its services move. */
-const LEGACY_PRESETS: ConnectorPreset[] = [];
-
-/** Every service with an account, in directory order (lib/sources/order.ts), with "Other MCP server" last. A file format with no account (`account: false`) has its importer's card instead. */
+/** Every service with an account, in directory order (each manifest's `order`), with "Other MCP server" last. A file format with no account (`account: false`) has its importer's card instead. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [
-  ...[...LEGACY_PRESETS.map((p) => ({ p, order: presetOrder(p.id) })), ...SOURCE_MANIFESTS.filter((m) => m.account !== false).map((m) => ({ p: m as ConnectorPreset, order: m.order }))]
+  ...SOURCE_MANIFESTS.filter((m) => m.account !== false)
     .sort((a, b) => a.order - b.order)
-    .map((x) => x.p),
+    .map((m) => m as ConnectorPreset),
   CUSTOM_PRESET,
 ];
 
