@@ -18,6 +18,7 @@ import type { DirectAdapter } from "./connectors/direct";
 import type { ImportServer } from "./days/importer";
 // Each landed contract's server half, so every program that reads CapabilityImplementations sees it.
 import type {} from "../../lib/capabilities/plays.server";
+import type {} from "../../lib/capabilities/transactions.server";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */
 export interface CapabilityImplementations {}

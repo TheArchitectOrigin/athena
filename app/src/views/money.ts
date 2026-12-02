@@ -19,6 +19,7 @@ import { brandLogo } from "../components/brand-logo";
 import { showToast } from "../components/toast";
 import { CATEGORY_WORDS, loadMoney, loadRegular, loadSpending, markRegular, money, removeSpending, type ManualPayment, type Money, type MoneyMonth, type RegularPayment, type RegularPayments } from "../db/life";
 import { openSpendingSheet } from "../components/spending-sheet";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import type { ViewId } from "../components/nav";
 import { exactMoney } from "../../../lib/recurring";
 import { pageHead } from "../components/page-head";
@@ -31,7 +32,19 @@ function lede(months: MoneyMonth[], thisMonth: string): string {
   const top = now.categories[0];
   const when = now.month === thisMonth ? `in ${monthName(now.month)} so far` : `in ${monthName(now.month)}`;
   const most = top ? ` ${CATEGORY_WORDS[top.category]} took the most, ${money(top.amount, now.currency)}.` : "";
-  return `${money(now.spent, now.currency)} spent ${when}.${most}`;
+  return `${money(now.spent, now.currency)}${alsoWords(now)} spent ${when}.${most}`;
+}
+
+/** ", and €40" or ", €40 and $12": a month's other currencies, never added to its total. */
+/** The banks Athena can read, from the sources that provide transactions: "Monzo or Starling". */
+const BANKS = ((names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : (names[0] ?? "your bank")))(
+  SOURCE_MANIFESTS.filter((m) => m.account !== false && m.connections.some((c) => (c.provides as readonly string[]).includes("transactions"))).map((m) => m.label),
+);
+
+function alsoWords(m: MoneyMonth): string {
+  const others = (m.also ?? []).map((a) => money(a.spent, a.currency));
+  if (!others.length) return "";
+  return others.length === 1 ? ` and ${others[0]}` : `, ${others.slice(0, -1).join(", ")} and ${others[others.length - 1]}`;
 }
 
 function monthCard(m: MoneyMonth, thisMonth: string): HTMLElement {
@@ -44,7 +57,7 @@ function monthCard(m: MoneyMonth, thisMonth: string): HTMLElement {
     "li",
     { class: "money-month" },
     h("div", { class: "money-month__head" }, h("h2", { class: "money-month__name" }, monthName(m.month, m.month.slice(0, 4) !== thisMonth.slice(0, 4))), h("span", { class: "money-month__total" }, money(m.spent, m.currency))),
-    h("p", { class: "money-month__sub" }, `${m.month === thisMonth ? "So far, across" : "Across"} ${m.days} ${m.days === 1 ? "day" : "days"} with spending`),
+    h("p", { class: "money-month__sub" }, `${m.month === thisMonth ? "So far, across" : "Across"} ${m.days} ${m.days === 1 ? "day" : "days"} with spending${m.also?.length ? `, plus ${m.also.map((a) => money(a.spent, a.currency)).join(" and ")}` : ""}`),
     h(
       "ul",
       { class: "money-cats", role: "list" },
@@ -331,14 +344,16 @@ function empty(go: (view: ViewId) => void, add: () => void): HTMLElement {
     "div",
     { class: "life-empty" },
     h("p", { class: "life-empty__title" }, "Nothing spent here yet"),
-    h("p", { class: "life-empty__text" }, "Add what you spend yourself, or connect Monzo or Starling and Athena reads it for you. Either way it's encrypted, and Athena never reads your balance."),
+    h("p", { class: "life-empty__text" }, `Add what you spend yourself, or connect ${BANKS} and Athena reads it for you. Either way it's encrypted, and Athena never reads your balance.`),
     h("div", { class: "life-empty__actions" }, addBtn, open)
   );
 }
 
 export function renderMoney(ctx: { go: (view: ViewId) => void }): { el: HTMLElement; destroy: () => void } {
   const body = h("div", { class: "life-page", "aria-busy": "true" });
-  const add = () => openSpendingSheet(() => void load());
+  // Start in the currency the latest month was spent in.
+  let latestCurrency: string | undefined;
+  const add = () => openSpendingSheet(() => void load(), { currency: latestCurrency });
   const addBtn = h("button", { class: "btn btn--soft btn--sm", type: "button" }, icons.plus(), "Add spending");
   addBtn.addEventListener("click", add);
   const el = h(
@@ -367,6 +382,7 @@ export function renderMoney(ctx: { go: (view: ViewId) => void }): { el: HTMLElem
     if (dead) return;
     body.removeAttribute("aria-busy");
     const thisMonth = data.to.slice(0, 7);
+    latestCurrency = data.months[0]?.currency ?? manual[0]?.currency;
     if (!data.months.length && !manual.length) return body.replaceChildren(empty(ctx.go, add));
     const parts: HTMLElement[] = [];
     if (data.months.length) {

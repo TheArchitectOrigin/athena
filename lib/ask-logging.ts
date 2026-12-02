@@ -13,6 +13,7 @@
 import { addDays } from "./dates";
 import { MONEY_CATEGORIES, type MoneyCategory } from "./day-types";
 import { MG_PER_COFFEE, type HealthFigures, type Workout } from "./health-line";
+import { formatMinor } from "./capabilities/transactions";
 import { FUELS, READING_UNITS, parseAmount, toKwh, type MeterFuel, type MeterReading, type ReadingUnit } from "./manual-entry";
 
 /** A tool's field the model got wrong: the message says what to fix, in words it can act on. */
@@ -84,10 +85,11 @@ export function readSpendAmount(amount: unknown, currency?: unknown): { amount: 
   const symbol = Object.keys(SYMBOLS).find((s) => text.includes(s));
   const given = typeof currency === "string" && currency.trim() ? currency.trim().toUpperCase() : null;
   if (given && !/^[A-Z]{3}$/.test(given)) throw new LogInputError("currency: three capital letters, like GBP");
-  const minor = parseAmount(text.replace(/\b(GBP|USD|EUR|p)\b/gi, "").trim());
+  const cur = given ?? (symbol ? SYMBOLS[symbol] : "GBP");
+  const minor = parseAmount(text.replace(/\b(GBP|USD|EUR|p)\b/gi, "").trim(), cur);
   if (minor === null) throw new LogInputError("amount: what was spent, like £4.50");
   if (minor > MAX_MINOR) throw new LogInputError("amount: at most 1,000,000");
-  return { amount: minor, currency: given ?? (symbol ? SYMBOLS[symbol] : "GBP") };
+  return { amount: minor, currency: cur };
 }
 
 /** log_spending's fields as the card. */
@@ -235,11 +237,7 @@ export function cardDay(date: string): string {
 }
 
 export function formatMoney(minor: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
-  } catch {
-    return `${(minor / 100).toFixed(2)} ${currency}`;
-  }
+  return formatMinor(minor, currency);
 }
 
 const CATEGORY: Record<MoneyCategory, string> = {

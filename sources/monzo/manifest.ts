@@ -1,5 +1,6 @@
-// Monzo: what the owner spent and where, through their own Monzo app (monzo-direct.ts). Never offered to Claude.
+// Monzo: what the owner spent and where, through their own Monzo app (./adapter.ts). Never offered to Claude.
 import { defineSource } from "../../lib/sources/types";
+import type { TransactionsCapability } from "../../lib/capabilities/transactions";
 import { MONEY_SEALED, MONZO_API_URL, MONZO_SCOPE } from "../../lib/presets/life";
 
 export default defineSource({
@@ -14,7 +15,7 @@ export default defineSource({
   url: MONZO_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["transactions"] }],
-  capabilities: { transactions: { currency: "GBP" } },
+  capabilities: { transactions: { paging: "cursor", history: "once" } satisfies TransactionsCapability },
   scope: MONZO_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Monzo",

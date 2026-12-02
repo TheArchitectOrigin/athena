@@ -17,8 +17,10 @@ import { addSpending, CATEGORY_WORDS, money, type ManualPayment, type MoneyCateg
 import { localToday } from "../lib/time";
 import { parseAmount } from "../../../lib/manual-entry";
 import { MONEY_CATEGORIES } from "../../../lib/day-types";
+import { minorDigits, toMajor } from "../../../lib/capabilities/transactions";
+import { regionChoices } from "../../../lib/region";
 
-/** Starting values (Ask's card): the amount in minor units, and its currency when it isn't pounds. */
+/** Starting values (Ask's card): the amount in minor units of its currency. */
 export interface SpendingStart {
   merchant?: string;
   amount?: number;
@@ -26,13 +28,36 @@ export interface SpendingStart {
   category?: MoneyCategory;
 }
 
-export function openSpendingSheet(onAdded: (p: ManualPayment) => void, opts: { date?: string; start?: SpendingStart } = {}): void {
+/** "£", "€", "JP¥": how the currency writes itself before an amount. */
+const signOf = (currency: string) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
+const amountLabel = (currency: string) => (currency === "GBP" ? "Amount in pounds" : `Amount in ${currency}`);
+const placeholderOf = (currency: string) => (minorDigits(currency) ? `0.${"0".repeat(minorDigits(currency))}` : "0");
+
+/**
+ * `currency`: the one to start in when the card gives none (the Money page passes the latest month's). The sign
+ * before the amount is a picker, for spending abroad.
+ */
+export function openSpendingSheet(onAdded: (p: ManualPayment) => void, opts: { date?: string; start?: SpendingStart; currency?: string } = {}): void {
   const today = localToday();
   const start = opts.start ?? {};
-  const currency = start.currency && start.currency !== "GBP" ? start.currency : undefined;
-  const sign = currency ? (new Intl.NumberFormat("en-GB", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency) : "£";
-  const amount = input("text", start.amount === undefined ? "" : (start.amount / 100).toFixed(2), { inputmode: "decimal", autocomplete: "off", placeholder: "0.00", "aria-label": currency ? `Amount in ${currency}` : "Amount in pounds", class: "prop__input" });
-  const amountBox = h("span", { class: "manual-amount" }, h("span", { class: "manual-amount__sign", "aria-hidden": "true" }, sign), amount);
+  let currency = start.currency ?? opts.currency ?? "GBP";
+  const amount = input("text", start.amount === undefined ? "" : toMajor(start.amount, currency).toFixed(minorDigits(currency)), { inputmode: "decimal", autocomplete: "off", placeholder: placeholderOf(currency), "aria-label": amountLabel(currency), class: "prop__input" });
+  const sign = h("span", { class: "manual-amount__sign", "aria-hidden": "true" }, signOf(currency));
+  const codes = regionChoices().currencies;
+  const picker = h(
+    "select",
+    { class: "manual-amount__pick", "aria-label": "Currency" },
+    ...[...codes.filter((c) => c.code === currency), ...codes.filter((c) => c.code !== currency)].map((c) => h("option", { value: c.code }, `${c.code} · ${c.name}`)),
+  ) as HTMLSelectElement;
+  if (!codes.some((c) => c.code === currency)) picker.prepend(h("option", { value: currency }, currency));
+  picker.value = currency;
+  picker.addEventListener("change", () => {
+    currency = picker.value;
+    sign.textContent = signOf(currency);
+    amount.setAttribute("aria-label", amountLabel(currency));
+    amount.setAttribute("placeholder", placeholderOf(currency));
+  });
+  const amountBox = h("span", { class: "manual-amount" }, h("span", { class: "manual-amount__currency" }, sign, h("span", { class: "manual-amount__caret", "aria-hidden": "true" }, icons.chevronDown()), picker), amount);
   const category = select(
     "Kind of spending",
     MONEY_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_WORDS[c] })),
@@ -58,13 +83,13 @@ export function openSpendingSheet(onAdded: (p: ManualPayment) => void, opts: { d
     sections: [fields, hint],
     createLabel: "Add",
     create: async () => {
-      const minor = parseAmount(amount.value);
+      const minor = parseAmount(amount.value, currency);
       if (minor === null) {
-        showToast("Add how much it was, like 4.50");
+        showToast(minorDigits(currency) ? "Add how much it was, like 4.50" : "Add how much it was, like 1200");
         amount.focus();
         return false;
       }
-      const made = await addSpending({ merchant: editor.title.value.trim(), amount: minor, category: category.value as MoneyCategory, date: date.input.value || today, ...(currency ? { currency } : {}) });
+      const made = await addSpending({ merchant: editor.title.value.trim(), amount: minor, category: category.value as MoneyCategory, date: date.input.value || today, currency });
       showToast(`${money(made.amount, made.currency)} added`, { icon: "check" });
       onAdded(made);
       return true;

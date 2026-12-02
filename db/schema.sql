@@ -190,8 +190,15 @@ CREATE TABLE sensitive_blobs (
   day DATE,
   source TEXT,
   CONSTRAINT sensitive_blobs_day_sealed CHECK (day IS NULL OR (source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%')),
-  -- Money and home days (migration 0035, lib/money.ts): always a day, always sealed, never an amount in the label.
-  CONSTRAINT sensitive_blobs_money_sealed CHECK (domain NOT IN ('money', 'home') OR (day IS NOT NULL AND source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%' AND label !~ '[0-9]+\.[0-9]{2}|£|\$|€'))
+  -- Money and home days (migrations 0035 and 0101, lib/money.ts): always a day, always sealed, never an amount in the label, in any currency.
+  CONSTRAINT sensitive_blobs_money_sealed CHECK (domain NOT IN ('money', 'home') OR (
+    day IS NOT NULL AND source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%'
+    AND label !~ '[0-9][.,][0-9]'
+    AND label !~ '[$£€¥¢¤฿₠-⃀﷼]'
+    AND label !~ '\m[A-Z]{3}\s*[0-9]|[0-9]\s*[A-Z]{3}\M'
+    AND label !~* '[0-9]\s*(kr|zł|ft|kč|lei|yen|yuan|rupees?|euros?|pounds?|dollars?|pence|cents?)\M'
+    AND label !~* '\m(kr|zł|ft|kč|lei|rp|rm|rs)\s*[0-9]'
+  ))
 );
 CREATE INDEX sensitive_blobs_domain_idx ON sensitive_blobs (domain, recorded_at DESC);
 CREATE UNIQUE INDEX sensitive_blobs_day_idx ON sensitive_blobs (domain, source, day) WHERE day IS NOT NULL;

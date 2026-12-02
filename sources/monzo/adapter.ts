@@ -19,15 +19,18 @@
  *  - Every 90 days the owner signs in again: the refresh is refused, the
  *    account shows needs_auth, and the existing "Sign in again" push goes.
  *
+ * The transactions capability (lib/capabilities/transactions.ts) is monzoTransactions below: one account, paged by
+ * cursor, and history read once.
+ *
  * Amounts are money (docs: security/encryption): they go back to money-sync.ts only,
  * never into an error or a log line, and these tools are never offered to
  * Claude (runner.ts skips sealed-sync accounts).
  */
-import { MONZO_API_URL } from "../../../lib/presets/life";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { categoryOf, type MoneyTxn } from "../../../lib/money";
-import { clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { MONZO_API_URL } from "../../lib/presets/life";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
+import { clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -45,7 +48,7 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const MONZO_AUTHORIZE_URL = "https://auth.monzo.com/";
 export const MONZO_TOKEN_URL = "https://api.monzo.com/oauth2/token";
@@ -126,15 +129,37 @@ export interface RawMonzoTxn {
   counterparty?: { name?: string } | null;
 }
 
+/** Monzo's categories in Athena's words; null for money that isn't spending. */
+export const MONZO_CATEGORIES: CategoryMap = {
+  eating_out: "eating_out",
+  groceries: "groceries",
+  transport: "transport",
+  shopping: "shopping",
+  bills: "bills",
+  entertainment: "entertainment",
+  holidays: "holidays",
+  personal_care: "personal_care",
+  expenses: "general",
+  family: "general",
+  general: "general",
+  cash: "general",
+  charity: "general",
+  gifts: "shopping",
+  finances: null,
+  transfers: null,
+  savings: null,
+  income: null,
+};
+
 /** Spending only: a card payment or debit, not declined, not a move between your own pots. Positive minor units. */
 export function monzoTxn(t: RawMonzoTxn): MoneyTxn | null {
-  if (t.decline_reason || t.amount >= 0) return null;
+  if (t.decline_reason || t.amount >= 0 || !t.currency) return null;
   if (t.include_in_spending === false || t.scheme === "uk_retail_pot") return null;
   const merchant = (typeof t.merchant === "object" && t.merchant?.name) || t.counterparty?.name || t.description?.trim() || undefined;
-  const category = categoryOf("monzo", t.category, merchant);
+  const category = categoryFrom(MONZO_CATEGORIES, t.category, merchant);
   if (!category) return null;
   // bacs is a direct debit: regular payments read it as a bill (lib/recurring.ts).
-  return { id: t.id, at: t.created, amount: -t.amount, currency: t.currency || "GBP", category, ...(merchant ? { merchant } : {}), ...(t.scheme === "bacs" ? { kind: "debit" as const } : {}) };
+  return { id: t.id, at: t.created, amount: -t.amount, currency: t.currency, category, ...(merchant ? { merchant } : {}), ...(t.scheme === "bacs" ? { kind: "debit" as const } : {}) };
 }
 
 /** The window Monzo will answer: everything inside 5 minutes of approval, then 89 days back at most. */
@@ -223,6 +248,35 @@ export async function exchangeMonzoCode(input: { code: string; redirectUri: stri
   if (!tokens.refresh_token) throw new LifeApiError("monzo", 400, "Monzo gave Athena no way to renew this sign-in. Make the client Confidential at developers.monzo.com, then sign in again.", true);
   return { ...tokens, obtained_at: Date.now() };
 }
+
+/** Every page of the transactions tool for one window. */
+async function allPages(account: Parameters<TransactionsImplementation["accounts"]>[0], args: Record<string, unknown>): Promise<{ items: MoneyTxn[]; cut_to?: string }> {
+  const items: MoneyTxn[] = [];
+  let cursor: string | undefined;
+  let cut_to: string | undefined;
+  for (let pages = 0; pages < 200; pages++) {
+    const page = await readTool<{ items: MoneyTxn[]; next_cursor?: string; cut_to?: string }>(account, "transactions", { ...args, ...(cursor ? { cursor } : {}) });
+    items.push(...page.items);
+    cut_to ??= page.cut_to;
+    cursor = page.next_cursor;
+    if (!cursor) break;
+  }
+  return { items, ...(cut_to ? { cut_to } : {}) };
+}
+
+/**
+ * The transactions capability: the current account only ("main"), paged by cursor. History is one read with no
+ * start: within 5 minutes of approval Monzo gives everything, after that the 89 days it allows.
+ */
+export const monzoTransactions: TransactionsImplementation = {
+  tools: ["transactions"],
+  accounts: async () => [{ id: "main" }],
+  transactions: (account, w) => allPages(account, { after: w.after, before: w.before }),
+  async backfill(account, w) {
+    if (w.state.done) return { items: [], state: w.state };
+    return { items: (await allPages(account, { before: w.first })).items, state: { done: true } };
+  },
+};
 
 export const monzoAdapter: DirectAdapter = {
   id: "monzo",
