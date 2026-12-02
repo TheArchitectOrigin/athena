@@ -7230,6 +7230,13 @@ dialog.confirm::backdrop {
   text-overflow: clip;
 }
 
+/* A phone: tighter items, so five apps fit across before it needs to scroll. */
+@media (max-width: 479px) {
+  .draft__channels .seg__item {
+    padding: 0 var(--space-xs);
+  }
+}
+
 .draft__note a {
   color: var(--accent-ink);
   font-weight: var(--weight-medium);
