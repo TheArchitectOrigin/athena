@@ -1,7 +1,12 @@
 // Run: npx tsx --test lib/carriers.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carrierFromNumber, carrierNamed, trackingLink } from "./carriers";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { carrierExamples, carrierFromNumber, carrierNamed, carriers, trackingLink } from "./carriers";
+import { defineCarrier } from "./capabilities/parcels";
+import { readRegion, setOwnerRegion } from "./region";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 const link = (carrier: string, tracking_number: string, tracking_url = "") => trackingLink({ carrier, tracking_number, tracking_url });
 
@@ -72,4 +77,79 @@ test("an unknown carrier never borrows another's page", () => {
 
 test("numbers are encoded into the link", () => {
   assert.equal(link("Evri", "H00A/../x")?.url, "https://www.evri.com/track/parcel/H00AX");
+});
+
+test("an owner in the United Kingdom gets its carriers first, then those that deliver in many countries", () => {
+  setOwnerRegion(readRegion("United Kingdom"));
+  try {
+    assert.deepEqual(
+      carriers().map((c) => c.name),
+      ["Royal Mail", "DPD", "Evri", "Parcelforce", "InPost", "DHL", "UPS", "FedEx", "Amazon"],
+    );
+    assert.equal(carrierExamples(), '"Royal Mail", "DPD", "Evri".');
+  } finally {
+    setOwnerRegion(null);
+  }
+});
+
+test("an owner elsewhere gets only the carriers that deliver there, and their own country's pages", () => {
+  setOwnerRegion(readRegion("Germany"));
+  try {
+    assert.deepEqual(
+      carriers().map((c) => c.name),
+      ["DHL", "UPS", "FedEx", "Amazon"],
+    );
+    assert.equal(carrierExamples(), '"DHL", "UPS", "FedEx".');
+    assert.equal(link("DHL", "JJD0123456789")?.url, "https://www.dhl.com/global-en/home/tracking.html?tracking-id=JJD0123456789&submit=1");
+    assert.equal(link("Amazon", "TBA123456789000")?.url, "https://track.amazon.com/tracking/TBA123456789000");
+    // Named outright, a carrier from another country still links; its number alone isn't guessed.
+    assert.equal(link("Royal Mail", "AB123456789GB")?.url, "https://www.royalmail.com/track-your-item#/tracking-results/AB123456789GB");
+    assert.equal(link("", "AB123456789GB"), null);
+  } finally {
+    setOwnerRegion(null);
+  }
+});
+
+// A made-up carrier in a made-up folder: a contributor's whole change for a new country.
+const NORTHWIND = defineCarrier({
+  id: "northwind-parcels",
+  order: 100,
+  regions: ["NL"],
+  carrier: {
+    name: "Northwind Parcels",
+    aliases: /^northwind/,
+    shape: /^NW\d{10}NL$/,
+    link: (n) => `https://parcels.example.com/track/${encodeURIComponent(n)}`,
+  },
+});
+const WITH_NORTHWIND = [...SOURCE_MANIFESTS, NORTHWIND];
+
+test("a new country's carrier is one folder: suggested to an owner there, and its link built, with no other change", () => {
+  setOwnerRegion(readRegion("Netherlands"));
+  try {
+    assert.deepEqual(
+      carriers(WITH_NORTHWIND).map((c) => c.name),
+      ["Northwind Parcels", "DHL", "UPS", "FedEx", "Amazon"],
+    );
+    assert.deepEqual(trackingLink({ carrier: "Northwind Parcels Express", tracking_number: "nw 0123456789 nl" }, WITH_NORTHWIND), {
+      url: "https://parcels.example.com/track/NW0123456789NL",
+      carrier: "Northwind Parcels",
+      built: true,
+    });
+    assert.equal(trackingLink({ tracking_number: "NW0123456789NL" }, WITH_NORTHWIND)?.carrier, "Northwind Parcels", "its number alone, in its country");
+  } finally {
+    setOwnerRegion(null);
+  }
+  setOwnerRegion(readRegion("United Kingdom"));
+  try {
+    assert.ok(!carriers(WITH_NORTHWIND).some((c) => c.name === "Northwind Parcels"), "not suggested elsewhere");
+    assert.equal(trackingLink({ tracking_number: "NW0123456789NL" }, WITH_NORTHWIND), null);
+    assert.equal(trackingLink({ carrier: "Northwind", tracking_number: "NW0123456789NL" }, WITH_NORTHWIND)?.url, "https://parcels.example.com/track/NW0123456789NL", "named outright, it still links");
+  } finally {
+    setOwnerRegion(null);
+  }
+});
+
+test("every carrier in the registry runs the contract kit in its own folder", () => {
+  for (const m of SOURCE_MANIFESTS.filter((x) => x.capabilities.parcels)) assert.ok(existsSync(join(import.meta.dirname, "..", "sources", m.id, `${m.id}.test.ts`)), `sources/${m.id}/${m.id}.test.ts`);
 });

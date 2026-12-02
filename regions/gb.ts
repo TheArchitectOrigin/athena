@@ -1,10 +1,8 @@
 /**
- * The United Kingdom: its words, carriers and numbers. Pure data.
+ * The United Kingdom: its words and numbers. Pure data.
  */
 
 import type { RegionPack } from "./index";
-
-const enc = encodeURIComponent;
 
 export const GB: RegionPack = {
   country: "GB",
@@ -14,57 +12,6 @@ export const GB: RegionPack = {
   outOfOffice: ["out\\s*of\\s*(the\\s*)?office", "\\booo\\b", "annual leave", "\\bholiday\\b", "\\bvacation\\b", "day off"],
   // "N1 2AB", "SW1A 1AA".
   postcode: /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i,
-  // Checked 6 Nov 2026 by opening each with a sample number: Evri, DPD, Amazon and InPost (Yodel's links now land
-  // there). Royal Mail, Parcelforce and DHL refuse automated visits, so theirs follow their published link formats.
-  carriers: [
-    {
-      id: "royal-mail",
-      name: "Royal Mail",
-      aliases: /^royal ?mail|^rm ?(tracked|signed)/,
-      shape: /^[A-Z]{2}\d{9}GB$/,
-      link: (n) => `https://www.royalmail.com/track-your-item#/tracking-results/${enc(n)}`,
-    },
-    {
-      id: "dpd",
-      name: "DPD",
-      aliases: /^dpd/,
-      shape: /^\d{14}$/,
-      link: (n) => `https://track.dpd.co.uk/parcels/${enc(n)}`,
-    },
-    {
-      id: "evri",
-      name: "Evri",
-      aliases: /^evri|^hermes/,
-      shape: /^H[0-9A-Z]{15}$/,
-      link: (n) => `https://www.evri.com/track/parcel/${enc(n)}`,
-    },
-    {
-      id: "parcelforce",
-      name: "Parcelforce",
-      aliases: /^parcel ?force/,
-      link: (n) => `https://www.parcelforce.com/track-trace?trackNumber=${enc(n)}`,
-    },
-    {
-      id: "dhl",
-      name: "DHL",
-      aliases: /^dhl/,
-      shape: /^JJD\d{10,20}$/,
-      link: (n) => `https://www.dhl.com/gb-en/home/tracking.html?tracking-id=${enc(n)}&submit=1`,
-    },
-    {
-      id: "amazon",
-      name: "Amazon",
-      aliases: /^amazon/,
-      shape: /^TB[ACM]\d{9,15}$/,
-      link: (n) => `https://track.amazon.co.uk/tracking/${enc(n)}`,
-    },
-    {
-      id: "inpost",
-      name: "InPost",
-      aliases: /^inpost|^yodel/,
-      link: (n) => `https://inpost.co.uk/tracking/result?parcel_code=${enc(n)}`,
-    },
-  ],
   examples: {
     inspection: "MOT",
     vehicleTax: "car tax",
@@ -75,7 +22,6 @@ export const GB: RegionPack = {
     vehicleAgency: "DVLA",
     vehicleRenewals: "car MOT/tax",
     postcode: "postcode",
-    carriers: "Royal Mail, DPD, UPS",
   },
   todoWords: { health: ["gp", "chemist", "jab", "surgery appointment"], money: ["self assessment", "hmrc", "isa", "payslip"] },
   sensitiveWords: ["sort codes?", "national insurance", "ni number", "nhs number"],

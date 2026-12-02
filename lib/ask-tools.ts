@@ -32,7 +32,7 @@ import { getPatterns, isOutcome, OUTCOMES, SURE_WORDS, WINDOWS, type PatternWind
 import type { Pattern } from "./patterns";
 import { dayMainSpot, placeDays } from "./places-visits";
 import { homeSpot, houseEnergyData } from "./house-data";
-import { findTown, forecastDays, forecastToday, FORECAST_DAYS } from "./weather";
+import { findTown, forecastDays, forecastReach, forecastToday, weatherSource } from "./weather";
 import { locale as ownerLocale, ownerCurrency, regionPack, speedIn, temperatureIn } from "./region";
 import { loadAppliances } from "./appliance-store";
 import { houseAppliances } from "./home-appliances";
@@ -64,7 +64,7 @@ const RANGE = { from: { type: "string", description: "YYYY-MM-DD" }, to: { type:
 
 /** The weather tool, as the region's units fill it in. */
 const WEATHER_ABOUT =
-      "The weather forecast, from Open-Meteo: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and up to 15 days ahead. " +
+      "The weather forecast: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and the days ahead, as far as the forecast reaches. " +
       "With no place it's for where the owner was last (or their home); give place (a town or city, \"Lisbon\") for somewhere else, such as where a trip goes. Give date for one day, or from and to; nothing means today and the six days after. " +
       'For "what\'s the weather like tomorrow?", "will it rain on Saturday?" or "do I need a coat tonight?". Past days are in days and places, not here. Say where the forecast is for, and cite the ref it gives.';
 
@@ -339,7 +339,7 @@ export interface ReadToolsOptions {
   guard?: (text: string) => Promise<string>;
   /** "Let Ask read transactions" is on: the money tools run, and a day in full has its spending. Off unless given. */
   money?: boolean;
-  /** For the forecast (Open-Meteo). Tests pass their own. */
+  /** For the forecast (lib/weather.ts). Tests pass their own. */
   fetch?: typeof fetch;
 }
 
@@ -447,25 +447,24 @@ export class ReadTools {
   }
 
   /**
-   * The forecast from Open-Meteo (lib/weather.ts). For a named town only the name is sent; otherwise the
-   * coordinates, rounded to about 1 km, of where the owner last spent a day (the last week), else the Place
-   * called Home. Nothing is kept. Cited as today.
+   * The forecast from the weather source for the place (lib/weather.ts). For a named town only the name is sent;
+   * otherwise the coordinates, rounded to about 1 km, of where the owner last spent a day (the last week), else the
+   * Place called Home. Nothing is kept. Cited as today.
    */
   private async weather(input: { date?: string; from?: string; to?: string; place?: string }): Promise<string> {
     const today = this.today;
-    const last = addDays(today, FORECAST_DAYS - 1);
     const from = input.date ?? input.from ?? today;
     const to = input.date ?? input.to ?? (input.from ? input.from : addDays(today, 6));
     if (to < from) throw new Error("to must be on or after from.");
     if (to < today) return "That's in the past: the weather on past days is in days (one date) or places (a range), not the forecast.";
-    if (from > last) return `The forecast only reaches ${last}. Say so.`;
-    const range = { from: from < today ? today : from, to: to > last ? last : to };
+    const furthest = addDays(today, forecastReach() - 1);
+    if (from > furthest) return `The forecast only reaches ${furthest}. Say so.`;
     const f = this.opts.fetch;
     let spot: { lat: number; lng: number; town?: string } | null = null;
     let where: string;
     if (input.place?.trim()) {
       spot = await findTown(input.place, { fetch: f });
-      if (!spot) return `Open-Meteo doesn't know a place called "${input.place.trim().slice(0, 80)}". Try the nearest town or city.`;
+      if (!spot) return `Athena couldn't find a place called "${input.place.trim().slice(0, 80)}". Try the nearest town or city.`;
       where = spot.town!;
     } else {
       for (let back = 0; back <= 7 && !spot; back++) spot = await dayMainSpot(addDays(today, -back), this.opts.tz).catch(() => null);
@@ -476,16 +475,23 @@ export class ReadTools {
       }
       if (!spot) return "Athena doesn't know where the owner is: no places in their days and no Place called Home. Ask them which town, then call weather again with place.";
     }
-    const days = await forecastDays(spot, { ...range, fetch: f });
+    const src = await weatherSource(spot);
+    if (!src) return "No weather source covers that place. Say the forecast couldn't be fetched.";
+    const name = src.capability.name;
+    const last = addDays(today, src.capability.days - 1);
+    if (from > last) return `The forecast only reaches ${last}. Say so.`;
+    const range = { from: from < today ? today : from, to: to > last ? last : to };
+    const source = async () => src;
+    const days = await forecastDays(spot, { ...range, fetch: f, source });
     // In the owner's units: °C and mph in the United Kingdom.
     const windKey = speedIn(0)[1] === "mph" ? "wind_mph" : "wind_kmh";
     const deg = (c: number) => (regionPack().units.temperature === "F" ? temperatureIn(c) : c);
-    if (!days) return "Open-Meteo didn't answer just now. Say the forecast couldn't be fetched.";
-    const hours = range.from === range.to ? await forecastToday(spot, { date: range.from, fetch: f }) : null;
+    if (!days) return `${name} didn't answer just now. Say the forecast couldn't be fetched.`;
+    const hours = range.from === range.to ? await forecastToday(spot, { date: range.from, fetch: f, source }) : null;
     return this.out({
       ref: this.opts.cite("day", today, `Forecast for ${where}`, today),
       where,
-      source: "Open-Meteo",
+      source: name,
       ...(to > last ? { reaches: last } : {}),
       days: days.map(({ wind_ms, ...d }) => ({ ...d, high: deg(d.high), low: deg(d.low), [windKey]: speedIn(wind_ms)[0], day: dayWords(d.date, today) })),
       ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: temperatureIn(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), [windKey]: speedIn(h.wind_ms)[0] })) } : {}),
