@@ -61,13 +61,15 @@ import { isEncryptedPlaceholder } from "./encrypted";
 import { formatAthenaLink, linkKindOf, modelWroteInto, plainModelText } from "./links";
 import { zonedParts, zonedToInstant, zonedToday } from "./dates";
 import { guardText } from "./jev";
-import { CHANNEL_LABEL, DRAFT_CHANNELS, draftMessage, draftProviderName, type DraftChannel, type EmailDraft, type GmailPort, type SlackPort } from "./drafts";
+import { CHANNEL_LABEL, DRAFT_CHANNELS, draftMessage, draftProviderName, saveDraft, type DraftChannel, type EmailDraft, type GmailPort, type SlackPort } from "./drafts";
 import { FIELD_GUIDANCE, FIELD_TOOLS, FIELD_TOOL_NAMES, applyFieldUndo, isFieldUndo, runFieldTool, type FieldOpenKind, type FieldUndo } from "./assistant-fields";
 import { KIND_GUIDANCE, KIND_TOOLS, KIND_TOOL_NAMES, applyKindUndo, isKindUndo, runKindTool, type KindUndo } from "./assistant-kinds";
+import { allowsWithoutCard } from "./write-policy";
+import type { WriteCapabilityId } from "./capabilities/writes";
 import { RSVP_GUIDANCE, RSVP_TOOLS, RSVP_TOOL_NAMES, applyRsvpUndo, isRsvpUndo, runRsvpTool, type RsvpUndo } from "./assistant-rsvp";
 import { LOG_GUIDANCE, LOG_MONEY_TOOL, LOG_TOOLS, LOG_TOOL_NAMES, runLogTool } from "./assistant-logging";
 import { SCHEDULING_GUIDANCE, SCHEDULING_TOOLS, SCHEDULING_TOOL_NAMES, runSchedulingTool, type SchedulingCard } from "./assistant-scheduling";
-import { applyCreateUndo, applyMoveUndo, isCreateUndo, isMoveUndo, type MoveUndo, type SchedulingPort } from "./scheduling";
+import { applyCreateUndo, applyMoveUndo, isCreateUndo, isMoveUndo, type CreateUndo, type MoveUndo, type SchedulingPort } from "./scheduling";
 import type { CalendarPort } from "./rsvp";
 import type { ConfirmCard } from "./assistant-confirm";
 import { isCollected, needsOwnersGo } from "./ask-guard";
@@ -150,6 +152,7 @@ export type Undo =
   | KindUndo
   | RsvpUndo
   | MoveUndo
+  | CreateUndo
   | DocumentUndo
   | RecipeUndo
   | RecordUndo
@@ -867,7 +870,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "draft_message",
     description:
-      "Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram or a Slack DM. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one (\"text Priya\", \"WhatsApp Mum\", \"Slack Gayle\"); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there. It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.",
+      "Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram or a Slack DM. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one (\"text Priya\", \"WhatsApp Mum\", \"Slack Gayle\"); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there, unless they set that account to Allow (the result says which). It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.",
     input_schema: {
       type: "object",
       properties: {
@@ -1251,6 +1254,12 @@ export class Session {
   queued: string | null = null;
   /** A Team assistant's allowlist: these change tools run without waiting for Go (lib/team-chat.ts). The loop decides each time: the guard may make one wait (lib/answer.ts). */
   allow: { has(name: string): boolean } | null = null;
+  /**
+   * May a write the owner set to Allow skip its card now? Ask's loop says no when the guard would hold the change
+   * (it read other people's words the owner didn't ask about, or a careful chat), so the card shows as it would on
+   * Ask me first. Outside a chat (a flow's or a plan's Go) it may.
+   */
+  skipCard: (tool: string) => boolean = () => true;
   /** The shared read tools; a ref here is only for the model to quote back, nothing checks it. */
   private readonly reads: ReadTools;
 
@@ -1361,13 +1370,15 @@ export class Session {
     // A model wrote this: its notes and descriptions can't ask Athena to fetch a page (lib/links.ts plainModelText).
     const raw = plainModelText(input);
     const record = (change: Omit<Change, "label">) => this.record(change);
+    // Off, Ask me first or Allow for the account a card-tool writes to (lib/write-policy.ts), only when the loop lets it skip the card.
+    const allows = async (accountId: string | null | undefined, cap: WriteCapabilityId) => this.skipCard(name) && (await allowsWithoutCard(accountId, cap));
     if (RECORD_TOOL_NAMES.has(name)) return runRecordTool(name, raw, { record, now: this.now, tz: this.tz, capture: this.deps.capture });
     if (FIELD_TOOL_NAMES.has(name)) return runFieldTool(name, raw, record);
     if (KIND_TOOL_NAMES.has(name)) return runKindTool(name, raw, record);
-    if (RSVP_TOOL_NAMES.has(name)) return runRsvpTool(name, raw, { confirm: (card) => void this.confirm.push(card) });
+    if (RSVP_TOOL_NAMES.has(name)) return runRsvpTool(name, raw, { confirm: (card) => void this.confirm.push(card), calendar: this.deps.calendar, record, allows });
     if (LOG_TOOL_NAMES.has(name)) return runLogTool(name, raw, { confirm: (card) => void this.confirm.push(card), now: this.now, tz: this.tz, money: !!this.deps.money });
-    if (SCHEDULING_TOOL_NAMES.has(name)) return runSchedulingTool(name, raw, { scheduling: this.deps.scheduling, tz: this.tz, now: this.now, show: (card) => (this.scheduling = card) });
-    if (DOCUMENT_TOOL_NAMES.has(name)) return runDocumentTool(name, raw, { record, confirm: (card) => void this.confirm.push(card) });
+    if (SCHEDULING_TOOL_NAMES.has(name)) return runSchedulingTool(name, raw, { scheduling: this.deps.scheduling, tz: this.tz, now: this.now, show: (card) => (this.scheduling = card), record, allows });
+    if (DOCUMENT_TOOL_NAMES.has(name)) return runDocumentTool(name, raw, { record, confirm: (card) => void this.confirm.push(card), allows });
     if (RECIPE_TOOL_NAMES.has(name)) return runRecipeTool(name, raw, record);
     if (TRAVEL_TOOL_NAMES.has(name)) return runTravelTool(name, raw, { record, now: this.now, tz: this.tz });
     if (SAVED_TOOL_NAMES.has(name)) return runSavedTool(name, raw, record);
@@ -1704,6 +1715,20 @@ export class Session {
         // Never saved from here: an email that could go into Gmail or Outlook Drafts waits as a
         // card, and it's saved only when the owner taps Save in the draft sheet (POST /api/drafts). Anything else waits in the reply.
         const account = draft.channel === "email" ? draft.accounts[0] : undefined;
+        // Allow on that account (lib/write-policy.ts): saved to its Drafts now, with a receipt. Still never sent.
+        if (account && this.skipCard(name) && (await allowsWithoutCard(account.id, "mail.drafts"))) {
+          const saved = await saveDraft({ connector_id: account.id, to: draft.to.map((t) => t.email), subject: draft.subject, body: draft.body, reply: draft.reply }, { mail, slack, client });
+          const where = draftProviderName(saved.provider);
+          return this.record({
+            kind: "draft",
+            id: saved.draft_id,
+            action: "created",
+            title: draft.subject || clipWords(draft.body, 60) || `Email to ${person.name}`,
+            detail: `Email to ${person.name.split(/\s+/)[0]} · saved to ${where} Drafts`,
+            open: { kind: "draft", draft: { ...draft, saved: { connector_id: saved.connector_id, account: saved.account, url: saved.url, provider: saved.provider } } },
+            undo: null,
+          });
+        }
         if (account) {
           this.confirm.push({ kind: "draft", draft, title: draft.subject || clipWords(draft.body, 60) || `Email to ${person.name}`, to: person.name, drafts_in: draftProviderName(account.provider) });
           return JSON.stringify({ shown: `Written and ready for the owner to read. It is not in their ${draftProviderName(account.provider)} Drafts: they save it from the app. Say it's ready to check, never that it's saved or sent.` });
@@ -2038,11 +2063,11 @@ export const ATTACH_NOTE = ` When the owner asks you to keep, file or save a fil
 export async function runAssistantTool(
   name: string,
   input: unknown,
-  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
+  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort; /** Tests: the model a draft is written with. */ client?: Anthropic } = {},
 ): Promise<{ result: string; changes: Change[]; confirm: ConfirmCard[] }> {
   // Under the owner's Go on a plan an imported assistant proposed: its limit holds, and a refusal stops Go to ask (lib/shared-scope.ts).
   const ports = await portsForGo(opts);
-  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: null as unknown as Anthropic, capture: false, gmail: ports.gmail, slack: ports.slack, calendar: ports.calendar, scheduling: ports.scheduling });
+  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: opts.client ?? (null as unknown as Anthropic), capture: false, gmail: ports.gmail, slack: ports.slack, calendar: ports.calendar, scheduling: ports.scheduling });
   const result = await session.run(name, input);
   return { result, changes: [...session.changes], confirm: [...session.confirm] };
 }

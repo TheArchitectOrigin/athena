@@ -74,7 +74,7 @@ import {
 } from "../../../lib/connectors";
 import { AthenaInputError } from "../../../lib/db";
 import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } from "../../../lib/connector-presets";
-import { isCallToolWrite, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
+import { callToolPolicy, isCallToolWrite, portOnlyRoute, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
 import { isMailSource } from "../../../lib/capabilities/mail";
 import { publicFetch, resolveServerInfo } from "./icons";
 import { notionWriteProblem } from "../../../lib/documents-rules";
@@ -800,6 +800,9 @@ const capped = (text: string) =>
 export async function callTool(open: OpenConnector, name: string, args: Record<string, unknown>, opts: { full?: boolean } = {}): Promise<{ text: string; isError: boolean }> {
   // Athena never sends anything on the owner's behalf, whatever a server calls it.
   if (SENDS.test(name)) throw new Error(`Athena doesn't call ${name}: it never sends on your behalf`);
+  // A write a source declared for a capability with its own route (documents' port, under its rules) never comes through here.
+  const route = portOnlyRoute(name);
+  if (route) throw new AthenaInputError(`Athena calls ${name} only ${route}`);
   // Athena's writes are a closed map (lib/capabilities/writes.ts): which tools, through which route, behind which switch.
   const cap = isCallToolWrite(name) ? writeCapabilityOf(name) : undefined;
   const write = cap ? WRITE_CAPABILITIES[cap] : undefined;
@@ -810,7 +813,8 @@ export async function callTool(open: OpenConnector, name: string, args: Record<s
       // A source opts in to a write in its manifest; without that, the tool is refused like any other write.
       if (!providesWrite(open.connector, cap)) throw new AthenaInputError(`Athena doesn't call ${name}: it only reads from ${open.connector.name}`);
       // The owner's switches, not an account problem: input errors, so nothing marks the account for them.
-      if (!write.on!(open.connector)) throw new AthenaInputError(write.off!(open.connector));
+      // Off (the switch, or the owner's setting) refuses; Ask me first and Allow differ only in whether a card came first.
+      if (callToolPolicy(open.connector, cap) === "off") throw new AthenaInputError(write.off!(open.connector));
     }
     // Any other write an adapter offers is refused.
     const tool = open.direct.tools.find((t) => t.name === name);

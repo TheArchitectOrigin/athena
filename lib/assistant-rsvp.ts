@@ -14,14 +14,16 @@ import { z } from "zod";
 import type { Anthropic } from "./ai";
 import { WAITING, type ConfirmCard } from "./assistant-confirm";
 import { AthenaInputError, getEvent, RSVPS } from "./db";
-import { calendarName, restoreRsvp, type AnswerResult, type CalendarPort } from "./rsvp";
+import { answerEvent, calendarName, restoreRsvp, type AnswerResult, type CalendarPort } from "./rsvp";
+import type { WriteCapabilityId } from "./capabilities/writes";
+import type { Change } from "./assistant";
 
 export const RSVP_TOOLS: Anthropic.Tool[] = [
   {
     name: "answer_invite",
     description:
       "Offer to answer an event for the owner: going, maybe or declined. The app shows the answer for them to confirm, and it's saved and sent only when they tap it. For “I can't make Friday's design review”, “count me out of the offsite”, “I'll go to Sam's drinks”, “maybe for the all-hands”. " +
-      "Find the event first with find_items (kind event), picking the one on the day they mean. After calling it, say in one short sentence that it's ready to confirm; never say it's answered, declined or sent.",
+      "Find the event first with find_items (kind event), picking the one on the day they mean. If the owner set this calendar to Allow, it's answered at once and the result is its receipt: then say so. Otherwise say in one short sentence that it's ready to confirm; never say it's answered, declined or sent.",
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -56,14 +58,26 @@ export function answerDetail(r: AnswerResult, answer: keyof typeof SAYS): string
   return tail ? `${SAYS[answer]} · ${tail}` : SAYS[answer];
 }
 
-/** Prepares the answer for the owner to confirm. Nothing is saved or sent here. */
-export async function runRsvpTool(name: string, raw: unknown, ctx: { confirm: (card: ConfirmCard) => void }): Promise<string> {
+/**
+ * Prepares the answer for the owner to confirm, and nothing is saved or sent here. With Allow on the event's account
+ * (lib/write-policy.ts) and a calendar to send to, it answers now instead, with a receipt whose Undo puts the old
+ * answer back.
+ */
+export async function runRsvpTool(
+  name: string,
+  raw: unknown,
+  ctx: { confirm: (card: ConfirmCard) => void; calendar?: CalendarPort; record?: (change: Omit<Change, "label">) => string; allows?: (accountId: string | null | undefined, cap: WriteCapabilityId) => Promise<boolean> },
+): Promise<string> {
   if (name !== "answer_invite") throw new Error(`Unknown tool ${name}`);
   const { event_id, answer, series } = input.parse(raw);
   const ev = await getEvent(event_id);
   if (!ev) throw new AthenaInputError("That event isn't there any more");
   if (ev.recurrence === "yearly") throw new AthenaInputError("Only one-off events take an answer");
   const sends = !!ev.calendar_event_id && !!ev.rsvp_account?.can_send;
+  if (sends && ctx.calendar && ctx.record && (await ctx.allows?.(ev.rsvp_account?.id, "calendar.rsvp"))) {
+    const r = await answerEvent(ev.id, answer, { calendar: ctx.calendar }, series ? { series: true } : {});
+    return ctx.record({ kind: "event", id: ev.id, action: "updated", title: ev.title, detail: answerDetail(r, answer), open: null, undo: { op: "restore_rsvp", id: ev.id, rsvp: r.before } });
+  }
   ctx.confirm({ kind: "rsvp", event_id: ev.id, title: ev.title, starts_at: ev.starts_at, date: ev.date, answer, ...(series ? { series: true } : {}), sends_to: sends ? calendarName(ev.rsvp_account?.provider) : null });
   return JSON.stringify({ shown: WAITING });
 }

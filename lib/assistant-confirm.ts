@@ -7,6 +7,11 @@
  * /api/documents). Nothing leaves Athena from a model turn alone, the way
  * move_event and create_event already work (lib/assistant-scheduling.ts).
  *
+ * An account the owner set to Allow (lib/write-policy.ts) skips the card:
+ * the tool acts through the same code and checks, and leaves a receipt with
+ * Undo where the write has one. Only when Ask's guard would let the change
+ * run now (TurnGuard.mustWait); otherwise the card shows as on Ask me first.
+ *
  * Logging from a sentence waits the same way:
  * spending, health figures, a day's entry or a meter reading is saved only
  * when the owner taps Add or Save (lib/ask-logging.ts LogCard).

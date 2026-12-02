@@ -4,7 +4,7 @@
 // anything notionWriteProblem (lib/documents-rules.ts) doesn't allow: only the three tools, only under the chosen
 // parent, only pages Athena made. No adapter: Notion is reached only through MCP.
 import type { DocumentsContext, DocumentsSource } from "../../lib/capabilities/documents.server";
-import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "../../lib/capabilities/documents";
+import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "./tools";
 import { notionCreated, notionId, notionLink, REMOVED_PAGE_TITLE } from "../../lib/documents-rules";
 import { AthenaInputError } from "../../lib/db";
 import { defineServer } from "../../netlify/lib/sources";

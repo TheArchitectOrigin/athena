@@ -7,7 +7,8 @@
  *
  * A draft step's Go writes the draft with Ask's own code and accounts (lib/assistant.ts runAssistantTool, the same
  * mail and Slack ports Ask gets) and keeps it as a change to read and save from What Ask did and the run. Nothing is
- * sent, and nothing is saved to Gmail or Outlook Drafts until the owner taps Save there.
+ * sent, and nothing is saved to Gmail or Outlook Drafts until the owner taps Save there, unless the owner set that
+ * account's drafts to Allow (lib/write-policy.ts): then Go saves it to Drafts, with a receipt.
  */
 import type { Change } from "./assistant";
 import type { ConfirmCard } from "./assistant-confirm";
@@ -133,7 +134,7 @@ export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } 
       ]);
       const run = async (tool: string, input: unknown): Promise<Change[]> => {
         if (!isDraftTool(tool)) return runPlanTool(tool, input, { ...ports, now: now(), tz });
-        // A draft: Ask's own code and accounts, written for the owner to read. Never sent, never saved to Drafts here.
+        // A draft: Ask's own code and accounts, written for the owner to read. Never sent; saved to Drafts here only on Allow.
         if (!ports.gmail) throw new AthenaInputError(NO_DRAFT_ACCOUNT);
         return draftChanges(await runAssistantTool(tool, input, { ...ports, now: now(), tz }), randomUUID);
       };

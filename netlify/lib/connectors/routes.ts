@@ -8,6 +8,7 @@
  *                                               and setup.own_clients (names only)
  *   POST   /api/connectors                      add an account; client_from: <account id> reuses that account's own client;
  *                                               username (iCloud's Apple ID) goes with token, or key_from: <account id> copies both
+ *   PUT    /api/connectors/:id/write-policy     { capability, policy }: Off, Ask me first or Allow for one write
  *   PATCH  /api/connectors/:id                  rename, label, scope, allowed tools, token, username, OAuth client/settings,
  *                                               google_route ("direct" or "mcp": how Gmail or Calendar reaches Google);
  *                                               custom servers: approve_tools: [names] (a changed tool, at its new text),
@@ -91,6 +92,7 @@ import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, Con
 import { aiConfigured } from "./runner";
 import { lastImport } from "./day-import";
 import { backfillStatus, forgetHistory, getBackfill, startBackfill } from "./backfill";
+import { setWritePolicy } from "../../../lib/write-policy";
 import { sendPendingAnswers } from "../../../lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
@@ -605,6 +607,11 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       }
       if (m === "DELETE") return (await disconnectConnector(second)) ? json({ deleted: true }) : json({ error: "Not found" }, 404);
       return json({ error: "Method not allowed" }, 405);
+    }
+    // Off, Ask me first or Allow for one of the account's writes (lib/write-policy.ts). The switch itself is PATCHed as before.
+    if (segments.length === 4 && third === "write-policy" && m === "PUT") {
+      const b = await body(req);
+      return json({ write_policy: await setWritePolicy(second, b.capability, b.policy) });
     }
     // Every calendar on the account, for choosing which ones Athena reads (iCloud saves the choice as `scope`, Google and Outlook as `calendars`).
     if (segments.length === 4 && third === "calendars" && m === "GET") {

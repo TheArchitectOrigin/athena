@@ -32,6 +32,8 @@ export interface DocumentsInfo {
   setup: string;
   /** A link to a made doc from its id, "{id}" replaced: for a record whose link the service didn't give. */
   link: string;
+  /** The source's own MCP tools it writes with, only through its documents port. callTool refuses them everywhere else. */
+  writeTools?: readonly string[];
 }
 
 /** A provider that can take a note, as the app and the server list them. */
@@ -91,18 +93,11 @@ export function documentsLink(p: Pick<DocumentsInfo, "link">, id: string): strin
 
 // ---------- Writes ----------
 
-/** The Notion tools Athena writes with, and nothing else (notionWriteProblem, lib/documents-rules.ts). */
-export const NOTION_CREATE_TOOL = "notion-create-pages";
-export const NOTION_UPDATE_TOOL = "notion-update-page";
-/** Undo only: move a page Athena made under its own "Removed by Athena" page. */
-export const NOTION_MOVE_TOOL = "notion-move-pages";
-
 /**
- * Every MCP tool `documents` may call to write. Closed: a manifest can't add one. The write map
- * (lib/capabilities/writes.ts) reads it, with the owner's switch: a needsParent account writes only once the owner has
- * picked a parent ("Let Athena create pages"). Google Docs writes through its own API (googleDocsRequestProblem), not
- * MCP, so it has no tool here.
+ * Every MCP tool `documents` may call to write: the `writeTools` each source declares in its own manifest. The write
+ * map (lib/capabilities/writes.ts) reads it, so callTool refuses each of them; only the source's documents port calls
+ * one, under its own rules. A source that writes through its own API has none.
  */
-export const DOCUMENTS_WRITE_TOOLS: readonly string[] = [NOTION_CREATE_TOOL, NOTION_UPDATE_TOOL, NOTION_MOVE_TOOL];
+export const DOCUMENTS_WRITE_TOOLS: readonly string[] = documentsProviders().flatMap((p) => p.writeTools ?? []);
 /** The owner's switch for `documents` writes: connectors.write_parent_id set (lib/documents.ts setParent). */
 export const DOCUMENTS_WRITE_SWITCH = "write_parent";

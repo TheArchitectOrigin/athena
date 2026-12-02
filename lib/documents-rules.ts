@@ -11,7 +11,7 @@
  * No I/O, so it's all unit-tested (documents-rules.test.ts).
  */
 
-import { DOCUMENTS_WRITE_TOOLS, NOTION_CREATE_TOOL, NOTION_MOVE_TOOL } from "./capabilities/documents";
+import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_WRITE_TOOLS as DECLARED } from "../sources/notion/tools";
 
 // ---------- Markdown → Google Docs ----------
 
@@ -224,8 +224,8 @@ export function docsLink(url: unknown, id: string): string {
 // ---------- Notion: create, and change only what Athena made ----------
 
 /** The only Notion tools Athena writes with (lib/capabilities/documents.ts). Exact names: notion-update-page-properties or anything else isn't one. */
-export { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "./capabilities/documents";
-export const NOTION_WRITE_TOOLS: readonly string[] = DOCUMENTS_WRITE_TOOLS;
+export { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "../sources/notion/tools";
+export const NOTION_WRITE_TOOLS: readonly string[] = DECLARED;
 /** The page Undo moves pages under, made by Athena under the chosen parent the first time it's needed. */
 export const REMOVED_PAGE_TITLE = "Removed by Athena";
 /** What an update to a page Athena made may do: add to it, rewrite what Athena wrote, or retitle it. */
