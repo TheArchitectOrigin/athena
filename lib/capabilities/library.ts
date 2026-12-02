@@ -59,6 +59,8 @@ export interface LibraryMeta {
   /** Its rating scale: 5 (the default) or 10. */
   outOf?: 5 | 10;
   links?: LibraryLinks;
+  /** What Something to watch tonight calls its queued titles (lib/watch-tonight.ts). */
+  watchlist?: string;
   /** Other source values it sends, with their names. */
   writes?: Record<string, string>;
 }

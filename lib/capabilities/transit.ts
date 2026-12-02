@@ -66,7 +66,7 @@ export function manifestsWith(manifests: ReadonlyArray<Pick<SourceManifest, "id"
 export interface Route {
   minutes: number;
   mode: TravelMode;
-  /** The planner's storage key ("tfl", "google_routes"). */
+  /** The planner's storage key. */
   source: string;
   /** A drive's answer from its one traffic recheck near the leave time (lib/proactive/travel.ts recheckDue). */
   rechecked?: boolean;

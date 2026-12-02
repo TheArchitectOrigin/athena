@@ -132,6 +132,8 @@ export interface LifeLogMeta {
   rule?: string;
   /** The hosts of its links, for reading an old day note's lines as its entries. */
   noteHosts?: RegExp;
+  /** Its "other" entries are journeys: Patterns counts them as the commute (lib/patterns-data.ts). */
+  commute?: true;
 }
 
 export interface SourceManifest extends ConnectorPreset {
@@ -159,6 +161,8 @@ export interface SourceManifest extends ConnectorPreset {
   lifeLog?: LifeLogMeta;
   /** The environment variable an older deploy set its key in, read when no key is pasted (netlify/lib/travel-key.ts). */
   keyEnv?: string;
+  /** Read only by Athena's own sync and sealed: its tools never reach Claude, in a run or in Ask (netlify/lib/connectors/runner.ts). */
+  sealed?: true;
   /** Country codes it's useful in ("GB"), or "*" for anywhere. */
   regions: "*" | string[];
   /** Every host Athena calls for it. Empty for an MCP-only source (its server's host is the account's URL). */
