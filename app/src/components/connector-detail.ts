@@ -39,6 +39,7 @@ import { setAnswering } from "../lib/rsvp-switch";
 import { setMoving } from "../lib/move-switch";
 import "../styles/scheduling.css";
 import { notionWriteGroup } from "./notion-write";
+import { policyControl, shownPolicy } from "./write-policy";
 import { carVehiclesGroup } from "./car-vehicles";
 import { historyRow } from "./history-load";
 import { accountPanels, accountSource, importOnly as fileOnly, type PanelId } from "./account-panels";
@@ -465,32 +466,26 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     // What the permission for drafts also covers decides the wording: Microsoft's, Google's, or a key's (Fastmail).
     const outlook = scope === OUTLOOK_DRAFT_SCOPE;
     const fastmail = scope === FASTMAIL_DRAFT_MARKER;
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": "Let Athena save drafts" }) as HTMLInputElement;
-    sw.checked = drafting;
-    sw.addEventListener("change", async () => {
-      const on = sw.checked;
-      sw.disabled = true;
+    // The switch: the drafts permission in the account's scope. Leaving Off asks for it (a sign-in), except on Fastmail.
+    async function turn(on: boolean): Promise<void> {
       const scopes = new Set(c.scope.split(/\s+/).filter(Boolean));
       if (on) scopes.add(scope);
       else scopes.delete(scope);
       // Fastmail has no scopes of its own: its account's is just Athena's switch ("read" when drafts are off).
       if (!scopes.size) scopes.add(fastmail ? "read" : GMAIL_READ_SCOPE);
-      try {
-        await updateConnector(c.id, { scope: [...scopes].join(" ") });
-        if (on && fastmail) {
-          showToast("Drafts on for this account", { icon: "mail" });
-          await ctx.reload();
-        } else if (on) await signIn();
-        else {
-          showToast("Drafts off for this account", { icon: "mail" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !on;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+      await updateConnector(c.id, { scope: [...scopes].join(" ") });
+      if (on && !fastmail) return signIn();
+      showToast(on ? "Drafts on for this account" : "Drafts off for this account", { icon: "mail" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "mail.drafts",
+      label: "Let Athena save drafts",
+      current: shownPolicy(drafting, c.write_policy, "mail.drafts"),
+      turn,
+      said: (p) => (p === "allow" ? "Drafts are saved without asking" : "Athena asks before saving each draft"),
+      done: () => ctx.reload(),
     });
     const off = fastmail
       ? "Fastmail's token needs Make changes ticked as well as Read data, which also covers moving and deleting mail. Athena only saves drafts: it never sends, moves or deletes. If your token is read-only, make a new one and paste it under Edit. Leave Send email off."
@@ -506,11 +501,12 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.mail()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena save drafts"), h("span", { class: "row__meta" }, "Emails Athena writes for you go into this account's Drafts")),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena save drafts"), h("span", { class: "row__meta" }, "Emails Athena writes for you go into this account's Drafts"))
+        ),
+        control.el
       ),
-      h("p", { class: "form__hint" }, drafting ? "Athena only ever saves drafts here. You check and send them yourself." : off)
+      // On, the line under the control says it; Off, what the permission covers.
+      drafting ? null : h("p", { class: "form__hint" }, off)
     );
   }
 
@@ -526,27 +522,20 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     // A key-based calendar (iCloud) needs no new sign-in to answer.
     const keyed = c.auth_type === "token";
     const where = preset.label;
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": "Let Athena answer invites" }) as HTMLInputElement;
-    sw.checked = on;
-    sw.addEventListener("change", async () => {
-      const next = sw.checked;
-      sw.disabled = true;
-      try {
-        await setAnswering(c, next);
-        if (next && keyed) {
-          showToast(`Answers go to ${where} now`, { icon: "calendar" });
-          await ctx.reload();
-        } else if (next) await signIn();
-        else {
-          showToast("Answers stay in Athena now", { icon: "calendar" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !next;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+    async function turn(next: boolean): Promise<void> {
+      await setAnswering(c, next);
+      if (next && !keyed) return signIn();
+      showToast(next ? `Answers go to ${where} now` : "Answers stay in Athena now", { icon: "calendar" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "calendar.rsvp",
+      label: "Let Athena answer invites",
+      current: shownPolicy(on, c.write_policy, "calendar.rsvp"),
+      turn,
+      said: (p) => (p === "allow" ? `Answers go to ${where} without asking` : "Athena asks before sending each answer"),
+      done: () => ctx.reload(),
     });
     return group(
       "Invites",
@@ -557,16 +546,16 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.calendar()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena answer invites"), h("span", { class: "row__meta" }, `Your Going, Maybe or Declined goes to ${where}`)),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena answer invites"), h("span", { class: "row__meta" }, `Your Going, Maybe or Declined goes to ${where}`))
+        ),
+        control.el
       ),
       h(
         "p",
         { class: "form__hint" },
         on
           ? canMove(c)
-            ? "Answering only ever sends your answer. Adding and moving events is its own switch, below."
+            ? "Answering only ever sends your answer. Adding and moving events has its own setting, below."
             : "Athena only sends your answer. It never adds, changes, moves or deletes events."
           : keyed
             ? `Your answers stay in Athena until this is on. Athena never changes anything else in ${where}.`
@@ -586,24 +575,19 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   function movingGroup(): HTMLElement {
     const on = canMove(c);
     const where = preset.label;
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": EVENTS_SWITCH }) as HTMLInputElement;
-    sw.checked = on;
-    sw.addEventListener("change", async () => {
-      const next = sw.checked;
-      sw.disabled = true;
-      try {
-        const needsSignIn = await setMoving(c, next);
-        if (needsSignIn) await signIn();
-        else {
-          showToast(next ? "Athena can add and move events now, after you confirm each one" : "Athena won't add or move events now", { icon: "calendar" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !next;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+    async function turn(next: boolean): Promise<void> {
+      if (await setMoving(c, next)) return signIn();
+      showToast(next ? "Athena can add and move events now" : "Athena won't add or move events now", { icon: "calendar" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "calendar.write",
+      label: EVENTS_SWITCH,
+      current: shownPolicy(on, c.write_policy, "calendar.write"),
+      turn,
+      said: (p) => (p === "allow" ? "Athena adds and moves events without asking" : "Athena asks before adding or moving each event"),
+      done: () => ctx.reload(),
     });
     return group(
       "Adding and moving events",
@@ -614,9 +598,9 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.calendar()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title row__title--wrap" }, EVENTS_SWITCH), h("span", { class: "row__meta" }, "New events with invites, and new times for yours. You confirm each one.")),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title row__title--wrap" }, EVENTS_SWITCH), h("span", { class: "row__meta" }, "New events with invites, and new times for yours"))
+        ),
+        control.el
       ),
       h(
         "p",
@@ -781,7 +765,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       case "moving":
         return movingGroup();
       case "document-parent":
-        return notionWriteGroup(c.id, group);
+        return notionWriteGroup(c.id, group, c.write_policy);
       case "vehicles":
         return carVehiclesGroup(group);
     }

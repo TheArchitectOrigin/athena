@@ -688,6 +688,8 @@ export interface Connector {
   /** Google Calendar and Outlook: the calendar ids Athena reads; null = only the main one. */
   calendars?: string[] | null;
   /** Gmail and Outlook: which emails Athena reads; null = no rules. */
+  /** Off, Ask me first or Allow per write (lib/capabilities/writes.ts). */
+  write_policy?: import("../../lib/capabilities/writes").WritePolicies;
   mail_rules?: MailRules | null;
   has_token: boolean;
   has_own_client: boolean;

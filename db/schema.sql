@@ -576,6 +576,9 @@ CREATE TABLE connectors (
   -- Notion: "Let Athena create pages" under this page (0047). The title is sealed.
   write_parent_id TEXT,
   write_parent_title TEXT NOT NULL DEFAULT '',
+  -- Off, Ask me first or Allow per write capability (0104): { "mail.drafts": "allow", ... }.
+  -- No value: the switch decides, on is "ask" and off is "off" (lib/capabilities/writes.ts).
+  write_policy JSONB NOT NULL DEFAULT '{}'::jsonb,
   -- Custom MCP servers (0060): each allowed tool's text hash (description +
   -- input schema) when the owner allowed it, { "<tool>": "<sha256>" }; a tool
   -- whose text changed is kept from the model until approved again. NULL on

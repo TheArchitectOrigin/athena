@@ -1566,6 +1566,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     // owner's message asked for; a careful chat queues them like the rest.
     const alone = new Set(persona && !persona.readOnly ? persona.allow : []);
     if (alone.size) session.allow = { has: (name) => alone.has(name) && !opts.careful && guard.mustWait(name) === null };
+    // Allow on an account skips a card only where the guard would let the change run now; otherwise the card shows (lib/write-policy.ts).
+    session.skipCard = (name) => !opts.careful && guard.mustWait(name) === null;
     /** The call that queued each change, by the stand-in id its plan step got: its step line is finished when the change is made. */
     const queuedBy = new Map<string, { id: string; name: string; input: unknown }>();
     // A stable order keeps the cached prefix the same from turn to turn: Athena's reads, the write tools, the accounts, skills, files, then answer.

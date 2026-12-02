@@ -1080,3 +1080,8 @@ export async function attachNoteFile(noteId: string, fileId: string): Promise<As
 export async function detachNoteFile(noteId: string, fileId: string): Promise<void> {
   await request(`/notes/${encodeURIComponent(noteId)}/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
 }
+
+/** Off, Ask me first or Allow for one of an account's writes. The switch itself goes through updateConnector, as before. */
+export async function setWritePolicy(id: string, capability: string, policy: string): Promise<void> {
+  await request(`/connectors/${encodeURIComponent(id)}/write-policy`, { method: "PUT", body: JSON.stringify({ capability, policy }) });
+}

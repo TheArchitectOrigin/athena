@@ -18,8 +18,17 @@
 import { z } from "zod";
 import type { Anthropic } from "./ai";
 import { AthenaInputError, getEvent } from "./db";
-import { findTimes, prepareCreate, unseenLines, type CreateProposal, type SchedulingPort, type SlotCard } from "./scheduling";
-import { zonedToInstant } from "./dates";
+import { createEvent, findTimes, moveEvent, prepareCreate, unseenLines, type CreateProposal, type SchedulingPort, type SlotCard } from "./scheduling";
+import { zonedParts, zonedToInstant } from "./dates";
+import type { WriteCapabilityId } from "./capabilities/writes";
+import type { Change } from "./assistant";
+
+/** "Thu 4 Dec, 14:00", in the owner's zone: for a receipt. */
+function dayTime(iso: string, tz: string): string {
+  const at = zonedParts(new Date(iso), tz);
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${at.date}T12:00:00Z`)).replace(",", "");
+  return `${day}, ${at.time}`;
+}
 
 /** What a reply can carry for the app to show: the slot card, or a move to confirm. */
 export type SchedulingCard = { kind: "slots"; card: SlotCard } | { kind: "move"; move: MoveProposal } | { kind: "create"; create: CreateProposal };
@@ -61,7 +70,7 @@ export const SCHEDULING_TOOLS: Anthropic.Tool[] = [
     name: "move_event",
     description:
       "Offer to move one of the owner's events to a new time: the app asks them to confirm (“Move ‘Design review’ to Thu 14:00? Guests get an update.”) and moves it only when they tap Move. Only events the owner organises, on a calendar with “Let Athena add and update events” on. " +
-      "Find the event with find_items (kind event). Give start as the owner's local time. After calling it, say in one short sentence that it's ready to confirm; don't say it's moved.",
+      "Find the event with find_items (kind event). Give start as the owner's local time. If the owner set this calendar to Allow, it's moved at once and the result is its receipt: then say it's moved. Otherwise say in one short sentence that it's ready to confirm; don't say it's moved.",
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -77,7 +86,7 @@ export const SCHEDULING_TOOLS: Anthropic.Tool[] = [
     name: "create_event",
     description:
       "Offer to add an event to the owner's calendar, with invites: “lunch with Priya Thursday at 1”, “book an hour with Sam and Marcus on Friday at 10”. The app shows the event (title, when, where, who gets an invite, which calendar) and adds it only when the owner taps Add. " +
-      "Pass guests by name (Athena finds their email) or by email. If the result says a name matches more than one person, or that someone has no email, ask the owner with ask_owner before calling it again; don't guess. Give start as the owner's local time. After calling it, say in one short sentence that it's ready to check; never say it's added.",
+      "Pass guests by name (Athena finds their email) or by email. If the result says a name matches more than one person, or that someone has no email, ask the owner with ask_owner before calling it again; don't guess. Give start as the owner's local time. If the owner set this calendar to Allow, it's added at once and the result is its receipt: then say it's added. Otherwise say in one short sentence that it's ready to check; never say it's added.",
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -137,7 +146,7 @@ const moveInput = z.object({ event_id: z.string().uuid(), start: z.string().max(
 export async function runSchedulingTool(
   name: string,
   raw: unknown,
-  ctx: { scheduling?: SchedulingPort; tz: string; now: Date; show: (card: SchedulingCard) => void },
+  ctx: { scheduling?: SchedulingPort; tz: string; now: Date; show: (card: SchedulingCard) => void; record?: (change: Omit<Change, "label">) => string; allows?: (accountId: string | null | undefined, cap: WriteCapabilityId) => Promise<boolean> },
 ): Promise<string> {
   if (!ctx.scheduling) throw new AthenaInputError("Finding times isn't available here");
   if (name === "find_times") {
@@ -160,6 +169,11 @@ export async function runSchedulingTool(
     const start = ownerInstant(input.start, ctx.tz);
     if (start.getTime() < ctx.now.getTime()) throw new AthenaInputError("That time has passed. Pick one later than now");
     const end = input.minutes ? new Date(start.getTime() + input.minutes * 60_000).toISOString() : undefined;
+    // Allow on the event's calendar account (lib/write-policy.ts): moved now, with Undo. moveEvent checks it as the confirm sheet's Move does.
+    if (ctx.record && (await ctx.allows?.(ev.rsvp_account?.id, "calendar.write"))) {
+      const r = await moveEvent(ev.id, { start: start.toISOString(), ...(end ? { end } : {}) }, { scheduling: ctx.scheduling });
+      return ctx.record({ kind: "event", id: r.event.id, action: "updated", title: r.event.title, detail: `Moved to ${dayTime(r.moved.after.start, ctx.tz)} · ${r.where}`, open: null, undo: r.undo });
+    }
     ctx.show({ kind: "move", move: { event_id: ev.id, title: ev.title, from: ev.starts_at, start: start.toISOString(), ...(end ? { end } : {}) } });
     return JSON.stringify({ shown: "Ready for the owner to confirm in the app. Nothing has moved yet." });
   }
@@ -184,6 +198,12 @@ export async function runSchedulingTool(
     }
     if (!p.calendar) return JSON.stringify({ shown: "Nothing", cant_add: p.why ?? "No calendar Athena can add to" });
     const { ambiguous: _a, ...proposal } = p;
+    // Allow on the calendar's account: added now, with Undo, exactly as the sheet's Add would.
+    if (ctx.record && (await ctx.allows?.(p.calendar.account_id, "calendar.write"))) {
+      const r = await createEvent({ kind: p.kind, account_id: p.calendar.account_id, calendar_id: p.calendar.calendar_id, title: p.title, start: p.start, end: p.end, location: p.location, description: p.description, attendees: p.attendees }, { scheduling: ctx.scheduling, tz: ctx.tz });
+      const guests = r.guests ? ` · ${r.guests} invited` : "";
+      return ctx.record({ kind: "event", id: r.id, action: "created", title: r.title, detail: `${dayTime(r.start, ctx.tz)} · ${r.where}${guests}`, open: null, undo: r.undo });
+    }
     ctx.show({ kind: "create", create: proposal });
     return JSON.stringify({ shown: "Ready for the owner to check and tap Add. Nothing has been added yet.", invites: proposal.attendees.map((g) => g.name) });
   }

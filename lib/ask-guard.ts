@@ -142,7 +142,7 @@ const TOOL_ASKS: Record<string, Asked[]> = {
   move_event: ["change"],
   link_records: ["link", "add"],
   archive_or_restore: ["remove"],
-  // These only prepare a card the owner taps, and are listed for completeness.
+  // These prepare a card the owner taps, or act at once on an account set to Allow (lib/write-policy.ts), and only where mustWait lets them.
   answer_invite: ["send"],
   draft_message: ["send"],
   draft_email: ["send"],

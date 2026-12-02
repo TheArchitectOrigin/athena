@@ -78,3 +78,41 @@ test("a switch off, or the wrong route, is refused in the words the account page
   assert.equal(WRITE_CAPABILITIES["mail.drafts"].off!({ ...off, provider: "gmail" }), "Drafts aren't turned on for Work calendar");
   assert.equal(writeCapabilityOf("send_message"), undefined);
 });
+
+// ---------- Off, Ask me first, Allow ----------
+
+test("the setting in force: the switch is Off; past it, Allow only when picked, Ask me first otherwise", async () => {
+  const { policyOf, callToolPolicy, isWritePolicy, isWriteCapability } = await import("./writes");
+  assert.equal(policyOf(false, { "mail.drafts": "allow" }, "mail.drafts"), "off", "no permission: Off, whatever is stored");
+  assert.equal(policyOf(true, {}, "mail.drafts"), "ask", "a switch already on, nothing stored: Ask me first");
+  assert.equal(policyOf(true, null, "calendar.rsvp"), "ask");
+  assert.equal(policyOf(true, { "calendar.rsvp": "allow" }, "calendar.rsvp"), "allow");
+  assert.equal(policyOf(true, { "calendar.rsvp": "allow" }, "calendar.write"), "ask", "one write's Allow isn't another's");
+  assert.equal(policyOf(true, { documents: "off" }, "documents"), "off", "Off stored narrows a switch left on");
+  const gmail = { provider: "gmail", scope: `https://www.googleapis.com/auth/gmail.readonly ${draftScopeOf("gmail")}` };
+  assert.equal(callToolPolicy(gmail, "mail.drafts"), "ask");
+  assert.equal(callToolPolicy({ ...gmail, write_policy: { "mail.drafts": "allow" } }, "mail.drafts"), "allow");
+  assert.equal(callToolPolicy({ ...gmail, scope: "https://www.googleapis.com/auth/gmail.readonly", write_policy: { "mail.drafts": "allow" } }, "mail.drafts"), "off");
+  assert.ok(isWritePolicy("allow") && !isWritePolicy("always") && !isWritePolicy(undefined));
+  assert.ok(isWriteCapability("documents") && !isWriteCapability("mail.send") && !isWriteCapability("toString"));
+  for (const id of Object.keys(WRITE_CAPABILITIES) as WriteCapabilityId[]) assert.match(WRITE_CAPABILITIES[id].allowMeans, /^Allow /, `${id} says what Allow does`);
+});
+
+test("callTool refuses Notion's page-writing tools outright, on any route, and a write set to Off", async () => {
+  const { callTool } = await import("../../netlify/lib/connectors/mcp-client");
+  const { DOCUMENTS_WRITE_TOOLS } = await import("./documents");
+  const notion = { id: "00000000-0000-4000-8000-0000000000aa", name: "Notion", provider: "notion", scope: "", auth_type: "oauth", oauth: {} };
+  let reached = 0;
+  const mcp = { connector: notion, client: { callTool: async () => (reached++, { content: [] }) }, close: async () => undefined } as never;
+  const direct = { connector: notion, direct: { tools: [], call: async () => (reached++, { text: "", isError: false }) }, close: async () => undefined } as never;
+  assert.equal(DOCUMENTS_WRITE_TOOLS.length, 3);
+  for (const tool of DOCUMENTS_WRITE_TOOLS) {
+    await assert.rejects(callTool(mcp, tool, { pages: [] }), /makes pages only when you send a note/);
+    await assert.rejects(callTool(direct, tool, {}), /makes pages only when you send a note/);
+  }
+  // Drafts on (the switch), the owner's Off stored: refused before the adapter is reached.
+  const gmail = { id: "00000000-0000-4000-8000-0000000000bb", name: "Gmail", provider: "gmail", auth_type: "oauth", oauth: {}, scope: `https://www.googleapis.com/auth/gmail.readonly ${draftScopeOf("gmail")}`, write_policy: { "mail.drafts": "off" } };
+  const off = { connector: gmail, direct: { tools: [], call: async () => (reached++, { text: "", isError: false }) }, close: async () => undefined } as never;
+  await assert.rejects(callTool(off, "create_draft", { to: ["rowan@example.com"], subject: "Hi", body: "Hi" }), /Drafts aren't turned on/);
+  assert.equal(reached, 0, "nothing reached a server or an adapter");
+});

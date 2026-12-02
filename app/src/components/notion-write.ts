@@ -11,6 +11,8 @@ import { brandLogo } from "./brand-logo";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { loadNotionWrite, saveNotionParent, searchNotionPages, type NotionWrite } from "../db/documents";
+import { policyControl, shownPolicy } from "./write-policy";
+import type { WritePolicies } from "../../../lib/capabilities/writes";
 
 type Group = (title: string, ...children: Array<HTMLElement | null>) => HTMLElement;
 
@@ -66,16 +68,15 @@ export function pickNotionParent(connectorId: string): Promise<{ id: string; tit
   });
 }
 
-/** The account page's group. */
-export function notionWriteGroup(connectorId: string, group: Group): HTMLElement {
+/** The account page's group: Off, Ask me first or Allow (write-policy.ts). Leaving Off picks the parent page. */
+export function notionWriteGroup(connectorId: string, group: Group, stored?: WritePolicies): HTMLElement {
   const wrap = h("div", {});
-  const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": "Let Athena create pages" }) as HTMLInputElement;
   const parentRow = h("div", { class: "nw__parent", hidden: true });
   const hint = h("p", { class: "form__hint" });
   let state: NotionWrite = { enabled: false, parent: null };
 
   const paint = () => {
-    sw.checked = state.enabled;
+    control.set(shownPolicy(state.enabled, stored, "documents"));
     parentRow.hidden = !state.parent;
     if (state.parent) {
       const change = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, "Change");
@@ -90,33 +91,31 @@ export function notionWriteGroup(connectorId: string, group: Group): HTMLElement
   async function choose(): Promise<boolean> {
     const parent = await pickNotionParent(connectorId);
     if (!parent) return false;
-    try {
-      state = await saveNotionParent(connectorId, parent);
-      showToast(`New pages go under ${parent.title}`, { icon: "check" });
-      paint();
-      return true;
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Couldn't save that", { icon: "close" });
-      return false;
-    }
+    state = await saveNotionParent(connectorId, parent);
+    showToast(`New pages go under ${parent.title}`, { icon: "check" });
+    paint();
+    return true;
   }
 
-  sw.addEventListener("change", async () => {
-    sw.disabled = true;
-    try {
-      if (sw.checked) {
-        if (!(await choose())) sw.checked = false;
-      } else {
-        state = await saveNotionParent(connectorId, null);
-        showToast("Athena won't make pages in Notion now", { icon: "check" });
-        paint();
+  const control = policyControl({
+    connectorId,
+    cap: "documents",
+    label: "Let Athena create pages",
+    current: "off",
+    async turn(on) {
+      if (on) {
+        // Closing the picker leaves it Off: the setting goes back with it.
+        if (!(await choose())) throw new Error("No page picked, so it's still Off");
+        return;
       }
-    } catch (error) {
-      sw.checked = !sw.checked;
-      showToast(error instanceof Error ? error.message : "Couldn't change that", { icon: "close" });
-    } finally {
-      sw.disabled = false;
-    }
+      state = await saveNotionParent(connectorId, null);
+      showToast("Athena won't make pages in Notion now", { icon: "check" });
+      paint();
+    },
+    said: (p) => (p === "allow" ? "Notes you send become pages without asking" : "Athena asks before making each page"),
+    done: async () => undefined,
+    // Kept for the next paint, so the page needn't reload.
+    saved: (p) => void (stored = { ...stored, documents: p }),
   });
 
   wrap.append(
@@ -129,9 +128,9 @@ export function notionWriteGroup(connectorId: string, group: Group): HTMLElement
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.pen()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena create pages"), h("span", { class: "row__meta" }, "Notes you send go under a page you pick")),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena create pages"), h("span", { class: "row__meta" }, "Notes you send go under a page you pick"))
+        ),
+        control.el
       ),
       parentRow,
       hint

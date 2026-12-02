@@ -17,6 +17,7 @@ import { connectorContext, loadSecretFormat } from "./secret-format";
 import { AthenaInputError, database, getOwnerTimeZone, lookupIndexes, matchKey, q as openQ, sealer, type EntityType } from "./db";
 import { DataBoxError, openStrict, sealText } from "./data-box";
 import { hasRules, readRules, type MailRules } from "./mail-rules";
+import type { WritePolicies } from "./capabilities/writes";
 import { createHash, randomUUID } from "node:crypto";
 import { isCustomServer, OAUTH_GRANTS, OAUTH_TOKEN_AUTH, presetFor, type ConnectorAuthType, type ConnectorOAuthSettings, type RecipeId, type ToolAccess } from "./connector-presets";
 
@@ -80,6 +81,8 @@ export interface Connector {
   mail_rules?: MailRules | null;
   /** The rules are stored but this deploy can't open them: the mail tools refuse rather than read without them. */
   mail_rules_unreadable?: boolean;
+  /** Off, Ask me first or Allow for each write the account has (lib/capabilities/writes.ts policyOf). */
+  write_policy?: WritePolicies;
   /** Whether a static token / own OAuth client (and its secret) is stored (not their values). */
   has_token: boolean;
   has_own_client: boolean;
@@ -180,7 +183,7 @@ export interface LastRun {
 // ---------- Connectors ----------
 
 const CONNECTOR_COLUMNS = `id, name, provider, account_label, url, auth_type, scope, status, status_detail, tools,
-  allowed_tools, tool_pins, use_in_ask, share_collections, tools_checked_at, last_used_at, server_info, oauth, calendars, mail_rules, created_at, updated_at, credentials`;
+  allowed_tools, tool_pins, use_in_ask, share_collections, tools_checked_at, last_used_at, server_info, oauth, calendars, mail_rules, write_policy, created_at, updated_at, credentials`;
 
 /** The sealed rules, opened; unreadable (no key, or a key gone) is reported, never treated as "no rules". */
 function openMailRules(sealed: string | null): Pick<Connector, "mail_rules" | "mail_rules_unreadable"> {

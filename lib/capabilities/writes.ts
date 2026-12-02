@@ -11,6 +11,11 @@
  *    DELETE), because draft and calendar permissions allow more than Athena uses.
  *  - Undo touches only what Athena made (calendar_creates, document_exports).
  *
+ * The owner's setting for each write, per account (connectors.write_policy): Off, Ask me first or Allow. Off is
+ * the switch off, as before. Ask me first is the switch on: Ask and flows show the card they always have. Allow
+ * skips the card, and the write is still checked as above, with its receipt and Undo. An account with no stored
+ * value reads its switch: on is Ask me first.
+ *
  * lib/capabilities/writes.test.ts lists every (source, write tool) pair, so a change that adds a write shows there.
  */
 import { SOURCE_MANIFESTS } from "../../sources/index";
@@ -41,6 +46,8 @@ export interface WriteCapability {
   off?(c: Account): string;
   /** What callTool says when a direct-only write is asked of an MCP server. */
   viaServer?(c: Account): string;
+  /** The line under the account page's control: what Allow does for this write. */
+  allowMeans: string;
 }
 
 export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapability>> = {
@@ -51,6 +58,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     switchName: "Drafts",
     on: canDraft,
     off: (c) => `Drafts aren't turned on for ${c.name}`,
+    allowMeans: "Allow saves each email Athena writes to Drafts straight away. You still send it yourself.",
   },
   "calendar.rsvp": {
     tools: [RSVP_TOOL],
@@ -60,6 +68,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     on: canRsvp,
     off: (c) => `“${RSVP_SWITCH}” isn't on for ${c.name}`,
     viaServer: (c) => `Athena can't answer invites through ${c.name}'s server`,
+    allowMeans: "Allow sends your answer as soon as you give it in Ask. Undo puts the old answer back.",
   },
   "calendar.write": {
     tools: [MOVE_TOOL, CREATE_TOOL, UNDO_CREATE_TOOL],
@@ -69,6 +78,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     on: canMove,
     off: (c) => `“${EVENTS_SWITCH}” isn't on for ${c.name}`,
     viaServer: (c) => `Athena can't change events through ${c.name}'s server`,
+    allowMeans: "Allow adds or moves the event as soon as you ask. Undo puts it back.",
   },
   documents: {
     // Notion's tools (documents-rules.ts notionWriteProblem checks each request); Google Docs writes through its
@@ -78,6 +88,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     viaCallTool: false,
     switchName: "Let Athena create pages",
     // The switch is the parent page chosen for the account (lib/documents.ts), which the documents port checks.
+    allowMeans: "Allow makes the page as soon as you send a note from Ask. Undo moves it out of the way.",
   },
 };
 
@@ -105,4 +116,34 @@ export function offersTool(c: { provider: string; scope: string }, tool: string)
   const cap = writeCapabilityOf(tool);
   const on = cap ? WRITE_CAPABILITIES[cap].on : undefined;
   return !on || on(c);
+}
+
+// ---------- Off, Ask me first, Allow ----------
+
+export type WritePolicy = "off" | "ask" | "allow";
+export const WRITE_POLICIES: readonly WritePolicy[] = ["off", "ask", "allow"];
+/** connectors.write_policy: the owner's choice per write capability. A missing one reads from the switch. */
+export type WritePolicies = Partial<Record<WriteCapabilityId, WritePolicy>>;
+
+/** The control's words, in order. */
+export const POLICY_LABEL: Readonly<Record<WritePolicy, string>> = { off: "Off", ask: "Ask me first", allow: "Allow" };
+
+export const isWritePolicy = (v: unknown): v is WritePolicy => typeof v === "string" && (WRITE_POLICIES as readonly string[]).includes(v);
+export const isWriteCapability = (v: unknown): v is WriteCapabilityId => typeof v === "string" && Object.hasOwn(WRITE_CAPABILITIES, v);
+
+/**
+ * The setting in force. The switch is the provider's permission: without it, Off. With it, Allow only when the
+ * owner picked Allow, Off when they picked Off (the switch is turned off with it, so this is belt and braces), and
+ * Ask me first otherwise, so a switch that was on before this setting existed asks, as it always did. Pure.
+ */
+export function policyOf(switchOn: boolean, stored: WritePolicies | null | undefined, cap: WriteCapabilityId): WritePolicy {
+  const picked = stored?.[cap];
+  if (!switchOn || picked === "off") return "off";
+  return picked === "allow" ? "allow" : "ask";
+}
+
+/** The same for a write callTool owns, read from the account's own switch. */
+export function callToolPolicy(c: Pick<Account, "provider" | "scope"> & { write_policy?: WritePolicies | null }, cap: WriteCapabilityId): WritePolicy {
+  const on = WRITE_CAPABILITIES[cap].on;
+  return policyOf(!!on && on(c), c.write_policy, cap);
 }

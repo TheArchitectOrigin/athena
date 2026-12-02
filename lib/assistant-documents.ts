@@ -23,8 +23,9 @@ import { fieldInfo } from "./templates";
 import { fillFromAthena } from "./template-fill";
 import { DOCUMENT_FORMATS } from "./assignment-types";
 import { deleteDocument, makeNoteDocument, stageMaking } from "./document-make-db";
-import { documentAccounts, documentsName, listExports, undoExport } from "./documents";
-import { documentsProviders, isDocumentProvider } from "./capabilities/documents";
+import { documentAccounts, documentsName, listExports, sendNote, undoExport } from "./documents";
+import type { WriteCapabilityId } from "./capabilities/writes";
+import { documentsProvider, documentsProviders, isDocumentProvider } from "./capabilities/documents";
 
 const UUID = z.string().uuid();
 
@@ -53,7 +54,7 @@ export const DOCUMENT_TOOLS: Anthropic.Tool[] = [
     name: "send_note",
     description:
       "Offer to send one of the owner's notes to Google Docs (a new doc in their Athena folder) or Notion (a new page under the page they chose), only when they ask. The app asks them to confirm, and sends it only when they tap Send. " +
-      "Sending a note that was sent before updates that doc or page instead of making another. After calling it, say in one short sentence that it's ready to confirm; never say it's sent.",
+      "Sending a note that was sent before updates that doc or page instead of making another. If the owner set this account to Allow, it's sent at once and the result is its receipt: then say it's sent. Otherwise say in one short sentence that it's ready to confirm; never say it's sent.",
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -108,7 +109,7 @@ const sizeWords = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Mat
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export async function runDocumentTool(name: string, raw: unknown, ctx: { record: (change: Omit<Change, "label">) => string; confirm: (card: ConfirmCard) => void }): Promise<string> {
+export async function runDocumentTool(name: string, raw: unknown, ctx: { record: (change: Omit<Change, "label">) => string; confirm: (card: ConfirmCard) => void; allows?: (accountId: string | null | undefined, cap: WriteCapabilityId) => Promise<boolean> }): Promise<string> {
   if (name === "fill_template") {
     const input = inputs.fill_template.parse(raw);
     const template = await findTemplate(input.template);
@@ -146,7 +147,22 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
     const note = await getNote(input.note_id);
     if (!note) throw new AthenaInputError("That note isn't there any more");
     const to = input.to;
-    if (!(await documentAccounts()).some((a) => a.provider === to)) throw new AthenaInputError(`Add a ${documentsName(to)} account first, under Sources`);
+    const account = (await documentAccounts()).find((a) => a.provider === to);
+    if (!account) throw new AthenaInputError(`Add a ${documentsName(to)} account first, under Sources`);
+    // Allow on that account (lib/write-policy.ts): made now, through the same rules, with Undo.
+    if (await ctx.allows?.(account.id, "documents")) {
+      const sent = await sendNote(note.id, to, { connectorId: account.id });
+      const noun = documentsProvider(to)?.noun ?? "doc";
+      return ctx.record({
+        kind: "document",
+        id: sent.export.id,
+        action: sent.updated ? "updated" : "created",
+        title: note.title || "Untitled note",
+        detail: sent.updated ? `Updated the copy in ${documentsName(to)}` : `New ${noun} in ${documentsName(to)}`,
+        open: sent.export.url ? { kind: "doc", provider: to, url: sent.export.url } : null,
+        undo: sent.updated ? null : { op: "undo_export", id: sent.export.id },
+      });
+    }
     const updates = (await listExports(note.id)).some((e) => e.provider === to);
     ctx.confirm({ kind: "send_note", note_id: note.id, title: note.title || "Untitled note", to, updates });
     return JSON.stringify({ shown: WAITING });
