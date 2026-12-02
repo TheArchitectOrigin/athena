@@ -25,7 +25,7 @@
  */
 import { currentKeyId, dataKeyConfigured, dataKeyProblem, DataBoxError, isSealed, openStrict, sealText } from "./data-box";
 import { getEncryptionSetting, matchKey, qRaw, sealer, type Sealer } from "./db";
-import { identityIndex, type IdentityKind } from "./memory";
+import { identityIndex } from "./memory";
 import { normaliseReference } from "./trip-text";
 import { resealFiles } from "./files";
 import { resealPlaces } from "./places-visits";
@@ -91,8 +91,8 @@ export const ENCRYPTED: EncryptedTable[] = [
     text: ["value"],
     indexes: {
       columns: ["value_bidx"],
-      read: ["kind"],
-      compute: (p, row, s) => ({ value_bidx: identityIndex(s, row.kind as IdentityKind, p.value) }),
+      read: ["kind", "source"],
+      compute: (p, row, s) => ({ value_bidx: identityIndex(s, row.kind as string, p.value, row.source as string | null) }),
     },
   },
   // The email a find came from (0086): sender, subject and account, one sealed JSON value.

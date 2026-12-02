@@ -10,6 +10,7 @@
  *   connected accounts the owner ticked for that item. Nothing is ticked to start.
  */
 import type { SkillSourceKind } from "./skills";
+import { chatSources } from "./capabilities/chat";
 
 export interface SharedToolLabel {
   /** The tick's label: "Add to-dos". */
@@ -71,7 +72,7 @@ export const ASKS_FIRST_TOOLS: Readonly<Record<string, SharedToolLabel>> = {
   record_value: { label: "Keep checks", detail: "A price or number it read, on something you track" },
   set_tracker_target: { label: "Set “tell me when”", detail: "The price or number to watch for" },
   save_routine: { label: "Set up routines", detail: "Something done again on a schedule" },
-  draft_message: { label: "Draft messages", detail: "Emails, texts and Slack messages for you to send" },
+  draft_message: { label: "Draft messages", detail: `${andList(["Emails", "texts", ...chatSources().flatMap((c) => (c.drafts ? [`${c.drafts.noun}s`] : []))])} for you to send` },
   draft_email: { label: "Draft emails", detail: "For you to send" },
 };
 

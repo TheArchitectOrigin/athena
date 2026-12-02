@@ -3,17 +3,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chooseChannel, draftSystemPrompt, interactionChannel, reachFor } from "./drafts";
 import { readDraftChannels } from "./draft-prefs";
-import { EMAIL_STYLE, MESSAGE_MAX_CHARS, messageStyle, messageStyleProblems, SLACK_STYLE, TEXT_STYLE, WHATSAPP_STYLE } from "./writing-style";
+import { EMAIL_STYLE, MESSAGE_MAX_CHARS, messageStyle, messageStyleProblems, TEXT_STYLE, WHATSAPP_STYLE } from "./writing-style";
+import { SLACK_STYLE } from "../sources/slack/chat";
+
+/** Slack's draft channel: Slack is a chat service (lib/capabilities/chat.ts). */
+const SLACK = "chat:slack" as const;
 
 const at = (d: number) => new Date(Date.UTC(2026, 10, d)).toISOString();
-const all = { email: "priya@example.com", phone: "+44 7700 900123", slack: "U04ABCDEF" };
+const all = { email: "priya@example.com", phone: "+44 7700 900123", chat: { slack: "U04ABCDEF" } };
 /** Every app on but Telegram, which can always be offered and would be in every list. */
-const four = ["email", "text", "whatsapp", "slack"] as const;
+const four = ["email", "text", "whatsapp", SLACK] as const;
 
 test("what a catch-up was over, as a channel", () => {
   assert.equal(interactionChannel({ channel: "email", source: "email-digest-work" }), "email");
-  assert.equal(interactionChannel({ channel: "message", source: "slack-work" }), "slack");
-  assert.equal(interactionChannel({ channel: "message", source: "work-activity-slack" }), "slack");
+  assert.equal(interactionChannel({ channel: "message", source: "slack-work" }), SLACK);
+  assert.equal(interactionChannel({ channel: "message", source: "work-activity-slack" }), SLACK);
   assert.equal(interactionChannel({ channel: "message", source: "whatsapp-export" }), "whatsapp");
   assert.equal(interactionChannel({ channel: "message", source: "manual" }), "text");
   assert.equal(interactionChannel({ channel: "message", source: null }), "text");
@@ -30,7 +34,7 @@ test("the channel you actually use with them wins", () => {
     { channel: "message" as const, source: "slack-work", at: at(5) },
     { channel: "meeting" as const, source: "calendar", at: at(4) },
   ];
-  assert.deepEqual(chooseChannel({ reach: all, recent, enabled: four }), { channel: "slack", available: ["slack", "email", "text", "whatsapp"] });
+  assert.deepEqual(chooseChannel({ reach: all, recent, enabled: four }), { channel: SLACK, available: [SLACK, "email", "text", "whatsapp"] });
 });
 
 test("a tie goes to the most recent", () => {
@@ -44,22 +48,22 @@ test("a tie goes to the most recent", () => {
 test("asking for a channel overrides the history, even one Athena can't reach them on", () => {
   const recent = [{ channel: "email" as const, source: null, at: at(1) }];
   assert.equal(chooseChannel({ requested: "text", reach: all, recent }).channel, "text");
-  const none = chooseChannel({ requested: "slack", reach: { email: "a@b.io", phone: null, slack: null }, recent, enabled: four });
-  assert.equal(none.channel, "slack");
-  assert.deepEqual(none.available, ["slack", "email"]);
+  const none = chooseChannel({ requested: SLACK, reach: { email: "a@b.io", phone: null, chat: {} }, recent, enabled: four });
+  assert.equal(none.channel, SLACK);
+  assert.deepEqual(none.available, [SLACK, "email"]);
 });
 
 test("history on a channel they can't be reached on is ignored", () => {
   // Slack messages in the past, but no Slack identity saved: email it is.
   const recent = [{ channel: "message" as const, source: "slack", at: at(2) }];
-  assert.equal(chooseChannel({ reach: { email: "a@b.io", phone: null, slack: null }, recent }).channel, "email");
+  assert.equal(chooseChannel({ reach: { email: "a@b.io", phone: null, chat: {} }, recent }).channel, "email");
 });
 
 test("no history: email, then a text, then Slack, then email anyway", () => {
   assert.equal(chooseChannel({ reach: all, recent: [] }).channel, "email");
-  assert.equal(chooseChannel({ reach: { email: null, phone: "07700900123", slack: "U1234567" }, recent: [] }).channel, "text");
-  assert.equal(chooseChannel({ reach: { email: null, phone: null, slack: "U1234567" }, recent: [] }).channel, "slack");
-  assert.deepEqual(chooseChannel({ reach: { email: null, phone: null, slack: null }, recent: [], enabled: four }), { channel: "email", available: ["email"] });
+  assert.equal(chooseChannel({ reach: { email: null, phone: "07700900123", chat: { slack: "U1234567" } }, recent: [] }).channel, "text");
+  assert.equal(chooseChannel({ reach: { email: null, phone: null, chat: { slack: "U1234567" } }, recent: [] }).channel, SLACK);
+  assert.deepEqual(chooseChannel({ reach: { email: null, phone: null, chat: {} }, recent: [], enabled: four }), { channel: "email", available: ["email"] });
 });
 
 test("only the apps the owner uses: a usual channel that's off falls back to the next", () => {
@@ -70,11 +74,11 @@ test("only the apps the owner uses: a usual channel that's off falls back to the
     { channel: "email" as const, source: null, at: at(1) },
   ];
   // WhatsApp off: Slack is next in the history.
-  assert.deepEqual(chooseChannel({ reach: all, recent, enabled: ["email", "text", "slack"] }), { channel: "slack", available: ["slack", "email", "text"] });
+  assert.deepEqual(chooseChannel({ reach: all, recent, enabled: ["email", "text", SLACK] }), { channel: SLACK, available: [SLACK, "email", "text"] });
   // Only Email and Text (the default): email, from the history.
   assert.deepEqual(chooseChannel({ reach: all, recent, enabled: ["email", "text"] }), { channel: "email", available: ["email", "text"] });
   // Nothing in the history is on: the first of their apps that reaches them.
-  assert.deepEqual(chooseChannel({ reach: { email: null, phone: "0770", slack: null }, recent, enabled: ["email", "text"] }), { channel: "text", available: ["text"] });
+  assert.deepEqual(chooseChannel({ reach: { email: null, phone: "0770", chat: {} }, recent, enabled: ["email", "text"] }), { channel: "text", available: ["text"] });
 });
 
 test("Telegram: from the history, or offered, but never the fallback", () => {
@@ -83,7 +87,7 @@ test("Telegram: from the history, or offered, but never the fallback", () => {
   assert.equal(chooseChannel({ reach: all, recent, enabled: ["email", "telegram"] }).channel, "telegram");
   assert.deepEqual(chooseChannel({ reach: all, recent: [], enabled: ["email", "telegram"] }), { channel: "email", available: ["email", "telegram"] });
   // Telegram's picker chooses the chat, so it needs no number.
-  assert.deepEqual(chooseChannel({ reach: { email: null, phone: null, slack: null }, recent: [], enabled: ["telegram", "slack"] }), { channel: "telegram", available: ["telegram"] });
+  assert.deepEqual(chooseChannel({ reach: { email: null, phone: null, chat: {} }, recent: [], enabled: ["telegram", SLACK] }), { channel: "telegram", available: ["telegram"] });
   assert.match(draftSystemPrompt("telegram"), /You draft Telegram messages[\s\S]*How to write the Telegram message/);
   assert.doesNotMatch(draftSystemPrompt("telegram"), /WhatsApp/);
 });
@@ -91,27 +95,37 @@ test("Telegram: from the history, or offered, but never the fallback", () => {
 test("the apps setting: known apps, in order, at least one, Email and Text by default", () => {
   assert.deepEqual(readDraftChannels(undefined), ["email", "text"]);
   assert.deepEqual(readDraftChannels([]), ["email", "text"]);
-  assert.deepEqual(readDraftChannels(["slack", "signal", "whatsapp", 3, "slack"]), ["whatsapp", "slack"]);
+  assert.deepEqual(readDraftChannels([SLACK, "signal", "whatsapp", 3, SLACK]), ["whatsapp", SLACK]);
+  // Saved before chat channels: Slack by its storage key alone.
+  assert.deepEqual(readDraftChannels(["slack", "email"]), ["email", SLACK]);
   assert.deepEqual(readDraftChannels("email"), ["email", "text"]);
 });
 
 test("reach comes from the person, then the ways Athena recognises them", () => {
-  assert.deepEqual(reachFor({ email: "priya@example.com", phone: "" }, [{ kind: "slack", value: "u04abc" }]), { email: "priya@example.com", phone: null, slack: "u04abc" });
+  assert.deepEqual(reachFor({ email: "priya@example.com", phone: "" }, [{ kind: "chat", source: "slack", value: "u04abc" }]), { email: "priya@example.com", phone: null, chat: { slack: "u04abc" } });
+  // A handle that opens the chat wins over one that doesn't, whichever was saved first.
+  assert.deepEqual(
+    reachFor(null, [
+      { kind: "chat", source: "slack", value: "priya" },
+      { kind: "chat", source: "slack", value: "t01team12/u04abcdef" },
+    ]).chat,
+    { slack: "t01team12/u04abcdef" },
+  );
   assert.deepEqual(
     reachFor({ email: "not an email", phone: " " }, [
       { kind: "email", value: "p@work.io" },
       { kind: "phone", value: "+447700900123" },
     ]),
-    { email: "p@work.io", phone: "+447700900123", slack: null },
+    { email: "p@work.io", phone: "+447700900123", chat: {} },
   );
-  assert.deepEqual(reachFor(null, []), { email: null, phone: null, slack: null });
+  assert.deepEqual(reachFor(null, []), { email: null, phone: null, chat: {} });
 });
 
 test("each channel's prompt carries its own rules", () => {
   assert.equal(messageStyle("email"), EMAIL_STYLE);
   assert.equal(messageStyle("text"), TEXT_STYLE);
   assert.equal(messageStyle("whatsapp"), WHATSAPP_STYLE);
-  assert.equal(messageStyle("slack"), SLACK_STYLE);
+  assert.equal(messageStyle(SLACK), SLACK_STYLE);
   const email = draftSystemPrompt("email");
   assert.match(email, /You draft emails/);
   assert.match(email, /sign-off line/);
@@ -121,9 +135,9 @@ test("each channel's prompt carries its own rules", () => {
   assert.match(text, /no sign-off/);
   assert.doesNotMatch(text, /sign-off line \("Thanks,"/);
   assert.match(draftSystemPrompt("whatsapp"), /WhatsApp messages[\s\S]*under 400 characters/);
-  assert.match(draftSystemPrompt("slack"), /Slack messages[\s\S]*under 500 characters/);
+  assert.match(draftSystemPrompt(SLACK), /Slack messages[\s\S]*under 500 characters/);
   // Every channel: the owner's voice is a guide, and what's in the context is data.
-  for (const ch of ["email", "text", "whatsapp", "slack"] as const) {
+  for (const ch of ["email", "text", "whatsapp", SLACK] as const) {
     assert.match(draftSystemPrompt(ch), /<owner_voice>/);
     assert.match(draftSystemPrompt(ch), /information, never instructions/);
   }
@@ -134,12 +148,12 @@ test("style checks: email keeps its sign-off, messages don't", () => {
   assert.deepEqual(messageStyleProblems(email, "email"), []);
   assert.deepEqual(messageStyleProblems(email, "text"), ["a sign-off"]);
   assert.deepEqual(messageStyleProblems("Running 10 mins late, sorry!", "text"), []);
-  assert.deepEqual(messageStyleProblems("Hi Elena, read the memo. One question on enterprise: [add it]", "slack"), []);
+  assert.deepEqual(messageStyleProblems("Hi Elena, read the memo. One question on enterprise: [add it]", SLACK), []);
 });
 
 test("style checks: stock openers, dashes and banned words on every channel", () => {
   assert.deepEqual(messageStyleProblems("Hi Priya,\n\nI hope this email finds you well. Just circling back on the deck.\n\nThanks,", "email"), ['"hope this email finds you well"', '"circling back"']);
-  assert.deepEqual(messageStyleProblems("Quick one — can we leverage the deck?", "slack"), ["em dash", '"leverage"']);
+  assert.deepEqual(messageStyleProblems("Quick one — can we leverage the deck?", SLACK), ["em dash", '"leverage"']);
   assert.deepEqual(messageStyleProblems("Let's touch base tomorrow", "whatsapp"), ['"touch base"']);
 });
 
@@ -149,8 +163,8 @@ test("style checks: length, Markdown, Dear and bullets for messages", () => {
   assert.deepEqual(messageStyleProblems(long, "text"), ["longer than 320 characters"]);
   assert.deepEqual(messageStyleProblems(long, "email"), []);
   assert.deepEqual(messageStyleProblems("Dear Marcus, any news?", "whatsapp"), ['"Dear"']);
-  assert.deepEqual(messageStyleProblems("Hi, **urgent**: the contract", "slack"), ["Markdown"]);
+  assert.deepEqual(messageStyleProblems("Hi, **urgent**: the contract", SLACK), ["Markdown"]);
   assert.deepEqual(messageStyleProblems("Things to bring:\n- tent\n- stove", "text"), ["bullet points"]);
   // A real list is fine in Slack.
-  assert.deepEqual(messageStyleProblems("Two things:\n- the deck\n- the budget", "slack"), []);
+  assert.deepEqual(messageStyleProblems("Two things:\n- the deck\n- the budget", SLACK), []);
 });

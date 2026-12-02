@@ -13,6 +13,10 @@ import { RateLimited } from "./ai";
 import type { Change } from "./assistant";
 import { KIND_WORD } from "./custom-kind-words";
 import { AthenaInputError } from "./db";
+import { channelNoun, draftChannelOrder, draftWhat, readChannel } from "./capabilities/chat";
+
+/** How a drafted message's change starts, per channel: "Email", "Text", "Telegram message"… (lib/assistant.ts). */
+const DRAFT_WHATS = draftChannelOrder().map(draftWhat);
 
 /** One step. A step with the same id replaces the one before it: the running line, then how it ended. */
 export interface Step {
@@ -159,8 +163,8 @@ export function assistantStepStart(name: string, input: unknown): string | null 
     case "draft_email":
       return "Writing an email";
     case "draft_message": {
-      const ch = str(input, "channel");
-      return ch === "text" ? "Writing a text" : ch === "whatsapp" ? "Writing a WhatsApp" : ch === "telegram" ? "Writing a Telegram message" : ch === "slack" ? "Writing a Slack message" : ch === "email" ? "Writing an email" : "Writing a message";
+      const ch = readChannel(str(input, "channel"));
+      return ch === "text" ? "Writing a text" : ch === "whatsapp" ? "Writing a WhatsApp" : ch === "email" ? "Writing an email" : ch ? `Writing a ${channelNoun(ch)}` : "Writing a message";
     }
     case "complete_todo":
       return "Ticking it off";
@@ -352,7 +356,8 @@ export function assistantStepDone(name: string, input: unknown, result: string, 
     case "draft_message": {
       const drafts = change.detail.match(/in (Gmail|Outlook) Drafts/);
       if (drafts) return `Put an email in your ${drafts[1]} Drafts`;
-      const what = change.detail.match(/^(Email|Text|WhatsApp|Telegram message|Slack message) to/)?.[1] ?? "Message";
+      // "Email to …", "Text to …", "Telegram message to …", or a chat service's noun (lib/drafts.ts draftWhat).
+      const what = DRAFT_WHATS.find((w) => change.detail.startsWith(`${w} to`)) ?? "Message";
       return what === "Email" ? "Wrote an email for you to send" : `Wrote a ${what === "Text" ? "text" : what} for you to send`;
     }
     case "complete_todo":

@@ -35,7 +35,7 @@ import "../styles/documents.css";
 import { voiceButton, voiceSupported } from "../components/voice";
 import { highlight, noteParts, TYPE_ICON } from "../components/note-row";
 import { openCommitmentSheet } from "../components/commitment-sheet";
-import { draftRequestChannel, openDraftSheet, sampleDraftChange } from "../components/draft-sheet";
+import { aDraftNoun, draftRequestChannel, openDraftSheet, sampleDraftChange } from "../components/draft-sheet";
 import { moveCard, slotCard } from "../components/slot-card";
 import { createCard } from "../components/create-sheet";
 import { confirmCard } from "../components/ask-confirm";
@@ -1524,7 +1524,7 @@ function sampleInstructionSteps(q: string): Array<[string, string]> {
   const person = samplePeople().find((p) => words.has(firstName(p.name).toLowerCase()));
   const first = person && firstName(person.name);
   const drafting = person ? draftRequestChannel(q) : null;
-  const noun = drafting === "email" ? "an email" : drafting === "slack" ? "a Slack message" : drafting === "text" ? "a text" : "a WhatsApp";
+  const noun = drafting ? aDraftNoun(drafting) : "";
   return [
     ...(person && first ? ([[`Looking for ${first}`, `Found ${person.name}`]] as Array<[string, string]>) : []),
     ...(drafting ? ([[`Writing ${noun}`, `Wrote ${noun} for you to send`]] as Array<[string, string]>) : [

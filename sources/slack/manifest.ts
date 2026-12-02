@@ -1,5 +1,6 @@
-// Slack: its MCP server, read through the tools the owner switches on.
+// Slack: its MCP server, read through the tools the owner switches on, and a chat service for handles and drafts.
 import { defineSource } from "../../lib/sources/types";
+import { slackChat, slackDrafts } from "./chat";
 
 export default defineSource({
   id: "slack",
@@ -12,8 +13,9 @@ export default defineSource({
   hosts: [],
   url: "https://mcp.slack.com/mcp",
   auth: "oauth",
-  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
-  capabilities: {},
+  // People's Slack handles, and drafts for the owner to send in Slack themselves (lib/capabilities/chat.ts).
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: ["chat", "chat.drafts"] }],
+  capabilities: { chat: slackChat, "chat.drafts": slackDrafts },
   scope: "",
   readTools: [
     "slack_search_public",

@@ -25,6 +25,7 @@ import {
 import { DEFAULT_CATCH_UP } from "../lib/format";
 import { learnedAboutOwner } from "../lib/owner-rule";
 import { markdownToText } from "../lib/markdown-text";
+import { chatSource } from "../../../lib/capabilities/chat";
 import { addDays, daysBetween, upcomingOccurrences } from "../../../lib/dates";
 import { cleanLinks, cleanPriority, cleanSteps } from "../../../lib/todo-details";
 import { caughtBy, sameKey } from "../../../lib/suggestion-similar";
@@ -540,9 +541,11 @@ export async function updateFact(id: string, patch: { key?: string; value?: stri
   return saved;
 }
 
-export async function addIdentity(input: { person_id: string; kind: IdentityKind; value: string }): Promise<Identity> {
+export async function addIdentity(input: { person_id: string; kind: IdentityKind; source?: string; value: string }): Promise<Identity> {
   if (isSampleMode()) {
-    const row: Identity = { id: crypto.randomUUID(), ...input, value: input.value.trim().toLowerCase(), created_at: nowIso() };
+    const source = input.kind === "chat" ? (input.source ?? null) : null;
+    const value = (source && chatSource(source)?.chat.normalise(input.value)) || input.value.trim().toLowerCase();
+    const row: Identity = { id: crypto.randomUUID(), ...input, source, value, created_at: nowIso() };
     await sampleWrite("identity", row);
     emit("fact");
     return row;

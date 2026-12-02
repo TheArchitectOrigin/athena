@@ -118,7 +118,7 @@ import { schedulingPort } from "../lib/connectors/calendar-scheduling";
 import { handleSchedulingRoutes } from "../lib/scheduling/routes";
 import { handleNudgeRoutes } from "../lib/proactive/routes";
 import { aiConfigured, RateLimited } from "../../lib/ai";
-import { DRAFT_CHANNELS, draftMessage, saveDraft, type DraftChannel } from "../../lib/drafts";
+import { draftMessage, saveDraft, type DraftChannel } from "../../lib/drafts";
 import { API_KEY_SCOPES, createApiKey, listApiKeys, removeApiKey, removeOwnApiKey, type ApiKeyScope } from "../../lib/api-keys";
 import { listNoteVersions, restoreNoteVersion } from "../../lib/note-versions";
 import { handleHealthDay, handleHealthDays, handleHealthManual, handleHealthSeries, handleHealthSources, handleHealthStatus } from "../lib/health/routes";
@@ -144,7 +144,8 @@ import { entriesInRange } from "../../lib/days";
 import { zonedToday } from "../../lib/dates";
 import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "../../lib/watch-stats";
 import { mailPort } from "../lib/connectors/gmail-drafts";
-import { slackPort } from "../../sources/slack/drafts";
+import { chatPorts } from "../lib/connectors/chat-ports";
+import { chatSources, readChannel } from "../../lib/capabilities/chat";
 import { loadDraftChannels, saveDraftChannels } from "../../lib/draft-prefs";
 import { loadTagColours, saveTagColours } from "../../lib/tag-colours";
 import { loadThemePrefs, saveThemePrefs } from "../../lib/theme-prefs";
@@ -983,6 +984,7 @@ async function handleIdentities(req: Request, url: URL, id: string | undefined):
     const identity = await addIdentity({
       person_id: str(body, "person_id") ?? "",
       kind: str(body, "kind") as IdentityKind,
+      source: str(body, "source") ?? null,
       value: str(body, "value") ?? "",
     });
     return json(req, identity, 201);
@@ -1042,7 +1044,9 @@ async function handlePersonExtras(req: Request, id: string, action: string): Pro
 async function handleResolvePerson(req: Request, url: URL): Promise<Response> {
   if (req.method !== "GET") return errorResponse(req, 405, "Method not allowed");
   const get = (k: string) => url.searchParams.get(k) ?? undefined;
-  return json(req, { matches: await resolvePerson({ email: get("email"), phone: get("phone"), slack: get("slack"), name: get("name") }) });
+  // A chat handle is asked for by its service's storage key: ?<key>=handle.
+  const chat = chatSources().find((c) => get(c.key)?.trim());
+  return json(req, { matches: await resolvePerson({ email: get("email"), phone: get("phone"), name: get("name"), chat: chat && { source: chat.key, handle: get(chat.key)! } }) });
 }
 
 async function handleSuggestions(req: Request, url: URL, id: string | undefined, action: string | undefined): Promise<Response> {
@@ -1544,12 +1548,12 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   }
   if (action === "plan") {
     // Go: the plan's ticked steps, in order, each with its receipt (lib/ask-plans.ts). Nothing was written before this.
-    const run = (tool: string, input: unknown) => runPlanTool(tool, input, { gmail: mailPort, slack: slackPort, ...ports });
+    const run = (tool: string, input: unknown) => runPlanTool(tool, input, { gmail: mailPort, chat: chatPorts, ...ports });
     // A plan a flow's run waits on goes through the run's own Go, as on the run page: a draft is
     // kept as that run's change, and the run carries on now.
     // The owner's answer to a plan that stopped for an account (lib/ask-plans.ts goPlan) carries on from that step.
     const answering = body?.account !== undefined;
-    const viaFlow = answering ? null : await goWaitingFlowPlan(body?.id, body?.ticked, { ports: { gmail: mailPort, slack: slackPort, ...ports }, handOff: (id) => handOffFlowRun(siteOrigin(new URL(req.url).origin), id) });
+    const viaFlow = answering ? null : await goWaitingFlowPlan(body?.id, body?.ticked, { ports: { gmail: mailPort, chat: chatPorts, ...ports }, handOff: (id) => handOffFlowRun(siteOrigin(new URL(req.url).origin), id) });
     const went = viaFlow ?? (await goPlan(body?.id, body?.ticked, { run, log: logChanges, undo: (c) => applyUndo(c.undo, ports) }, answering ? { account: body!.account } : {}));
     // A stage of an assignment that waited on this plan moves on now, not at the next reminders pass (lib/assignment-run.ts).
     await sweepAssignments().catch((error) => console.warn("Athena assignments: sweep after an approval failed", error instanceof Error ? error.message : error));
@@ -1606,7 +1610,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   if (action === "draft") {
     if (!body) return errorResponse(req, 400, "Say what the message is for");
     const id = (k: string) => (typeof body[k] === "string" && UUID_RE.test(body[k] as string) ? (body[k] as string) : undefined);
-    const channelOf = (v: unknown) => (DRAFT_CHANNELS as readonly unknown[]).includes(v) ? (v as DraftChannel) : undefined;
+    const channelOf = (v: unknown): DraftChannel | undefined => readChannel(v) ?? undefined;
     const previous = body.previous as { subject?: unknown; body?: unknown; channel?: unknown } | undefined;
     try {
       return json(
@@ -1624,7 +1628,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
                 ? { subject: previous.subject.slice(0, 300), body: previous.body.slice(0, 20_000), channel: channelOf(previous.channel) }
                 : undefined,
           },
-          { mail: mailPort, slack: slackPort },
+          { mail: mailPort, chat: chatPorts },
         ),
       );
     } catch (error) {
@@ -1649,7 +1653,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   const thread_id = typeof body?.thread_id === "string" && UUID_RE.test(body.thread_id) ? body.thread_id : null;
   // Ask's train_status checks for a key without waiting (live-travel.ts liveTravelConfigured): read the stored ones first.
   await primeTravelKeys();
-  const deps = { sources: answerSources, gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };
+  const deps = { sources: answerSources, gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort };
   // A model for this message only: checked like a choice (agreement, listed, can think), never stored.
   let model: Awaited<ReturnType<typeof messageModel>>;
   try {
@@ -1732,7 +1736,7 @@ async function handleCapture(req: Request, url: URL, captureOnly: boolean): Prom
   };
   if (!aiConfigured()) return keep("Athena's assistant isn't set up.");
   try {
-    // A capture key files only: no mail, Slack or calendar port, and the reply is a fixed line
+    // A capture key files only: no mail, chat or calendar port, and the reply is a fixed line
     // built by code (lib/assistant.ts captureConfirmation), with the kind and id of what was made. Never model text.
     const answer = await runCapture(text);
     if (!answer.text) return keep("");
@@ -2059,7 +2063,7 @@ export default async (req: Request, _context: Context) => {
     if (first === "team") {
       // Team chat (netlify/lib/team-chat-routes.ts): what's typed goes to a waiting stage, an assistant or Ask.
       if (second === "chat" && (segments.length === 3 || (segments.length === 5 && segments[4] === "dismiss"))) {
-        const ports = { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };
+        const ports = { gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort };
         return await handleTeamChatRoutes(req, url, () => parseJsonBody(req), (d, s) => json(req, d, s), {
           desk: chatDesk,
           ask: async (text) => (await runAsk(text, { sources: answerSources, ...ports }, {})).text,
@@ -2103,7 +2107,7 @@ export default async (req: Request, _context: Context) => {
     // Flows: a trigger, then steps with branches, beside Team (netlify/lib/flow-routes.ts, lib/flow-run.ts).
     if (first === "flows") {
       const handled = await handleFlowRoutes(req, segments.slice(1), () => parseJsonBody(req), (d, s) => json(req, d, s), {
-        effects: () => flowEffects({ ports: { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort } }),
+        effects: () => flowEffects({ ports: { gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort } }),
         handOff: (runId) => handOffFlowRun(siteOrigin(url.origin), runId),
       });
       if (handled) return handled;

@@ -81,6 +81,7 @@ import {
   weeklyReview,
 } from "../../lib/memory";
 import { NOTE_STYLE, NOTE_STYLE_SHORT, styleProblems } from "../../lib/writing-style";
+import { chatSources } from "../../lib/capabilities/chat";
 import { fillRegionWords } from "../../lib/region";
 import { modelWroteInto } from "../../lib/links";
 import { getPurchase, getTrip, listPurchases, listTrips, ownerToday, type Trip } from "../../lib/trips";
@@ -658,26 +659,33 @@ function buildServer(): McpServer {
     ),
   );
 
+  // A chat service's handle is a field of its own, named by its storage key.
+  const chats = chatSources();
   server.tool(
     "resolve_person",
-    "Who is this? Match an email, phone number, Slack handle and/or name to existing people, strongest match first " +
+    `Who is this? Match an email, phone number, name and/or chat handle to existing people, strongest match first ` +
+      (chats.length ? `(a handle goes in its service's field: ${chats.map((c) => `${c.key} for ${c.name}`).join(", ")}) ` : "") +
       "(matched_on tells you how). Call this before creating anyone, so the same person isn't added twice.",
     {
       email: z.string().optional(),
       phone: z.string().optional(),
-      slack: z.string().optional(),
+      ...Object.fromEntries(chats.map((c) => [c.key, z.string().optional().describe(`Their ${c.name} handle`)])),
       name: z.string().optional(),
     },
-    safe(async (args) => stored("people", await resolvePerson(args))),
+    safe(async (args: Record<string, string | undefined>) => {
+      const chat = chats.find((c) => args[c.key]?.trim());
+      return stored("people", await resolvePerson({ email: args.email, phone: args.phone, name: args.name, chat: chat && { source: chat.key, handle: args[chat.key]! } }));
+    }),
   );
 
   server.tool(
     "add_identity",
-    "Teach Athena another way to recognise a person: an extra email, phone, Slack handle or alias/nickname. " +
+    `Teach Athena another way to recognise a person: an extra email, phone, chat handle or alias/nickname. A chat handle is kind "chat" with source naming the service${chats.length ? ` (${chats.map((c) => `${c.key} for ${c.name}`).join(", ")})` : ""}. ` +
       "Fails if it already belongs to someone else (then the two may be duplicates — tell the owner, don't merge).",
     {
       person_id: z.string().uuid(),
-      kind: z.enum(["email", "phone", "slack", "alias", "other"]),
+      kind: z.enum(["email", "phone", "chat", "alias", "other", ...chats.map((c) => c.key)]),
+      source: z.string().optional().describe("For a chat handle: the service's storage key"),
       value: z.string(),
     },
     safe(async (args) => ok(await addIdentity(args))),

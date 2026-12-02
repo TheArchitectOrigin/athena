@@ -8,10 +8,10 @@ import { asTrackerChecker } from "../../lib/trackers-store";
 import type { TeamRunDeps } from "../../lib/team-run";
 import { calendarPort } from "./connectors/calendar-rsvp";
 import { mailPort } from "./connectors/gmail-drafts";
-import { slackPort } from "../../sources/slack/drafts";
+import { chatPorts } from "./connectors/chat-ports";
 import { schedulingPort } from "./connectors/calendar-scheduling";
 
-const ports = { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };
+const ports = { gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort };
 
 export const teamRunDeps: TeamRunDeps = {
   // asTrackerChecker: a check the run keeps, or a tracker it starts, is that assistant's (lib/trackers-store.ts).

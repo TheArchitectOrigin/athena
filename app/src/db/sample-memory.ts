@@ -266,9 +266,9 @@ function sampleProfile(): Fact[] {
 
 export function sampleIdentities(): Identity[] {
   return [
-    { id: id(750), person_id: PRIYA.id, kind: "slack", value: "priya", created_at: daysAgo(300) },
-    { id: id(751), person_id: PRIYA.id, kind: "alias", value: "p shah", created_at: daysAgo(300) },
-    { id: id(752), person_id: MARCUS.id, kind: "email", value: "marcus@seedco.example", created_at: daysAgo(96) },
+    { id: id(750), person_id: PRIYA.id, kind: "chat", source: "slack", value: "priya", created_at: daysAgo(300) },
+    { id: id(751), person_id: PRIYA.id, kind: "alias", source: null, value: "p shah", created_at: daysAgo(300) },
+    { id: id(752), person_id: MARCUS.id, kind: "email", source: null, value: "marcus@seedco.example", created_at: daysAgo(96) },
   ];
 }
 

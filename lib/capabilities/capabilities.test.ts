@@ -59,3 +59,17 @@ test("a documents manifest must word everything the app shows", () => {
   assert.match(documentsInfoProblem({ ...ok, needsParent: true })!, /\{parent\}/);
   assert.match(documentsInfoProblem({ ...ok, link: "http://example.com/{id}" })!, /https/);
 });
+
+test("every chat source with drafts implements the chat.drafts port, and nothing else claims it", async () => {
+  await import("./chat.server");
+  const { chatInfoProblem } = await import("./chat");
+  const ids = SOURCE_MANIFESTS.filter((m) => provides(m.id, "chat.drafts")).map((m) => m.id);
+  assert.ok(ids.length);
+  for (const id of ids) {
+    const m = SOURCE_MANIFESTS.find((x) => x.id === id)!;
+    assert.equal(chatInfoProblem(m), null, id);
+    assert.ok(m.capabilities["chat.drafts"], `${id}: capabilities["chat.drafts"]`);
+    assert.ok(capabilityOf(SOURCE_SERVERS.find((s) => s.id === id), "chat.drafts"), `${id}: sources/${id}/server.ts implements chat.drafts`);
+  }
+  for (const s of SOURCE_SERVERS) if (capabilityOf(s, "chat.drafts")) assert.ok(ids.includes(s.id), `${s.id} implements chat.drafts without providing it`);
+});

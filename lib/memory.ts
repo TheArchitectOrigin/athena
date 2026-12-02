@@ -47,6 +47,7 @@ import {
   type UpcomingEvent,
 } from "./db";
 import { PlaceholderWrite, type IndexPurpose } from "./data-box";
+import { chatSource } from "./capabilities/chat";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { dueKeyPrefix } from "./proactive/due-keys";
 import { addDays, daysBetween, isValidDate, isValidTimeZone, upcomingOccurrences, zonedToInstant, zonedToday } from "./dates";
@@ -721,19 +722,28 @@ export async function listFactsFrom(source: string, opts: { subjectKind?: FactSu
 
 // ---------- Identities (entity resolution) ----------
 
-export type IdentityKind = "email" | "phone" | "slack" | "alias" | "other";
-export const IDENTITY_KINDS: readonly IdentityKind[] = ["email", "phone", "slack", "alias", "other"];
+/** "chat": a handle on a chat service, which `source` names by storage key (lib/capabilities/chat.ts). */
+export type IdentityKind = "email" | "phone" | "chat" | "alias" | "other";
+export const IDENTITY_KINDS: readonly IdentityKind[] = ["email", "phone", "chat", "alias", "other"];
 
 export interface Identity {
   id: string;
   person_id: string;
   kind: IdentityKind;
+  /** A chat handle's service, by storage key; null for every other kind. */
+  source: string | null;
   value: string;
   created_at: string;
 }
 
-/** The comparable form of an identifier: lowercased email, digits-only phone, bare Slack handle. */
-export function normaliseIdentity(kind: IdentityKind, raw: string): string {
+/**
+ * A row as stored, as an Identity. A chat handle saved before 0105 kept its service's storage key as its kind; 0105
+ * copied that into `source`, so a row with a source is a chat handle whatever its kind says.
+ */
+const identityOf = <T extends { kind: string; source: string | null }>(row: T): T & { kind: IdentityKind } => ({ ...row, kind: row.source ? "chat" : (row.kind as IdentityKind) });
+
+/** The comparable form of an identifier: lowercased email, digits-only phone, a chat handle as its service saves it. */
+export function normaliseIdentity(kind: IdentityKind, raw: string, source?: string | null): string {
   const s = raw.trim();
   switch (kind) {
     case "email":
@@ -743,72 +753,91 @@ export function normaliseIdentity(kind: IdentityKind, raw: string): string {
       const digits = s.replace(/\D/g, "").replace(/^00/, "");
       return plus ? `+${digits}` : digits;
     }
-    case "slack":
-      return s.replace(/^@/, "").toLowerCase();
+    case "chat":
+      return chatSource(source)?.chat.normalise(s) ?? tidy(s).toLowerCase();
     default:
       return tidy(s).toLowerCase();
   }
 }
 
-const IDENTITY_COLUMNS = "id, person_id, kind, value, created_at";
+const IDENTITY_COLUMNS = "id, person_id, kind, source, value, created_at";
 
 /**
  * Identities are encrypted, so lookups go by blind index: the value
  * normalised as resolvePerson compares it (an alias like a name, a phone by
- * its last ten digits) and keyed per kind.
+ * its last ten digits) and keyed per kind, and a chat handle per service.
  */
-const IDENTITY_INDEX: Record<IdentityKind, { purpose: IndexPurpose; key: (normalised: string) => string }> = {
+const IDENTITY_INDEX: Record<Exclude<IdentityKind, "chat">, { purpose: IndexPurpose; key: (normalised: string) => string }> = {
   email: { purpose: "email", key: (v) => v },
   phone: { purpose: "phone", key: matchKey.phone },
-  slack: { purpose: "slack", key: (v) => v },
   alias: { purpose: "name", key: (v) => v },
   other: { purpose: "other", key: (v) => v },
 };
+const indexOf = (kind: string, source: string | null | undefined): { purpose: IndexPurpose; key: (normalised: string) => string } =>
+  source ? { purpose: `chat:${source}`, key: (v) => v } : (IDENTITY_INDEX[kind as Exclude<IdentityKind, "chat">] ?? IDENTITY_INDEX.other);
 
-/** An identity's blind index (also used by lib/encryption.ts when it seals existing rows). */
-export const identityIndex = (s: Sealer, kind: IdentityKind, normalised: string) =>
-  s.index(IDENTITY_INDEX[kind].purpose, IDENTITY_INDEX[kind].key(normalised));
-const identityLookups = (kind: IdentityKind, normalised: string) =>
-  lookupIndexes(IDENTITY_INDEX[kind].purpose, IDENTITY_INDEX[kind].key(normalised));
+/** An identity's blind index (also used by lib/encryption.ts when it seals existing rows, with the row's source). */
+export const identityIndex = (s: Sealer, kind: string, normalised: string, source?: string | null) => {
+  const i = indexOf(kind, source);
+  return s.index(i.purpose, i.key(normalised));
+};
+const identityLookups = (kind: IdentityKind, normalised: string, source?: string | null) => {
+  const i = indexOf(kind, source);
+  return lookupIndexes(i.purpose, i.key(normalised));
+};
+
+/** A kind as given, with a chat service's storage key on its own read as that service's chat kind, as saved before chat identities had a kind of their own. */
+function readKind(kind: unknown, source: unknown): { kind: IdentityKind; source: string | null } | null {
+  const known = (IDENTITY_KINDS as readonly unknown[]).includes(kind) ? (kind as IdentityKind) : null;
+  if (known && known !== "chat") return { kind: known, source: null };
+  const key = known === "chat" ? (typeof source === "string" ? source : "") : typeof kind === "string" ? kind : "";
+  return chatSource(key) ? { kind: "chat", source: key } : null;
+}
 
 /** Matches an identity by blind index ($2), or a row not encrypted yet by its plain value ($3). */
 const identityMatch = (t: string) =>
   `(${t}.value_bidx = ANY($2::text[]) OR (${t}.value_bidx IS NULL AND ${t}.value NOT LIKE 'enc:%' AND ${t}.value = $3))`;
 
 export async function listIdentities(personId: string): Promise<Identity[]> {
-  const rows = await q<Identity>(`SELECT ${IDENTITY_COLUMNS} FROM identities WHERE person_id = $1`, [personId]);
-  return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.value.localeCompare(b.value));
+  const rows = (await q<Identity>(`SELECT ${IDENTITY_COLUMNS} FROM identities WHERE person_id = $1`, [personId])).map(identityOf);
+  return rows.sort((a, b) => a.kind.localeCompare(b.kind) || (a.source ?? "").localeCompare(b.source ?? "") || a.value.localeCompare(b.value));
 }
 
-/** Teach Athena another way to recognise a person. Errors if it already belongs to someone else. */
-export async function addIdentity(input: { person_id: string; kind: IdentityKind; value: string }): Promise<Identity> {
-  const kind = oneOf(input.kind, IDENTITY_KINDS, "identity kind");
-  if (!kind) throw new AthenaInputError("An identity needs a kind (email, phone, slack, alias or other)");
+/**
+ * Teach Athena another way to recognise a person. Errors if it already belongs to someone else. A chat handle names
+ * its service: { kind: "chat", source: "<storage key>" }, or the storage key as the kind.
+ */
+export async function addIdentity(input: { person_id: string; kind: IdentityKind | string; value: string; source?: string | null }): Promise<Identity> {
+  const read = readKind(input.kind, input.source);
+  if (!read) throw new AthenaInputError(`An identity needs a kind: email, phone, alias, other, or chat with the service it's on`);
+  const { kind, source } = read;
   const who = personId(input.person_id);
   if (!who) throw new AthenaInputError("An identity needs a person_id");
-  const value = normaliseIdentity(kind, input.value ?? "");
+  const value = normaliseIdentity(kind, input.value ?? "", source);
   if (!value) throw new AthenaInputError("An identity needs a value");
   if (!(await getPerson(who))) throw new AthenaInputError(`Person ${who} not found`, 404);
+  const what = source ? `${chatSource(source)?.name ?? source} handle` : kind;
   const s = await sealer();
+  // A chat handle is matched within its service, whatever kind it was saved under.
   const [existing] = await q<Identity & { owner: string }>(
-    `SELECT i.id, i.person_id, i.kind, i.value, i.created_at, p.name AS owner
+    `SELECT i.id, i.person_id, i.kind, i.source, i.value, i.created_at, p.name AS owner
      FROM identities i JOIN people p ON p.id = i.person_id
-     WHERE i.kind = $1 AND ${identityMatch("i")}
+     WHERE (CASE WHEN $4::text IS NULL THEN i.kind = $1 AND i.source IS NULL ELSE i.source = $4 END) AND ${identityMatch("i")}
      LIMIT 1`,
-    [kind, identityLookups(kind, value), value],
+    [kind, identityLookups(kind, value, source), value, source],
   );
   if (existing) {
-    if (existing.person_id !== who) throw new AthenaInputError(`That ${kind} already belongs to ${existing.owner}`);
+    if (existing.person_id !== who) throw new AthenaInputError(`That ${what} already belongs to ${existing.owner}`);
     const { owner: _owner, ...identity } = existing;
-    return identity;
+    return identityOf(identity);
   }
   const [created] = await q<Identity>(
-    `INSERT INTO identities (person_id, kind, value, value_bidx) VALUES ($1, $2, $3, $4)
+    `INSERT INTO identities (person_id, kind, source, value, value_bidx) VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (kind, value) DO NOTHING RETURNING ${IDENTITY_COLUMNS}`,
-    [who, kind, s.text(value), identityIndex(s, kind, value)],
+    [who, kind, source, s.text(value), identityIndex(s, kind, value, source)],
   );
-  if (!created) throw new AthenaInputError(`That ${kind} already belongs to someone else`);
-  return created;
+  if (!created) throw new AthenaInputError(`That ${what} already belongs to someone else`);
+  return identityOf(created);
 }
 
 /** Forget an identity (app only — a mapping row, not your data). */
@@ -817,7 +846,7 @@ export async function removeIdentity(id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export type MatchKind = "email" | "phone" | "slack" | "alias" | "name" | "partial_name";
+export type MatchKind = "email" | "phone" | "chat" | "alias" | "name" | "partial_name";
 
 export interface PersonMatch {
   person: Person;
@@ -833,12 +862,13 @@ export interface PersonMatch {
  * Exact matches go by blind index ($5–$8), or by plain value for rows not
  * encrypted yet; partial names are matched here against decrypted names.
  */
-export async function resolvePerson(input: { email?: string; phone?: string; slack?: string; name?: string }): Promise<PersonMatch[]> {
+export async function resolvePerson(input: { email?: string; phone?: string; chat?: { source: string; handle: string }; name?: string }): Promise<PersonMatch[]> {
   const email = input.email ? normaliseIdentity("email", input.email) : null;
   const phone = input.phone ? normaliseIdentity("phone", input.phone).replace(/^\+/, "") : null;
-  const slack = input.slack ? normaliseIdentity("slack", input.slack) : null;
+  const source = input.chat?.handle && chatSource(input.chat.source) ? input.chat.source : null;
+  const chat = source ? normaliseIdentity("chat", input.chat!.handle, source) || null : null;
   const name = input.name ? normaliseIdentity("alias", input.name) : null;
-  if (!email && !phone && !slack && !name) throw new AthenaInputError("Give at least one of email, phone, slack or name");
+  if (!email && !phone && !chat && !name) throw new AthenaInputError("Give at least one of email, phone, a chat handle or name");
 
   const plain = (col: string) => `${col}_bidx IS NULL AND ${col} NOT LIKE 'enc:%'`;
   const rows = await q<{ id: string; matched_on: MatchKind; strength: number }>(
@@ -853,8 +883,8 @@ export async function resolvePerson(input: { email?: string; phone?: string; sla
        UNION ALL SELECT id, 'phone', 2 FROM people
          WHERE $2::text IS NOT NULL AND length($2) >= 7 AND phone <> ''
            AND (phone_bidx = ANY($6::text[]) OR (${plain("phone")} AND right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = right($2, 10)))
-       UNION ALL SELECT person_id, 'slack', 3 FROM identities
-         WHERE $3::text IS NOT NULL AND kind = 'slack' AND (value_bidx = ANY($7::text[]) OR (${plain("value")} AND value = $3))
+       UNION ALL SELECT person_id, 'chat', 3 FROM identities
+         WHERE $3::text IS NOT NULL AND source = $9 AND (value_bidx = ANY($7::text[]) OR (${plain("value")} AND value = $3))
        UNION ALL SELECT id, 'name', 4 FROM people
          WHERE $4::text IS NOT NULL AND (name_bidx = ANY($8::text[]) OR (${plain("name")} AND lower(trim(name)) = $4))
        UNION ALL SELECT person_id, 'alias', 4 FROM identities
@@ -866,12 +896,13 @@ export async function resolvePerson(input: { email?: string; phone?: string; sla
     [
       email,
       phone,
-      slack,
+      chat,
       name,
       email ? lookupIndexes("email", email) : [],
       phone ? lookupIndexes("phone", matchKey.phone(phone)) : [],
-      slack ? lookupIndexes("slack", slack) : [],
+      chat ? identityLookups("chat", chat, source) : [],
       name ? lookupIndexes("name", name) : [],
+      source,
     ],
   );
   const best = new Map(rows.map((r) => [r.id, r]));
@@ -899,7 +930,7 @@ export interface PersonFound {
 const FOUND_STRENGTH: Record<FoundOn, number> = {
   email: 1,
   phone: 2,
-  slack: 3,
+  chat: 3,
   email_domain: 3,
   name: 4,
   alias: 4,

@@ -250,10 +250,20 @@ export function openDeep<T>(value: T): T {
 
 // ---------- Blind indexes ----------
 
-export type IndexPurpose = "name" | "email" | "phone" | "slack" | "other" | "booking" | "order" | "tracking";
+/** What a blind index is for. A chat service's handles are `chat:<storage key>` (lib/capabilities/chat.ts). */
+export type IndexPurpose = BasePurpose | `chat:${string}`;
+export type BasePurpose = "name" | "email" | "phone" | "other" | "booking" | "order" | "tracking";
+export const BASE_PURPOSES: readonly BasePurpose[] = ["name", "email", "phone", "other", "booking", "order", "tracking"];
+
+/**
+ * A chat handle is keyed by its source's storage key alone, as the first one's were before chat identities had a
+ * kind of their own, so the indexes already stored still match. No storage key is a base purpose
+ * (lib/sources/sources.test.ts), so the two never share a key.
+ */
+const tagOf = (purpose: IndexPurpose): string => (purpose.startsWith("chat:") ? purpose.slice(5) : purpose);
 
 function hmac(key: DataKey, purpose: IndexPurpose, value: string): string {
-  return createHmac("sha256", key.idx).update(`${purpose}\u0000${value}`).digest().subarray(0, 16).toString("base64url");
+  return createHmac("sha256", key.idx).update(`${tagOf(purpose)}\u0000${value}`).digest().subarray(0, 16).toString("base64url");
 }
 
 /** Blind index of an already-normalised value under the current key ('' or no key = null). */
