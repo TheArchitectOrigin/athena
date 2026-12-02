@@ -1,4 +1,4 @@
-<!-- Thanks for contributing. CONTRIBUTING.md has the full rules. -->
+<!-- Thanks for contributing. CONTRIBUTING.md has the full rules. Adding a source or a provider for a service? Add ?template=new_source.md to this page's address to use the source checklist instead. -->
 
 ## What this changes
 

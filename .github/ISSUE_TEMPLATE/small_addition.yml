@@ -1,0 +1,56 @@
+name: Add a carrier, receipt sender or link rule
+description: A one-line addition anyone can suggest, no code needed. Fill in the details and someone adds the line.
+labels: [source, good first issue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These are small enough to be one line in `sources/`, so you don't need to write code. Give the details below and anyone can turn them into a pull request, you included: [Add a parcel carrier](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-parcel-carrier) and [Add a receipt sender, a player or a saved-link rule](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-receipt-sender-a-player-or-a-saved-link-rule) show where each goes.
+
+        Use made-up examples only: a tracking number in the right shape but not one of yours, a sender's domain but not a real receipt.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What you're adding
+      options:
+        - A parcel carrier
+        - A receipt sender (rides, takeaways, orders)
+        - A saved-link rule (what a link is when you save it)
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Its name and website
+      placeholder: Example Post, https://post.example.com
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: The details
+      description: |
+        For a carrier: the countries it delivers in, what its tracking numbers look like (a made-up one is fine), and its tracking page's address with the number in it.
+        For a receipt sender: the domain its receipt emails come from, and whether they're for rides, takeaways or orders.
+        For a link rule: the kind of address (host and path) and what it should be saved as (a recipe, a book, a place…).
+      placeholder: |
+        Countries: Netherlands, Belgium
+        Numbers: 3S followed by 13 letters and digits, e.g. 3SABCD1234567
+        Tracking page: https://post.example.com/track?code={number}
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to open the pull request yourself?
+      options:
+        - "No, I'm happy for someone else to add it"
+        - Yes, with some guidance
+        - Yes
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: Every example here is made up, not taken from my own parcels, receipts or links.
+          required: true

@@ -72,6 +72,12 @@ Keep it all in that folder. Code shared by two sources goes in
 The [architecture docs](https://athena-community.netlify.app/docs/architecture/)
 say how sources fit into Athena.
 
+Not ready to build one? Open a "Request a source or service" issue. A parcel
+carrier, a receipt sender or a saved-link rule is a single line, and the "Add a
+carrier, receipt sender or link rule" issue form takes the details without any
+code. When you open the pull request for a new source, add
+`?template=new_source.md` to the page's address for the source checklist.
+
 ## Before you open a pull request
 
 ```sh
