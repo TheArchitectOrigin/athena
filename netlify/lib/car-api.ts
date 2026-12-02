@@ -13,9 +13,6 @@ import { SOURCE_MANIFESTS } from "../../sources/index";
 import { SOURCE_SERVERS } from "../../sources/server";
 import { capabilityOf, type SourceServer } from "./sources";
 
-/** The account form's check of DVSA's token URL (connectors/routes.ts) reads it from DVSA's source. */
-export { MOT_TOKEN_URL } from "../../sources/dvsa-mot/api";
-
 export interface RegisterImplementation {
   info: VehicleRegisterInfo;
   connections: SourceManifest["connections"];

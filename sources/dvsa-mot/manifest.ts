@@ -24,7 +24,13 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  clientCredentials: { hint: "https://login.microsoftonline.com/…/oauth2/v2.0/token" },
+  // DVSA's token URL is Microsoft Entra's, for DVSA's tenant, so the client secret goes nowhere else.
+  clientCredentials: {
+    hint: "https://login.microsoftonline.com/…/oauth2/v2.0/token",
+    tokenUrl: "^https://login\\.microsoftonline\\.com/[A-Za-z0-9.-]{1,80}/oauth2/v2\\.0/token$",
+    wrong: "Paste the token URL from DVSA's email. It starts https://login.microsoftonline.com/",
+    together: "Paste all four from DVSA's email: client ID, client secret, API key and token URL",
+  },
   setup: {
     minutes: 5,
     steps: [

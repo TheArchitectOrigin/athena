@@ -174,9 +174,11 @@ export interface ConnectorPreset {
   /**
    * A key that comes with a client ID, a client secret and a token URL
    * (DVSA's MOT History: sources/dvsa-mot/). Asked for beside the key and
-   * sealed with it; `hint` is the token URL's placeholder.
+   * sealed with it; `hint` is the token URL's placeholder, `tokenUrl` the pattern (a RegExp source) the URL must
+   * match so the secret goes nowhere else, and `wrong` what the form says when it doesn't, and `together` when Edit
+   * replaces some of the four but not all.
    */
-  clientCredentials?: { hint: string };
+  clientCredentials?: { hint: string; tokenUrl: string; wrong: string; together: string };
 }
 
 /** Setup steps as data. The key, or client ID and secret, go in `paste`, the last step. */

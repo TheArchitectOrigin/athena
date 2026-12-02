@@ -99,6 +99,11 @@ export interface DirectAdapter {
    * an account number), read-only, with the key given or the account's own.
    */
   findAddress?(query: string, secrets: ConnectorSecrets): Promise<AddressChoice[]>;
+  /**
+   * Whether a changed address still reads the same history, so what was read is kept (Octopus: the account number
+   * alone, for costs, moves no meter). Without it, any change reads the history again.
+   */
+  sameHistory?(oldUrl: string, newUrl: string): boolean;
   /** An account with history: read all of it on connect, page by page, without a model (backfill.ts). */
   backfill?: HistoryBackfill;
   /** New plays and watches, read every hour without a model (media-sync.ts). */
