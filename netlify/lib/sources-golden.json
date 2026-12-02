@@ -1260,7 +1260,7 @@
   {
    "id": "zapier",
    "label": "Zapier",
-   "tagline": "The read actions you set up",
+   "tagline": "Read actions you set up",
    "icon": "loop",
    "category": "automation",
    "url": "https://mcp.zapier.com/api/v1/connect",

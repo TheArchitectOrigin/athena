@@ -559,7 +559,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
             ? "Answering only ever sends your answer. Adding and updating events has its own setting, below."
             : "Athena only sends your answer. It never adds, changes, moves or deletes events."
           : keyed
-            ? `Your answers stay in Athena until this is on. Answering sends only your answer, nothing else.`
+            ? `Your answers stay in Athena until this is on. Answering sends only your answer.`
             : `${where} will say Athena could change your events. Answering only ever sends your answer. You'll sign in again to turn this on.`
       )
     );
