@@ -194,12 +194,12 @@ test("leave by: disruption on the usual lines means leaving ten minutes earlier"
 });
 
 test("leave by: a live planner's time, and \"Why am I seeing this?\" names it", () => {
-  const tfl = { "e-lunch": { minutes: 25, mode: "transit" as const, from: "around Islington, where you've been today", source: "tfl" as const, disruption: "Elizabeth line: part suspended" } };
+  const tfl = { "e-lunch": { minutes: 25, mode: "transit" as const, from: "around Islington, where you've been today", source: "tfl", planner: "TfL's Journey Planner", disruption: "Elizabeth line: part suspended" } };
   const [n] = leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel: tfl }));
   assert.equal(n.title, "Leave in 10 minutes for the 13:00", "the planner allows for delays: no extra 10");
   assert.ok(n.why.some((w) => w.startsWith("TfL's Journey Planner gives 25 minutes by public transport")));
   assert.ok(!n.why.some((w) => w.includes("estimate")));
-  const g = { "e-lunch": { ...tfl["e-lunch"], source: "google" as const } };
+  const g = { "e-lunch": { ...tfl["e-lunch"], source: "google_routes", planner: "Google Maps" } };
   assert.ok(leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel: g }))[0].why.some((w) => w.startsWith("Google Maps gives 25 minutes")));
   // The estimate says it's one.
   assert.ok(leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel }))[0].why.some((w) => w.startsWith("This is an estimate")));

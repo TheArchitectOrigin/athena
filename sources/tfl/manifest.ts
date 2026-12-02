@@ -1,5 +1,6 @@
-// TfL: Tube line status and London journey times, with the owner's key (live-travel-direct.ts, live-travel.ts).
+// TfL: Tube line status and London journey times, with the owner's key (./api.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { LinesCapability, RouteCapability } from "../../lib/capabilities/transit";
 
 export default defineSource({
   id: "tfl",
@@ -14,7 +15,11 @@ export default defineSource({
   url: "https://api.tfl.gov.uk",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["transit.route", "transit.lines"] }],
-  capabilities: { "transit.route": { modes: ["transit"], area: "London" }, "transit.lines": { modes: ["tube", "elizabeth-line", "overground", "dlr"] } },
+  capabilities: {
+    // The planner covers Greater London (./api.ts inLondon).
+    "transit.route": { name: "TfL's Journey Planner", modes: ["transit", "walk", "cycle"] } satisfies RouteCapability,
+    "transit.lines": { name: "TfL", modes: ["tube", "elizabeth-line", "overground", "dlr"] } satisfies LinesCapability,
+  },
   scope: "",
   readTools: [],
   recipes: [],

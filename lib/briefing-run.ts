@@ -38,10 +38,9 @@ import { regularPayments } from "./money";
 import { dueSoon } from "./recurring";
 import { daysRange, entriesInRange } from "./days";
 import { loadHealthPrefs, mergeSources, readHealthDays } from "./health";
-import { busiestLines } from "./stations";
 import { liveCandidate, type LineStatus, type TrainStatus } from "./live-travel-text";
 import type { TripLike } from "./trip-text";
-import { commuteDisruptions, liveTravelReady, trainStatus } from "../netlify/lib/live-travel";
+import { commuteDisruptions, liveTravelReady, trainStatus, usualLines } from "../netlify/lib/live-travel";
 import { flightStatus } from "../netlify/lib/live-flights";
 import { flightCandidate, type FlightStatus } from "./flight-text";
 import { morningBriefingLines, type LoadCheckin } from "./checkin-push";
@@ -124,15 +123,15 @@ export async function loadBriefingInput(now: Date, tz: string, events: AthenaEve
   };
 }
 
-/** How far back the commute is read from the TfL journey history (lib/tfl-csv.ts imports). */
+/** How far back the commute is read from the lines source's journey history (TfL's: lib/tfl-csv.ts imports). */
 export const COMMUTE_DAYS = 60;
 
 /**
  * Live status for the trains in `trips` leaving in the next 3 hours, by
  * booking id, and for flights from 3 hours before they leave
- * (netlify/lib/live-flights.ts: OpenSky). Trains are off
- * without a National Rail key (Sources, or ATHENA_RDM_KEY); a booking nobody can answer for is left out, and
- * the briefing words it as before.
+ * (netlify/lib/live-flights.ts). Trains are off without a departures source
+ * (transit.departures: a key in Sources, or the old environment variable); a booking nobody can answer for is left
+ * out, and the briefing words it as before.
  */
 export async function loadTrainStatus(trips: TripLike[], now: Date): Promise<Record<string, TrainStatus | FlightStatus>> {
   const bookings = trips.flatMap((t) => t.bookings).filter((b) => b.id);
@@ -153,17 +152,20 @@ export async function loadTrainStatus(trips: TripLike[], now: Date): Promise<Rec
 }
 
 /**
- * The owner's busiest TfL lines (from the journey history they imported, the
- * last COMMUTE_DAYS days) that aren't on Good Service now. Off (empty)
- * without a TfL key (Sources, or ATHENA_TFL_KEY) or a journey history. Only TfL's own status list is
- * fetched: no station or line leaves Athena.
+ * The owner's busiest lines (from the lines source's journey history, the last COMMUTE_DAYS days) that aren't
+ * running normally now. Off (empty) without a lines source (transit.lines: TfL, with a key in Sources or the old
+ * environment variable) or a journey history. Only the source's own status list is fetched: no station or line
+ * leaves Athena.
  */
 export async function loadCommute(today: string): Promise<LineStatus[]> {
   if (!(await liveTravelReady()).lines) return [];
   try {
-    const days = await entriesInRange(addDays(today, -COMMUTE_DAYS), addDays(today, -1), { kind: "other", limit: 2000 });
-    const titles = days.flatMap((d) => d.entries.filter((e) => e.source === "tfl").map((e) => e.title));
-    return await commuteDisruptions(busiestLines(titles));
+    // The lines source's own journey history (Life log entries it wrote), its usual lines worked out by the source.
+    const titlesOf = async (source: string) => {
+      const days = await entriesInRange(addDays(today, -COMMUTE_DAYS), addDays(today, -1), { kind: "other", limit: 2000 });
+      return days.flatMap((d) => d.entries.filter((e) => e.source === source).map((e) => e.title));
+    };
+    return await commuteDisruptions((await usualLines(titlesOf)) ?? []);
   } catch (error) {
     console.error("Athena briefing: commute lines", error);
     return [];

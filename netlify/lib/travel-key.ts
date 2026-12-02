@@ -1,6 +1,7 @@
 /**
- * The keys for live travel (lib/presets/live-travel.ts): Google Maps routes,
- * TfL and National Rail. One place reads them, in this order:
+ * The keys for live sources: every source whose manifest provides a live capability (transit.route, transit.lines,
+ * transit.departures, flights, weather) through a pasted key, today Google Maps routes, TfL and National Rail. One
+ * place reads them, in this order:
  *
  *  1. the key pasted into Sources, sealed with the account's other secrets
  *     (lib/connectors.ts, docs: security/encryption), newest account first;
@@ -13,9 +14,21 @@
  * and never put in an error message.
  */
 import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
-import { TRAVEL_KEY_ENV, TRAVEL_KEY_PROVIDERS, type TravelKeyKind } from "../../lib/presets/live-travel";
+import { TRAVEL_KEY_ENV } from "../../lib/presets/live-travel";
+import { SOURCE_MANIFESTS } from "../../sources/index";
+import type { CapabilityId } from "../../lib/sources/types";
 
-export type { TravelKeyKind } from "../../lib/presets/live-travel";
+/** A keyed source's id (its accounts' provider): "tfl", "google-routes". */
+export type TravelKeyKind = string;
+
+/** The capabilities Athena asks a source for itself, live, rather than through a collection. */
+export const LIVE_CAPABILITIES: readonly CapabilityId[] = ["transit.route", "transit.lines", "transit.departures", "flights", "weather"];
+
+/** Every source that provides a live capability through a pasted key, from the registry. */
+export const TRAVEL_KEY_PROVIDERS: readonly string[] = SOURCE_MANIFESTS.filter((m) =>
+  m.connections.some((c) => c.auth === "token" && (c.provides as readonly CapabilityId[]).some((p) => LIVE_CAPABILITIES.includes(p))),
+).map((m) => m.id);
+export const isTravelKeyProvider = (p: string): boolean => TRAVEL_KEY_PROVIDERS.includes(p);
 
 export const STORED_KEYS_MS = 60_000;
 
@@ -35,11 +48,11 @@ export function readEnv(name: string): string | undefined {
 /** Every stored travel key, from the newest account of each kind that holds one. */
 async function storedFromDb(): Promise<Partial<Record<TravelKeyKind, string>>> {
   const accounts = (await listConnectors())
-    .filter((c) => (TRAVEL_KEY_PROVIDERS as readonly string[]).includes(c.provider) && c.auth_type === "token" && c.has_token)
+    .filter((c) => TRAVEL_KEY_PROVIDERS.includes(c.provider) && c.auth_type === "token" && c.has_token)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const out: Partial<Record<TravelKeyKind, string>> = {};
   for (const c of accounts) {
-    const kind = c.provider as TravelKeyKind;
+    const kind = c.provider;
     if (out[kind]) continue;
     const token = (await getConnectorWithSecrets(c.id))?.secrets.token?.trim();
     if (token) out[kind] = token;
@@ -68,7 +81,10 @@ async function storedKeys(deps: TravelKeyDeps): Promise<Partial<Record<TravelKey
   return memo.keys;
 }
 
-const fromEnv = (kind: TravelKeyKind, deps: TravelKeyDeps) => (deps.env ?? readEnv)(TRAVEL_KEY_ENV[kind])?.trim() || null;
+const fromEnv = (kind: TravelKeyKind, deps: TravelKeyDeps) => {
+  const name = (TRAVEL_KEY_ENV as Readonly<Record<string, string>>)[kind];
+  return (name && (deps.env ?? readEnv)(name)?.trim()) || null;
+};
 
 /** The key for one service: the stored one, else the environment's, else null. */
 export async function travelKey(kind: TravelKeyKind, deps: TravelKeyDeps = {}): Promise<string | null> {

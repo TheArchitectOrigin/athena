@@ -4,23 +4,23 @@
  *
  *   GET /api/travel/live?ids=<booking id>,…   (at most 8)
  *     → { live: { [id]: { kind: "train", status } | { kind: "flight", status } | null },
- *         lines: LineStatus[], flights: "opensky", checked_at }
+ *         lines: LineStatus[], flights: <flights source> | null, checked_at }
  *
  * The app's strip (app/src/components/travel-today.ts) asks once every 2½
  * minutes while a leg is in its live window, for just those legs. Trains go to
- * National Rail (netlify/lib/live-travel.ts), flights to OpenSky
- * (netlify/lib/live-flights.ts), and `lines` is the owner's usual
- * Tube lines that aren't on Good Service (lib/briefing-run.ts loadCommute),
+ * a departure board that covers them (netlify/lib/live-travel.ts), flights to the
+ * flights source (netlify/lib/live-flights.ts), and `lines` is the owner's usual
+ * lines that aren't running normally (lib/briefing-run.ts loadCommute),
  * so a travel day can say so under the strip. Each lookup fails soft: null.
  */
 
 import { getBooking } from "../../lib/trips";
 import { reminderTimeZone } from "../../lib/db";
-import { zonedToday } from "../../lib/dates";
+import { DEFAULT_TZ, zonedToday } from "../../lib/dates";
 import { loadCommute } from "../../lib/briefing-run";
 import { MAX_LIVE, type LegLive, type TravelLive } from "../../lib/travel-day";
 import { trainStatus } from "./live-travel";
-import { DEFAULT_PROVIDER, flightStatus, type FlightProvider } from "./live-flights";
+import { flightSource, flightStatus, type FlightProvider } from "./live-flights";
 
 type Reply = (data: unknown, status?: number) => Response;
 
@@ -31,7 +31,8 @@ export interface TravelDeps {
   getBooking?: typeof getBooking;
   train?: typeof trainStatus;
   flight?: typeof flightStatus;
-  provider?: FlightProvider;
+  /** The flights source; null for none. Defaults to the registry's (live-flights.ts flightSource). */
+  provider?: FlightProvider | null;
   commute?: (today: string) => Promise<Awaited<ReturnType<typeof loadCommute>>>;
   tz?: () => Promise<string>;
 }
@@ -39,8 +40,8 @@ export interface TravelDeps {
 /** What GET /api/travel/live answers for these booking ids. */
 export async function travelLive(ids: string[], deps: TravelDeps = {}): Promise<TravelLive> {
   const now = deps.now ?? new Date();
-  const provider = deps.provider ?? DEFAULT_PROVIDER;
-  const tz = await (deps.tz ?? reminderTimeZone)().catch(() => "Europe/London");
+  const provider = deps.provider !== undefined ? deps.provider : await flightSource({ now }).catch(() => null);
+  const tz = await (deps.tz ?? reminderTimeZone)().catch(() => DEFAULT_TZ);
   const live: Record<string, LegLive> = {};
   await Promise.all(
     ids.map(async (id) => {
@@ -56,7 +57,7 @@ export async function travelLive(ids: string[], deps: TravelDeps = {}): Promise<
     }),
   );
   const lines = await (deps.commute ?? loadCommute)(zonedToday(now, tz)).catch(() => []);
-  return { live, lines, flights: provider.id, checked_at: now.toISOString() };
+  return { live, lines, flights: provider?.id ?? null, checked_at: now.toISOString() };
 }
 
 /** /api/travel/*; null for anything else. */

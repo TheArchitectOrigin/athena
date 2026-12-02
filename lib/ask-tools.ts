@@ -32,6 +32,7 @@ import type { Pattern } from "./patterns";
 import { dayMainSpot, placeDays } from "./places-visits";
 import { homeSpot, houseEnergyData } from "./house-data";
 import { findTown, forecastDays, forecastToday, FORECAST_DAYS } from "./weather";
+import { mph } from "./capabilities/weather";
 import { loadAppliances } from "./appliance-store";
 import { houseAppliances } from "./home-appliances";
 import { changeWord, needWords, WEATHER_MISSING_WORDS, type Side } from "./house-trends";
@@ -474,8 +475,8 @@ export class ReadTools {
       where,
       source: "Open-Meteo",
       ...(to > last ? { reaches: last } : {}),
-      days: days.map((d) => ({ ...d, day: dayWords(d.date, today) })),
-      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: Math.round(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), wind_mph: Math.round(h.wind) })) } : {}),
+      days: days.map(({ wind_ms, ...d }) => ({ ...d, wind_mph: Math.round(mph(wind_ms)), day: dayWords(d.date, today) })),
+      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: Math.round(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), wind_mph: Math.round(mph(h.wind_ms)) })) } : {}),
     });
   }
 

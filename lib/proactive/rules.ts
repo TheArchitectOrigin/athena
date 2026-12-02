@@ -177,7 +177,7 @@ export function leaveBy(input: ProactiveInput): Nudge[] {
   const trip = input.travel[next.id]!;
   if (trip.source === "none") return driveWithoutTime(input, next);
   // A live planner already allows for delays; the estimate leaves earlier when the owner's usual lines are disrupted.
-  const live = trip.source === "tfl" || trip.source === "google";
+  const live = !!trip.planner;
   const extra = !live && trip.mode === "transit" && trip.disruption ? DISRUPTION_MINUTES : 0;
   const leaveAt = at(next.starts_at) - (trip.minutes + LEAVE_SPARE_MINUTES + extra) * MIN;
   const until = leaveAt - now;
@@ -198,9 +198,9 @@ export function leaveBy(input: ProactiveInput): Nudge[] {
       why: [
         `“${next.title}” is at ${next.place!.name} at ${time}.`,
         live
-          ? `${trip.source === "tfl" ? "TfL's Journey Planner" : "Google Maps"} gives ${trip.minutes} minutes ${how}${trip.mode === "drive" ? " in the traffic now" : ""} from ${trip.from}, arriving by ${time}. Athena adds ${LEAVE_SPARE_MINUTES} minutes to spare.`
+          ? `${trip.planner} gives ${trip.minutes} minutes ${how}${trip.mode === "drive" ? " in the traffic now" : ""} from ${trip.from}, arriving by ${time}. Athena adds ${LEAVE_SPARE_MINUTES} minutes to spare.`
           : `From ${trip.from}, Athena guesses ${trip.minutes} minutes ${how}, plus ${LEAVE_SPARE_MINUTES} minutes to spare.`,
-        ...(trip.rechecked ? ["Athena asked Google Maps again for the traffic close to when you'd leave."] : []),
+        ...(trip.rechecked ? [`Athena asked ${trip.planner ?? "the planner"} again for the traffic close to when you'd leave.`] : []),
         ...(extra ? [`Your usual lines aren't running normally (${trip.disruption}), so Athena allows ${extra} minutes more.`] : []),
         ...(live ? [] : ["This is an estimate: Athena worked it out from the distance between the two places, without a journey planner. Check a map if the timing is tight, or add Google Maps or TfL in Sources, under Places and travel, for real journey times."]),
       ],

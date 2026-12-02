@@ -17,7 +17,7 @@
  */
 import { dismissNudge, listLiveNudges, loadMutes, loadProactivePrefs, markApplied, muteRule, nudgeById, openNudge, saveProactivePrefs, unmuteRule } from "../../../lib/proactive/store";
 import { logChanges, markNudgePartUndone, nudgeActionChange } from "../../../lib/ask-activity";
-import { travelKey } from "../travel-key";
+import { journeyPlanners } from "./directions";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -29,9 +29,9 @@ export async function handleNudgeRoutes(req: Request, segments: string[], body: 
   if (!second) return method === "GET" ? json({ nudges: await listLiveNudges() }) : nope();
   if (second === "prefs" && !third) {
     if (method === "GET") {
-      const [prefs, mutes, tfl, google] = await Promise.all([loadProactivePrefs(), loadMutes(), travelKey("tfl"), travelKey("google-routes")]);
-      // Whether Leave by has a journey planner: yes or no only, never a key.
-      return json({ prefs, mutes: Object.fromEntries(mutes), planners: { tfl: !!tfl, google: !!google } });
+      const [prefs, mutes, planners] = await Promise.all([loadProactivePrefs(), loadMutes(), journeyPlanners()]);
+      // Whether Leave by has a journey planner, and one that times drives: yes or no only, never a key.
+      return json({ prefs, mutes: Object.fromEntries(mutes), planners });
     }
     if (method === "PUT") return json(await saveProactivePrefs(await body()));
     return nope();

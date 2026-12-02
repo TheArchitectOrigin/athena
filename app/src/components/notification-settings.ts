@@ -276,7 +276,7 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
   sourcesGroup.hidden = true;
   let proactive: ProactivePrefs = { ...DEFAULT_PROACTIVE, rules: { ...DEFAULT_PROACTIVE.rules } };
   let mutes: Partial<Record<RuleId, string>> = {};
-  /** Unknown until the server says; then whether Leave by has TfL or Google Maps. */
+  /** Unknown until the server says; then whether Leave by has a journey planner, and one for drives. */
   let planners: JourneyPlanners | null = null;
   const card = pushCard();
 
@@ -317,9 +317,9 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
           const pick = h("select", { class: "field nudge-time", "aria-label": COPY.usualTravel }, ...TRAVEL_MODES.map((m) => h("option", { value: m, selected: m === proactive.travel_mode }, TRAVEL_WORDS[m]))) as HTMLSelectElement;
           pick.addEventListener("change", () => void saveRule({ travel_mode: pick.value as TravelMode }));
           const rows: HTMLElement[] = [h("label", { class: "nudge-extra" }, h("span", { class: "nudge-extra__label" }, COPY.usualTravel), pick)];
-          if (planners && proactive.travel_mode === "drive" && !planners.google) {
+          if (planners && proactive.travel_mode === "drive" && !planners.drive) {
             rows.push(h("div", { class: "nudge-extra nudge-extra--stack" }, h("span", { class: "nudge-extra__label" }, COPY.noDriveKey), h("a", { class: "btn btn--soft btn--sm", href: "#/settings/sources?add=travel" }, COPY.addGoogle)));
-          } else if (planners && !planners.tfl && !planners.google) {
+          } else if (planners && !planners.any) {
             // No journey planner: say the times are guesses, and where to add one.
             rows.push(h("div", { class: "nudge-extra nudge-extra--stack" }, h("span", { class: "nudge-extra__label" }, COPY.noPlanner), h("a", { class: "btn btn--soft btn--sm", href: "#/settings/sources?add=travel" }, COPY.addPlanner)));
           }

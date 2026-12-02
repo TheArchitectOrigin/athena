@@ -332,6 +332,7 @@ export function sampleTrainStatus(b: Pick<Booking, "id" | "starts_at">, now = ne
   const scheduled = zonedParts(new Date(b.starts_at), LONDON).time;
   const late = londonMinutes(now) >= 7 * 60 + 40;
   return {
+    source: "national_rail",
     from: "PAD",
     to: "HWV",
     scheduled,
@@ -372,7 +373,7 @@ export function sampleTravelLive(bookings: Booking[], now = new Date()): TravelL
   }
   return {
     live,
-    lines: [{ id: "elizabeth", name: "Elizabeth line", severity: 3, description: "part suspended", reason: "No service between Paddington and Heathrow while engineers fix a signal." }],
+    lines: [{ id: "elizabeth", name: "Elizabeth line", level: "severe", description: "part suspended", reason: "No service between Paddington and Heathrow while engineers fix a signal." }],
     flights: "opensky",
     checked_at: now.toISOString(),
   };

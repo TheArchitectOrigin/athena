@@ -29,6 +29,7 @@ import { buildBriefing, renewalText, travelLine, type Briefing, type BriefingInp
 import { deliveriesComingUp, deliveryLine, travelComingUp } from "./trip-text";
 import { lineLine } from "./live-travel-text";
 import type { ForecastHour } from "./weather";
+import { mph } from "./capabilities/weather";
 
 
 /** Someone in one of today's meetings, with what's open between you. */
@@ -284,7 +285,7 @@ interface Payload {
 /** "17:00 9°, rain 1.2 mm (80%), wind 14 mph". */
 export function forecastHourText(h: ForecastHour): string {
   const n = (x: number) => (Math.round(x) === 0 ? 0 : Math.round(x));
-  return `${h.time} ${n(h.temp)}°, rain ${h.rain.toFixed(1)} mm${h.chance !== undefined ? ` (${n(h.chance)}%)` : ""}, wind ${n(h.wind)} mph`;
+  return `${h.time} ${n(h.temp)}°, rain ${h.rain.toFixed(1)} mm${h.chance !== undefined ? ` (${n(h.chance)}%)` : ""}, wind ${n(mph(h.wind_ms))} mph`;
 }
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });

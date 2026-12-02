@@ -4,7 +4,9 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { clearLiveCache, commuteDisruptions, lineStatuses, liveTravelConfigured, readService, trainStatus, TFL_STATUS_URL } from "../netlify/lib/live-travel";
+import { clearLiveCache, commuteDisruptions, lineStatuses, liveTravelConfigured, trainStatus } from "../netlify/lib/live-travel";
+import { readService } from "../sources/national-rail/board";
+import { readLines, TFL_STATUS_URL } from "../sources/tfl/api";
 import { liveCandidate, lineLine, trainBriefingLine, trainChip, trainLiveLine, trainPush, type TrainStatus } from "./live-travel-text";
 import type { BookingLike } from "./trip-text";
 
@@ -64,8 +66,10 @@ test("a late train: the board at Paddington, filtered to Bristol, sends only sta
   const { calls, fetch } = recorder(RDM);
   const s = await trainStatus(train(), { fetch, env: BOTH, now: NOW });
   assert.deepEqual(s, {
+    source: "national_rail",
     from: "PAD",
     to: "BRI",
+    from_name: "London Paddington",
     scheduled: "07:10",
     expected: "07:22",
     late: 12,
@@ -161,8 +165,8 @@ test("TfL: every line in one request with the app key, only the ones not running
       ["elizabeth", "Elizabeth line", "part suspended"],
     ],
   );
-  // Mildmay's "No Issues" is fine; the Elizabeth line's worst status wins.
-  assert.equal(lines?.find((l) => l.id === "elizabeth")?.severity, 3);
+  // Mildmay's "No Issues" is fine; the Elizabeth line's worst status wins, and TfL's numbers become levels.
+  assert.deepEqual(lines?.map((l) => [l.id, l.level]), [["central", "minor"], ["waterloo-city", "closed"], ["elizabeth", "severe"]]);
 });
 
 test("the commute: only the owner's lines, busiest first, only when not Good Service", async () => {
@@ -221,7 +225,7 @@ function briefingWith(extra: Partial<BriefingInput>): ReturnType<typeof buildBri
 test("briefing: today's train with its status, and the owner's lines only when they're not on Good Service", () => {
   const late = briefingWith({
     trainStatus: { b1: status({ state: "late", late: 12, expected: "07:22" }) },
-    commute: [{ id: "elizabeth", name: "Elizabeth line", severity: 3, description: "part suspended", reason: null }],
+    commute: [{ id: "elizabeth", name: "Elizabeth line", level: "severe" as const, description: "part suspended", reason: null }],
   });
   assert.match(late.body, /## Travel\n- 07:10 London Paddington to Bristol Temple Meads: 12 min late, platform 4, ref TL4K88QW/);
   assert.match(late.body, /## Commute\n- Elizabeth line: part suspended/);
@@ -258,7 +262,8 @@ test("train_status: 'is my train on time?' gets the live line; otherwise it says
     tz: "Europe/London",
     on: { trains: true, lines: true },
     lookup: async (b: BookingLike) => (b.id === "b1" ? status({ state: "late", late: 12, expected: "07:22", reason: "Signalling fault" }) : null),
-    commute: async () => [{ id: "elizabeth", name: "Elizabeth line", severity: 3, description: "part suspended", reason: null }],
+    commute: async () => [{ id: "elizabeth", name: "Elizabeth line", level: "severe" as const, description: "part suspended", reason: null }],
+    board: async () => "National Rail",
   };
   assert.deepEqual(await trainStatusReport([train(), later], deps), {
     trains: [
@@ -273,8 +278,8 @@ test("train_status: 'is my train on time?' gets the live line; otherwise it says
   const off = await trainStatusReport([train()], { ...deps, on: { trains: false, lines: false }, lookup: async () => (asked++, null) });
   assert.equal(asked, 0);
   assert.deepEqual(off, {
-    trains: [{ booking_id: "b1", train: "GWR to Bristol today 07:10 from London Paddington, ref TL4K88QW", live: null, why: "Live train times aren't switched on (no Rail Data Marketplace key)." }],
-    lines_note: "Tube line status isn't switched on (no TfL key).",
+    trains: [{ booking_id: "b1", train: "GWR to Bristol today 07:10 from London Paddington, ref TL4K88QW", live: null, why: "Live train times aren't switched on (no departure board key in Sources)." }],
+    lines_note: "Line status isn't switched on (no key for it in Sources).",
   });
 
   // A lookup that throws is no answer, not an error; no trains at all says so.
@@ -287,7 +292,6 @@ test("train_status: 'is my train on time?' gets the live line; otherwise it says
 // ---------- recorded answers (scripts/record-live-travel-fixtures.ts) ----------
 
 import { existsSync } from "node:fs";
-import { readLines } from "../netlify/lib/live-travel";
 
 const recorded = (name: string) => new URL(`./fixtures/recorded/${name}`, import.meta.url);
 
@@ -304,7 +308,7 @@ test("recorded TfL status: every line kept is a known line, not on Good Service"
   const raw = JSON.parse(readFileSync(recorded("tfl-line-status.json"), "utf8"));
   assert.ok(Array.isArray(raw) && raw.length > 10);
   for (const l of readLines(raw)) {
-    assert.notEqual(l.severity, 10);
+    assert.ok(["minor", "severe", "closed"].includes(l.level));
     assert.ok(l.name && l.description, JSON.stringify(l));
   }
 });
