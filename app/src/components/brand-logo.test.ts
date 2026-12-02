@@ -57,6 +57,7 @@ test("every mark is for a preset, is hidden from screen readers, and is self-con
     assert.match(m.svg, /aria-hidden="true"/, `${m.id}: not aria-hidden`);
     // Drawn inline: nothing fetched, nothing that could leak which services the owner uses.
     assert.doesNotMatch(m.svg, /https?:|href|<image|<script|<style/i, `${m.id}: must be self-contained`);
+    assert.doesNotMatch(m.svg, /="(undefined|null|)"/, `${m.id}: an empty attribute`);
     assert.match(m.above, /^ {2}\/\/ .+$/, `${m.id}: no comment saying what the mark is`);
   }
 });
