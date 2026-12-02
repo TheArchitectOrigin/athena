@@ -20,6 +20,7 @@
 import { addDays, daysBetween } from "./dates";
 import type { HomeDayFigures } from "./money";
 import type { DayCost, Fuel } from "./tariff";
+import { wholePrice } from "./capabilities/energy";
 
 /** Heating degree days are counted below this mean temperature, °C. */
 export const HDD_BASE = 15.5;
@@ -406,10 +407,8 @@ export function weatherLine(w: WeatherAdjusted, than: string): string {
   return `${raw}${temp}. ${adjusted}`;
 }
 
-const pounds = (p: number) => `£${Math.round(p / 100).toLocaleString("en-GB")}`;
-
-/** The card's one line: the weather when it says something, else the forecast, else this month against the last. */
-export function trendsTakeaway(rows: TrendRow[], weather?: string): string {
+/** The card's one line: the weather when it says something, else the forecast, else this month against the last. `currency`: the tariff's. */
+export function trendsTakeaway(rows: TrendRow[], weather?: string, currency = ""): string {
   const gasMonth = rows.find((r) => r.kind === "month" && r.fuel === "gas")?.against[0];
   if (weather && gasMonth?.weather && (Math.abs(gasMonth.weather.change) >= 0.05 || Math.abs(gasMonth.weather.other_temp - gasMonth.weather.temp) >= 1)) return weather;
   const forecasts = rows.filter((r) => r.kind === "forecast");
@@ -417,14 +416,14 @@ export function trendsTakeaway(rows: TrendRow[], weather?: string): string {
   if (forecasts.length) {
     const vsLast = (r: TrendRow) => r.against.find((a) => a.other.to.slice(0, 7) === prevMonthOf(r.this.from));
     // Every fuel priced, and each against last month: the whole bill.
-    if (forecasts.every((r) => r.this.cost_p !== undefined && vsLast(r)?.other.cost_p !== undefined)) {
+    if (currency && forecasts.every((r) => r.this.cost_p !== undefined && vsLast(r)?.other.cost_p !== undefined)) {
       const total = sum(forecasts.map((r) => r.this.cost_p!));
       const perDay = total / (daysBetween(forecasts[0].this.from, forecasts[0].this.to) + 1);
       const last = forecasts.map((r) => vsLast(r)!.other);
       const lastPerDay = sum(last.map((s) => s.cost_p!)) / (daysBetween(last[0].from, last[0].to) + 1);
       const c = perDay / lastPerDay - 1;
       const words = Math.round(Math.abs(c) * 100) < 3 ? `about the same a day as ${last[0].name}` : `${changeWord(c).toLowerCase()} a day than ${last[0].name}`;
-      return `${monthName(month)} is on course for about ${pounds(total)} of ${forecasts.length > 1 ? "energy" : forecasts[0].fuel}, ${words}.`;
+      return `${monthName(month)} is on course for about ${wholePrice(total, currency)} of ${forecasts.length > 1 ? "energy" : forecasts[0].fuel}, ${words}.`;
     }
     const r = forecasts.find((x) => x.fuel === "gas") ?? forecasts[0];
     const a = vsLast(r) ?? r.against[0];
@@ -447,7 +446,7 @@ const prevMonthOf = (from: string) => prevMonth(from.slice(0, 7));
  * when there are temperatures and enough history. `weather` is the home's
  * daily mean temperatures, or why there are none.
  */
-export function energyTrends(input: { days: Map<string, HomeDayFigures>; costs: Map<string, DayCost>; weather?: { temps: Map<string, number> } | { missing: "no_home" | "unavailable" } }): EnergyTrends | null {
+export function energyTrends(input: { days: Map<string, HomeDayFigures>; costs: Map<string, DayCost>; weather?: { temps: Map<string, number> } | { missing: "no_home" | "unavailable" }; currency?: string }): EnergyTrends | null {
   const { days, costs } = input;
   const dates = [...days.keys()].sort();
   const asOf = dates[dates.length - 1];
@@ -484,8 +483,8 @@ export function energyTrends(input: { days: Map<string, HomeDayFigures>; costs: 
       }
     }
   }
-  out.takeaway = trendsTakeaway(rows, out.weather_line);
-  for (const fuel of fuels) out.fuel_takeaways[fuel] = trendsTakeaway(rows.filter((r) => r.fuel === fuel), fuel === "gas" ? out.weather_line : undefined);
+  out.takeaway = trendsTakeaway(rows, out.weather_line, input.currency);
+  for (const fuel of fuels) out.fuel_takeaways[fuel] = trendsTakeaway(rows.filter((r) => r.fuel === fuel), fuel === "gas" ? out.weather_line : undefined, input.currency);
   return out;
 }
 
@@ -508,9 +507,9 @@ export type TrendView = "month" | "year" | "rolling" | "weather";
 export const VIEW_KINDS: Record<TrendView, TrendKind[]> = { month: ["forecast", "month"], year: ["year", "ytd"], rolling: ["rolling"], weather: ["month", "year"] };
 
 /** One plain line for a view of one fuel: the forecast or this month, last year, the 12 months, or the weather. "" when the view has nothing yet. */
-export function viewTakeaway(t: EnergyTrends, fuel: Fuel, view: TrendView): string {
+export function viewTakeaway(t: EnergyTrends, fuel: Fuel, view: TrendView, currency = ""): string {
   if (view === "weather") return fuel === "gas" ? (t.weather_line ?? "") : "";
   const rows = t.rows.filter((r) => r.fuel === fuel && VIEW_KINDS[view].includes(r.kind));
   // This month: the forecast's figure is the headline, so the line says how the month's going so far.
-  return trendsTakeaway(rows.some((r) => r.kind === "month") ? rows.filter((r) => r.kind !== "forecast") : rows);
+  return trendsTakeaway(rows.some((r) => r.kind === "month") ? rows.filter((r) => r.kind !== "forecast") : rows, undefined, currency);
 }

@@ -1,5 +1,6 @@
-// Starling: what the owner spent and where, with a personal token (starling-direct.ts). Never offered to Claude.
+// Starling: what the owner spent and where, with a personal token (./adapter.ts). Never offered to Claude.
 import { defineSource } from "../../lib/sources/types";
+import type { TransactionsCapability } from "../../lib/capabilities/transactions";
 import { MONEY_SEALED, STARLING_API_URL, STARLING_SCOPES } from "../../lib/presets/life";
 
 export default defineSource({
@@ -14,7 +15,7 @@ export default defineSource({
   url: STARLING_API_URL,
   auth: "token",
   connections: [{ id: "token", auth: "token", via: "direct", provides: ["transactions"] }],
-  capabilities: { transactions: { currency: "GBP", mandates: true } },
+  capabilities: { transactions: { paging: "window", window_days: 31, history: "steps", history_months: 24, mandates: true } satisfies TransactionsCapability },
   scope: STARLING_SCOPES.join(" "),
   aliases: ["bank", "spending", "card"],
   readTools: ["feed", "mandates"],

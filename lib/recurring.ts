@@ -28,6 +28,7 @@
  */
 import { addDays, daysBetween } from "./dates";
 import type { MoneyCategory } from "./day-types";
+import { formatMinor, minorDigits } from "./capabilities/transactions";
 
 export type Cadence = "weekly" | "monthly" | "yearly";
 export const CADENCES: readonly Cadence[] = ["weekly", "monthly", "yearly"];
@@ -385,10 +386,9 @@ export function dueSoon(list: RegularPayment[], today: string): Array<{ key: str
   return list.filter((r) => !r.missed && (r.next_on === today || r.next_on === tomorrow)).map((r) => ({ key: r.key, name: r.name, kind: r.kind, on: r.next_on }));
 }
 
-/** A price as a bill shows it: "£11.99", "£168" (whole pounds lose the pence, nothing is rounded). */
+/** A price as a bill shows it: "£11.99", "£168", "€9.50", "¥1,200" (a whole amount loses its minor digits, nothing is rounded). */
 export function exactMoney(minor: number, currency: string): string {
-  const whole = minor % 100 === 0;
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(minor / 100);
+  return formatMinor(minor, currency, { whole: minor % 10 ** minorDigits(currency) === 0 });
 }
 
 export const CADENCE_WORDS: Record<Cadence, string> = { weekly: "Every week", monthly: "Every month", yearly: "Every year" };

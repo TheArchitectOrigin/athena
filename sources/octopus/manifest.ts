@@ -1,5 +1,6 @@
-// Octopus Energy: half-hourly electricity and gas from the owner's meters (octopus-direct.ts). Never offered to Claude.
+// Octopus Energy: half-hourly electricity and gas from the owner's meters (./adapter.ts). Never offered to Claude.
 import { defineSource } from "../../lib/sources/types";
+import type { EnergyCapability } from "../../lib/capabilities/energy";
 import { OCTOPUS_FIELDS } from "../../lib/presets/octopus-meters";
 
 export default defineSource({
@@ -14,7 +15,7 @@ export default defineSource({
   url: "",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["energy"] }],
-  capabilities: { energy: { fuels: ["electricity", "gas"], interval: "30m" } },
+  capabilities: { energy: { fuels: ["electricity", "gas"], interval: "30m", tariff: true } satisfies EnergyCapability },
   loadsHistory: true,
   scope: "",
   aliases: ["electricity", "energy", "smart meter", "gas", "kwh"],

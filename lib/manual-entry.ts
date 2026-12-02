@@ -4,20 +4,28 @@
  * energy, what was watched or read) can also be added by hand, for someone
  * whose bank, meter or app Athena can't connect to.
  *
- *  - parseAmount: "£4.50", "12", "1,200.00" → minor units.
+ *  - parseAmount: "£4.50", "12", "1,200.00" → minor units of a currency.
  *  - Meter readings: the owner reads the meter now and then; the use between
  *    two readings is spread evenly over the days between them
  *    (readingDays), which become the home's days like a smart meter's,
  *    under source 'manual'.
  */
 
-/** "£4.50", "4,50", "1,200", "12" → 450, 450, 120000, 1200. null for anything that isn't an amount above 0. */
-export function parseAmount(raw: string): number | null {
-  let s = raw.replace(/[£$€\s]/g, "");
-  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, "");
-  else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
-  const minor = Math.round(Number(s) * 100);
+import { minorDigits, toMinor } from "./capabilities/transactions";
+
+/**
+ * What someone typed as minor units of the currency: "£4.50", "4,50", "1,200", "12" → 450, 450, 120000, 1200 in
+ * GBP; "1200" → 1200 in JPY, which has no minor unit. null for anything that isn't an amount above 0, or that has
+ * more decimals than the currency.
+ */
+export function parseAmount(raw: string, currency: string): number | null {
+  const digits = minorDigits(currency);
+  let s = raw.replace(/[\p{Sc}\s]/gu, "");
+  const dec = digits ? `(\\.\\d{1,${digits}})?` : "";
+  if (new RegExp(`^\\d{1,3}(,\\d{3})+${dec}$`).test(s)) s = s.replace(/,/g, "");
+  else if (digits && new RegExp(`^\\d+,\\d{1,${digits}}$`).test(s)) s = s.replace(",", ".");
+  if (!new RegExp(`^\\d+${dec}$`).test(s)) return null;
+  const minor = toMinor(Number(s), currency);
   return minor > 0 && Number.isSafeInteger(minor) ? minor : null;
 }
 

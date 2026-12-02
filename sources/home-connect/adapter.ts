@@ -27,14 +27,17 @@
  * is kept sealed (lib/appliance-store.ts) and never logged.
  *
  * readAppliances costs one request, plus one per connected appliance, plus
- * one per appliance that's running.
+ * one per appliance that's running. It's the appliances capability
+ * (lib/capabilities/appliances.ts, homeConnectAppliances below), with Home
+ * Connect's operation states mapped onto the contract's (HOME_CONNECT_STATES).
  */
-import { HOME_CONNECT_API_URL, HOME_CONNECT_AUTHORIZE_URL, HOME_CONNECT_SCOPE, HOME_CONNECT_TOKEN_URL } from "../../../lib/presets/home";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { applianceName, enumTail, programName, stateLine, typeWord, type ApplianceSnapshot } from "../../../lib/home-appliances";
-import type { StoredTokens } from "./tool-kit";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { LifeApiError, OAuthSession, account, lifeAccountProblem, lifeFailure, readOnly, withItems, type LifeTool, type TokenEndpoint } from "./lifelog-b-http";
+import { HOME_CONNECT_API_URL, HOME_CONNECT_AUTHORIZE_URL, HOME_CONNECT_SCOPE, HOME_CONNECT_TOKEN_URL } from "../../lib/presets/home";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { applianceName, enumTail, programName, stateLine, typeWord, type ApplianceSnapshot } from "../../lib/home-appliances";
+import type { ApplianceDetail, ApplianceStatus, AppliancesImplementation } from "../../lib/capabilities/appliances";
+import type { StoredTokens } from "../../netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { LifeApiError, OAuthSession, account, lifeAccountProblem, lifeFailure, readOnly, withItems, type LifeTool, type TokenEndpoint } from "../../netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["api.home-connect.com"];
 const HEADERS = { Accept: "application/vnd.bsh.sdk.v1+json", "Accept-Language": "en-GB" };
@@ -123,16 +126,29 @@ interface Listed {
 const text = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const seconds = (v: unknown, unit: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) && v >= 0 && (unit === undefined || unit === "seconds") ? Math.round(v) : undefined);
 
-/** What a status reply says: the operation state and the door. */
-export function readStatus(data: unknown): { state?: string; door?: string } {
+/** BSH.Common.Status.OperationState's words in the contract's. */
+export const HOME_CONNECT_STATES: Record<string, { state: ApplianceStatus; detail?: ApplianceDetail }> = {
+  Inactive: { state: "off" },
+  Ready: { state: "idle" },
+  DelayedStart: { state: "idle", detail: "delayed" },
+  Run: { state: "running" },
+  Pause: { state: "paused" },
+  ActionRequired: { state: "needs_action" },
+  Finished: { state: "finished" },
+  Error: { state: "idle", detail: "fault" },
+  Aborting: { state: "idle", detail: "stopping" },
+};
+
+/** What a status reply says: the operation state, in the contract's words, and the door. A state Home Connect adds later is left out. */
+export function readStatus(data: unknown): Pick<ApplianceSnapshot, "state" | "detail" | "door"> {
   const list = (data as { status?: unknown } | null)?.status;
-  const out: { state?: string; door?: string } = {};
+  const out: Pick<ApplianceSnapshot, "state" | "detail" | "door"> = {};
   for (const s of Array.isArray(list) ? list : []) {
     const key = (s as { key?: unknown }).key;
     const value = enumTail((s as { value?: unknown }).value);
     if (!value) continue;
-    if (key === "BSH.Common.Status.OperationState") out.state = value;
-    else if (key === "BSH.Common.Status.DoorState") out.door = value;
+    if (key === "BSH.Common.Status.OperationState" && HOME_CONNECT_STATES[value]) Object.assign(out, HOME_CONNECT_STATES[value]);
+    else if (key === "BSH.Common.Status.DoorState" && (value === "Open" || value === "Closed" || value === "Locked")) out.door = value;
   }
   return out;
 }
@@ -164,7 +180,7 @@ export async function readAppliances(get: HomeConnectGet): Promise<ApplianceSnap
     if (snap.connected) {
       try {
         Object.assign(snap, readStatus((await get<{ data?: unknown }>(`/homeappliances/${encodeURIComponent(id)}/status`)).data));
-        if (snap.state === "Run" || snap.state === "Pause" || snap.state === "ActionRequired") {
+        if (snap.state === "running" || snap.state === "paused" || snap.state === "needs_action") {
           Object.assign(snap, readProgram((await get<{ data?: unknown }>(`/homeappliances/${encodeURIComponent(id)}/programs/active`)).data));
         }
       } catch (error) {
@@ -173,6 +189,7 @@ export async function readAppliances(get: HomeConnectGet): Promise<ApplianceSnap
         if (error.status === 409) {
           snap.connected = false;
           delete snap.state;
+          delete snap.detail;
         }
       }
     }
@@ -257,4 +274,9 @@ export const homeConnectAdapter: DirectAdapter = {
   exchangeCode: exchangeHomeConnectCode,
   accountProblem: (e) => lifeAccountProblem("homeconnect", e),
   failure: (e) => lifeFailure("homeconnect", e),
+};
+
+/** The appliances capability: every appliance on the account and what it's doing, in the contract's words. */
+export const homeConnectAppliances: AppliancesImplementation = {
+  read: (connector, secrets) => readAppliances(homeConnectGet(connector, secrets)),
 };

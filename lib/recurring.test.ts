@@ -218,8 +218,8 @@ test("nudges: a recent rise and a missed payment, by name only, each with its ow
 });
 
 test("banks mark direct debits, and Starling's mandates read as live or cancelled", async () => {
-  const { monzoTxn } = await import("../netlify/lib/connectors/monzo-direct");
-  const { starlingTxn, starlingMandate } = await import("../netlify/lib/connectors/starling-direct");
+  const { monzoTxn } = await import("../sources/monzo/adapter");
+  const { starlingTxn, starlingMandate } = await import("../sources/starling/adapter");
   assert.equal(monzoTxn({ id: "tx_1", created: "2026-11-01T06:00:00Z", amount: -9300, currency: "GBP", category: "bills", scheme: "bacs", counterparty: { name: "Octopus Energy" } })?.kind, "debit");
   assert.equal(monzoTxn({ id: "tx_2", created: "2026-11-01T06:00:00Z", amount: -1199, currency: "GBP", category: "entertainment", scheme: "mastercard", merchant: { name: "Spotify" } })?.kind, undefined);
   assert.equal(starlingTxn({ feedItemUid: "f1", amount: { currency: "GBP", minorUnits: 16800 }, direction: "OUT", transactionTime: "2026-11-15T06:00:00Z", status: "SETTLED", source: "DIRECT_DEBIT", spendingCategory: "BILLS_AND_SERVICES", counterPartyName: "Hackney Council" })?.kind, "debit");

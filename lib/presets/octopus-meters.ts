@@ -1,7 +1,7 @@
 /**
  * Octopus Energy's meters as the address Athena keeps for the account, and
  * the Setup and Edit form's fields for them. Pure, shared by the PWA and the
- * adapter (netlify/lib/connectors/octopus-direct.ts).
+ * adapter (sources/octopus/adapter.ts).
  *
  * The address is one of:
  *   …/v1/electricity-meter-points/{mpan}/meters/{serial}/                    electricity

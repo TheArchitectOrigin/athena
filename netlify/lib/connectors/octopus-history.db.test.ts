@@ -1,4 +1,4 @@
-// Real path for Octopus's meter history (octopus-direct.ts octopusBackfill, backfill.ts): connecting through the real
+// Real path for Octopus's meter history (sources/octopus/adapter.ts octopusBackfill, backfill.ts): connecting through the real
 // /api routes, the real adapter and the history engine, sealed home days on Postgres with every migration.
 // Octopus is stubbed at fetch. Nothing calls a model.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/connectors/octopus-history.db.test.ts

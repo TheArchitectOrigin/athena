@@ -1,8 +1,10 @@
 /**
- * Home appliances (Home Connect: Bosch, Siemens, Neff, Gaggenau): what each
- * one is doing, in plain words, and when a programme finished.
+ * Home appliances: what each one is doing, in plain words, and when a
+ * programme finished, from any source that provides `appliances`
+ * (lib/capabilities/appliances.ts: Home Connect for Bosch, Siemens, Neff and
+ * Gaggenau).
  *
- * Home Connect has no history of past runs. Athena looks every 15 minutes
+ * The sources keep no history of past runs. Athena looks every 15 minutes
  * (netlify/lib/home/appliance-sync.ts), remembers what it saw, and when an
  * appliance that was running no longer is, that's a finished cycle: one
  * entry on that day ("Dishwasher: Eco 50, 3h 15m"). A cycle's start and
@@ -13,25 +15,9 @@
  * Pure: the sync, the tool, House and the tests all use it.
  */
 
-/** One appliance as Home Connect lists it, with what its status and active programme said. */
-export interface ApplianceSnapshot {
-  id: string;
-  name: string;
-  /** "Dishwasher", "Washer", "Oven"… Home Connect's own word. */
-  type: string;
-  brand: string;
-  connected: boolean;
-  /** The last part of BSH.Common.Status.OperationState: "Run", "Finished", "Ready"… Absent when offline or not said. */
-  state?: string;
-  /** "Open", "Closed", "Locked". */
-  door?: string;
-  /** The active programme, when one is. */
-  program?: { key: string; name?: string };
-  remaining_s?: number;
-  elapsed_s?: number;
-  /** 0 to 100. */
-  progress?: number;
-}
+import { isRunning, type ApplianceSnapshot } from "./capabilities/appliances";
+
+export { isRunning, type ApplianceSnapshot };
 
 /** A programme under way, as Athena has followed it. */
 export interface ApplianceRun {
@@ -88,7 +74,7 @@ const TYPE_WORDS: Record<string, string> = {
   WineCooler: "Wine cooler",
 };
 
-/** "Washing machine" for "Washer"; an unknown type as Home Connect spells it, spaced. */
+/** "Washing machine" for "Washer"; an unknown type as its source spells it, spaced. */
 export function typeWord(type: string): string {
   return TYPE_WORDS[type] ?? (type.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).trim() || "Appliance");
 }
@@ -126,19 +112,14 @@ export function programName(program: { key?: string; name?: string } | undefined
 }
 
 const STATE_WORDS: Record<string, string> = {
-  Inactive: "Off",
-  Ready: "Ready",
-  DelayedStart: "Waiting to start",
-  Run: "Running",
-  Pause: "Paused",
-  ActionRequired: "Needs attention",
-  Finished: "Finished",
-  Error: "Has a fault",
-  Aborting: "Stopping",
+  off: "Off",
+  idle: "Ready",
+  running: "Running",
+  paused: "Paused",
+  needs_action: "Needs attention",
+  finished: "Finished",
 };
-
-/** In the middle of a programme. A delayed start hasn't begun. */
-export const isRunning = (state: string | undefined): boolean => state === "Run" || state === "Pause" || state === "ActionRequired";
+const DETAIL_WORDS: Record<string, string> = { delayed: "Waiting to start", fault: "Has a fault", stopping: "Stopping" };
 
 const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 /** "48m", "2h", "3h 15m". */
@@ -154,11 +135,11 @@ export function stateLine(a: ApplianceSnapshot & { run?: ApplianceRun }): string
   const program = programName(a.program) ?? a.run?.program;
   if (isRunning(a.state)) {
     const left = typeof a.remaining_s === "number" && a.remaining_s > 0 ? `, ${durationWords(minutes(a.remaining_s))} left` : "";
-    const word = a.state === "Run" ? "Running" : STATE_WORDS[a.state!];
+    const word = STATE_WORDS[a.state!];
     return `${word}${program ? ` ${program}` : ""}${left}`;
   }
-  if (a.door === "Open" && (a.state === "Ready" || a.state === "Inactive" || !a.state)) return "Door open";
-  return (a.state && STATE_WORDS[a.state]) || "On";
+  if (a.door === "Open" && !a.detail && (a.state === "idle" || a.state === "off" || !a.state)) return "Door open";
+  return (a.detail && DETAIL_WORDS[a.detail]) || (a.state && STATE_WORDS[a.state]) || "On";
 }
 
 /** A run with no end in sight is dropped after this long: the appliance went offline mid-cycle and never said it finished. */
@@ -190,7 +171,7 @@ export function step(prev: ApplianceState | undefined, now: ApplianceSnapshot, a
   }
 
   // Not running now. If it was, that programme is over: finished, or the door was opened before this look.
-  if (prev?.run && hasCycles(now.type) && now.state !== "Error" && now.state !== "Aborting") {
+  if (prev?.run && hasCycles(now.type) && now.detail !== "fault" && now.detail !== "stopping") {
     const finished: ApplianceCycle = { started: prev.run.started, ended: seen, ...(prev.run.program ? { program: prev.run.program } : {}) };
     next.last = finished;
     return { next, finished };

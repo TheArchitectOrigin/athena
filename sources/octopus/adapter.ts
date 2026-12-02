@@ -28,6 +28,9 @@
  * empty month (octopus-history.ts), saved as sealed 'home' days. Same
  * endpoints and key as the tool, earlier dates.
  *
+ * The energy capability (lib/capabilities/energy.ts) is octopusEnergy below:
+ * a meter for each fuel in the address, its half hours, and the tariff.
+ *
  * readOctopusTariffs(address, key): for House's costs, once a day from the
  * meter sync, when the address carries the account number. GET
  * /accounts/{number}/ with the key for the agreements (tariff code, from,
@@ -36,24 +39,26 @@
  * calls carry only the product and tariff codes and the dates. Not a tool:
  * a year of half-hourly prices is too big for one, and no model needs it.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { AthenaInputError } from "../../../lib/db";
-import { homeDays, type Reading } from "../../../lib/money";
-import { isTwoRate, productOf, ratesOf, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../../lib/tariff";
-import { MeterAddressError, OCTOPUS_API_URL, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "../../../lib/presets/octopus-meters";
-import { ToolInputError } from "./tool-kit";
-import type { AddressChoice, DirectAccount, DirectAdapter } from "./direct";
-import type { HistoryBackfill } from "./backfill";
-import { saveHomeDays, type HomeDayFigures } from "../../../lib/money";
-import { addDays, zonedToday, zonedToInstant } from "../../../lib/dates";
-import { monthStep } from "./octopus-history";
-import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { AthenaInputError } from "../../lib/db";
+import { resampleDays, type EnergyImplementation, type EnergyMeter, type Reading } from "../../lib/capabilities/energy";
+import { TARIFF_HISTORY_DAYS, isTwoRate, productOf, ratesOf, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../lib/tariff";
+import { MeterAddressError, OCTOPUS_API_URL, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "../../lib/presets/octopus-meters";
+import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
+import type { AddressChoice, DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { HistoryBackfill } from "../../netlify/lib/connectors/backfill";
+import { saveHomeDays, type HomeDayFigures } from "../../lib/money";
+import { storageKeyOf } from "../../lib/sources/types";
+import manifest from "./manifest";
+import { addDays, zonedToday, zonedToInstant } from "../../lib/dates";
+import { monthStep } from "../../netlify/lib/connectors/octopus-history";
+import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 
 export type { Meters };
 
 const HOSTS = ["api.octopus.energy"];
 const MAX_DAYS = 31;
-export const M3_TO_KWH = (1.02264 * 39.5) / 3.6;
+export { M3_TO_KWH } from "../../lib/capabilities/energy";
 
 /** The form's fields, an address Athena made, or the old one-line form → the address Athena keeps. */
 export function octopusAddress(raw: string): string {
@@ -136,12 +141,23 @@ export const OCTOPUS_TOOLS: LifeTool<OctopusContext>[] = [
   },
 ];
 
-/** Each meter's half hours in [after, before), grouped by local day. */
+/** The address's meters, as the energy capability lists them: one for each fuel it has. */
+function metersList(m: Meters): EnergyMeter[] {
+  return [
+    ...(m.electricity ? [{ id: `electricity:${m.electricity.mpan}:${m.electricity.serial}`, fuel: "electricity" as const, unit: "kWh" as const, interval: 30 }] : []),
+    // SMETS2 gas meters count m³; the owner says which with a switch, since no endpoint does.
+    ...(m.gas ? [{ id: `gas:${m.gas.mprn}:${m.gas.serial}`, fuel: "gas" as const, unit: m.gas.m3 ? ("m3" as const) : ("kWh" as const), interval: 30 }] : []),
+  ];
+}
+
+/** The consumption endpoint for one of the address's meters. */
+const meterPath = (m: Meters, meter: EnergyMeter): string => consumptionPath(meter.fuel === "gas" ? { gas: m.gas } : { electricity: m.electricity });
+
+/** Each meter's half hours in [after, before), grouped by local day (the capability's resampling). */
 async function consumptionDays(ctx: OctopusContext, after: number, before: number): Promise<Map<string, HomeDayFigures>> {
-  const { electricity, gas } = ctx.meters;
-  const electric = electricity ? await readings(ctx, consumptionPath({ electricity }), after, before) : null;
-  const gasReadings = gas ? (await readings(ctx, consumptionPath({ gas }), after, before)).map((r) => (gas.m3 ? { ...r, kwh: r.kwh * M3_TO_KWH } : r)) : null;
-  return homeDays(electric, gasReadings, ctx.tz);
+  const series = [];
+  for (const meter of metersList(ctx.meters)) series.push({ meter, readings: await readings(ctx, meterPath(ctx.meters, meter), after, before) });
+  return resampleDays(series, ctx.tz);
 }
 
 /**
@@ -165,7 +181,7 @@ export const octopusBackfill: HistoryBackfill = {
         tools: ["consumption"],
         async page(cursor) {
           const step = await monthStep(cursor ?? addDays(today, -3), today, (after, before) => consumptionDays(ctx, at(after), at(before)));
-          const saved = await saveHomeDays("octopus", step.days, { tz });
+          const saved = await saveHomeDays(storageKeyOf(manifest.id), step.days, { tz });
           return { entries: [], read: step.days.size, added: saved.changed, ...(step.oldest ? { oldest: step.oldest } : {}), ...(step.next ? { next: step.next } : {}) };
         },
       },
@@ -233,8 +249,7 @@ export async function findOctopusMeters(number: string, secrets: ConnectorSecret
 
 // ---------- Tariffs (House's costs) ----------
 
-/** How far back prices are read: 25 months, so House can price both sides of 12 months against the 12 before (lib/house-data.ts HOUSE_DAYS). */
-export const TARIFF_HISTORY_DAYS = 762;
+export { TARIFF_HISTORY_DAYS };
 
 interface AgreementRow {
   tariff_code?: string;
@@ -281,17 +296,20 @@ const TARIFF_CODE = /^[EG]-\dR-[A-Z0-9-]+-[A-P]$/;
  * account number.
  */
 export async function readOctopusTariffs(address: string, secrets: ConnectorSecrets, today: string): Promise<TariffStore | null> {
-  const meters = metersOf(address);
-  if (!meters.account) return null;
   const key = secrets.token?.trim();
   if (!key) throw new LifeApiError("octopus", 401, "Paste your Octopus API key.", true);
-  const acct = await keyed(key)<OctopusAgreements>(`/accounts/${meters.account}/`);
+  return tariffsWith(keyed(key), metersOf(address), today, addDays(today, -TARIFF_HISTORY_DAYS));
+}
+
+async function tariffsWith(get: ReturnType<typeof keyed>, meters: Meters, today: string, since: string): Promise<TariffStore | null> {
+  if (!meters.account) return null;
+  const acct = await get<OctopusAgreements>(`/accounts/${meters.account}/`);
   const found: Array<{ fuel: TariffFuel; row: AgreementRow }> = [];
   for (const p of acct.properties ?? []) {
     for (const e of p.electricity_meter_points ?? []) if (!e.is_export && meters.electricity && e.mpan === meters.electricity.mpan) for (const row of e.agreements ?? []) found.push({ fuel: "electricity", row });
     for (const g of p.gas_meter_points ?? []) if (meters.gas && g.mprn === meters.gas.mprn) for (const row of g.agreements ?? []) found.push({ fuel: "gas", row });
   }
-  const floor = `${addDays(today, -TARIFF_HISTORY_DAYS)}T00:00:00Z`;
+  const floor = `${since}T00:00:00Z`;
   const ceiling = `${addDays(today, 2)}T00:00:00Z`;
   const agreements: TariffAgreement[] = [];
   for (const { fuel, row } of found) {
@@ -313,8 +331,34 @@ export async function readOctopusTariffs(address: string, secrets: ConnectorSecr
     agreements.push({ fuel, tariff, product, from: new Date(row.valid_from).toISOString(), to: row.valid_to ? new Date(row.valid_to).toISOString() : null, unit: ratesOf(unit ?? []), ...(night ? { night: ratesOf(night) } : {}), standing: ratesOf(standing ?? []) });
   }
   agreements.sort((a, b) => a.fuel.localeCompare(b.fuel) || a.from.localeCompare(b.from));
-  return { fetched_on: today, account: meters.account, agreements };
+  // Octopus lists prices in pence, VAT included.
+  return { fetched_on: today, account: meters.account, currency: "GBP", agreements };
 }
+
+/**
+ * The energy capability: the address's meters, each meter's half hours (m³ for a gas meter the owner switched to
+ * m³; the driver converts), and the tariff while the address carries the account number.
+ */
+export const octopusEnergy: EnergyImplementation = {
+  async open(connector, secrets, { tz }) {
+    const key = secrets.token?.trim();
+    if (!key) throw new LifeApiError("octopus", 401, "Paste your Octopus API key.", true);
+    const meters = metersOf(connector.url);
+    const ctx: OctopusContext = { get: keyed(key), meters, tz };
+    return {
+      meters: async () => metersList(meters),
+      readings: (meter, w) => readings(ctx, meterPath(meters, meter), Date.parse(w.after), Date.parse(w.before)),
+      tariff: ({ today, since }) => tariffsWith(ctx.get, meters, today, since),
+    };
+  },
+  tariffKey(connector) {
+    try {
+      return metersOf(connector.url).account ?? null;
+    } catch {
+      return null;
+    }
+  },
+};
 
 export const octopusAdapter: DirectAdapter = {
   id: "octopus",

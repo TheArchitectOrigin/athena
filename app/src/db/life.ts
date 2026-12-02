@@ -10,8 +10,8 @@
 import { isSampleMode, request } from "./api";
 import type { MoneyCategory } from "../../../lib/day-types";
 import type { RegularPayment } from "../../../lib/recurring";
+import { formatMinor } from "../../../lib/capabilities/transactions";
 import type { OwnHabit } from "../../../lib/habit-rules";
-import { locale as ownerLocale, ownerCurrency } from "../../../lib/region";
 
 export type { MoneyCategory, RegularPayment };
 
@@ -49,6 +49,8 @@ export interface MoneyMonth {
   categories: Array<{ category: MoneyCategory; amount: number }>;
   merchants: Array<{ name: string; amount: number; count: number }>;
   days: number;
+  /** Spending in other currencies that month, each on its own (lib/money.ts MoneyMonth). */
+  also?: Array<{ currency: string; spent: number }>;
 }
 
 export interface Money {
@@ -150,8 +152,7 @@ export const CATEGORY_WORDS: Record<MoneyCategory, string> = {
   general: "Other",
 };
 
-/** "£42", "£4.50": whole pounds from £10, as on the server. */
-export function money(minor: number, currency = ownerCurrency()): string {
-  const big = Math.abs(minor) >= 1000;
-  return new Intl.NumberFormat(ownerLocale(), { style: "currency", currency, minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 }).format((big ? Math.round(minor / 100) * 100 : minor) / 100);
+/** "£42", "£4.50", "¥1,200": whole units from 10 up, in the amount's own currency, as on the server. */
+export function money(minor: number, currency: string): string {
+  return formatMinor(minor, currency, { whole: "auto" });
 }

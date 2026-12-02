@@ -1,8 +1,9 @@
 /**
  * Habits, money and home: Habitify, Monzo, Starling and Octopus Energy,
- * reached through their own APIs (netlify/lib/connectors/{habitify,monzo,
- * starling,octopus}-direct.ts), GETs only. Their manifests are in sources/
- * (habitify, monzo, starling, octopus).
+ * reached through their own APIs (netlify/lib/connectors/{habitify,octopus}-direct.ts,
+ * sources/{monzo,starling}/adapter.ts), GETs only. Their manifests are in
+ * sources/ (habitify, monzo, starling, octopus). Which are sealed comes from
+ * their capabilities (lib/capabilities/home.ts isSealedSync).
  *
  *  - Habitify: the owner's API key (Habitify → Settings → API key). The Life
  *    log turns each habit's day into a `habit` entry.
@@ -21,8 +22,6 @@ import { OCTOPUS_API_URL } from "./octopus-meters";
 
 export { OCTOPUS_API_URL };
 
-export type LifeProvider = "habitify" | "monzo" | "starling" | "octopus";
-
 export const HABITIFY_API_URL = "https://api.habitify.me";
 export const MONZO_API_URL = "https://api.monzo.com";
 export const STARLING_API_URL = "https://api.starlingbank.com/api/v2";
@@ -30,9 +29,5 @@ export const STARLING_API_URL = "https://api.starlingbank.com/api/v2";
 /** Monzo has no OAuth scopes: an app sees what the owner approves in the Monzo app. */
 export const MONZO_SCOPE = "";
 export const STARLING_SCOPES = ["account:read", "transaction:read"];
-
-/** Services whose figures Athena reads itself and seals, never offered to Claude. */
-export const SEALED_SYNC_PROVIDERS = ["monzo", "starling", "octopus"] as const;
-export const isSealedSync = (provider: string): boolean => (SEALED_SYNC_PROVIDERS as readonly string[]).includes(provider);
 
 export const MONEY_SEALED = "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money.";

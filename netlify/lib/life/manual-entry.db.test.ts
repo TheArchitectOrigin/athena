@@ -33,25 +33,41 @@ test("Manual entry: spending, health, day entries and meter readings without any
   // Other tests share this database and may leave a bank's days: count what's added on top.
   const spentIn = async () => (await call("GET", "/life/money")).json.months.find((m: { month: string }) => m.month === yesterday.slice(0, 7))?.spent ?? 0;
   const spentBefore = await spentIn();
-  const added = await call("POST", "/life/spending", { date: yesterday, amount: 450, category: "eating_out", merchant: "Coffee" });
+  // No currency sent and none in the owner's profile: refused, never taken to be pounds.
+  await qRaw(`DELETE FROM facts WHERE subject_kind = 'me' AND lower(key) = 'region'`);
+  const guessed = await call("POST", "/life/spending", { date: yesterday, amount: 450, category: "eating_out", merchant: "Coffee" });
+  assert.equal(guessed.status, 400);
+  assert.match(guessed.text, /currency/);
+  const added = await call("POST", "/life/spending", { date: yesterday, amount: 450, currency: "GBP", category: "eating_out", merchant: "Coffee" });
   assert.equal(added.status, 201, added.text);
   assert.equal(added.json.amount, 450);
-  const second = await call("POST", "/life/spending", { date: yesterday, amount: 2000, category: "groceries", merchant: "Market" });
+  const second = await call("POST", "/life/spending", { date: yesterday, amount: 2000, currency: "GBP", category: "groceries", merchant: "Market" });
   assert.equal(second.status, 201);
+  // The same day abroad: euros and yen, each kept apart and never added to the pounds.
+  assert.equal((await call("POST", "/life/spending", { date: yesterday, amount: 1250, currency: "EUR", category: "eating_out", merchant: "Café" })).status, 201);
+  assert.equal((await call("POST", "/life/spending", { date: yesterday, amount: 1200, currency: "JPY", category: "eating_out", merchant: "Ramen" })).status, 201);
   assert.equal((await call("POST", "/life/spending", { amount: -1 })).status, 400);
   const listed = await call("GET", "/life/spending");
-  assert.deepEqual(listed.json.payments.map((p: { merchant: string }) => p.merchant).sort(), ["Coffee", "Market"]);
+  assert.deepEqual(listed.json.payments.map((p: { merchant: string; currency: string }) => `${p.merchant} ${p.currency}`).sort(), ["Café EUR", "Coffee GBP", "Market GBP", "Ramen JPY"]);
   const months = await call("GET", "/life/money");
   const month = months.json.months.find((m: { month: string }) => m.month === yesterday.slice(0, 7));
   assert.equal(month.spent - spentBefore, 2450);
+  assert.deepEqual(Object.fromEntries((month.also ?? []).map((a: { currency: string; spent: number }) => [a.currency, a.spent])), { EUR: 1250, JPY: 1200 });
   assert.ok(month.merchants.some((m: { name: string }) => m.name === "Coffee"));
   // Sealed like a bank's day: the label carries no amount or merchant.
   const [row] = await qRaw<{ label: string; ciphertext: string }>(`SELECT label, ciphertext FROM sensitive_blobs WHERE domain = 'money' AND source = 'manual'`);
   assert.match(row.ciphertext, /^enc:v1:/);
   assert.doesNotMatch(row.label, /Coffee|4\.50|£/);
+  // Migration 0101: a label with an amount in any currency is refused, whatever writes it.
+  for (const label of ["Money · €12,50", "Money · 1200 JPY", "Money · ¥1200", "Money · 120 kr"])
+    await assert.rejects(
+      qRaw(`INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source) VALUES ('money', $1, 'enc:v1:x', now(), '2001-01-01', 'label_test')`, [label]),
+      /sensitive_blobs_money_sealed/,
+      label,
+    );
   assert.equal((await call("DELETE", `/life/spending?date=${yesterday}&id=${added.json.id}`)).status, 200);
   assert.equal((await call("DELETE", `/life/spending?date=${yesterday}&id=${added.json.id}`)).status, 404);
-  assert.equal((await call("GET", "/life/spending")).json.payments.length, 1);
+  assert.equal((await call("GET", "/life/spending")).json.payments.length, 3);
 
   // ---- Health ----
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND day = $1::date`, [yesterday]);

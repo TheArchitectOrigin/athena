@@ -1,6 +1,6 @@
-// Starling's adapter, read-only (netlify/lib/connectors/starling-direct.ts).
+// Starling: its adapter (./adapter.ts), read-only, and the transactions capability (lib/capabilities/transactions.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { starlingAdapter } from "../../netlify/lib/connectors/starling-direct";
+import { starlingAdapter, starlingTransactions } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: starlingAdapter });
+export default defineServer(manifest, { adapter: starlingAdapter, capabilities: { transactions: starlingTransactions } });

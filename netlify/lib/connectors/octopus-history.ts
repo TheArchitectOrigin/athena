@@ -7,7 +7,7 @@
  *  - the Life log run (money-sync.ts syncMeter): as many months as fit before
  *    its deadline, its place kept in settings `money_backfill`;
  *  - the background history load on connect, Edit and "Load history again"
- *    (backfill.ts, octopusBackfill in octopus-direct.ts): a month a page, its
+ *    (backfill.ts, octopusBackfill in sources/octopus/adapter.ts): a month a page, its
  *    place kept in `history_load.<id>`.
  * Both are resumable, and the days they save replace what's there, so
  * reading a month twice changes nothing.

@@ -26,6 +26,7 @@ import { healthDays, type HealthFigures } from "./health";
 import { foodLine, hoursMinutes, RECHARGE, stagesWords, workoutPhrase } from "./health-line";
 import { listGoals } from "./memory";
 import { CATEGORY_WORDS, MONEY_CATEGORIES, money, readMoneyDays, regularPaymentLines, type MoneyCategory } from "./money";
+import { formatMinor, toMinor } from "./capabilities/transactions";
 import { habitDays } from "./own-habits";
 import { getPatterns, isOutcome, OUTCOMES, SURE_WORDS, WINDOWS, type PatternWindow } from "./patterns-data";
 import type { Pattern } from "./patterns";
@@ -323,9 +324,9 @@ export function rangeOf(input: { from?: string; to?: string }, today: string, ba
   return { from, to };
 }
 
-const pounds = (minor: number, currency = ownerCurrency()) => money(minor, currency);
-/** Exact, for totals the owner may check: "£1,234.56". */
-const exact = (minor: number, currency = ownerCurrency()) => new Intl.NumberFormat(ownerLocale(), { style: "currency", currency }).format(minor / 100);
+const pounds = (minor: number, currency: string) => money(minor, currency);
+/** Exact, for totals the owner may check: "£1,234.56", "¥1,200". */
+const exact = (minor: number, currency: string) => formatMinor(minor, currency);
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
@@ -517,7 +518,7 @@ export class ReadTools {
       from: s.from,
       to: s.to,
       ...(total ? { kwh: s.kwh } : { kwh_a_day: s.per_day }),
-      ...(s.cost_p !== undefined ? (total ? { cost: pounds(s.cost_p) } : { cost_a_day: pounds(s.cost_per_day_p!) }) : {}),
+      ...(s.cost_p !== undefined && energy?.currency ? (total ? { cost: pounds(s.cost_p, energy.currency) } : { cost_a_day: pounds(s.cost_per_day_p!, energy.currency) }) : {}),
     });
     const g = t.gas_weather;
     return this.out({
@@ -840,23 +841,26 @@ export interface FoundPayment {
   kind?: "debit";
 }
 
-/** Payments across days that match: merchant (every word, any order), category, and an amount range in pounds. One currency: the first day's. */
+/** Payments across days that match: merchant (every word, any order), category, and an amount range in the main unit. One currency: the first day's. */
+type SearchDay = { currency: string; payments: Array<{ merchant?: string; time: string; amount: number; category: MoneyCategory; kind?: "debit" }> };
 export function searchPayments(
-  days: Map<string, { currency: string; payments: Array<{ merchant?: string; time: string; amount: number; category: MoneyCategory; kind?: "debit" }> }>,
+  days: Map<string, SearchDay & { also?: SearchDay[] }>,
   f: { merchant?: string; category?: MoneyCategory; min?: number; max?: number },
 ): { payments: FoundPayment[]; total: number; currency: string } {
   let currency = "";
   const payments: FoundPayment[] = [];
   for (const date of [...days.keys()].sort()) {
-    const d = days.get(date)!;
+    const day = days.get(date)!;
+    for (const d of [day, ...(day.also ?? [])]) {
     if (!currency) currency = d.currency;
     if (d.currency !== currency) continue;
     for (const p of d.payments) {
       if (f.category && p.category !== f.category) continue;
       if (f.merchant && !matches(f.merchant, p.merchant)) continue;
-      if (f.min !== undefined && p.amount < Math.round(f.min * 100)) continue;
-      if (f.max !== undefined && p.amount > Math.round(f.max * 100)) continue;
+      if (f.min !== undefined && p.amount < toMinor(f.min, currency)) continue;
+      if (f.max !== undefined && p.amount > toMinor(f.max, currency)) continue;
       payments.push({ date, time: p.time, merchant: p.merchant ?? "", amount: p.amount, category: p.category, ...(p.kind ? { kind: p.kind } : {}) });
+    }
     }
   }
   return { payments, total: payments.reduce((s, p) => s + p.amount, 0), currency: currency || ownerCurrency() };

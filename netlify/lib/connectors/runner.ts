@@ -103,7 +103,7 @@ import { syncMoneyHome } from "./money-sync";
 import { runHome } from "../home/home-run";
 import { homeAccounts } from "../home/home-accounts";
 import { syncPlaylists } from "../../../sources/spotify/playlists";
-import { isSealedSync } from "../../../lib/presets/life";
+import { isSealedSync } from "../../../lib/capabilities/home";
 import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
 import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
 import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";

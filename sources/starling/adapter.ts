@@ -14,17 +14,21 @@
  * out only, settled or pending; declined, reversed and moves between your
  * own spaces are left out.
  *
+ * The transactions capability (lib/capabilities/transactions.ts) is starlingTransactions below: the main account, a
+ * month a call, history a month a run back STARLING_HISTORY_MONTHS, and the mandates.
+ *
  * A token without one of the two scopes is refused with 403: the account
  * shows needs_auth and says which to tick. Amounts never go into an error
  * or a log line, and these tools are never offered to Claude.
  */
-import { STARLING_API_URL } from "../../../lib/presets/life";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { categoryOf, type MoneyTxn } from "../../../lib/money";
-import type { Mandate } from "../../../lib/recurring";
-import { ToolInputError } from "./tool-kit";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
+import { STARLING_API_URL } from "../../lib/presets/life";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
+import { addDays } from "../../lib/dates";
+import type { Mandate } from "../../lib/recurring";
+import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["api.starlingbank.com"];
 const MAX_DAYS = 31;
@@ -60,15 +64,43 @@ export interface RawFeedItem {
 
 const NOT_SPENDING = new Set(["INTERNAL_TRANSFER", "STARLING_PAY_STRIPE"]);
 
+/** Starling's spending categories in Athena's words; null for money that isn't spending. */
+export const STARLING_CATEGORIES: CategoryMap = {
+  eating_out: "eating_out",
+  takeaway: "takeaway",
+  groceries: "groceries",
+  transport: "transport",
+  shopping: "shopping",
+  bills_and_services: "bills",
+  entertainment: "entertainment",
+  holidays: "holidays",
+  lifestyle: "entertainment",
+  personal_care: "personal_care",
+  home: "bills",
+  general: "general",
+  gifts: "shopping",
+  pets: "shopping",
+  family: "general",
+  charity: "general",
+  cash: "general",
+  payments: "general",
+  transfers: null,
+  saving: null,
+  savings: null,
+  income: null,
+  investments: null,
+  none: null,
+};
+
 /** Spending only, in positive minor units. */
 export function starlingTxn(f: RawFeedItem): MoneyTxn | null {
-  if (f.direction !== "OUT" || !f.transactionTime || !f.amount?.minorUnits) return null;
+  if (f.direction !== "OUT" || !f.transactionTime || !f.amount?.minorUnits || !f.amount.currency) return null;
   if (f.status === "DECLINED" || f.status === "REVERSED" || f.status === "REFUNDED") return null;
   if ((f.source && NOT_SPENDING.has(f.source)) || f.counterPartyType === "CATEGORY") return null;
   const merchant = f.counterPartyName?.trim() || undefined;
-  const category = categoryOf("starling", f.spendingCategory, merchant);
+  const category = categoryFrom(STARLING_CATEGORIES, f.spendingCategory, merchant);
   if (!category) return null;
-  return { id: f.feedItemUid, at: f.transactionTime, amount: f.amount.minorUnits, currency: f.amount.currency || "GBP", category, ...(merchant ? { merchant } : {}), ...(f.source === "DIRECT_DEBIT" ? { kind: "debit" as const } : {}) };
+  return { id: f.feedItemUid, at: f.transactionTime, amount: f.amount.minorUnits, currency: f.amount.currency, category, ...(merchant ? { merchant } : {}), ...(f.source === "DIRECT_DEBIT" ? { kind: "debit" as const } : {}) };
 }
 
 /** A direct debit mandate as Starling gives it (only what Athena reads). */
@@ -89,7 +121,7 @@ export function starlingMandate(m: RawMandate): Mandate | null {
     name,
     live: (m.status ?? "").toUpperCase() === "LIVE",
     ...(on && /^\d{4}-\d{2}-\d{2}$/.test(on) ? { last_on: on } : {}),
-    ...(last?.lastAmount?.minorUnits ? { last_amount: last.lastAmount.minorUnits, currency: last.lastAmount.currency || "GBP" } : {}),
+    ...(last?.lastAmount?.minorUnits && last.lastAmount.currency ? { last_amount: last.lastAmount.minorUnits, currency: last.lastAmount.currency } : {}),
   };
 }
 
@@ -152,6 +184,41 @@ export async function openStarling(_connector: Connector, secrets: ConnectorSecr
   if (!main?.accountUid || !main.defaultCategory || !UID.test(main.accountUid) || !UID.test(main.defaultCategory)) throw new LifeApiError("starling", 404, "Starling shows no account for this token.", true);
   return account("starling", STARLING_TOOLS, { get, accountUid: main.accountUid, categoryUid: main.defaultCategory, tz: tz ?? (await ownerZone()) });
 }
+
+/** How far back history goes, a month a run. */
+export const STARLING_HISTORY_MONTHS = 24;
+
+/** [from, to) in steps of at most MAX_DAYS - 1 days, newest first: Starling answers a month at most. */
+async function byMonth(account: Parameters<TransactionsImplementation["accounts"]>[0], from: string, to: string): Promise<MoneyTxn[]> {
+  const out: MoneyTxn[] = [];
+  for (let end = to; end > from; ) {
+    const start = addDays(end, -30) < from ? from : addDays(end, -30);
+    out.push(...(await readTool<{ items: MoneyTxn[] }>(account, "feed", { after: start, before: end })).items);
+    end = start;
+  }
+  return out;
+}
+
+export const starlingTransactions: TransactionsImplementation = {
+  tools: ["feed", "mandates"],
+  accounts: async () => [{ id: "main" }],
+  transactions: async (account, w) => ({ items: await byMonth(account, w.after, w.before) }),
+  async backfill(account, w) {
+    if (w.state.done) return { items: [], state: w.state };
+    const before = w.state.before ?? w.first;
+    const start = addDays(before, -30);
+    const items = await byMonth(account, start, before);
+    return { items, state: start <= addDays(w.today, -STARLING_HISTORY_MONTHS * 30) ? { done: true } : { before: start } };
+  },
+  async mandates(account) {
+    try {
+      const r = await readTool<{ items: Mandate[]; unavailable?: string }>(account, "mandates", {});
+      return r.unavailable ? [] : r.items;
+    } catch {
+      return undefined;
+    }
+  },
+};
 
 export const starlingAdapter: DirectAdapter = {
   id: "starling",

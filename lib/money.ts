@@ -1,10 +1,11 @@
 /**
- * Money and home: a day's spending from bank accounts (Monzo, Starling) and
- * its electricity and gas from Octopus Energy. docs: security/encryption has the rules.
+ * Money and home: a day's spending from bank accounts (any source that
+ * provides `transactions`, lib/capabilities/transactions.ts) and its
+ * electricity and gas from the meters. docs: security/encryption has the rules.
  *
  * Storage. Each (day, source) is one row in sensitive_blobs: domain 'money'
  * (spend per category, the count, and each card payment's merchant, time and
- * amount) or 'home' (kWh by half hour). JSON sealed under the data key; the
+ * amount, per currency) or 'home' (kWh by half hour). JSON sealed under the data key; the
  * label is the day and the source only. Migration 0035 refuses a money or
  * home row that isn't sealed. A write without the key is refused.
  *
@@ -30,18 +31,24 @@ import { AthenaInputError, q, qRaw } from "./db";
 import { MONEY_CATEGORIES, type DayHome, type DayMoney, type MoneyCategory } from "./day-types";
 import { detectRecurring, exactMoney, monthlyTotals, regularLines, type Mandate, type RegularPayment } from "./recurring";
 import { eveningShare, homeMonths } from "./house";
+import { formatMinor, isCurrency, type MoneyTxn } from "./capabilities/transactions";
+import { homeDays, type HomeDayFigures, type Reading } from "./capabilities/energy";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { storageKeyOf } from "./sources/types";
 
 export { eveningShare, homeMonths };
 
 export { MONEY_CATEGORIES, type MoneyCategory };
 
-export type MoneySource = "monzo" | "starling";
-export type HomeSource = "octopus";
-export const MONEY_SOURCES: MoneySource[] = ["monzo", "starling"];
+export type { MoneyTxn, HomeDayFigures, Reading };
+export { homeDays };
 /** What the owner typed in themselves (spending, meter readings), for when no bank or meter is connected, or to add what one missed. */
 export const MANUAL_SOURCE = "manual";
-type StoredSource = MoneySource | HomeSource | typeof MANUAL_SOURCE;
-const SOURCE_NAMES: Record<StoredSource, string> = { monzo: "Monzo", starling: "Starling", octopus: "Octopus Energy", manual: "Added by hand" };
+/** A source's storage key (lib/sources/types.ts storageKeyOf), or MANUAL_SOURCE. */
+type StoredSource = string;
+/** The name a sealed row's label carries: the source's own, never an amount. */
+const sourceName = (source: StoredSource): string =>
+  source === MANUAL_SOURCE ? "Added by hand" : (SOURCE_MANIFESTS.find((m) => storageKeyOf(m.id) === source)?.label ?? source);
 
 // ---------- Categories ----------
 
@@ -58,140 +65,98 @@ export const CATEGORY_WORDS: Record<MoneyCategory, string> = {
   general: "other",
 };
 
-/** Delivery apps: a payment to one is a takeaway, whatever the bank calls it. */
-const TAKEAWAY = /\b(deliveroo|just ?eat|uber ?eats|dominos?|domino's|papa ?john'?s|pizza ?hut|hungryhouse)\b/i;
-
-/**
- * A bank's category in Athena's words, or null for money that isn't spending
- * (moving money between your own accounts and pots, savings, income).
- */
-export function categoryOf(source: MoneySource, raw: string | undefined, merchant?: string): MoneyCategory | null {
-  const c = (raw ?? "").toLowerCase();
-  if (merchant && TAKEAWAY.test(merchant)) return "takeaway";
-  const map: Record<string, MoneyCategory | null> =
-    source === "monzo"
-      ? {
-          eating_out: "eating_out",
-          groceries: "groceries",
-          transport: "transport",
-          shopping: "shopping",
-          bills: "bills",
-          entertainment: "entertainment",
-          holidays: "holidays",
-          personal_care: "personal_care",
-          expenses: "general",
-          family: "general",
-          general: "general",
-          cash: "general",
-          charity: "general",
-          gifts: "shopping",
-          finances: null,
-          transfers: null,
-          savings: null,
-          income: null,
-        }
-      : {
-          eating_out: "eating_out",
-          takeaway: "takeaway",
-          groceries: "groceries",
-          transport: "transport",
-          shopping: "shopping",
-          bills_and_services: "bills",
-          entertainment: "entertainment",
-          holidays: "holidays",
-          lifestyle: "entertainment",
-          personal_care: "personal_care",
-          home: "bills",
-          general: "general",
-          gifts: "shopping",
-          pets: "shopping",
-          family: "general",
-          charity: "general",
-          cash: "general",
-          payments: "general",
-          transfers: null,
-          saving: null,
-          savings: null,
-          income: null,
-          investments: null,
-          none: null,
-        };
-  return c in map ? map[c] : "general";
-}
-
 // ---------- Days ----------
 
-/** One card payment or direct debit, as an adapter reads it. amount: minor units spent (positive). */
-export interface MoneyTxn {
-  id: string;
-  /** ISO 8601. */
-  at: string;
-  amount: number;
-  currency: string;
-  category: MoneyCategory;
-  merchant?: string;
-  /** "debit": a direct debit (Monzo's bacs scheme, Starling's DIRECT_DEBIT source); absent for a card payment. Regular payments use it (lib/recurring.ts). */
-  kind?: "debit";
-}
+export type MoneyPayment = { id?: string; merchant?: string; time: string; amount: number; category: MoneyCategory; purchase_id?: string; kind?: "debit" };
 
-/** What one source's sealed day holds. */
-export interface MoneyDayFigures {
+/** One currency's spending on a day. */
+export interface MoneyCurrencyDay {
   currency: string;
   spent: number;
   count: number;
   categories: Partial<Record<MoneyCategory, number>>;
   /** Each payment: merchant, local time HH:MM, amount, category, the purchase it matched. A payment added by hand has an id, so it can be taken out again. */
-  payments: Array<{ id?: string; merchant?: string; time: string; amount: number; category: MoneyCategory; purchase_id?: string; kind?: "debit" }>;
+  payments: MoneyPayment[];
 }
 
-/** Payments grouped by the owner's local day. Days listed in `days` come back even when empty, so a re-read clears them. */
+/**
+ * What one source's sealed day holds: the day's first currency, and `also` each other currency it paid in (a day
+ * abroad). Amounts in different currencies are never added together. Days sealed before `also` have one currency.
+ */
+export interface MoneyDayFigures extends MoneyCurrencyDay {
+  also?: MoneyCurrencyDay[];
+}
+
+/** No currency yet (ISO 4217 "XXX"): an empty day a re-read clears. */
+const NO_CURRENCY = "XXX";
+const emptyCurrencyDay = (currency: string): MoneyCurrencyDay => ({ currency, spent: 0, count: 0, categories: {}, payments: [] });
+
+/** Each currency a day paid in, the first first; only those with payments. */
+export const currencyDays = (d: MoneyDayFigures): MoneyCurrencyDay[] =>
+  [{ currency: d.currency, spent: d.spent, count: d.count, categories: d.categories, payments: d.payments }, ...(d.also ?? [])].filter((c) => c.count > 0);
+
+/** Currencies back into one day: the first is the day's, the rest `also`. */
+function asDay(list: MoneyCurrencyDay[]): MoneyDayFigures {
+  const [first, ...rest] = list;
+  return rest.length ? { ...first, also: rest } : first;
+}
+
+function addPayment(day: MoneyCurrencyDay, p: MoneyPayment): void {
+  day.spent += p.amount;
+  day.count++;
+  day.categories[p.category] = (day.categories[p.category] ?? 0) + p.amount;
+  day.payments.push(p);
+}
+
+/** Payments grouped by the owner's local day, each currency apart. Days listed in `days` come back even when empty, so a re-read clears them. */
 export function moneyDays(txns: MoneyTxn[], tz: string, days: string[] = []): Map<string, MoneyDayFigures> {
-  const out = new Map<string, MoneyDayFigures>();
-  const empty = (currency = "GBP"): MoneyDayFigures => ({ currency, spent: 0, count: 0, categories: {}, payments: [] });
-  for (const d of days) out.set(d, empty());
+  const byDay = new Map<string, Map<string, MoneyCurrencyDay>>();
+  for (const d of days) byDay.set(d, new Map());
   const seen = new Set<string>();
   for (const t of [...txns].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    if (seen.has(t.id) || !(t.amount > 0) || !Number.isFinite(Date.parse(t.at))) continue;
+    if (seen.has(t.id) || !(t.amount > 0) || !Number.isSafeInteger(t.amount) || !isCurrency(t.currency) || !Number.isFinite(Date.parse(t.at))) continue;
     seen.add(t.id);
     const p = zonedParts(new Date(t.at), tz);
-    const day = out.get(p.date) ?? empty(t.currency);
-    if (day.count === 0) day.currency = t.currency;
-    if (t.currency !== day.currency) continue; // Spending abroad in another currency: left out rather than added wrongly.
-    day.spent += t.amount;
-    day.count++;
-    day.categories[t.category] = (day.categories[t.category] ?? 0) + t.amount;
-    day.payments.push({ ...(t.merchant ? { merchant: t.merchant } : {}), time: p.time, amount: t.amount, category: t.category, ...(t.kind ? { kind: t.kind } : {}) });
-    out.set(p.date, day);
+    const day = byDay.get(p.date) ?? new Map<string, MoneyCurrencyDay>();
+    const cur = day.get(t.currency) ?? emptyCurrencyDay(t.currency);
+    addPayment(cur, { ...(t.merchant ? { merchant: t.merchant } : {}), time: p.time, amount: t.amount, category: t.category, ...(t.kind ? { kind: t.kind } : {}) });
+    day.set(t.currency, cur);
+    byDay.set(p.date, day);
   }
+  const out = new Map<string, MoneyDayFigures>();
+  for (const [date, day] of byDay) out.set(date, day.size ? asDay([...day.values()]) : emptyCurrencyDay(NO_CURRENCY));
   return out;
 }
 
-/** "£42", "£4.50": whole pounds from £10. */
+/** "£42", "£4.50", "€12.30", "¥1,200": in its own currency, whole units from 10 up (lib/capabilities/transactions.ts). */
 export function money(minor: number, currency: string): string {
-  const big = Math.abs(minor) >= 1000;
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 }).format((big ? Math.round(minor / 100) * 100 : minor) / 100);
+  return formatMinor(minor, currency, { whole: "auto" });
 }
 
-/** One day merged across bank accounts (same currency only). */
+/** One day merged across bank accounts: each currency added up on its own, the first day's currency first. */
 export function mergeMoney(days: MoneyDayFigures[]): MoneyDayFigures | null {
-  const real = days.filter((d) => d.count > 0);
-  if (!real.length) return null;
-  const currency = real[0].currency;
-  const out: MoneyDayFigures = { currency, spent: 0, count: 0, categories: {}, payments: [] };
-  for (const d of real.filter((x) => x.currency === currency)) {
-    out.spent += d.spent;
-    out.count += d.count;
-    for (const [k, v] of Object.entries(d.categories) as Array<[MoneyCategory, number]>) out.categories[k] = (out.categories[k] ?? 0) + v;
-    out.payments.push(...d.payments);
+  const byCurrency = new Map<string, MoneyCurrencyDay>();
+  for (const c of days.flatMap(currencyDays)) {
+    const out = byCurrency.get(c.currency) ?? emptyCurrencyDay(c.currency);
+    out.spent += c.spent;
+    out.count += c.count;
+    for (const [k, v] of Object.entries(c.categories) as Array<[MoneyCategory, number]>) out.categories[k] = (out.categories[k] ?? 0) + v;
+    out.payments.push(...c.payments);
+    byCurrency.set(c.currency, out);
   }
-  out.payments.sort((a, b) => a.time.localeCompare(b.time));
-  return out;
+  if (!byCurrency.size) return null;
+  for (const c of byCurrency.values()) c.payments.sort((a, b) => a.time.localeCompare(b.time));
+  return asDay([...byCurrency.values()]);
 }
 
-/** "£42 spent · groceries £24 · eating out £18": the total, then the two biggest categories. One category: "£18 spent, all eating out". */
+/**
+ * "£42 spent · groceries £24 · eating out £18": the total, then the two biggest categories. One category: "£18
+ * spent, all eating out". A day in two currencies leads with both: "£42 and €12.50 spent · groceries £24 · …".
+ */
 export function moneyLine(d: MoneyDayFigures): string {
   const top = (Object.entries(d.categories) as Array<[MoneyCategory, number]>).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const total = `${money(d.spent, d.currency)} spent`;
+  const totals = currencyDays(d).map((c) => money(c.spent, c.currency));
+  const total = `${totals.length > 1 ? `${totals.slice(0, -1).join(", ")} and ${totals[totals.length - 1]}` : money(d.spent, d.currency)} spent`;
   if (top.length === 1) return `${total}, all ${CATEGORY_WORDS[top[0][0]]}`;
   return [total, ...top.slice(0, 2).map(([k, v]) => `${CATEGORY_WORDS[k]} ${money(v, d.currency)}`)].join(" · ");
 }
@@ -206,48 +171,7 @@ export const eatingOut = (d: MoneyDayFigures | null | undefined): number => (d ?
 
 // ---------- Home ----------
 
-/** One half-hour reading, as Octopus gives it. */
-export interface Reading {
-  start: string;
-  kwh: number;
-}
-
-/** A day at home. Each fuel is there only when its meter is: a gas-only account has no `kwh` or `half_hours`. */
-export interface HomeDayFigures {
-  /** Electricity. */
-  kwh?: number;
-  gas_kwh?: number;
-  /** Electricity, kWh per local half hour, 48 slots (46 or 50 on clock-change days are folded by local time). */
-  half_hours?: number[];
-}
-
 const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
-
-/** Readings grouped by local day, each day's 48 electricity half hours. null (or none on a day) for a fuel: no figures for it. */
-export function homeDays(electric: Reading[] | null, gas: Reading[] | null, tz: string): Map<string, HomeDayFigures> {
-  const out = new Map<string, HomeDayFigures>();
-  const slot = (r: Reading) => {
-    const p = zonedParts(new Date(r.start), tz);
-    const [h, m] = p.time.split(":").map(Number);
-    return { day: p.date, i: h * 2 + (m >= 30 ? 1 : 0) };
-  };
-  const ok = (r: Reading) => r.kwh >= 0 && Number.isFinite(Date.parse(r.start));
-  for (const r of electric ?? []) {
-    if (!ok(r)) continue;
-    const { day, i } = slot(r);
-    const d: HomeDayFigures = out.get(day) ?? {};
-    const hh = d.half_hours ?? Array<number>(48).fill(0);
-    hh[i] = round(hh[i] + r.kwh, 3);
-    out.set(day, { ...d, kwh: round((d.kwh ?? 0) + r.kwh, 3), half_hours: hh });
-  }
-  for (const r of gas ?? []) {
-    if (!ok(r)) continue;
-    const { day } = slot(r);
-    const d: HomeDayFigures = out.get(day) ?? {};
-    out.set(day, { ...d, gas_kwh: round((d.gas_kwh ?? 0) + r.kwh, 3) });
-  }
-  return out;
-}
 
 const hh = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
 
@@ -281,7 +205,7 @@ export function dayHome(d: HomeDayFigures): DayHome {
 // ---------- Storing ----------
 
 type Domain = "money" | "home";
-const label = (domain: Domain, date: string, source: StoredSource) => `${domain === "money" ? "Money" : "Home"} · ${date} · ${SOURCE_NAMES[source]}`;
+const label = (domain: Domain, date: string, source: StoredSource) => `${domain === "money" ? "Money" : "Home"} · ${date} · ${sourceName(source)}`;
 
 async function saveDay(domain: Domain, source: StoredSource, date: string, figures: unknown, tz: string): Promise<boolean> {
   const sealed = sealText(JSON.stringify(figures));
@@ -336,20 +260,20 @@ export function sameShop(merchant: string, retailer: string): boolean {
  * re-read puts right a refund or a pending payment that settled). Card
  * payments at a shop with a purchase that day keep the purchase's id.
  */
-export async function saveMoneyDays(source: MoneySource, days: Map<string, MoneyDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number; linked: number }> {
+export async function saveMoneyDays(source: StoredSource, days: Map<string, MoneyDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number; linked: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const purchases = await purchasesOn([...days.keys()]);
   let changed = 0;
   let linked = 0;
   for (const [date, figures] of days) {
-    for (const p of figures.payments) {
+    for (const p of currencyDays(figures).flatMap((c) => c.payments)) {
       const match = p.merchant ? purchases.find((x) => x.day === date && sameShop(p.merchant!, x.retailer)) : undefined;
       if (match) {
         p.purchase_id = match.id;
         linked++;
       }
     }
-    if (figures.count === 0) {
+    if (!currencyDays(figures).length) {
       const gone = await qRaw<{ id: string }>(`DELETE FROM sensitive_blobs WHERE domain = 'money' AND source = $1 AND day = $2::date RETURNING id`, [source, date]);
       changed += gone.length;
       continue;
@@ -359,7 +283,7 @@ export async function saveMoneyDays(source: MoneySource, days: Map<string, Money
   return { days: days.size, changed, linked };
 }
 
-export async function saveHomeDays(source: HomeSource | typeof MANUAL_SOURCE, days: Map<string, HomeDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number }> {
+export async function saveHomeDays(source: StoredSource, days: Map<string, HomeDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   let changed = 0;
   for (const [date, figures] of days) if (await saveDay("home", source, date, figures, ctx.tz)) changed++;
@@ -423,10 +347,13 @@ export async function readHomeDays(from: string, to: string): Promise<{ days: Ma
 export async function moneyLines(from: string, to: string): Promise<Map<string, string>> {
   const { days } = await readMoneyDays(from, to).catch(() => ({ days: new Map<string, MoneyDayFigures>() }));
   const out = new Map<string, string>();
-  for (const [d, m] of days) {
-    const all = (Object.entries(m.categories) as Array<[MoneyCategory, number]>).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${CATEGORY_WORDS[k]} ${money(v, m.currency)}`);
-    out.set(d, [`${money(m.spent, m.currency)} spent`, ...all].join(" · "));
-  }
+  for (const [d, m] of days)
+    out.set(
+      d,
+      currencyDays(m)
+        .flatMap((c) => [`${money(c.spent, c.currency)} spent`, ...(Object.entries(c.categories) as Array<[MoneyCategory, number]>).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${CATEGORY_WORDS[k]} ${money(v, c.currency)}`)])
+        .join(" · "),
+    );
   return out;
 }
 
@@ -452,12 +379,12 @@ export interface ManualPayment {
   merchant?: string;
 }
 
-/** The most one payment typed in may be: £1,000,000. */
+/** The most one payment typed in may be, in minor units: a million pounds or euros. */
 export const MAX_MANUAL_MINOR = 100_000_000;
 export const MAX_MANUAL_DAYS_BACK = 800;
 
 /** Check what the app (or a key) sends for one payment. Throws AthenaInputError in words the app can show. */
-export function readManualPayment(raw: unknown, ctx: { today: string; nowTime?: string }): Omit<ManualPayment, "id"> {
+export function readManualPayment(raw: unknown, ctx: { today: string; nowTime?: string; currency?: string | null }): Omit<ManualPayment, "id"> {
   const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
   if (!o) throw new AthenaInputError("Send the payment as JSON: date, amount, category");
   const date = o.date === undefined || o.date === "" ? ctx.today : o.date;
@@ -465,28 +392,27 @@ export function readManualPayment(raw: unknown, ctx: { today: string; nowTime?: 
   if (date > ctx.today) throw new AthenaInputError("date: that day hasn't happened yet");
   if (date < addDays(ctx.today, -MAX_MANUAL_DAYS_BACK)) throw new AthenaInputError(`date: at most ${MAX_MANUAL_DAYS_BACK} days back`);
   const amount = typeof o.amount === "string" ? Number(o.amount) : o.amount;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0 || amount > MAX_MANUAL_MINOR) throw new AthenaInputError("amount: what was spent in pence (or cents), a whole number above 0");
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0 || amount > MAX_MANUAL_MINOR) throw new AthenaInputError("amount: what was spent in the currency's smallest unit (pence, cents), a whole number above 0");
   const category = o.category === undefined || o.category === "" ? "general" : o.category;
   if (typeof category !== "string" || !(MONEY_CATEGORIES as readonly string[]).includes(category)) throw new AthenaInputError(`category: one of ${MONEY_CATEGORIES.join(", ")}`);
-  const currency = o.currency === undefined || o.currency === "" ? "GBP" : o.currency;
-  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) throw new AthenaInputError("currency: three capital letters, like GBP");
+  // The owner's own currency (Settings → Profile → Region) when none is sent; never a guess.
+  const currency = o.currency === undefined || o.currency === "" ? ctx.currency : o.currency;
+  if (!isCurrency(currency)) throw new AthenaInputError("currency: three capital letters, like GBP or EUR");
   const time: unknown = o.time === undefined || o.time === "" ? (date === ctx.today && ctx.nowTime ? ctx.nowTime : "12:00") : o.time;
   if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new AthenaInputError("time: HH:MM");
   const merchant = typeof o.merchant === "string" ? o.merchant.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
   return { date, time, amount, currency, category: category as MoneyCategory, ...(merchant ? { merchant } : {}) };
 }
 
-/** One day's hand-added payments as a source's day, in time order. */
+/** One day's hand-added payments as a source's day, in time order, each currency apart. */
 export function manualDayFigures(payments: Array<Omit<ManualPayment, "date">>): MoneyDayFigures {
-  const sorted = [...payments].sort((a, b) => a.time.localeCompare(b.time));
-  const out: MoneyDayFigures = { currency: sorted[0]?.currency ?? "GBP", spent: 0, count: 0, categories: {}, payments: [] };
-  for (const p of sorted) {
-    out.spent += p.amount;
-    out.count++;
-    out.categories[p.category] = (out.categories[p.category] ?? 0) + p.amount;
-    out.payments.push({ id: p.id, ...(p.merchant ? { merchant: p.merchant } : {}), time: p.time, amount: p.amount, category: p.category });
+  const byCurrency = new Map<string, MoneyCurrencyDay>();
+  for (const p of [...payments].sort((a, b) => a.time.localeCompare(b.time))) {
+    const day = byCurrency.get(p.currency) ?? emptyCurrencyDay(p.currency);
+    addPayment(day, { id: p.id, ...(p.merchant ? { merchant: p.merchant } : {}), time: p.time, amount: p.amount, category: p.category });
+    byCurrency.set(p.currency, day);
   }
-  return out;
+  return byCurrency.size ? asDay([...byCurrency.values()]) : emptyCurrencyDay(NO_CURRENCY);
 }
 
 async function readManualDay(date: string): Promise<MoneyDayFigures | null> {
@@ -495,15 +421,17 @@ async function readManualDay(date: string): Promise<MoneyDayFigures | null> {
 }
 
 const asManual = (date: string, d: MoneyDayFigures): ManualPayment[] =>
-  d.payments.filter((p) => p.id).map((p) => ({ id: p.id!, date, time: p.time, amount: p.amount, currency: d.currency, category: p.category, ...(p.merchant ? { merchant: p.merchant } : {}) }));
+  currencyDays(d).flatMap((c) =>
+    c.payments.filter((p) => p.id).map((p) => ({ id: p.id!, date, time: p.time, amount: p.amount, currency: c.currency, category: p.category, ...(p.merchant ? { merchant: p.merchant } : {}) })),
+  );
 
 /** Save a payment typed in by hand. Regular payments are worked out again, so a rent paid by hand each month shows up there too. */
-export async function addManualPayment(raw: unknown, ctx: { today: string; tz: string; nowTime?: string }): Promise<ManualPayment> {
+export async function addManualPayment(raw: unknown, ctx: { today: string; tz: string; nowTime?: string; currency?: string | null }): Promise<ManualPayment> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
-  const p = readManualPayment(raw, ctx);
+  const currency = ctx.currency !== undefined ? ctx.currency : await import("./profile").then((m) => m.loadOwnerRegion()).then((r) => r?.currency ?? null, () => null);
+  const p = readManualPayment(raw, { ...ctx, currency });
   const before = await readManualDay(p.date);
   const have = before ? asManual(p.date, before) : [];
-  if (have.length && have[0].currency !== p.currency) throw new AthenaInputError(`currency: this day already has spending in ${have[0].currency}; one currency a day`);
   const made: ManualPayment = { id: randomUUID(), ...p };
   await saveDay("money", MANUAL_SOURCE, p.date, manualDayFigures([...have, made]), ctx.tz);
   await refreshRecurring(ctx.today).catch(() => 0);
@@ -554,6 +482,8 @@ export interface MoneyMonth {
   /** Most money first, at most 12. */
   merchants: Array<{ name: string; amount: number; count: number }>;
   days: number;
+  /** Spending in other currencies that month (a trip abroad), each on its own; never added to `spent`. */
+  also?: Array<{ currency: string; spent: number }>;
 }
 
 /** A month at home, each fuel only when some day had it. Per-day figures divide by that fuel's own days. */
@@ -563,14 +493,25 @@ export interface HomeMonth {
   gas?: { kwh: number; days: number };
 }
 
-/** Months in [from, to], newest first: totals by category and merchant. No balances: Athena never reads them. Energy is House's (lib/house.ts). */
+/**
+ * Months in [from, to], newest first: totals by category and merchant, in the month's first currency, with other
+ * currencies' totals beside it. No balances: Athena never reads them. Energy is House's (lib/house.ts).
+ */
 export async function moneyMonths(from: string, to: string): Promise<{ months: MoneyMonth[]; unreadable: number }> {
   const m = await readMoneyDays(from, to);
-  const byMonth = new Map<string, MoneyMonth & { merchantMap: Map<string, { amount: number; count: number }> }>();
-  for (const [day, d] of m.days) {
+  return { months: monthsOf(m.days), unreadable: m.unreadable };
+}
+
+/** The month totals of opened days (moneyMonths). */
+export function monthsOf(days: Map<string, MoneyDayFigures>): MoneyMonth[] {
+  const byMonth = new Map<string, MoneyMonth & { merchantMap: Map<string, { amount: number; count: number }>; others: Map<string, number> }>();
+  for (const [day, whole] of [...days].sort((a, b) => a[0].localeCompare(b[0]))) {
     const key = day.slice(0, 7);
-    const month = byMonth.get(key) ?? { month: key, currency: d.currency, spent: 0, categories: [] as MoneyMonth["categories"], merchants: [], days: 0, merchantMap: new Map<string, { amount: number; count: number }>() };
-    if (d.currency !== month.currency) continue;
+    const month = byMonth.get(key) ?? { month: key, currency: whole.currency, spent: 0, categories: [] as MoneyMonth["categories"], merchants: [], days: 0, merchantMap: new Map<string, { amount: number; count: number }>(), others: new Map<string, number>() };
+    byMonth.set(key, month);
+    for (const c of currencyDays(whole).filter((x) => x.currency !== month.currency)) month.others.set(c.currency, (month.others.get(c.currency) ?? 0) + c.spent);
+    const d = currencyDays(whole).find((x) => x.currency === month.currency);
+    if (!d) continue;
     month.spent += d.spent;
     month.days++;
     for (const [c, v] of Object.entries(d.categories) as Array<[MoneyCategory, number]>) {
@@ -585,16 +526,15 @@ export async function moneyMonths(from: string, to: string): Promise<{ months: M
       row.count++;
       month.merchantMap.set(name, row);
     }
-    byMonth.set(key, month);
   }
-  const months = [...byMonth.values()]
+  return [...byMonth.values()]
     .sort((a, b) => b.month.localeCompare(a.month))
-    .map(({ merchantMap, ...rest }) => ({
+    .map(({ merchantMap, others, ...rest }) => ({
       ...rest,
       categories: rest.categories.sort((a, b) => b.amount - a.amount),
       merchants: [...merchantMap.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.amount - a.amount).slice(0, 12),
+      ...(others.size ? { also: [...others].map(([currency, spent]) => ({ currency, spent })) } : {}),
     }));
-  return { months, unreadable: m.unreadable };
 }
 
 // ---------- The owner's choice: Money and Home on Days ----------
@@ -666,8 +606,15 @@ export async function saveAskMoney(raw: unknown): Promise<{ on: boolean }> {
 
 /** A question about spending, a bank or energy use: Ask may then open the money and home rows. */
 export function isMoneyQuestion(text: string): boolean {
-  return /\b(money|spen[dt]\w*|spending|cost(s|ing)?|paid|pay(ing|ments?)?|bought|buy(ing)?|£|\$|€|pounds?|budget\w*|expens\w*|bank\w*|monzo|starling|merchants?|shops?|groceries|takeaways?|eating out|restaurants?|card|transactions?|energy|electric\w*|kwh|octopus|gas)\b|£/i.test(text);
+  return MONEY_WORDS.test(text) || NAMED.test(text);
 }
+const MONEY_WORDS = /\b(money|spen[dt]\w*|spending|cost(s|ing)?|paid|pay(ing|ments?)?|bought|buy(ing)?|pounds?|euros?|dollars?|yen|budget\w*|expens\w*|bank\w*|merchants?|shops?|groceries|takeaways?|eating out|restaurants?|card|transactions?|energy|electric\w*|kwh|gas)\b|\p{Sc}/iu;
+/** Each bank's and meter's name, from the sources that provide transactions or energy: "Monzo in October". */
+const NAMED = ((names: string[]) => (names.length ? new RegExp(`\\b(${names.join("|")})\\b`, "i") : /$^/))(
+  SOURCE_MANIFESTS.filter((m) => m.connections.some((c) => (c.provides as readonly string[]).some((p) => p === "transactions" || p === "energy"))).flatMap((m) =>
+    [m.label, m.label.split(" ")[0]].map((w) => w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  ),
+);
 
 // ---------- Keys ----------
 
@@ -734,8 +681,9 @@ export async function refreshRecurring(today: string, opts: { mandates?: Mandate
   const mandates = opts.mandates ?? store.mandates;
   // Each payment keeps the source it came from, so its notifications follow that source's switch (lib/proactive/).
   const merged = [...days].flatMap(([date, list]) => {
-    const d = mergeMoney(list.map((x) => ({ ...x, payments: x.payments.map((p) => ({ ...p, source: x.source })) })));
-    return d ? [{ date, currency: d.currency, payments: d.payments }] : [];
+    const tag = (c: MoneyCurrencyDay, source: string) => ({ ...c, payments: c.payments.map((p) => ({ ...p, source })) });
+    const d = mergeMoney(list.map((x) => ({ ...tag(x, x.source), ...(x.also ? { also: x.also.map((c) => tag(c, x.source)) } : {}) })));
+    return d ? currencyDays(d).map((c) => ({ date, currency: c.currency, payments: c.payments })) : [];
   });
   const items = detectRecurring(
     merged,
