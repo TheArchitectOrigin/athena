@@ -17,7 +17,7 @@ export default defineSource({
     { id: "oauth", auth: "oauth", via: "mcp", provides: [] },
     { id: "token", auth: "token", via: "direct", provides: ["tasks", "habits"] },
   ],
-  capabilities: { tasks: {}, habits: {} },
+  capabilities: { tasks: {}, habits: { whole: true } },
   scope: "",
   readTools: [
     "find-tasks",
@@ -43,5 +43,6 @@ export default defineSource({
   ],
   aliases: ["habits", "routines", "recurring tasks"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your routines",
   help: "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist → Settings → Integrations → Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day.",
 });

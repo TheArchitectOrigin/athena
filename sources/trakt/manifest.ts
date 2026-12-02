@@ -13,7 +13,7 @@ export default defineSource({
   url: "https://api.trakt.tv",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] }],
-  capabilities: { plays: {}, library: {} },
+  capabilities: { plays: { kinds: ["watched", "saved"], whole: true, metrics: ["episodes_watched_day", "films_watched_day"] }, library: { kinds: ["film", "tv"], outOf: 10, links: { hosts: ["trakt.tv"], key: (p) => ((p[0] === "movies" || p[0] === "shows") && p[1] ? `trakt:${p[0]}:${p[1].toLowerCase()}` : undefined), title: (url) => url.replace(/^(https:\/\/trakt\.tv\/shows\/[^/]+)\/.*$/i, "$1") } } },
   loadsHistory: true,
   // Trakt has no scopes: read-only is Athena's own rule (GETs only).
   scope: "",
@@ -23,5 +23,7 @@ export default defineSource({
   clientIdHint: "From your Trakt app",
   readTools: ["list_history", "list_watchlist", "list_ratings", "list_in_progress"],
   recipes: ["life-log", "plays-watches", "custom"],
+  ask: { tools: ["list_history", "list_in_progress", "list_ratings", "list_watchlist"], kind: "episode", item: (o) => (o.kind === "episode" ? "episode" : o.kind === "film" ? "film" : o.kind === "show" || o.kind === "season" ? "show" : null) },
+  glance: { tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"] },
   help: "Make a free Trakt app for Athena once. At trakt.tv/oauth/applications, choose New application, name it Athena, paste the address above under Redirect URI, and save. Then copy its Client ID into the box above. Athena signs in with PKCE, so it never needs the Client Secret. Athena reads what you watched, your watchlist and your ratings, and never changes anything.",
 });

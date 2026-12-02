@@ -1,6 +1,7 @@
 /**
- * Films, shows and books from Letterboxd, Trakt, Goodreads, Plex and Jellyfin, into Watch &
- * read (reading_items), with the owner's rating as stars on a "Rating" field.
+ * Films, shows, books and videos from every `library` source (lib/capabilities/library.ts), into
+ * Watch & read (reading_items), with the owner's rating as stars on a "Rating" field. Each source's
+ * rating scale and links come from its manifest (lib/capabilities/library-registry.ts).
  *
  * One item per title. An item is found by any of its keys (each source's own
  * id, from the link or external_id), then by its kind, title and year, so
@@ -23,37 +24,14 @@ import { FieldError, normaliseValue, ratingFieldOf, type CustomField } from "./c
 import { isEncryptedPlaceholder } from "./encrypted";
 import { bookKey } from "./goodreads-csv";
 import { READING_STATUSES, type ReadingStatus } from "./watch-read";
+import { WATCH_READ_KINDS, type SyncKind, type WatchReadInput } from "./capabilities/library";
+import { WATCH_READ_SOURCES, linkKey, titleLink, toStars } from "./capabilities/library-registry";
 import { mergeMeta, readMeta, sameMeta, type WatchMeta } from "./watch-meta";
 
-/** What a collection run's athena_watch_read may send. */
-export const SYNC_KINDS = ["film", "tv", "book"] as const;
-export const SYNC_SOURCES = ["letterboxd", "trakt", "goodreads", "plex", "jellyfin", "netflix", "kindle", "audible", "iplayer"] as const;
-/** Plus what only a history load sends: YouTube's liked and saved videos (netlify/lib/connectors/youtube-backfill.ts). */
-export const WATCH_READ_KINDS = [...SYNC_KINDS, "video"] as const;
-export const WATCH_READ_SOURCES = [...SYNC_SOURCES, "youtube"] as const;
-export type SyncKind = (typeof WATCH_READ_KINDS)[number];
-export type SyncSource = (typeof WATCH_READ_SOURCES)[number];
-
-export interface WatchReadInput {
-  kind: SyncKind;
-  title: string;
-  /** Director or author. A show's is dropped (Watch & read has no "by" for shows). */
-  maker?: string;
-  year?: number;
-  status: ReadingStatus;
-  /** As the source gives it: stars out of 5 (Letterboxd, Goodreads), out of 10 (Trakt), or its text ("★★★★½", "8/10", "4/5"). */
-  rating?: number | string;
-  /** When it was watched, finished or rated: YYYY-MM-DD or ISO. Decides which rating is newer. Default now. */
-  at?: string;
-  url?: string;
-  external_id?: string;
-  source: SyncSource;
-  /** The playlist it was saved to, by name (YouTube). Added to the item's playlists. */
-  list?: string;
-  /** Running time in minutes, and genres, when the source gives them. They fill gaps only (lib/watch-meta.ts). */
-  minutes?: number;
-  genres?: string[];
-}
+export { SYNC_KINDS, WATCH_READ_KINDS, type SyncKind, type WatchReadInput } from "./capabilities/library";
+export { SYNC_SOURCES, WATCH_READ_SOURCES, toStars, linkKey } from "./capabilities/library-registry";
+/** A library source value: a source's storage key, or one of its `writes` (lib/capabilities/library.ts). */
+export type SyncSource = string;
 
 export type SyncAction = "created" | "updated" | "unchanged" | "skipped";
 
@@ -82,30 +60,6 @@ interface SyncState {
 
 const RANK: Record<ReadingStatus, number> = { queued: 0, reading: 1, done: 2 };
 
-/** A rating as stars, 0.5 to 5 in halves; undefined for none (0, empty or unreadable). Trakt's 1–10 is halved. */
-export function toStars(source: SyncSource, raw: number | string | undefined | null): number | undefined {
-  if (raw === undefined || raw === null || raw === "") return undefined;
-  let n: number;
-  // Trakt, Plex and Jellyfin rate out of 10.
-  let outOf = source === "trakt" || source === "plex" || source === "jellyfin" ? 10 : 5;
-  if (typeof raw === "number") n = raw;
-  else {
-    const s = raw.trim();
-    const glyphs = (s.match(/★/g) ?? []).length + (/½/.test(s) ? 0.5 : 0);
-    const frac = /(\d+(?:\.\d+)?)\s*\/\s*(10|5)\b/.exec(s);
-    if (frac) {
-      n = Number(frac[1]);
-      outOf = Number(frac[2]);
-    } else if (glyphs) {
-      n = glyphs;
-      outOf = 5;
-    } else n = /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : NaN;
-  }
-  if (!Number.isFinite(n) || n <= 0 || n > outOf) return undefined;
-  const stars = Math.round((outOf === 10 ? n / 2 : n) * 2) / 2;
-  return stars >= 0.5 ? Math.min(5, stars) : undefined;
-}
-
 /** A title for matching: case, accents, punctuation, "&" and a leading "The" ignored; a book's series in brackets dropped. */
 export function titleKey(kind: SyncKind, title: string): string {
   const t = kind === "book" ? bookKey(title) : title.toLowerCase();
@@ -118,35 +72,10 @@ export function titleKey(kind: SyncKind, title: string): string {
     .replace(/^the /, "");
 }
 
-/** The source's own id for the title, from its link: the film, show or book, not the owner's diary page or episode. */
-export function linkKey(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return undefined;
-  }
-  const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
-  const parts = u.pathname.split("/").filter(Boolean);
-  if (host === "letterboxd.com") {
-    // letterboxd.com/film/<slug>/ or a diary entry, letterboxd.com/<you>/film/<slug>/1/
-    const i = parts.indexOf("film");
-    return i >= 0 && parts[i + 1] ? `letterboxd:film:${parts[i + 1].toLowerCase()}` : undefined;
-  }
-  if (host === "trakt.tv" && (parts[0] === "movies" || parts[0] === "shows") && parts[1]) return `trakt:${parts[0]}:${parts[1].toLowerCase()}`;
-  if (host === "goodreads.com") {
-    const id = /^(\d+)/.exec(parts[2] ?? "")?.[1];
-    if (parts[0] === "book" && parts[1] === "show" && id) return `goodreads:book:${id}`;
-    if (parts[0] === "review" && parts[1] === "show" && id) return `goodreads:review:${id}`;
-  }
-  return undefined;
-}
-
 /** A link to the title itself: a Trakt episode's link becomes its show's. */
 function titleUrl(url: string | undefined): string {
   if (!url || !/^https:\/\//i.test(url) || url.length > 2000) return "";
-  return url.replace(/^(https:\/\/trakt\.tv\/shows\/[^/]+)\/.*$/i, "$1");
+  return titleLink(url);
 }
 
 /** ISO for a day (noon UTC, as the Life log dates days) or a time; undefined when it isn't one. */

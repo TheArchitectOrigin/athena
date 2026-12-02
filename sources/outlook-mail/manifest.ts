@@ -25,5 +25,6 @@ export default defineSource({
   readTools: ["search_threads", "get_thread", "get_message", "list_labels"],
   recipes: ["email-digest", "custom"],
   clientIdHint: CLIENT_ID_HINT,
+  ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help: `Register Athena with Microsoft once, free. ${ENTRA_STEPS} One registration covers Outlook Calendar and all your Microsoft accounts. Athena can read your mail but never send, move or delete it.`,
 });

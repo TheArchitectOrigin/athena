@@ -3,8 +3,8 @@
  * reads the zip on the device (lib/amazon-export.ts) and sends it here in
  * parts, each safe to repeat:
  *
- *  - GET  /api/days/import/amazon     { collection, source, last_import }
- *  - POST /api/days/import/amazon     { part: "orders", orders, file }
+ *  - GET  /api/import/amazon          { tz, today, collection, source, last_import }
+ *  - POST /api/import/amazon          { part: "orders", orders, file } (netlify/lib/days/import-route.ts)
  *        Each order through savePurchase (retailer Amazon, source
  *        amazon_export, the order id as order number and source_ref), so an
  *        order an email already saved is the same purchase: its item names
@@ -33,18 +33,16 @@ import { extKeys, touchDays } from "../../../lib/days";
 import { savePurchase } from "../../../lib/trips";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { AMAZON_SOURCES, amazonEntries } from "../../../lib/day-imports";
-import { itemLabel, ORDERS_PER_REQUEST, type AmazonOrder, type FinishedTitle, type MediaDay, type MediaItem, type MediaSource, type OrderItem, type OrderStatus } from "../../../lib/amazon-export";
-import { importToDays, lastImport, rememberImport, type FoldResult } from "../connectors/youtube-history";
-import { importTarget } from "./import-routes";
+import { itemLabel, ORDERS_PER_REQUEST, type AmazonOrder, type FinishedTitle, type MediaDay, type MediaSource, type OrderItem, type OrderStatus } from "../../../lib/amazon-export";
+import { importToDays, type FoldResult } from "../connectors/youtube-history";
+import { importTarget } from "./importer";
+import { amazonImporter } from "../../../sources/amazon/importer";
 
 export const AMAZON_MEMO = "file-amazon";
 export const SOURCE = "amazon_export";
-const MAX_DAYS = 120;
-const MAX_ITEMS = 600;
 const MAX_FINISHED = 2000;
 const MAX_UNDO = 5000;
 
-type Json = (data: unknown, status?: number) => Response;
 
 const str = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -94,35 +92,8 @@ export function readOrders(raw: unknown): AmazonOrder[] {
   });
 }
 
-export function readMediaDays(raw: unknown): MediaDay[] {
-  if (!Array.isArray(raw) || !raw.length) throw new AthenaInputError("days: send at least one day");
-  if (raw.length > MAX_DAYS) throw new AthenaInputError(`days: at most ${MAX_DAYS} per request`);
-  const seen = new Set<string>();
-  let total = 0;
-  return raw.map((x) => {
-    const o = (x ?? {}) as Record<string, unknown>;
-    const d = day(o.day);
-    if (!d) throw new AthenaInputError("days: each needs a day (YYYY-MM-DD)");
-    if (seen.has(d)) throw new AthenaInputError(`days: ${d} is in this request twice`);
-    seen.add(d);
-    if (!Array.isArray(o.items) || !o.items.length) throw new AthenaInputError(`days: ${d} has nothing in it`);
-    total += o.items.length;
-    if (total > MAX_ITEMS) throw new AthenaInputError(`days: at most ${MAX_ITEMS} items per request`);
-    return {
-      day: d,
-      items: o.items.map((i): MediaItem => {
-        const it = (i ?? {}) as Record<string, unknown>;
-        const source = SOURCES.includes(it.source as string) ? (it.source as MediaSource) : null;
-        const key = typeof it.key === "string" && KEY.test(it.key) ? it.key : "";
-        const title = str(it.title, 300);
-        if (!source || !key || !title) throw new AthenaInputError(`days: ${d} has something without a source, id or title`);
-        const subtitle = str(it.subtitle, 200);
-        const minutes = typeof it.minutes === "number" && Number.isFinite(it.minutes) && it.minutes >= 1 && it.minutes <= 1440 ? Math.round(it.minutes) : undefined;
-        return { source, key, title, ...(subtitle ? { subtitle } : {}), ...(minutes ? { minutes } : {}), ...(it.show === true ? { show: true } : {}) };
-      }),
-    };
-  });
-}
+/** The media part's days, checked by the Amazon importer (sources/amazon/importer.ts). */
+export const readMediaDays = (raw: unknown): MediaDay[] => amazonImporter.read(raw);
 
 export function readFinished(raw: unknown): FinishedTitle[] {
   if (!Array.isArray(raw) || !raw.length) throw new AthenaInputError("finished: send at least one");
@@ -315,34 +286,4 @@ export async function undoImport(raw: Record<string, unknown>): Promise<UndoResu
     out.finance = gone.length;
   }
   return out;
-}
-
-// ---------- Route ----------
-
-/** /api/days/import/amazon, from handleImportRoutes. */
-export async function handleAmazonImport(req: Request, body: () => Promise<Record<string, unknown>>, json: Json): Promise<Response> {
-  if (req.method === "GET") {
-    const target = await importTarget();
-    return json({ collection: target.collection, source: target.source, last_import: await lastImport(AMAZON_MEMO) });
-  }
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const b = await body();
-  switch (b.part) {
-    case "orders": {
-      const r = await importOrders(readOrders(b.orders));
-      await rememberImport(AMAZON_MEMO, b.file);
-      return json(r);
-    }
-    case "media": {
-      const r = await importMedia(readMediaDays(b.days));
-      await rememberImport(AMAZON_MEMO, b.file);
-      return json(r);
-    }
-    case "finished":
-      return json(await importFinished(readFinished(b.finished)));
-    case "undo":
-      return json(await undoImport(b));
-    default:
-      throw new AthenaInputError("part: one of orders, media, finished, undo");
-  }
 }

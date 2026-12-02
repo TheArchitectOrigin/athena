@@ -15,7 +15,12 @@
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
-import type { ConnectorAuthType, ConnectorPreset } from "../connector-presets";
+import type { ConnectorAuthType, ConnectorCategory, ConnectorPreset } from "../connector-presets";
+import type { ExternalKind } from "../answer";
+import type { PlaysMeta } from "../capabilities/plays";
+import type { LibraryMeta } from "../capabilities/library";
+import type { HabitsMeta } from "../capabilities/habits";
+import type { ImporterMeta } from "../capabilities/importer";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -86,12 +91,62 @@ export interface SourceNotification {
   default?: boolean;
 }
 
+/** What each capability's manifest entry may say. A capability not listed here takes any object (a tag). */
+export interface CapabilityMeta {
+  plays: PlaysMeta;
+  library: LibraryMeta;
+  habits: HabitsMeta;
+}
+type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
+
+/** How Ask reads the source's account: the tools that help answer a question, best first, and what its items are. */
+export interface AskMeta {
+  tools: string[];
+  /** The account's usual item, for a link Ask can't name. */
+  kind?: ExternalKind;
+  /**
+   * What one item in a tool's JSON answer is, from its fields and link; null when it's something else (a playlist,
+   * a channel). A source with this is a Life log source: each link in its answers is named for itself.
+   */
+  item?: (o: Record<string, unknown>, link: string) => ExternalKind | null;
+  /** Items marked nsfw reach Claude and the app by their community only (Reddit). */
+  hidesNsfw?: boolean;
+}
+
+/** The pre-check's glance at a Life log account (netlify/lib/connectors/precheck.ts): one item since the last run, per tool. */
+export interface GlanceMeta {
+  tools: string[];
+  /** Dated by day, not time: asked from the start of the day. */
+  byDay?: boolean;
+  /** No dates: new is what this look is the first to see (`just_noticed`), on the shelves the Life log reads. */
+  justNoticed?: boolean;
+  /** More arguments for each call. */
+  args?: Record<string, unknown>;
+  /** Copied elsewhere before the glance: nothing left for Claude. */
+  copied?: boolean;
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
   connections: SourceConnection[];
   /** What it provides, by capability. `{}` for a capability with nothing more to say. */
-  capabilities: Partial<Record<CapabilityId, Record<string, unknown>>>;
+  capabilities: { [K in CapabilityId]?: MetaOf<K> };
+  /**
+   * false: a file format with no account to add (Loop, Apple Music). It isn't in the "Add an account" directory as a
+   * service; its importer's card is.
+   */
+  account?: false;
+  /** Its file import (lib/capabilities/importer.ts; the parser is sources/<id>/importer.ts). */
+  importer?: ImporterMeta;
+  /** How Ask reads it. */
+  ask?: AskMeta;
+  /** The pre-check's glance, for a Life log account. */
+  glance?: GlanceMeta;
+  /** The name Days shows on its entries, when it isn't the label ("TfL" for "TfL live"). */
+  entryName?: string;
+  /** What Your activity reads from it, as the offer says: "the games you played". */
+  activity?: string;
   /** Country codes it's useful in ("GB"), or "*" for anywhere. */
   regions: "*" | string[];
   /** Every host Athena calls for it. Empty for an MCP-only source (its server's host is the account's URL). */
@@ -116,6 +171,16 @@ export function defineSource<const M extends SourceManifest>(m: M): M {
   return m;
 }
 
+/** A file format with no account: the preset fields an account would need, filled in. */
+export function defineFileSource<const M extends Omit<SourceManifest, "url" | "auth" | "scope" | "readTools" | "recipes" | "account" | "hosts" | "regions"> & Partial<Pick<SourceManifest, "regions">>>(
+  m: M,
+): M & Pick<SourceManifest, "url" | "auth" | "scope" | "readTools" | "recipes" | "hosts" | "regions"> & { account: false } {
+  return { url: "", auth: "none", scope: "", readTools: [], recipes: ["life-log"], hosts: [], regions: "*", ...m, account: false };
+}
+
+/** The category a source's file import sits in, in the directory: its importer's, else the source's. */
+export const importHome = (m: Pick<SourceManifest, "category" | "importer">): ConnectorCategory => m.importer?.card?.home ?? m.category;
+
 /**
  * The id storage uses for a source: its provider id with hyphens as underscores ("dvsa-mot" → "dvsa_mot").
  * sensitive_blobs takes ^[a-z_]{2,30}$ and day_entries ^[a-z][a-z0-9_]{1,29}$; a valid key fits both.
@@ -125,14 +190,17 @@ export function storageKeyOf(id: string): string {
 }
 export const STORAGE_KEY = /^[a-z_]{2,30}$/;
 
-/** The connection an account uses: by its sign-in, and for Google by its route. Undefined when none matches. */
+/**
+ * The connection an account uses: by its sign-in, and for Google by its route. A file connection is chosen only when
+ * the source has no other way in for that sign-in (Netflix). Undefined when none matches.
+ */
 export function connectionFor(
   m: Pick<SourceManifest, "connections">,
   account: { auth_type: string; oauth?: { google_route?: string } | null },
 ): SourceConnection | undefined {
   const route = account.oauth?.google_route;
-  return (
-    m.connections.find((c) => c.auth === account.auth_type && c.oauthRoute !== undefined && c.oauthRoute === route) ??
-    m.connections.find((c) => c.auth === account.auth_type && c.oauthRoute === undefined)
-  );
+  const pick = (cs: SourceConnection[]) =>
+    cs.find((c) => c.auth === account.auth_type && c.oauthRoute !== undefined && c.oauthRoute === route) ??
+    cs.find((c) => c.auth === account.auth_type && c.oauthRoute === undefined);
+  return pick(m.connections.filter((c) => c.via !== "import")) ?? pick(m.connections);
 }

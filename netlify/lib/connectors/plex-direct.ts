@@ -17,8 +17,6 @@
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { PLEX_DIRECTORY_URL } from "../../../lib/presets/media-travel";
 import { arg, clean } from "./google-api";
-import { plexBackfill } from "./backfill-tools";
-import { plexRecent } from "./media-recent";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { assertPublicHost, publicFetch } from "./icons";
 import {
@@ -223,8 +221,6 @@ export async function openPlex(connector: Connector, secrets: ConnectorSecrets, 
 }
 
 export const plexAdapter: DirectAdapter = {
-  backfill: plexBackfill,
-  recent: plexRecent,
   id: "plex",
   handles: (c) => c.provider === "plex" && c.auth_type === "token",
   tools: () => PLEX_TOOLS,

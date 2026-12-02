@@ -14,9 +14,11 @@ export default defineSource({
   urlHint: "https://steamcommunity.com/id/yourname",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
-  capabilities: { plays: { kinds: ["played"] } },
+  capabilities: { plays: { kinds: ["played"], whole: true, metrics: ["game_minutes_day"] } },
   scope: "",
   readTools: ["recently_played", "played_games"],
   recipes: ["life-log", "plays-watches", "custom"],
+  ask: { tools: ["recently_played", "played_games"], kind: "game", item: () => "game" },
+  activity: "the games you played",
   help: "Put your profile address in URL. For Token, get a key at steamcommunity.com/dev/apikey (any domain name works). Steam shows nothing for a private profile, even to your own key, so set Game details to Public in your Steam privacy settings.",
 });

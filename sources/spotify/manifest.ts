@@ -13,8 +13,12 @@ export default defineSource({
   hosts: ["api.spotify.com", "accounts.spotify.com"],
   url: SPOTIFY_API_URL,
   auth: "oauth",
-  connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] }],
-  capabilities: { plays: { kinds: ["listened"] } },
+  connections: [
+    { id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] },
+    // The extended streaming history from a file: no account (sources/spotify/importer.ts).
+    { id: "file", auth: "none", via: "import", provides: ["plays"] },
+  ],
+  capabilities: { plays: { kinds: ["listened", "saved"], whole: true, music: 3, yieldsTo: ["lastfm"], metrics: ["tracks_played_day"] } },
   panels: ["playlists"],
   loadsHistory: true,
   scope: SPOTIFY_SCOPE,
@@ -23,5 +27,18 @@ export default defineSource({
   clientIdHint: "Client ID",
   readTools: ["recently_played", "saved_tracks", "saved_albums", "top_items", "list_playlists", "list_playlist_tracks"],
   recipes: ["life-log", "plays-watches", "custom"],
+  ask: { tools: ["recently_played", "saved_tracks", "saved_albums", "top_items"], kind: "track", item: (o) => (o.track ? "track" : o.album ? "album" : o.artist ? "artist" : null) },
+  importer: {
+    format: "spotify_history",
+    accepts: { ext: ["zip", "json"], mime: ["application/zip", "application/json"] },
+    card: {
+      name: "Spotify streaming history",
+      tagline: "Every song you've streamed, with times, from your Spotify data",
+      aliases: "spotify music listening songs artists albums extended streaming history privacy",
+      unit: ["play", "plays"],
+      order: 80,
+      sample: "Six weeks of plays with their times, with a sample file",
+    },
+  },
   help: "Make a Spotify app once, free. Your account needs Premium. At developer.spotify.com/dashboard choose Create app, name it Athena, paste the redirect URI above and tick Web API. Copy the Client ID, and the Client secret from Settings. Spotify keeps only your last 50 plays, so set your Life log to run every few hours.",
 });

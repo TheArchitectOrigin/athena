@@ -14,6 +14,7 @@
  * missing, which reads as "not running" and "no history yet".
  */
 
+import { activityOf } from "../../../lib/capabilities/plays-registry";
 import { plural } from "./format";
 import { CONNECTOR_PRESETS, RECIPES, presetFor } from "../../../lib/connector-presets";
 import { activityLineFromStats, activityTotal } from "../../../lib/activity-words";
@@ -75,27 +76,8 @@ const RECIPE_LINE: Record<RecipeId, string> = {
 };
 export const recipeLine = (id: RecipeId): string => RECIPE_LINE[id];
 
-/** What Your activity reads from a service, as the offer says it: "the games you played". */
-const ACTIVITY_NOUN: Record<string, string> = {
-  goodreads: "the books on your shelves",
-  readwise: "how many highlights you made",
-  steam: "the games you played",
-  lichess: "your chess games",
-  chesscom: "your chess games",
-  raindrop: "what you bookmarked",
-  eventbrite: "the events you went to",
-  habitify: "your habits",
-  todoist: "your routines",
-  reddit: "what you posted and saved",
-  bluesky: "what you posted",
-  mastodon: "what you posted",
-  strava: "your workouts",
-  oura: "your sleep and workouts",
-  withings: "your sleep, weight and steps",
-  whoop: "your sleep and workouts",
-  polar: "your sleep and workouts",
-};
-export const activityNoun = (provider: string): string => ACTIVITY_NOUN[provider] ?? "what you played and watched";
+/** What Your activity reads from a service, as the offer says it: "the games you played" (its manifest's `activity`). */
+export const activityNoun = (provider: string): string => activityOf(provider) ?? "what you played and watched";
 
 /** Whether an account's service feeds this recipe. Custom reads anything. */
 export function fits(c: Pick<Connector, "provider"> & { auth_type?: Connector["auth_type"] }, recipe: RecipeId): boolean {

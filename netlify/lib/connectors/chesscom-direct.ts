@@ -32,7 +32,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { chesscomRecent } from "./activity-recent";
 
 export const CHESSCOM_API_URL = "https://api.chess.com/pub";
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/;
@@ -181,7 +180,6 @@ export async function openChesscom(connector: Pick<Connector, "url">, tz?: strin
 export const chesscomAdapter: DirectAdapter = {
   id: "chesscom",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: chesscomRecent,
   handles: (c) => c.provider === "chesscom" && c.auth_type === "none",
   tools: () => CHESSCOM_TOOLS,
   serverInfo: () => ({ website_url: "https://www.chess.com/" }),

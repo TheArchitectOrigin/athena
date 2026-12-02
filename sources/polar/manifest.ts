@@ -24,5 +24,6 @@ export default defineSource({
   clientIdHint: "Client ID",
   readTools: ["exercises", "daily_activity", "sleep", "day_summary", "changed_days"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your sleep and workouts",
   help: `Make a Polar app once at admin.polaraccesslink.com. Athena reads your workouts and sleep, and counts your steps. ${SEALED}`,
 });

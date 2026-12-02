@@ -63,8 +63,8 @@ export function toolBackfill(specs: ToolSpec[]): HistoryBackfill {
 
 // ---------- Films and episodes (Plex, Jellyfin) ----------
 
-/** A Plex or Jellyfin play: a watched entry, and the film or show for Watch & read (recipes.ts). */
-export function mediaServerRows(source: "plex" | "jellyfin") {
+/** A media server's play (Plex, Jellyfin, any server whose watch_history has these fields): a watched entry, and the film or show for Watch & read (recipes.ts). */
+export function mediaServerRows(source: string) {
   return (rows: Row[]): Mapped => {
     const entries: BackfillPage["entries"] = [];
     const items = new Map<string, WatchReadInput>();

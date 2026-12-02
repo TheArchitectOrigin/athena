@@ -24,6 +24,9 @@ export function renderIndex(folders: string[]): string {
     "",
     `export const SOURCE_MANIFESTS: readonly SourceManifest[] = [${folders.map(ident).join(", ")}];`,
     "",
+    "/** Every source's id. */",
+    `export type SourceId = ${folders.map((f) => JSON.stringify(f)).join(" | ")};`,
+    "",
   ].join("\n");
 }
 

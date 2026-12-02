@@ -18,6 +18,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { request } from "../db/api";
+import { importPath } from "../lib/import-target";
 import { historyFromZip, isZip } from "../lib/takeout-zip";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "../../../lib/youtube-takeout";
@@ -132,7 +133,7 @@ export function openYouTubeImport(account: Connector, changed?: () => void): voi
   });
 
   const loadTarget = () =>
-    (targetLoad ??= request<Target>(`/connectors/${encodeURIComponent(account.id)}/watch-history`)
+    (targetLoad ??= request<Target>(importPath("youtube", account.id))
       .then((t) => (target = t))
       .catch(() => {
         targetLoad = null;
@@ -359,7 +360,7 @@ export function openYouTubeImport(account: Connector, changed?: () => void): voi
         paint(i, started, startDone);
         if (stopped) break;
         abort = new AbortController();
-        const r = await request<BatchResult>(`/connectors/${encodeURIComponent(account.id)}/watch-history`, {
+        const r = await request<BatchResult>(importPath("youtube", account.id), {
           method: "POST",
           body: JSON.stringify({ days: batches[i], metrics, file }),
           signal: abort.signal,

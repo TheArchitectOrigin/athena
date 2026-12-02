@@ -16,7 +16,6 @@
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { RAINDROP_API_URL } from "../../../lib/presets/life-b";
 import { arg, clean } from "./google-api";
-import { raindropBackfill } from "./backfill-tools";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import {
   CURSOR_PROP,
@@ -36,7 +35,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { raindropRecent } from "./activity-recent";
 
 const BAD_TOKEN = "Raindrop.io didn't accept the token. Make a new test token in your Athena app at app.raindrop.io/settings/integrations and paste it under Edit.";
 /** Raindrop's largest page. */
@@ -203,12 +201,10 @@ export async function openRaindrop(_connector: Connector, secrets: ConnectorSecr
 export const raindropAdapter: DirectAdapter = {
   id: "raindrop",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: raindropRecent,
   handles: (c) => c.provider === "raindrop" && c.auth_type === "token",
   tools: () => RAINDROP_TOOLS,
   serverInfo: () => ({ website_url: "https://raindrop.io/" }),
   open: (connector, secrets) => openRaindrop(connector, secrets),
-  backfill: raindropBackfill,
   accountProblem: (e) => lifeAccountProblem("raindrop", e),
   failure: (e) => lifeFailure("raindrop", e),
 };

@@ -9,7 +9,7 @@
  * zip is read here, on the device (lib/amazon-export.ts), entry by entry and
  * in steps, so a big export doesn't freeze the page. Orders go to Purchases
  * (prices sealed with finance), the rest to Days and Watch & read, through
- * /api/days/import/amazon. Every request is safe to repeat. The summary's
+ * /api/import/amazon. Every request is safe to repeat. The summary's
  * Undo archives what this import added.
  *
  * In sample mode there's no server: "Try a sample export" reads a made-up
@@ -22,6 +22,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { isSampleMode, request } from "../db/api";
+import { importPath, readZone } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { sampleAmazonExport } from "../lib/amazon-sample";
 import { backfillMark } from "./backfill-marks";
@@ -43,7 +44,7 @@ import "../styles/netflix-import.css";
 import "../styles/amazon-import.css";
 
 const TITLE = "Import your Amazon data";
-const PATH = "/days/import/amazon";
+const PATH = importPath("amazon");
 const MEMO = "file-amazon";
 const MAX_LOOSE_CSV = 50 * 2 ** 20;
 
@@ -54,10 +55,6 @@ const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: 
 const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const hours = (minutes: number) => (minutes < 90 ? count(minutes, "minute", "minutes") : count(Math.round(minutes / 60), "hour", "hours"));
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 const PROBLEM = {
@@ -71,6 +68,9 @@ const PROBLEM = {
 interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the export is read in them. */
+  tz?: string;
+  today?: string;
 }
 
 interface OrdersResult {
@@ -298,9 +298,8 @@ export function openAmazonImport(changed?: () => void): void {
     let parsed: AmazonExport;
     try {
       parsed = await parseAmazonExport(texts, {
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...readZone(await loadTarget()),
         locale: navigator.language,
-        today: todayIso(),
         pause: breathe,
         progress: (f) => busy.say("Reading your orders, books and shows…", 0.5 + f * 0.5),
       });

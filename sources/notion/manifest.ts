@@ -29,5 +29,6 @@ export default defineSource({
   scope: "",
   readTools: ["notion-search", "notion-fetch", "notion-get-users", "notion-get-self", "notion-get-comments", "notion-query-data-sources"],
   recipes: ["custom"],
+  ask: { tools: ["notion-search", "notion-fetch"] },
   help: "Signs in with your Notion account and the pages you share with Athena.",
 });

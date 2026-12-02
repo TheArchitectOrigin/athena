@@ -15,10 +15,11 @@ export default defineSource({
   url: NETFLIX_URL,
   auth: "none",
   connections: [{ id: "file", auth: "none", via: "import", provides: ["plays", "library"] }],
-  capabilities: { plays: { kinds: ["watched"] }, library: {} },
+  capabilities: { plays: { kinds: ["watched"] }, library: { kinds: ["film", "tv"] } },
   panels: ["viewing-history"],
   scope: "",
   readTools: [],
   recipes: ["life-log"],
+  importer: { format: "netflix", attach: "account", accepts: { ext: ["csv"], mime: ["text/csv"] } },
   help: "No sign-in. Netflix doesn't share your viewing history with apps, so you download it from Netflix and import it here, once for each profile.",
 });

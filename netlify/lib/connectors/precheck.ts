@@ -18,6 +18,7 @@
  * exactly as before. A collection with "Skip days with nothing new" off
  * (skip_quiet) always runs.
  */
+import { glanceOf } from "../../../lib/capabilities/plays-registry";
 import { q } from "../../../lib/db";
 import { askJev, choice, noul } from "../../../lib/jev";
 import { addDays, zonedParts } from "../../../lib/dates";
@@ -230,37 +231,6 @@ export function eventCount(text: string, since?: Date, tz = "UTC"): number | nul
   }
 }
 
-/**
- * Life log accounts: each tool takes `after` and answers with a `count`
- * (feeds-shared.ts). The glance asks every allowed one for one item since
- * the last good run; a tool the owner turned off isn't asked, since Claude
- * couldn't read it either. Letterboxd dates a film by
- * day, not time, so it's asked from the start of that day: an entry
- * logged late that evening still counts. Goodreads dates a book by when
- * Athena first saw it, so a book is new only if this look is the first to
- * see it (just_noticed).
- */
-const LIFE_GLANCES: Record<string, { tools: string[]; byDay?: boolean; justNoticed?: boolean; args?: Record<string, unknown>; copied?: boolean }> = {
-  trakt: { tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"] },
-  youtube: { tools: ["list_liked_videos", "list_subscriptions"] },
-  letterboxd: { tools: ["list_diary"], byDay: true },
-  goodreads: { tools: ["list_books"], justNoticed: true },
-  plex: { tools: ["watch_history"] },
-  jellyfin: { tools: ["watch_history"] },
-  lichess: { tools: ["list_games"] },
-  chesscom: { tools: ["list_games"] },
-  // Copied into Trips before the glance (tripit-trips.ts): nothing left for Claude.
-  tripit: { tools: [], copied: true },
-  // What reached Readwise since the last run, whichever day it was highlighted (a late Kindle sync counts).
-  readwise: { tools: ["list_highlights"], args: { by: "added", text: false } },
-  bluesky: { tools: ["my_posts"] },
-  mastodon: { tools: ["my_posts"] },
-  listenbrainz: { tools: ["list_listens"] },
-  raindrop: { tools: ["list_bookmarks"] },
-  // Events that happened since: an order bought today for next month is not a day's activity.
-  eventbrite: { tools: ["list_orders"], args: { when: "past" } },
-};
-
 /** A Life log tool's `count` (or another field it names), or null when the answer isn't one. */
 export function lifeCount(text: string, field = "count"): number | null {
   try {
@@ -273,8 +243,18 @@ export function lifeCount(text: string, field = "count"): number | null {
   }
 }
 
+/**
+ * Life log accounts: each tool takes `after` and answers with a `count`
+ * (feeds-shared.ts). The glance asks every allowed one for one item since
+ * the last good run; a tool the owner turned off isn't asked, since Claude
+ * couldn't read it either. Letterboxd dates a film by
+ * day, not time, so it's asked from the start of that day: an entry
+ * logged late that evening still counts. Goodreads dates a book by when
+ * Athena first saw it, so a book is new only if this look is the first to
+ * see it (just_noticed). Each source's glance is in its manifest (`glance`).
+ */
 async function lifeGlance(open: OpenConnector, allowed: Set<string>, since: Date, tz: string): Promise<number | null> {
-  const spec = LIFE_GLANCES[open.connector.provider];
+  const spec = glanceOf(open.connector.provider)!;
   if (spec.copied) return 0;
   const tools = spec.tools.filter((t) => allowed.has(t));
   if (!tools.length) return null;
@@ -304,7 +284,7 @@ interface Glance {
 }
 
 export async function glance(open: OpenConnector, allowed: Set<string>, since: Date, tz: string): Promise<Glance> {
-  if (LIFE_GLANCES[open.connector.provider]) return { open, count: await lifeGlance(open, allowed, since, tz) };
+  if (glanceOf(open.connector.provider)) return { open, count: await lifeGlance(open, allowed, since, tz) };
   const spec = GLANCES[open.connector.provider];
   if (!spec || !allowed.has(spec.tool)) return { open, count: null };
   let text: string;

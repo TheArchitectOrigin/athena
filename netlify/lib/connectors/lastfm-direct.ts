@@ -18,8 +18,6 @@
 import { LASTFM_HOSTS } from "../../../lib/presets/api-b";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { arg, clean } from "./google-api";
-import { lastfmBackfill } from "./backfill-tools";
-import { lastfmRecent } from "./media-recent";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import {
   CURSOR_PROP,
@@ -261,8 +259,6 @@ export async function openLastfm(connector: Connector, secrets: ConnectorSecrets
 }
 
 export const lastfmAdapter: DirectAdapter = {
-  backfill: lastfmBackfill,
-  recent: lastfmRecent,
   id: "lastfm",
   handles: (c) => c.provider === "lastfm" && c.auth_type === "token",
   tools: () => LASTFM_TOOLS,

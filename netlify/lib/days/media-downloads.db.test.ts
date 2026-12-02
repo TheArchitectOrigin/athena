@@ -1,5 +1,5 @@
-// Real path for the Apple Music and BBC iPlayer imports: /api/days/import/apple_music and
-// /api/days/import/iplayer through handleImportRoutes, importToDays, watch-read-sync and archive,
+// Real path for the Apple Music and BBC iPlayer imports: /api/import/apple-music and
+// /api/import/iplayer through handleImportRoute, importToDays, watch-read-sync and archive,
 // on Postgres with every migration applied.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/days/media-downloads.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties Days and Watch & read first.
@@ -20,15 +20,17 @@ const fixtures = join(import.meta.dirname, "../../../lib/fixtures");
 const opts = { tz: "Europe/London", today: "2026-11-08" };
 
 const setup = async () => {
-  const { handleImportRoutes } = await import("./import-routes");
+  const { handleImportRoute } = await import("./import-route");
   const { qRaw, q } = await import("../../../lib/db");
   for (const t of ["reading_items", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+  // Each source's import, by its source id (sources/<id>/importer.ts).
+  const SOURCE: Record<string, string> = { apple_music: "apple-music", iplayer: "iplayer", spotify_history: "spotify" };
   const call = async (format: string, method: string, body?: unknown) => {
-    const u = new URL(`https://athena.test/api/days/import${format ? `/${format}` : ""}`);
+    const u = new URL(`https://athena.test/api/import${format ? `/${SOURCE[format]}` : ""}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    const res = (await handleImportRoutes(req, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s })))!;
+    const res = (await handleImportRoute(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s })))!;
     return { status: res.status, json: JSON.parse(await res.text()) };
   };
   return { call, qRaw, q };

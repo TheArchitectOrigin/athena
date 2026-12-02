@@ -1,5 +1,6 @@
 // Run: npx tsx --test netlify/lib/connectors/life-b-direct.test.ts
 // ListenBrainz, Raindrop.io and Eventbrite, with fetch stubbed and recorded replies (fixtures/life-b-recorded.ts).
+import { backfillFor } from "./backfill";
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
@@ -45,7 +46,7 @@ test("presets: three Life log sources, read-only tools only, called directly, hi
     }
     assert.equal(directFor(conn(id, auth)), adapter, id);
     assert.ok(directApi(conn(id, auth)), id);
-    assert.ok(adapter.backfill, id);
+    assert.ok(backfillFor(conn(id, auth)), id);
     assert.ok((HISTORY_LOADS as readonly string[]).includes(id), id);
     assert.ok(!/monzo|starling|octopus|barclays|hsbc|lloyds|natwest|edf|british gas|ovo/i.test(`${p.help} ${JSON.stringify(p.setup ?? {})}`), `${id} copy names a bank or energy company`);
   }

@@ -16,8 +16,6 @@
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { AthenaInputError } from "../../../lib/db";
 import { arg, clean } from "./google-api";
-import { jellyfinBackfill } from "./backfill-tools";
-import { jellyfinRecent } from "./media-recent";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { mediaServerNet } from "./plex-direct";
 import {
@@ -236,8 +234,6 @@ export async function openJellyfin(connector: Connector, secrets: ConnectorSecre
 }
 
 export const jellyfinAdapter: DirectAdapter = {
-  backfill: jellyfinBackfill,
-  recent: jellyfinRecent,
   id: "jellyfin",
   handles: (c) => c.provider === "jellyfin" && c.auth_type === "token",
   tools: () => JELLYFIN_TOOLS,

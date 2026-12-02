@@ -25,5 +25,6 @@ export default defineSource({
   username: APPLE_ID,
   readTools: ["list_events", "get_event", "search_events", "list_calendars"],
   recipes: ["calendar-meetings", "calendar-sync", "custom"],
+  ask: { tools: ["search_events", "list_events", "get_event"], kind: "event" },
   help: `${ICLOUD_HELP} Athena can read your calendar but never change it.`,
 });

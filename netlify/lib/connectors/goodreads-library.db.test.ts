@@ -15,6 +15,7 @@ if (url) {
 
 const setup = async () => {
   const { handleConnectorRoutes } = await import("./routes");
+  const { handleImportRoute } = await import("../days/import-route");
   const { qRaw } = await import("../../../lib/db");
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -30,7 +31,8 @@ const setup = async () => {
     const u = new URL(`https://athena.test/api${path}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     try {
-      const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
+      const segments = u.pathname.split("/").filter(Boolean);
+      const res = (segments[1] === "import" ? await handleImportRoute(req, u, segments, (d, s = 200) => Response.json(d, { status: s })) : await handleConnectorRoutes(req, u, segments, (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
       return { status: res.status, json: JSON.parse(await res.text()) };
     } catch (error) {
       return { status: (error as { status?: number }).status ?? 400, json: { error: (error as Error).message } };
@@ -50,17 +52,19 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   const yt = (await api("POST", "/connectors", { provider: "youtube", name: "YouTube", account_label: "personal", client_id: "1-yt.apps.googleusercontent.com", client_secret: "GOCSPX-yt" })).json;
 
   // Only Goodreads accounts have it.
-  assert.equal((await api("GET", `/connectors/${yt.id}/library`)).status, 404);
-  assert.equal((await api("GET", `/connectors/${gr.id}/watch-history`)).status, 404);
+  assert.equal((await api("GET", `/import/goodreads?account=${yt.id}`)).status, 404);
+  assert.equal((await api("GET", `/import/youtube?account=${gr.id}`)).status, 404);
 
   const life = (await api("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [gr.id], schedule: "daily", run_at: "23:30" })).json;
-  let target = await api("GET", `/connectors/${gr.id}/library`);
+  let target = await api("GET", `/import/goodreads?account=${gr.id}`);
+  assert.match(target.json.today, /^\d{4}-\d{2}-\d{2}$/, "the owner's today, which the file is read up to");
+  delete target.json.today;
   assert.deepEqual(target.json, { tz: "Europe/London", collection: { id: life.id, name: "Life log" }, metric: "books_finished_day_personal", source: life.source, last_import: null });
 
   // Bad input is refused before anything is written.
-  assert.equal((await api("POST", `/connectors/${gr.id}/library`, { days: [{ day: "2026-07-03", books: [{ id: "x1", title: "A" }] }] })).status, 400);
-  assert.equal((await api("POST", `/connectors/${gr.id}/library`, { days: [{ day: "2026-07-03", books: [{ id: "1", title: "" }] }] })).status, 400);
-  assert.equal((await api("POST", `/connectors/${gr.id}/library`, { days: [] })).status, 400);
+  assert.equal((await api("POST", `/import/goodreads?account=${gr.id}`, { days: [{ day: "2026-07-03", books: [{ id: "x1", title: "A" }] }] })).status, 400);
+  assert.equal((await api("POST", `/import/goodreads?account=${gr.id}`, { days: [{ day: "2026-07-03", books: [{ id: "1", title: "" }] }] })).status, 400);
+  assert.equal((await api("POST", `/import/goodreads?account=${gr.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
   const parsed = G.parseLibrary(readFileSync(new URL("../../../lib/fixtures/goodreads-library.csv", import.meta.url), "utf8"));
@@ -80,7 +84,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_entry", runDay);
 
   const file = { items: parsed.books.length, days: days.length, to_read: parsed.books.filter((b) => b.want).length };
-  const first = await api("POST", `/connectors/${gr.id}/library`, { days, metrics: true, file });
+  const first = await api("POST", `/import/goodreads?account=${gr.id}`, { days, metrics: true, file });
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 4, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 6, added_to_read: 1, watch_read: { created: 6, updated: 0 } });
 
@@ -112,7 +116,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   assert.deepEqual((sealedSecrets as { goodreadsWanted?: Record<string, string> }).goodreadsWanted, { "1984": "2026-10-01" });
 
   // Every device sees when, from the server.
-  target = await api("GET", `/connectors/${gr.id}/library`);
+  target = await api("GET", `/import/goodreads?account=${gr.id}`);
   assert.equal(target.json.last_import.items, 6);
   assert.equal(target.json.last_import.days, 5);
   assert.equal(target.json.last_import.to_read, 1, "the account row can say 5 read, 1 to read");
@@ -120,7 +124,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
 
   // The same file again: nothing changes.
   const before = await shown("2026-07-03");
-  const again = await api("POST", `/connectors/${gr.id}/library`, { days, metrics: true, file });
+  const again = await api("POST", `/import/goodreads?account=${gr.id}`, { days, metrics: true, file });
   assert.deepEqual(again.json, { days_created: 0, days_updated: 0, days_unchanged: 5, days_skipped: 0, added: 0, added_to_read: 0, watch_read: { created: 0, updated: 0 } });
   // A Life log run over 3 July again: still one Dune, its stars kept.
   await writer(new Date("2026-07-05T09:00:00Z")).run("athena_day_entry", runDay);
@@ -130,10 +134,10 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Hitchhiker's Guide to the Galaxy [Illustrated] *Special*", "A photo"]);
 
   // And YouTube's import into the same day sits beside them.
-  const yr = await api("POST", `/connectors/${yt.id}/watch-history`, { days: [{ day: "2026-07-04", videos: [{ id: "aaaaaaaaaa1", title: "Trailer", channel: "Studio", count: 1 }] }], metrics: false, file: { items: 1, days: 1 } });
+  const yr = await api("POST", `/import/youtube?account=${yt.id}`, { days: [{ day: "2026-07-04", videos: [{ id: "aaaaaaaaaa1", title: "Trailer", channel: "Studio", count: 1 }] }], metrics: false, file: { items: 1, days: 1 } });
   assert.equal(yr.status, 200);
   assert.deepEqual((await shown("2026-07-04")).map((e) => e[1]), ["The Hitchhiker's Guide to the Galaxy [Illustrated] *Special*", "A photo", "Trailer"]);
-  assert.equal((await api("GET", `/connectors/${yt.id}/watch-history`)).json.last_import.items, 1, "YouTube's last import is on the server too");
+  assert.equal((await api("GET", `/import/youtube?account=${yt.id}`)).json.last_import.items, 1, "YouTube's last import is on the server too");
 });
 
 test("Run links: a run's items are exactly what it saved (run_id), older runs use the window", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
@@ -157,7 +161,7 @@ test("Run links: a run's items are exactly what it saved (run_id), older runs us
   await save(new AthenaWriter(life, a.id, stats(), new Date(), "Europe/London"), "2026-11-05", "Thursday 5 November · Film A");
   await save(new AthenaWriter(life, b.id, stats(), new Date(), "Europe/London"), "2026-11-06", "Friday 6 November · Film B");
   // A Goodreads import in the same minutes: not a run's.
-  await api("POST", `/connectors/${gr.id}/library`, { days: [{ day: "2026-11-04", books: [{ id: "7", title: "Imported" }] }], metrics: false });
+  await api("POST", `/import/goodreads?account=${gr.id}`, { days: [{ day: "2026-11-04", books: [{ id: "7", title: "Imported" }] }], metrics: false });
   await C.finishRun(a.id, { status: "succeeded", summary: "", stats: { notes_created: 1 } });
   await C.finishRun(b.id, { status: "succeeded", summary: "", stats: { notes_created: 1 } });
   assert.deepEqual(await items(a.id), ["Thursday 5 November · Film A"]);

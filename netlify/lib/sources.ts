@@ -15,6 +15,9 @@
  */
 import type { CapabilityId, SourceManifest } from "../../lib/sources/types";
 import type { DirectAdapter } from "./connectors/direct";
+import type { ImportServer } from "./days/importer";
+// Each landed contract's server half, so every program that reads CapabilityImplementations sees it.
+import type {} from "../../lib/capabilities/plays.server";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */
 export interface CapabilityImplementations {}
@@ -31,10 +34,13 @@ export interface SourceServer {
   adapter?: DirectAdapter;
   /** The capabilities it implements, by id. */
   capabilities?: Partial<{ [K in keyof CapabilityImplementations]: CapabilityImplementations[K] }>;
+  /** Its file import (lib/capabilities/importer.ts), reached at /api/import/<id> (netlify/lib/days/import-route.ts). */
+  importer?: ImportServer;
 }
 
 type ServerInput<M> = {
   adapter?: DirectAdapter;
+  importer?: ImportServer;
 } & ([RequiredCaps<M>] extends [never]
   ? { capabilities?: { [id: string]: never } }
   : { capabilities: { [K in RequiredCaps<M>]: CapabilityImplementations[K] } });

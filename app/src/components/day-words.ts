@@ -7,6 +7,7 @@
 
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
 import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
+import { entrySourceName } from "../../../lib/capabilities/plays-registry";
 
 // ---------- Dates ----------
 
@@ -139,38 +140,14 @@ export const KIND_FILTER: Partial<Record<EntryKind, string>> = {
   saved: "Saved",
 };
 
-const SOURCE_NAMES: Record<string, string> = {
-  home_connect: "Home Connect",
-  netflix: "Netflix",
-  trakt: "Trakt",
-  letterboxd: "Letterboxd",
-  plex: "Plex",
-  jellyfin: "Jellyfin",
-  youtube: "YouTube",
-  spotify: "Spotify",
-  lastfm: "Last.fm",
-  listenbrainz: "ListenBrainz",
-  goodreads: "Goodreads",
-  readwise: "Readwise",
-  kindle: "Kindle",
-  steam: "Steam",
-  lichess: "Lichess",
-  chesscom: "Chess.com",
+/**
+ * Names for entry sources that aren't a source in sources/: the Apple Health Shortcut, receipts read from email,
+ * entries added by hand and older spellings. Every other name comes from the source's manifest.
+ */
+const OTHER_NAMES: Record<string, string> = {
   "chess.com": "Chess.com",
-  reddit: "Reddit",
-  mastodon: "Mastodon",
-  bluesky: "Bluesky",
   pocket: "Pocket",
-  raindrop: "Raindrop.io",
-  eventbrite: "Eventbrite",
-  strava: "Strava",
   apple_health: "Apple Health",
-  swarm: "Swarm",
-  loop: "Loop",
-  daylio: "Daylio",
-  bearable: "Bearable",
-  overcast: "Overcast",
-  tfl: "TfL",
   uber: "Uber",
   bolt: "Bolt",
   ubereats: "Uber Eats",
@@ -179,7 +156,7 @@ const SOURCE_NAMES: Record<string, string> = {
   manual: "Added by hand",
 };
 
-export const sourceName = (s: string) => SOURCE_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
+export const sourceName = (s: string) => entrySourceName(s.toLowerCase()) ?? OTHER_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
 
 /** What an "Also" entry is: a TfL journey, a ride (Uber, Bolt), a takeaway (Uber Eats, Deliveroo, Just Eat), or something else. */
 export type AlsoSort = "journey" | "ride" | "takeaway" | "other";

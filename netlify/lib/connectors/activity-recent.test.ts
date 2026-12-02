@@ -135,13 +135,13 @@ test("Habits: Habitify done or not as count 1 or 0 with its note; Todoist's rout
   const hb = fake((_n, a) => ({ items: [{ date: a.date, habit_id: "h1", name: "Read", done: true }, { date: a.date, habit_id: "h2", name: "Water", done: false, note: "3 of 5 glasses" }] }));
   const r = await all(A.habitifyRecent, hb)[0].read(NOW - 3600_000, ctx());
   assert.deepEqual(r.entries, [
-    { date: "2026-11-12", entry: { kind: "habit", source: "habitify", external_id: "h1:2026-11-12", title: "Read", count: 1, group: "habits" } },
-    { date: "2026-11-12", entry: { kind: "habit", source: "habitify", external_id: "h2:2026-11-12", title: "Water", count: 0, group: "habits", note: "3 of 5 glasses" } },
+    { date: "2026-11-12", entry: { kind: "habit", source: "habitify", external_id: "2026-11-12:h1", title: "Read", group: "habits" } },
+    { date: "2026-11-12", entry: { kind: "habit", source: "habitify", external_id: "2026-11-12:h2", title: "Water", count: 0, group: "habits", note: "3 of 5 glasses" } },
   ]);
   const td = fake((_n, a) => ({ items: [{ date: a.date, task_id: "t9", name: "Stretch", at: "2026-11-12T07:00:00Z", recurring: true, done: true }] }));
   const t = await all(A.todoistRecent, td)[0].read(NOW - 3600_000, ctx());
   assert.deepEqual(td.calls.map((c) => [c.name, c.args]), [["routines_on", { date: "2026-11-12" }]]);
-  assert.deepEqual(t.entries[0], { date: "2026-11-12", entry: { kind: "habit", source: "todoist", external_id: "t9:2026-11-12", title: "Stretch", group: "habits", at: "2026-11-12T07:00:00Z" } });
+  assert.deepEqual(t.entries[0], { date: "2026-11-12", entry: { kind: "habit", source: "todoist", external_id: "2026-11-12:t9", title: "Stretch", group: "habits", at: "2026-11-12T07:00:00Z" } });
 });
 
 // ---------- Reddit ----------

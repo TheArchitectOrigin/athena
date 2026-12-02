@@ -21,7 +21,6 @@
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { EVENTBRITE_API_URL } from "../../../lib/presets/life-b";
 import { arg, clean } from "./google-api";
-import { eventbriteBackfill } from "./backfill-tools";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import {
   CURSOR_PROP,
@@ -39,7 +38,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { eventbriteRecent } from "./activity-recent";
 
 const BAD_TOKEN = "Eventbrite didn't accept the token. Copy the private token again from your API key at eventbrite.com/platform/api-keys and paste it under Edit.";
 
@@ -176,12 +174,10 @@ export async function openEventbrite(_connector: Connector, secrets: ConnectorSe
 export const eventbriteAdapter: DirectAdapter = {
   id: "eventbrite",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: eventbriteRecent,
   handles: (c) => c.provider === "eventbrite" && c.auth_type === "token",
   tools: () => EVENTBRITE_TOOLS,
   serverInfo: () => ({ website_url: "https://www.eventbrite.com/" }),
   open: (connector, secrets) => openEventbrite(connector, secrets),
-  backfill: eventbriteBackfill,
   accountProblem: (e) => lifeAccountProblem("eventbrite", e),
   failure: (e) => lifeFailure("eventbrite", e),
 };

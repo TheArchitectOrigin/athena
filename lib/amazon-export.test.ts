@@ -121,7 +121,7 @@ test("Audible: minutes, finished from position; Prime Video: shows and films, tr
   );
   const prime = parsed.days.flatMap((d) => d.items.filter((x) => x.source === "prime_video").map((x) => ({ day: d.day, ...x })));
   assert.equal(prime.length, 3);
-  assert.deepEqual(prime[0], { day: "2026-07-01", source: "prime_video", key: "B0PRIME001", title: "The Boys", subtitle: "Season 2 · Proper Preparation and Planning", minutes: 55, show: true });
+  assert.deepEqual(prime[0], { day: "2026-07-01", source: "prime_video", key: "B0PRIME001", title: "The Boys", subtitle: "Season 2 - Proper Preparation and Planning", minutes: 55, show: true });
   assert.deepEqual(prime[2], { day: "2026-07-03", source: "prime_video", key: "B0PRIME004", title: "Knives Out", minutes: 120 });
   assert.equal(parsed.counts.primeTitles, 2);
   assert.deepEqual(parsed.range, { first: "2026-02-01", last: "2026-11-06" });
@@ -136,7 +136,7 @@ test("entries: stable ids, the title as group, minutes", async () => {
     source: "prime_video",
     external_id: "2026-07-01:B0PRIME001",
     title: "The Boys",
-    subtitle: "Season 2 · Proper Preparation and Planning",
+    subtitle: "Season 2 - Proper Preparation and Planning",
     group: "The Boys",
     minutes: 55,
   });

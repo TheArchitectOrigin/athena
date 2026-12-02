@@ -16,9 +16,12 @@ export default defineSource({
   urlHint: "https://mastodon.social/@you",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays"] }],
-  capabilities: { plays: { kinds: ["posted"] } },
+  capabilities: { plays: { kinds: ["posted"], whole: true, metrics: ["posts_made_day"] } },
   scope: MASTODON_SCOPE,
   readTools: ["my_posts"],
   recipes: ["life-log", "plays-watches", "custom"],
+  ask: { tools: ["my_posts"], kind: "post", item: (o) => (o.kind === "reply" ? "comment" : "post") },
+  glance: { tools: ["my_posts"] },
+  activity: "what you posted",
   help: "Your profile link tells Athena which server you're on. It reads your own posts and replies, not boosts or private mentions.",
 });

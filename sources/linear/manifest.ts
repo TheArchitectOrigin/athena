@@ -39,5 +39,6 @@ export default defineSource({
     "get_milestone",
   ],
   recipes: ["work-activity", "work-sync", "custom"],
+  ask: { tools: ["list_issues", "get_issue", "list_comments", "list_documents", "get_document"] },
   help: "Signs in with your Linear account. You can paste a personal API key instead.",
 });

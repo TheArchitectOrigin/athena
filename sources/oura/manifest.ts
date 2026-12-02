@@ -28,5 +28,6 @@ export default defineSource({
   clientIdHint: "Client ID",
   readTools: ["daily_sleep", "daily_readiness", "daily_activity", "workouts", "sessions", "tags", "day_summary"],
   recipes: ["life-log", "plays-watches", "custom"],
+  activity: "your sleep and workouts",
   help: `Make an Oura app once at cloud.ouraring.com/oauth/applications. Athena reads your sleep, readiness, activity and workouts, your meditation and breathing sessions, and your coffee and alcohol tags, while your Oura Membership is active. ${SEALED}`,
 });

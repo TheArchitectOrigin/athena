@@ -9,13 +9,13 @@
  * written when asked. Every other import (Goodreads, Netflix) goes through
  * importToDays too.
  */
-import { AthenaInputError, getOwnerTimeZone, q } from "../../../lib/db";
-import { isValidDate, zonedToday } from "../../../lib/dates";
+import { getOwnerTimeZone, q } from "../../../lib/db";
+import { zonedToday } from "../../../lib/dates";
 import { MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "../../../lib/days";
 import { youtubeEntries } from "../../../lib/day-imports";
 import { collectionSource } from "../../../lib/connector-presets";
 import { listCollections, replaceDailyMetric, type Connector } from "../../../lib/connectors";
-import type { DayVideo, TakeoutDay } from "../../../lib/youtube-takeout";
+import type { TakeoutDay } from "../../../lib/youtube-takeout";
 
 /** Per request: whole days only, at most this many. */
 export const MAX_DAYS = 62;
@@ -65,34 +65,6 @@ export interface ImportResult {
   added_tracks: number;
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "");
-
-/** The request body's days, checked: whole days, real dates, video ids that are video ids. */
-export function readDays(raw: unknown): TakeoutDay[] {
-  if (!Array.isArray(raw) || !raw.length) throw new AthenaInputError("days: send at least one day");
-  if (raw.length > MAX_DAYS) throw new AthenaInputError(`days: at most ${MAX_DAYS} per request`);
-  const seen = new Set<string>();
-  let total = 0;
-  return raw.map((d) => {
-    const day = (d as { day?: unknown })?.day;
-    const videos = (d as { videos?: unknown })?.videos;
-    if (typeof day !== "string" || !isValidDate(day)) throw new AthenaInputError("days: each needs a day (YYYY-MM-DD)");
-    if (seen.has(day)) throw new AthenaInputError(`days: ${day} is in this request twice`);
-    seen.add(day);
-    if (!Array.isArray(videos) || !videos.length) throw new AthenaInputError(`days: ${day} has no videos`);
-    total += videos.length;
-    if (total > MAX_VIDEOS) throw new AthenaInputError(`days: at most ${MAX_VIDEOS} videos per request`);
-    return {
-      day,
-      videos: videos.map((v): DayVideo => {
-        const o = (v ?? {}) as Record<string, unknown>;
-        if (typeof o.id !== "string" || !/^[\w-]{11}$/.test(o.id)) throw new AthenaInputError(`days: ${day} has a video without a YouTube id`);
-        const count = typeof o.count === "number" && Number.isInteger(o.count) && o.count > 0 ? Math.min(o.count, 500) : 1;
-        return { id: o.id, title: str(o.title, 300), channel: str(o.channel, 120), count, music: o.music === true };
-      }),
-    };
-  });
-}
 
 export interface FoldResult {
   days_created: number;

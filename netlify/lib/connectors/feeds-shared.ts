@@ -12,11 +12,13 @@
  *
  * Nothing here logs a token, a URL with an account name in it, or a reply.
  */
+import type { SourceId } from "../../../sources/index";
 import { zonedParts, zonedToInstant, DEFAULT_TZ, isValidTimeZone } from "../../../lib/dates";
 import { ToolInputError, arg } from "./google-api";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 
-export type LifeService = "trakt" | "youtube" | "letterboxd" | "goodreads";
+/** The service a request is for: any source's id (sources/index.ts). */
+export type LifeService = SourceId;
 
 const REQUEST_TIMEOUT_MS = 20_000;
 /** Waits before each retry of a 429, a 5xx or a dropped connection. Tests shorten them. */

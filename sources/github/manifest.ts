@@ -33,5 +33,6 @@ export default defineSource({
     "list_branches",
   ],
   recipes: ["work-activity", "work-sync", "custom"],
+  ask: { tools: ["search_issues", "search_pull_requests", "issue_read", "pull_request_read"] },
   help: "GitHub's hosted MCP server. Paste a fine-grained personal access token with read-only access to the repositories you want collected.",
 });

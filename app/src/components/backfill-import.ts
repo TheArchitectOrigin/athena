@@ -7,7 +7,7 @@
  * The same shape as the Netflix import (netflix-import.ts, whose styles it
  * shares): steps to get the file, a picker, what's in it, progress, done.
  * The file is read here, on the device (lib/loop-csv.ts and friends), and
- * only what Days keeps goes to /api/days/import/:format, in batches. Every
+ * only what Days keeps goes to /api/import/:source, in batches. Every
  * request is safe to repeat, so stopping, losing the connection or importing
  * the same file again never adds anything twice.
  */
@@ -18,6 +18,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { request } from "../db/api";
+import { importPath, readZone, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { entriesFromZip, isZip } from "../lib/takeout-zip";
 import { FileTooBig, MAX_CSV_BYTES, readText, TOO_BIG } from "../lib/file-limits";
@@ -37,6 +38,9 @@ export type BackfillFormat = "loop" | "daylio" | "bearable" | "overcast" | "tfl"
 interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the file is read in them. */
+  tz?: string;
+  today?: string;
 }
 
 interface BatchResult {
@@ -58,10 +62,6 @@ const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
 const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** What a file holds, as the review shows it. */
@@ -98,7 +98,8 @@ interface Spec {
   /** Problems by reason. */
   wrong: string;
   empty: string;
-  read: (files: File[]) => Promise<Parsed>;
+  /** Read the files in the owner's zone, up to their today. */
+  read: (files: File[], o: { tz: string; today: string }) => Promise<Parsed>;
   /** The done screen's title and line. */
   done: (r: BatchResult) => { title: string; sub: string; extra: string[] };
 }
@@ -151,9 +152,9 @@ const SPECS: Record<BackfillFormat, Spec> = {
     unit: ["check-in", "check-ins"],
     wrong: "That isn't Loop's export. In Loop, open Settings, tap Export as CSV, and choose the zip it makes.",
     empty: "There are no ticks in that export yet.",
-    read: async (files) => {
+    read: async (files, o) => {
       const entries = (await Promise.all(files.map(async (f) => ((await isZip(f)) ? entriesFromZip(f, /(^|\/)(Checkmarks|Habits)\.csv$/i, { paths: true }) : [{ name: f.name, text: await readText(f, MAX_CSV_BYTES) }])))).flat();
-      const p = parseLoopExport(entries, { today: todayIso() });
+      const p = parseLoopExport(entries, { today: o.today });
       const done = p.days.reduce((k, d) => k + d.habits.filter((x) => x.done).length, 0);
       const skips = p.marks - done;
       const most = top(habitCounts(p.days));
@@ -187,8 +188,8 @@ const SPECS: Record<BackfillFormat, Spec> = {
     unit: ["entry", "entries"],
     wrong: "That isn't a Daylio export. In Daylio, open More, Export entries, and choose CSV.",
     empty: "There are no entries in that file.",
-    read: async (files) => {
-      const p = parseDaylio(await readText(files[0], MAX_CSV_BYTES), { today: todayIso() });
+    read: async (files, o) => {
+      const p = parseDaylio(await readText(files[0], MAX_CSV_BYTES), { today: o.today });
       const most = top(habitCounts(p.days));
       return {
         days: p.days,
@@ -227,8 +228,8 @@ const SPECS: Record<BackfillFormat, Spec> = {
     unit: ["day", "days"],
     wrong: "That isn't a Bearable export. In Bearable's settings, export your data as CSV and choose that file.",
     empty: "There's no mood, energy, symptom or factor in that file.",
-    read: async (files) => {
-      const p = parseBearable(await readText(files[0], MAX_CSV_BYTES), { today: todayIso() });
+    read: async (files, o) => {
+      const p = parseBearable(await readText(files[0], MAX_CSV_BYTES), { today: o.today });
       const most = top(habitCounts(p.days));
       return {
         days: p.days,
@@ -264,8 +265,8 @@ const SPECS: Record<BackfillFormat, Spec> = {
     unit: ["episode", "episodes"],
     wrong: "That isn't Overcast's export. On overcast.fm, open your account and download the extended OPML (All data).",
     empty: "That file has your podcasts but no played episodes. Download the extended OPML (All data), not the plain one.",
-    read: async (files) => {
-      const p = parseOvercast(await readText(files[0], MAX_CSV_BYTES), { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, today: todayIso() });
+    read: async (files, o) => {
+      const p = parseOvercast(await readText(files[0], MAX_CSV_BYTES), { tz: o.tz, today: o.today });
       const shows = new Map<string, number>();
       for (const d of p.days) for (const e of d.episodes) shows.set(e.show, (shows.get(e.show) ?? 0) + 1);
       const most = top(shows);
@@ -304,9 +305,9 @@ const SPECS: Record<BackfillFormat, Spec> = {
     unit: ["journey", "journeys"],
     wrong: "That isn't a TfL journey history. In your TfL account, open Journey history and download it as CSV.",
     empty: "That file has no journeys, only top-ups or payments.",
-    read: async (files) => {
+    read: async (files, o) => {
       const texts = await Promise.all(files.map((f) => readText(f, MAX_CSV_BYTES)));
-      const parses = texts.map((t) => parseTfl(t, { today: todayIso() }));
+      const parses = texts.map((t) => parseTfl(t, { today: o.today }));
       // Several weeks' files as one: each day's journeys once.
       const by = new Map<string, JourneyDay>();
       for (const p of parses)
@@ -348,7 +349,7 @@ const SPECS: Record<BackfillFormat, Spec> = {
 
 export const backfillSpec = (f: BackfillFormat) => SPECS[f];
 export const BACKFILL_FORMATS = Object.keys(SPECS) as BackfillFormat[];
-/** The import's memo id, as the server keeps it (import-routes.ts memoId). */
+/** The import's memo id, as the server keeps it (import-route.ts memoOf). */
 export const backfillMemoId = (f: BackfillFormat) => `file-${f}`;
 
 /** The five busiest months, as bars: proof it's your history, and when you logged most. */
@@ -382,7 +383,7 @@ function busiestMonths(p: Parsed): HTMLElement | null {
 export function openBackfillImport(format: BackfillFormat, changed?: () => void): void {
   const spec = SPECS[format];
   const body = h("div", { class: "ytimp grimp nfimp bfimp" });
-  const path = `/days/import/${format}`;
+  const path = importPath(sourceOfFormat(format));
   let target: Target | null = null;
   let targetLoad: Promise<Target | null> | null = null;
   let abort: AbortController | null = null;
@@ -477,7 +478,7 @@ export function openBackfillImport(format: BackfillFormat, changed?: () => void)
     await new Promise((r) => setTimeout(r, 60));
     let parsed: Parsed;
     try {
-      parsed = await spec.read(files);
+      parsed = await spec.read(files, readZone(await loadTarget()));
     } catch (err) {
       // Too big: the file itself, or a zip over takeout-zip.ts's limits.
       if (err instanceof FileTooBig || (err instanceof Error && /too big/.test(err.message))) stepsView(TOO_BIG);

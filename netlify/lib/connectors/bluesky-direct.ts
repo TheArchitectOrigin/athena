@@ -37,7 +37,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { blueskyRecent } from "./activity-recent";
 
 const HELP = "Paste your profile link, like https://bsky.app/profile/you.bsky.social, or just your handle.";
 
@@ -310,7 +309,6 @@ export async function openBluesky(connector: Connector, _secrets: ConnectorSecre
 export const blueskyAdapter: DirectAdapter = {
   id: "bluesky",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: blueskyRecent,
   handles: (c) => c.provider === "bluesky" && c.auth_type === "none",
   tools: () => BLUESKY_TOOLS,
   serverInfo: () => ({ website_url: "https://bsky.app/" }),

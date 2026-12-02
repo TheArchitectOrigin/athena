@@ -39,7 +39,6 @@ import {
   withItems,
   type LifeTool,
 } from "./lifelog-b-http";
-import { steamRecent } from "./activity-recent";
 
 export const STEAM_API_URL = "https://api.steampowered.com";
 
@@ -213,7 +212,6 @@ export async function openSteam(connector: Connector, secrets: ConnectorSecrets,
 export const steamAdapter: DirectAdapter = {
   id: "steam",
   /** Your activity: read every hour without a model (activity-recent.ts). */
-  recent: steamRecent,
   handles: (c) => c.provider === "steam" && c.auth_type === "token",
   tools: () => STEAM_TOOLS,
   serverInfo: () => ({ website_url: "https://store.steampowered.com/" }),
