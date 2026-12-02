@@ -32,8 +32,9 @@
 #    data: and blob: are pictures and files the app holds on this device.
 #  - connect-src: Athena's own API, the device's own files (blob:), and
 #    Talk's speech-to-text socket.
-#  - frame-src: rich-link players load only from these hosts (lib/embeds.ts
-#    EMBED_FRAME_HOSTS), after a tap. 'self' and blob: keep the attachment
+#  - frame-src: rich-link players load only from these hosts, after a tap:
+#    every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS), written
+#    here by `npm run sources:index`. 'self' and blob: keep the attachment
 #    viewer's PDF frame working.
 #  - frame-ancestors / X-Frame-Options: only Athena may frame Athena.
 [[headers]]

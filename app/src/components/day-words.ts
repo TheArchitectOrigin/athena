@@ -8,6 +8,8 @@
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
 import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
 import { entrySourceName, manifestOf } from "../../../lib/capabilities/plays-registry";
+import { receiptService } from "../../../lib/sources/types";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Dates ----------
@@ -142,31 +144,27 @@ export const KIND_FILTER: Partial<Record<EntryKind, string>> = {
 };
 
 /**
- * Names for entry sources that aren't a source in sources/: the Apple Health Shortcut, receipts read from email,
- * entries added by hand and older spellings. Every other name comes from the source's manifest.
+ * Names for entry sources that aren't a source in sources/: the Apple Health Shortcut, entries added by hand and
+ * older spellings. Every other name comes from the source's manifest, and a receipt's from its sender's line.
  */
 const OTHER_NAMES: Record<string, string> = {
   "chess.com": "Chess.com",
   pocket: "Pocket",
   apple_health: "Apple Health",
-  uber: "Uber",
-  bolt: "Bolt",
-  ubereats: "Uber Eats",
-  deliveroo: "Deliveroo",
-  justeat: "Just Eat",
   manual: "Added by hand",
 };
 
-export const sourceName = (s: string) => entrySourceName(s.toLowerCase()) ?? OTHER_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
+/** Every receipt sender sources declare, by the service its entries are from ("ubereats"). */
+const RECEIPT_SENDERS = new Map(SOURCE_MANIFESTS.flatMap((m) => m.receipts?.senders ?? []).map((r) => [receiptService(r), r] as const));
 
-/** What an "Also" entry is: a TfL journey, a ride (Uber, Bolt), a takeaway (Uber Eats, Deliveroo, Just Eat), or something else. */
+export const sourceName = (s: string) => entrySourceName(s.toLowerCase()) ?? RECEIPT_SENDERS.get(s.toLowerCase())?.name ?? OTHER_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
+
+/** What an "Also" entry is: a TfL journey, a ride or a takeaway (from a receipt sender's kind), or something else. */
 export type AlsoSort = "journey" | "ride" | "takeaway" | "other";
-const RIDES = new Set(["uber", "bolt"]);
-const TAKEAWAYS = new Set(["ubereats", "deliveroo", "justeat"]);
 
 export function alsoSort(e: Pick<DayEntry, "source" | "group">): AlsoSort {
-  if (RIDES.has(e.source)) return "ride";
-  if (TAKEAWAYS.has(e.source)) return "takeaway";
+  const kind = RECEIPT_SENDERS.get(e.source)?.kind;
+  if (kind === "ride" || kind === "takeaway") return kind;
   if (manifestOf(e.source)?.capabilities["transit.route"] || e.group === "commute") return "journey";
   return "other";
 }

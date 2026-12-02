@@ -12,6 +12,8 @@
  *  - order: its place in the "Add an account" directory.
  *  - regions, hosts: where it's useful and which hosts it calls.
  *  - dues, notifications: what it can tell the owner (lib/proactive/).
+ *  - receipts, embeds, savedKinds: the receipt emails it sends, the players its links have, and what its links are
+ *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -23,6 +25,9 @@ import type { HabitsMeta } from "../capabilities/habits";
 import type { ImporterMeta } from "../capabilities/importer";
 import type { ChatDraftsMeta, ChatMeta } from "../capabilities/chat";
 import type { ParcelsCapability } from "../capabilities/parcels";
+import type { ReceiptParser } from "../receipts-kit";
+import type { Embed, EmbedKind } from "../embeds";
+import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -190,6 +195,70 @@ export interface SourceAppMeta {
   trigger?: { label: string; kind: string; when: string; order: number };
 }
 
+/** What a receipt is: a ride, a takeaway, or an order from a shop. */
+export type ReceiptKind = "ride" | "takeaway" | "order";
+
+/** One kind of receipt email a source sends. */
+export interface ReceiptSender {
+  /** The domain its receipts come from, subdomains included: "example.com". Several when it sends from more than one. */
+  from: string | string[];
+  kind: ReceiptKind;
+  /** How the owner sees it: "Example Rides". Days show it on the entry. */
+  name: string;
+}
+
+/** The receipt emails a source sends, and (sources/<id>/receipts.ts) its own reading of them. */
+export interface ReceiptsMeta {
+  senders: ReceiptSender[];
+  /** Without one, each sender's receipts get the generic reading (lib/receipts-kit.ts readReceipt). */
+  parse?: ReceiptParser;
+}
+
+/** The id a sender's receipts are stored under, from its name: "Uber Eats" → "ubereats". */
+export const receiptService = (s: Pick<ReceiptSender, "name">): string => s.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * A player for a provider's links in a note (lib/embeds.ts). One line takes `from` and `to`: the address as host and
+ * path with {name} parts ("video.example.com/v/{id}", subdomains of the host included) and the player's address
+ * with the same parts. A provider whose addresses need more takes `read` instead.
+ */
+export interface EmbedRule {
+  /** Stable: "loom". Stored with the link. */
+  provider: string;
+  name: string;
+  /** What it plays, for the button on its still: Play (video), Listen (audio), Open map, Open file (canvas). */
+  kind: EmbedKind;
+  /** Anyone's published site (Framer): "Open site", and its frame can't open new tabs. */
+  site?: true;
+  /** The colour of the letter standing in for its icon. */
+  mark: string;
+  /** Every host its player loads from, for the CSP's frame-src (netlify.toml, npm run sources:index). Empty for a map. */
+  frames: string[];
+  from?: string;
+  to?: string;
+  /** Width over height; 16/9 unless `height` is given. */
+  aspect?: number;
+  /** CSS pixels, for a player that's a fixed-height row. */
+  height?: number;
+  /** The iframe's allow list. Defaults by kind. */
+  allow?: string;
+  read?: (u: URL, host: string) => Omit<Embed, "provider"> | null;
+}
+
+/**
+ * What a saved link is from its address alone (lib/saved-kinds.ts). One line: the host (after www., m. or mobile.;
+ * a RegExp for several), the path, and the type. `fact` reads the path's first group as an IMDb id or an ISBN; when
+ * the group is there and isn't one, the line doesn't match. `read` is for an address that needs more.
+ */
+export interface SavedKindRule {
+  host: string | RegExp;
+  path?: RegExp;
+  type?: SavedThing;
+  fact?: "imdb" | "isbn";
+  facts?: SavedFacts;
+  read?: (url: URL) => Detected | null;
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
@@ -247,6 +316,12 @@ export interface SourceManifest extends ConnectorPreset {
   /** Dates it keeps in Life admin, by kind ("inspection", "tax"). */
   dues?: Record<string, DueKind>;
   notifications?: SourceNotification[];
+  /** The receipt emails it sends. */
+  receipts?: ReceiptsMeta;
+  /** Players for its links in a note. */
+  embeds?: EmbedRule[];
+  /** What its links are when saved. */
+  savedKinds?: SavedKindRule[];
 }
 
 /**
