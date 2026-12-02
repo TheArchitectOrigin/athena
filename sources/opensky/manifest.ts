@@ -1,5 +1,6 @@
-// OpenSky: live flight times with no key (netlify/lib/connectors/flights-direct.ts, netlify/lib/live-flights.ts).
+// OpenSky: live flight times with no key (./api.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { FlightsCapability } from "../../lib/capabilities/flights";
 import { OPENSKY_API_URL } from "../../lib/presets/flights";
 
 export default defineSource({
@@ -15,7 +16,7 @@ export default defineSource({
   url: OPENSKY_API_URL,
   auth: "none",
   connections: [{ id: "open", auth: "none", via: "direct", provides: ["flights"] }],
-  capabilities: { flights: { has: { gates: false, schedule: false, terminal: false } } },
+  capabilities: { flights: { has: { gates: false, schedule: false, terminal: false } } satisfies FlightsCapability },
   scope: "",
   readTools: [],
   recipes: [],

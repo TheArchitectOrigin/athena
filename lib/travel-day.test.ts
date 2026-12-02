@@ -46,7 +46,7 @@ const show = booking({ kind: "event", title: "Fado", starts_at: at("21:00", DAY,
 const tomorrow = booking({ kind: "train", title: "LNER", starts_at: at("09:00", "2026-11-10") });
 const trip = { id: "t", title: "Lisbon", starts_on: DAY, ends_on: "2026-11-12", bookings: [hotel, show, flight, car, train, tomorrow] };
 
-const lateTrain: TrainStatus = { from: "PAD", to: "BRI", scheduled: "07:10", expected: "07:22", late: 12, state: "late", platform: "4", destination: "Bristol Temple Meads", reason: null, checked_at: at("06:50") };
+const lateTrain: TrainStatus = { source: "national_rail", from: "PAD", to: "BRI", scheduled: "07:10", expected: "07:22", late: 12, state: "late", platform: "4", destination: "Bristol Temple Meads", reason: null, checked_at: at("06:50") };
 // A status with every field filled, as a provider with schedules would give: the words cover them all.
 const onTime: FlightStatus = { provider: "opensky", flight: "BA 432", state: "on_time", late: 0, scheduled: "10:40", expected: null, arrives: null, gate: "B32", terminal: "5", belt: null, checked_at: at("09:20") };
 
@@ -185,7 +185,7 @@ test("the day's summary and the Tube line", () => {
   const legs = travelLegs([trip], DAY, TZ);
   assert.equal(travelledLine(legs), "GWR to Bristol, BA 432 to Lisbon, Hertz car hire and Memmo Alfama.");
   assert.equal(tubeLine([]), null);
-  assert.equal(tubeLine([{ id: "elizabeth", name: "Elizabeth line", severity: 3, description: "part suspended", reason: null }]), "Elizabeth line: part suspended");
+  assert.equal(tubeLine([{ id: "elizabeth", name: "Elizabeth line", level: "severe", description: "part suspended", reason: null }]), "Elizabeth line: part suspended");
 });
 
 test("the briefing words a flight with live times, and a train as before", async () => {

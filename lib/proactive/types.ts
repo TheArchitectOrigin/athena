@@ -103,7 +103,21 @@ export interface ProactiveInput {
    * (netlify/lib/proactive/directions.ts: TfL in London, Google Routes elsewhere) or the distance estimate (lib/proactive/travel.ts),
    * and, by public transport, the owner's usual TfL lines that aren't on Good Service (lib/briefing-run.ts loadCommute).
    */
-  travel: Record<string, { minutes: number; mode: TravelMode; from: string; disruption?: string | null; source?: "tfl" | "google" | "estimate" | "none"; rechecked?: boolean } | undefined>;
+  travel: Record<
+    string,
+    | {
+        minutes: number;
+        mode: TravelMode;
+        from: string;
+        disruption?: string | null;
+        /** A planner's storage key ("tfl"), "estimate" from the distance, or "none" (a drive with no planner that times drives). */
+        source?: string;
+        /** A live planner's name, for the why: "TfL's Journey Planner". Set only when a planner answered. */
+        planner?: string;
+        rechecked?: boolean;
+      }
+    | undefined
+  >;
   /** Keys of things the owner closed: a dismissed nudge, a thread marked done. */
   closed: Set<string>;
   /** Life admin renewals with a date in the next while, for Due soon (due.ts). Never a registration. */

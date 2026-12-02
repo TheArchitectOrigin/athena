@@ -10,7 +10,8 @@ const daily = {
   temperature_2m_min: [6.2, null],
   precipitation_sum: [4.26, 0],
   precipitation_probability_max: [85, 10],
-  wind_speed_10m_max: [17.8, 9.1],
+  // m/s
+  wind_speed_10m_max: [8, 4.1],
   sunrise: ["2026-11-12T07:14", "2026-11-13T07:16"],
   sunset: ["2026-11-12T16:17", "2026-11-13T16:15"],
 };
@@ -24,7 +25,7 @@ test("the forecast: rounded coordinates and the dates out, plain days back, a da
   assert.equal(u.searchParams.get("latitude"), "51.51");
   assert.equal(u.searchParams.get("longitude"), "-0.13");
   assert.equal(u.searchParams.get("start_date"), "2026-11-12");
-  assert.deepEqual(days, [{ date: "2026-11-12", sky: "rain", high: 11, low: 6, rain_mm: 4.3, rain_chance: 85, wind_mph: 18, sunrise: "07:14", sunset: "16:17" }]);
+  assert.deepEqual(days, [{ date: "2026-11-12", sky: "rain", high: 11, low: 6, rain_mm: 4.3, rain_chance: 85, wind_ms: 8, sunrise: "07:14", sunset: "16:17" }]);
   assert.equal(await forecastDays({ lat: 1, lng: 1 }, { from: "2026-11-12", to: "2026-11-12", fetch: (async () => new Response("no", { status: 500 })) as unknown as typeof fetch }), null);
 });
 
@@ -46,7 +47,7 @@ test("Ask's weather tool: a named town's forecast with its hours for one day, ci
   const fetchImpl = (async (url: string) => {
     asked.push(String(url));
     if (String(url).includes("geocoding")) return new Response(JSON.stringify({ results: [{ latitude: 38.72, longitude: -9.13, name: "Lisbon", country: "Portugal" }] }));
-    if (String(url).includes("hourly=")) return new Response(JSON.stringify({ hourly: { time: ["2026-11-12T06:00", "2026-11-12T07:00"], temperature_2m: [8, 9.4], precipitation: [0, 0.2], precipitation_probability: [5, 40], wind_speed_10m: [6, 7.7] } }));
+    if (String(url).includes("hourly=")) return new Response(JSON.stringify({ hourly: { time: ["2026-11-12T06:00", "2026-11-12T07:00"], temperature_2m: [8, 9.4], precipitation: [0, 0.2], precipitation_probability: [5, 40], wind_speed_10m: [2.7, 3.4] } }));
     return new Response(JSON.stringify({ daily: { ...daily, time: ["2026-11-12"] } }));
   }) as unknown as typeof fetch;
   const cited: string[] = [];

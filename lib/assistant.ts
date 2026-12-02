@@ -93,8 +93,8 @@ import { applyTrackerUndo, isTrackerUndo, READ_TOOL_NAMES, READ_TOOLS, ReadTools
 import { addBooking, bookingFields, createPurchase, createTrip, editBooking, editPurchase, getBooking, getPurchase, getTrip, listBookingsStarting, purchaseFields, updateTrip, type Booking, type BookingFields, type Purchase, type PurchaseFields } from "./trips";
 import { BOOKING_LABEL, PURCHASE_LABEL, bookingName, bookingStart, purchaseName, tripLabel } from "./trip-text";
 import { LIVE_AFTER_MINUTES, trainStatusReport } from "./live-travel-text";
-import { liveTravelConfigured, trainStatus } from "../netlify/lib/live-travel";
-import { DEFAULT_PROVIDER, flightStatus } from "../netlify/lib/live-flights";
+import { boardName, liveTravelConfigured, trainStatus } from "../netlify/lib/live-travel";
+import { flightSource, flightStatus } from "../netlify/lib/live-flights";
 import { FLIGHT_AFTER_MINUTES, flightStatusReport } from "./flight-text";
 import { loadCommute } from "./briefing-run";
 import { trackingLink } from "./carriers";
@@ -1794,7 +1794,7 @@ export class Session {
         });
       }
       case "train_status": {
-        // Read-only: the departure board and TfL's status list, sent nothing but station codes (netlify/lib/live-travel.ts).
+        // Read-only: a departure board and a line status list, sent nothing but station codes (netlify/lib/live-travel.ts).
         const { booking_id } = inputs.train_status.parse(raw);
         const on = liveTravelConfigured();
         const today = zonedToday(this.now, this.tz);
@@ -1814,12 +1814,13 @@ export class Session {
             tz: this.tz,
             on,
             lookup: (b) => trainStatus(b, { now: this.now }),
+            board: (b) => boardName(b, { now: this.now }),
             commute: () => loadCommute(today),
           }),
         );
       }
       case "flight_status": {
-        // Read-only: OpenSky, sent only the area around an airport (netlify/lib/live-flights.ts).
+        // Read-only: the flights source (OpenSky, sent only the area around an airport: netlify/lib/live-flights.ts).
         const { booking_id } = inputs.flight_status.parse(raw);
         const today = zonedToday(this.now, this.tz);
         let flights: Booking[];
@@ -1833,7 +1834,9 @@ export class Session {
             .filter((b) => b.kind === "flight" && (Date.parse(String(b.ends_at ?? b.starts_at)) + FLIGHT_AFTER_MINUTES * 60_000 >= this.now.getTime()))
             .slice(0, 3);
         }
-        return JSON.stringify(await flightStatusReport(flights, { now: this.now, today, tz: this.tz, provider: DEFAULT_PROVIDER.id, lookup: (b) => flightStatus(b, { now: this.now }) }));
+        const source = await flightSource({ now: this.now }).catch(() => null);
+        if (!source) return JSON.stringify({ flights: [], flights_note: "No live flights source is set up." });
+        return JSON.stringify(await flightStatusReport(flights, { now: this.now, today, tz: this.tz, provider: source.id, lookup: (b) => flightStatus(b, { now: this.now }, source) }));
       }
       case "car_details": {
         // Read-only: what the daily sync left (lib/car-store.ts). The registration stays out of the answer.

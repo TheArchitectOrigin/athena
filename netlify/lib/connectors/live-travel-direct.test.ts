@@ -2,12 +2,20 @@
 // "Check connection" for Google Maps routes, TfL and National Rail: one small read-only call each, fetch stubbed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHECK_FROM, CHECK_TO, checkTravelKey, liveTravelAdapter, TFL_CHECK_URL, TravelKeyError } from "./live-travel-direct";
+import { checkKey, keyAdapter, TravelKeyError, type KeyCheck } from "./live-travel-direct";
 import { directFor } from "./direct";
-import { GOOGLE_ROUTES_URL } from "../proactive/directions";
-import { RDM_BOARD_URL } from "../live-travel";
+import { CHECK_FROM, CHECK_TO, GOOGLE_ROUTES_URL } from "../../../sources/google-routes/api";
+import { RDM_BOARD_URL } from "../../../sources/national-rail/board";
+import { TFL_CHECK_URL } from "../../../sources/tfl/api";
+import { googleKey } from "../../../sources/google-routes/server";
+import { tflKey } from "../../../sources/tfl/server";
+import { nationalRailKey } from "../../../sources/national-rail/server";
 import { presetFor } from "../../../lib/connector-presets";
-import { TRAVEL_KEY_PROVIDERS } from "../../../lib/presets/live-travel";
+import { TRAVEL_KEY_PROVIDERS } from "../travel-key";
+
+const SPECS: Record<string, KeyCheck> = { "google-routes": googleKey, tfl: tflKey, "national-rail": nationalRailKey };
+const checkTravelKey = (kind: string, key: string, f: typeof fetch) => checkKey(SPECS[kind], key, f);
+const liveTravelAdapter = keyAdapter(tflKey);
 
 function stub(status = 200, body: unknown = {}) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
@@ -59,21 +67,22 @@ test("National Rail: one row of King's Cross's board, key in the x-apikey header
 
 test("a refused key asks the owner to fix it, and the message never holds the key", async () => {
   for (const [kind, status] of [["google-routes", 400], ["google-routes", 403], ["tfl", 401], ["national-rail", 403]] as const) {
-    const err = await checkTravelKey(kind, KEY, stub(status).f).then(() => null, (e) => e);
+    const err = await checkTravelKey(kind, KEY, stub(status).f).then(() => null, (e: TravelKeyError) => e);
     assert.ok(err instanceof TravelKeyError, `${kind} ${status}`);
     assert.equal(err.owner, true);
     assert.ok(!err.message.includes(KEY));
     assert.deepEqual(liveTravelAdapter.failure(err)?.status, "needs_auth");
     assert.equal(liveTravelAdapter.accountProblem(err), true);
   }
-  const busy = await checkTravelKey("tfl", KEY, stub(503).f).then(() => null, (e) => e);
-  assert.equal(busy.owner, false);
+  const busy = await checkTravelKey("tfl", KEY, stub(503).f).then(() => null, (e: TravelKeyError) => e);
+  assert.equal(busy?.owner, false);
   assert.equal(liveTravelAdapter.failure(busy)?.status, "error");
-  const empty = await checkTravelKey("tfl", "  ", stub().f).then(() => null, (e) => e);
-  assert.equal(empty.owner, true);
+  const empty = await checkTravelKey("tfl", "  ", stub().f).then(() => null, (e: TravelKeyError) => e);
+  assert.equal(empty?.owner, true);
 });
 
 test("each preset is a paste-a-key travel source Athena reads itself: no tools, no recipe", () => {
+  assert.deepEqual([...TRAVEL_KEY_PROVIDERS].sort(), ["google-routes", "national-rail", "tfl"], "the registry's keyed live sources");
   for (const id of TRAVEL_KEY_PROVIDERS) {
     const p = presetFor(id);
     assert.equal(p.id, id);

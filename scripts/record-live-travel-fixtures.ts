@@ -8,7 +8,8 @@
  * same as the app: station codes, a window and the key. Keys are never written out.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { RDM_BOARD_URL, TFL_STATUS_URL } from "../netlify/lib/live-travel";
+import { RDM_BOARD_URL } from "../sources/national-rail/board";
+import { TFL_STATUS_URL } from "../sources/tfl/api";
 
 const [from = "PAD", to = "BRI"] = process.argv.slice(2).map((s) => s.toUpperCase());
 const dir = new URL("../lib/fixtures/recorded/", import.meta.url);

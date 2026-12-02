@@ -1,5 +1,6 @@
-// National Rail: live departures for booked trains, with the owner's key (live-travel-direct.ts, live-travel.ts).
+// National Rail: live departures for booked trains, with the owner's key (./board.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { DeparturesCapability } from "../../lib/capabilities/transit";
 
 export default defineSource({
   id: "national-rail",
@@ -14,7 +15,7 @@ export default defineSource({
   url: "https://api1.raildata.org.uk",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["transit.departures"] }],
-  capabilities: { "transit.departures": { stations: "CRS" } },
+  capabilities: { "transit.departures": { name: "National Rail", stations: "CRS" } satisfies DeparturesCapability },
   scope: "",
   readTools: [],
   recipes: [],

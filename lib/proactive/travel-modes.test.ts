@@ -4,7 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_PROACTIVE, MAX_TRAVEL_CHOICES, mergeProactive, readProactive } from "./gate";
 import { leaveBy } from "./rules";
-import { estimateFor, plannerFor, travelModeFor } from "./travel";
+import { estimateFor, travelModeFor } from "./travel";
+import { pickPlanner, type PlannerOffer, type RouteCapability, type RouteImplementation } from "../capabilities/transit";
+import { tflRoute } from "../../sources/tfl/api";
+import { googleRoute } from "../../sources/google-routes/api";
 import { NO_DRIVE_TIME, type InputEvent, type ProactiveInput } from "./types";
 
 test("the usual way, and a journey's own choice over it", () => {
@@ -27,13 +30,22 @@ test("the usual way, and a journey's own choice over it", () => {
 });
 
 test("which planner: a drive is Google's or nothing, never TfL; the rest TfL in London, else Google", () => {
-  const all = { london: true, tfl: true, google: true };
-  assert.equal(plannerFor("drive", all), "google");
-  assert.equal(plannerFor("drive", { ...all, google: false }), "no_key");
-  assert.equal(plannerFor("transit", all), "tfl");
-  assert.equal(plannerFor("walk", all), "tfl");
-  assert.equal(plannerFor("cycle", { ...all, london: false }), "google");
-  assert.equal(plannerFor("transit", { london: false, tfl: true, google: false }), null);
+  const offer = (id: string, regions: "*" | string[], order: number, capability: RouteCapability, implementation: RouteImplementation): PlannerOffer => ({ id, source: id.replace(/-/g, "_"), label: id, regions, order, capability, implementation, key: "k" });
+  const tfl = offer("tfl", ["GB"], 780, { name: "TfL's Journey Planner", modes: ["transit", "walk", "cycle"] }, tflRoute);
+  const google = offer("google-routes", "*", 770, { name: "Google Maps", modes: ["transit", "walk", "cycle", "drive"], trafficAware: true, billed: true }, googleRoute);
+  const london = { from: { lat: 51.5362, lng: -0.1033 }, to: { lat: 51.5354, lng: -0.1246 } };
+  const bristol = { from: { lat: 51.4545, lng: -2.5879 }, to: { lat: 51.4645, lng: -2.6177 } };
+  const id = (p: ReturnType<typeof pickPlanner>) => (typeof p === "object" && p ? p.id : p);
+  for (const country of ["GB", null]) {
+    assert.equal(id(pickPlanner([tfl, google], { ...london, mode: "drive" }, country)), "google-routes");
+    assert.equal(id(pickPlanner([tfl], { ...london, mode: "drive" }, country)), "no_key");
+    assert.equal(id(pickPlanner([tfl, google], { ...london, mode: "transit" }, country)), "tfl");
+    assert.equal(id(pickPlanner([tfl, google], { ...london, mode: "walk" }, country)), "tfl");
+    assert.equal(id(pickPlanner([tfl, google], { ...bristol, mode: "cycle" }, country)), "google-routes");
+    assert.equal(id(pickPlanner([tfl], { ...bristol, mode: "transit" }, country)), null);
+  }
+  // One end outside London: TfL doesn't cover the journey.
+  assert.equal(id(pickPlanner([tfl, google], { from: london.from, to: bristol.to, mode: "transit" }, "GB")), "google-routes");
 });
 
 test("estimates: on foot and by bike from the distance, public transport as before, and no estimate for a drive", () => {
@@ -64,7 +76,7 @@ const input = (now: string, travel: ProactiveInput["travel"]): ProactiveInput =>
 });
 
 test("leave by, driving with Google: by car, in the traffic now", () => {
-  const [n] = leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 25, mode: "drive", from: "around Bristol", source: "google" } }));
+  const [n] = leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 25, mode: "drive", from: "around Bristol", source: "google_routes", planner: "Google Maps" } }));
   assert.equal(n.title, "Leave in 10 minutes: drive to Dishoom by 13:00");
   assert.equal(n.body, "Lunch with Priya at Dishoom. About 25 minutes by car.");
   assert.ok(n.why.some((w) => w.startsWith("Google Maps gives 25 minutes by car in the traffic now")));
@@ -83,7 +95,7 @@ test("leave by, driving with no Google key: no time, an hour ahead, and how to a
 
 test("leave by, on foot and by bike", () => {
   assert.match(leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 25, mode: "cycle", from: "home", source: "estimate" } }))[0].body, /25 minutes by bike/);
-  assert.match(leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 25, mode: "walk", from: "home", source: "google" } }))[0].body, /25 minutes on foot/);
+  assert.match(leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 25, mode: "walk", from: "home", source: "google_routes", planner: "Google Maps" } }))[0].body, /25 minutes on foot/);
 });
 
 test("a drive's traffic recheck: once, 30 to 15 minutes before leaving, on an answer at least 15 minutes old", async () => {
@@ -91,7 +103,7 @@ test("a drive's traffic recheck: once, 30 to 15 minutes before leaving, on an an
   const MIN = 60_000;
   const start = Date.parse("2026-11-09T13:00:00Z");
   // 25 minutes by car + 5 spare: leave at 12:30.
-  const hit = { at: start - 90 * MIN, route: { minutes: 25, mode: "drive" as const, source: "google" } };
+  const hit = { at: start - 90 * MIN, route: { minutes: 25, mode: "drive" as const, source: "google_routes" } };
   const at = (hhmm: string) => Date.parse(`2026-11-09T${hhmm}:00Z`);
   assert.equal(recheckDue(hit, start, at("11:55"), 5), false, "35 minutes before leaving: too early");
   assert.equal(recheckDue(hit, start, at("12:00"), 5), true, "30 minutes before leaving");
@@ -100,12 +112,11 @@ test("a drive's traffic recheck: once, 30 to 15 minutes before leaving, on an an
   assert.equal(recheckDue({ ...hit, at: at("11:50") }, start, at("12:00"), 5), false, "answer only 10 minutes old");
   assert.equal(recheckDue({ ...hit, rechecked: true }, start, at("12:05"), 5), false, "only one recheck");
   assert.equal(recheckDue({ ...hit, route: { ...hit.route, mode: "transit" as const } }, start, at("12:05"), 5), false, "drives only");
-  assert.equal(recheckDue({ ...hit, route: { ...hit.route, source: "tfl" } }, start, at("12:05"), 5), false, "Google only");
   assert.equal(recheckDue({ ...hit, route: null }, start, at("12:05"), 5), false);
 });
 
 test("leave by after a recheck: the why says the traffic was checked again", () => {
-  const [n] = leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 30, mode: "drive", from: "around Bristol", source: "google", rechecked: true } }));
+  const [n] = leaveBy(input("2026-11-09T12:20:00Z", { "e-lunch": { minutes: 30, mode: "drive", from: "around Bristol", source: "google_routes", planner: "Google Maps", rechecked: true } }));
   assert.equal(n.title, "Leave in 5 minutes: drive to Dishoom by 13:00");
   assert.ok(n.why.includes("Athena asked Google Maps again for the traffic close to when you'd leave."));
 });

@@ -1,5 +1,6 @@
-// Google Maps: journey times for Leave by, with the owner's Routes API key (live-travel-direct.ts, directions.ts).
+// Google Maps: journey times for Leave by, with the owner's Routes API key (./api.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { RouteCapability } from "../../lib/capabilities/transit";
 
 export default defineSource({
   id: "google-routes",
@@ -14,7 +15,7 @@ export default defineSource({
   url: "https://routes.googleapis.com",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["transit.route"] }],
-  capabilities: { "transit.route": { modes: ["transit", "walk", "drive"], billed: true } },
+  capabilities: { "transit.route": { name: "Google Maps", modes: ["transit", "walk", "cycle", "drive"], trafficAware: true, billed: true } satisfies RouteCapability },
   scope: "",
   readTools: [],
   recipes: [],

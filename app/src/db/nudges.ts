@@ -66,15 +66,15 @@ export async function unmuteRule(rule: RuleId): Promise<void> {
   await request("/nudges/unmute", { method: "POST", body: JSON.stringify({ rule }) });
 }
 
-/** Is a TfL or Google Maps key set up for Leave by (Sources → Places and travel)? Yes or no only. */
+/** Is a journey planner set up for Leave by (Sources → Places and travel), and one that times drives? Yes or no only. */
 export interface JourneyPlanners {
-  tfl: boolean;
-  google: boolean;
+  any: boolean;
+  drive: boolean;
 }
 
 export async function fetchProactive(): Promise<{ prefs: ProactivePrefs; mutes: Partial<Record<RuleId, string>>; planners?: JourneyPlanners }> {
   // Sample data has no journey planner, so Leave by says how to add one.
-  if (isSampleMode()) return { prefs: sample.prefs, mutes: Object.fromEntries(sample.muted), planners: { tfl: false, google: false } };
+  if (isSampleMode()) return { prefs: sample.prefs, mutes: Object.fromEntries(sample.muted), planners: { any: false, drive: false } };
   return request("/nudges/prefs");
 }
 

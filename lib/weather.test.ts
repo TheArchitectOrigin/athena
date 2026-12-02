@@ -100,7 +100,7 @@ test("today's forecast: rounded coordinates out, the waking hours back", async (
   assert.equal(hours.length, 16, "07:00 to 22:00");
   assert.equal(hours[0].time, "07:00");
   assert.equal(hours[hours.length - 1].time, "22:00");
-  assert.deepEqual(hours.find((h) => h.time === "17:00"), { time: "17:00", temp: 9.8, rain: 1.8, chance: 85, wind: 17.9 });
+  assert.deepEqual(hours.find((h) => h.time === "17:00"), { time: "17:00", temp: 9.8, rain: 1.8, chance: 85, wind_ms: 8 });
 });
 
 test("today's forecast: null when Open-Meteo fails, errors or sends nothing usable", async () => {

@@ -22,8 +22,8 @@
 
 import { zonedParts, zonedToInstant } from "./dates";
 import { bookingEnd, bookingName, bookingStart, cityName, type BookingLike, type TripLike } from "./trip-text";
-import { liveCandidate, statusWords, trainChip, type LineStatus, type TrainStatus } from "./live-travel-text";
-import { bookingFlight, flightCandidate, flightChip, flightWords, FLIGHT_AHEAD_MINUTES, FLIGHT_AFTER_MINUTES, PROVIDER_NAME, type ChipTone, type FlightProviderId, type FlightStatus } from "./flight-text";
+import { boardSourceName, liveCandidate, statusWords, trainChip, type LineStatus, type TrainStatus } from "./live-travel-text";
+import { bookingFlight, flightCandidate, flightChip, flightWords, FLIGHT_AHEAD_MINUTES, FLIGHT_AFTER_MINUTES, flightSourceName, type ChipTone, type FlightStatus } from "./flight-text";
 import { LIVE_AFTER_MINUTES, LIVE_AHEAD_MINUTES, lineLine } from "./live-travel-text";
 
 export type LegKind = "train" | "flight" | "coach" | "ferry" | "car" | "hotel";
@@ -44,10 +44,10 @@ export type LegLive = { kind: "train"; status: TrainStatus } | { kind: "flight";
 
 export interface TravelLive {
   live: Record<string, LegLive>;
-  /** The owner's usual Tube lines that aren't on Good Service (empty when fine, off, or unknown). */
+  /** The owner's usual lines that aren't running normally (empty when fine, off, or unknown). */
   lines: LineStatus[];
-  /** Which provider answered for flights. */
-  flights: FlightProviderId;
+  /** Which source answers for flights (its storage key), or null when there's none. */
+  flights: string | null;
   checked_at: string;
 }
 
@@ -213,13 +213,13 @@ export function legView(l: Leg, live: LegLive | undefined, now: Date, tz: string
   let expected: string | null = null;
   if (live?.kind === "train") {
     const c = trainChip(live.status);
-    chip = { label: c.label, tone: c.tone, title: `National Rail, checked at ${checked(live.status.checked_at)}` };
+    chip = { label: c.label, tone: c.tone, title: `${boardSourceName(live.status.source)}, checked at ${checked(live.status.checked_at)}` };
     where = c.platform ? `Platform ${c.platform}` : null;
     expected = live.status.state === "late" ? live.status.expected : null;
   } else if (live?.kind === "flight") {
     const s = live.status;
     const c = flightChip(s);
-    chip = { label: c.label, tone: c.tone, title: `${PROVIDER_NAME[s.provider]}, checked at ${checked(s.checked_at)}` };
+    chip = { label: c.label, tone: c.tone, title: `${flightSourceName(s.provider)}, checked at ${checked(s.checked_at)}` };
     where =
       s.state === "landed"
         ? s.belt
@@ -263,7 +263,7 @@ export function travelledLine(legs: Leg[]): string {
   return `${list}.`;
 }
 
-/** The quiet line under the strip when the owner's usual lines aren't on Good Service: "Elizabeth line: part suspended · Jubilee line: minor delays". */
+/** The quiet line under the strip when the owner's usual lines aren't running normally: "Elizabeth line: part suspended · Jubilee line: minor delays". */
 export function tubeLine(lines: LineStatus[]): string | null {
   return lines.length ? lines.slice(0, 3).map(lineLine).join(" · ") : null;
 }

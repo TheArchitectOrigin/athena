@@ -8,6 +8,9 @@
  */
 import { metres } from "../places-visits";
 import type { TravelMode } from "./types";
+import { SOURCE_MANIFESTS } from "../../sources/index";
+import { storageKeyOf } from "../sources/types";
+import type { RouteCapability } from "../capabilities/transit";
 
 const WALK_METRES = 1_500;
 /** 4.8 km/h. */
@@ -45,15 +48,12 @@ export function estimateFor(mode: TravelMode, from: { lat: number; lng: number }
 }
 
 /**
- * Which planner times a journey: TfL inside London for public transport, on
- * foot and by bike; Google elsewhere, and for every drive (traffic-aware).
- * "no_key" is a drive with no Google key: never public transport instead.
- * null: no planner, so the distance estimate.
+ * A journey planner's name, for Leave by's "why": "TfL's Journey Planner", "Google Maps". From its manifest
+ * (capabilities["transit.route"].name), by storage key; null for a source that isn't one.
  */
-export function plannerFor(mode: TravelMode, ctx: { london: boolean; tfl: boolean; google: boolean }): "tfl" | "google" | "no_key" | null {
-  if (mode === "drive") return ctx.google ? "google" : "no_key";
-  if (ctx.tfl && ctx.london) return "tfl";
-  return ctx.google ? "google" : null;
+export function plannerName(source: string): string | null {
+  const cap = SOURCE_MANIFESTS.find((m) => storageKeyOf(m.id) === source)?.capabilities["transit.route"] as RouteCapability | undefined;
+  return cap?.name ?? null;
 }
 
 /** The way this journey goes: the event's own choice, else the owner's usual. */
@@ -68,8 +68,8 @@ export const RECHECK_AFTER_LEAVE_MINUTES = 15;
 export const RECHECK_MIN_AGE_MINUTES = 15;
 
 /**
- * Is a drive's cached Google answer due its one traffic recheck? Only a
- * Google drive, only once (`rechecked`), when the leave time it gives is
+ * Is a drive's cached answer due its one traffic recheck? Only a drive from
+ * a traffic-aware planner (the caller checks that), only once (`rechecked`), when the leave time it gives is
  * 30 to 15 minutes away, and the answer is at least 15 minutes old. It
  * always lands before Leave by's nudge (15 minutes before leaving), so the
  * nudge is made with the rechecked time, never an older one. `spare` is Leave by's minutes to spare (rules.ts).
@@ -80,7 +80,7 @@ export function recheckDue(
   now: number,
   spare: number,
 ): boolean {
-  if (!hit?.route || hit.rechecked || hit.route.mode !== "drive" || hit.route.source !== "google") return false;
+  if (!hit?.route || hit.rechecked || hit.route.mode !== "drive") return false;
   const untilLeave = arriveBy - (hit.route.minutes + spare) * 60_000 - now;
   return untilLeave > RECHECK_AFTER_LEAVE_MINUTES * 60_000 && untilLeave <= RECHECK_BEFORE_LEAVE_MINUTES * 60_000 && now - hit.at >= RECHECK_MIN_AGE_MINUTES * 60_000;
 }
