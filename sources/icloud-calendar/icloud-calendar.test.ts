@@ -3,7 +3,7 @@
 import { afterEach, beforeEach } from "node:test";
 import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
 import { MOVE_MARKER } from "../../lib/capabilities/calendar";
-import { ICLOUD_RSVP_MARKER } from "../../lib/presets/apple";
+import { ICLOUD_RSVP_MARKER } from "../_shared/apple/preset";
 import type { Connector } from "../../lib/connectors";
 import { icloudCalendarChoices, icloudTools, openIcloud } from "../_shared/apple/adapter";
 import { davRetryWaits } from "../_shared/apple/dav";

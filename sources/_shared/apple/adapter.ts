@@ -16,7 +16,7 @@
  * conditional PUT of your own PARTSTAT when "Let Athena answer invites" is
  * on (respond_to_event, ./rsvp.ts).
  */
-import { isAppleProvider, appleDirect, skippedCalendars, type AppleProvider } from "../../../lib/presets/apple";
+import { isAppleProvider, appleDirect, skippedCalendars, type AppleProvider } from "./preset";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { canMove, canRsvp } from "../../../lib/connector-presets";
 import { ledger } from "../../../lib/calendar-creates";

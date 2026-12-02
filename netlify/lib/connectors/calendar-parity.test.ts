@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { canRsvp, presetFor, RSVP_TOOL } from "../../../lib/connector-presets";
 import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
-import { skippedCalendars } from "../../../lib/presets/apple";
+import { skippedCalendars } from "../../../sources/_shared/apple/preset";
 import { pickChosen, readCalendarIds } from "./calendar-choice";
 import { openGoogle } from "../../../sources/_shared/google/adapter";
 import { retryWaits } from "../../../sources/_shared/google/rest";

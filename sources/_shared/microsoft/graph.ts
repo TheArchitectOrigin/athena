@@ -19,7 +19,7 @@
  * Tokens, response bodies and request URLs (which carry search words) are
  * never logged.
  */
-import { MICROSOFT_GRAPH_URL, type MicrosoftProvider } from "../../../lib/presets/microsoft";
+import { MICROSOFT_GRAPH_URL, type MicrosoftProvider } from "./preset";
 import { oauthScope } from "../../../lib/connector-presets";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
 import type { StoredTokens } from "../../../netlify/lib/connectors/tool-kit";

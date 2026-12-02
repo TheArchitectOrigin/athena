@@ -1,7 +1,7 @@
 // Google Docs: "Send to Google Docs" only, with drive.file (./adapter.ts; `documents` in server.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
-import { DRIVE_FILE_SCOPE, GOOGLE_DOCS_URL } from "../../lib/presets/documents";
+import { DRIVE_FILE_SCOPE, GOOGLE_DOCS_URL } from "./preset";
 
 export default defineSource({
   id: "google-docs",
