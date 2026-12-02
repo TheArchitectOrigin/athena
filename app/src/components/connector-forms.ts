@@ -20,12 +20,13 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { showToast } from "./toast";
 import { FILE_IMPORTS, backfillMark, fileImportHome, fileImportLine, openFileImport } from "../views/connect";
 import { brandLogo } from "./brand-logo";
-import { plural } from "../lib/format";
+import { countWord, plural } from "../lib/format";
+import { ownerRegion } from "../../../lib/region";
 import { checkConnector, createConnector, deleteConnector, findConnectorAddress, signInConnector, updateConnector } from "../db/api";
 import { addressFields } from "./address-fields";
 import { connectionGets, connectionSignIn, connectionTitle, errorText, serviceLabel } from "../lib/connectors-ui";
 import { sourceOf } from "./account-panels";
-import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, RECIPES, directApi, ownClientName, presetFor, type ConnectorPreset, type OAuthGrant, type OAuthTokenAuth } from "../../../lib/connector-presets";
+import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, RECIPES, directApi, ownClientName, presetFor, regionsLine, regionTier, type ConnectorPreset, type OAuthGrant, type OAuthTokenAuth } from "../../../lib/connector-presets";
 import { clientGuide, keyGuide, keyShape, serverPages, setupBlock } from "./setup-steps";
 import { closeThen, openConnected, type ConnectedContext } from "./account-connected";
 import type { Connector, ConnectorAuthType, ConnectorOAuthSettings, ConnectorsState, RecipeId } from "../types";
@@ -348,10 +349,17 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
   const foldText = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const recipeLabel = recipe ? RECIPES.find((r) => r.id === recipe)?.label ?? "" : "";
 
+  // The owner's country's services first, then those that work anywhere; other countries' wait behind "Show all countries".
+  const home = ownerRegion()?.country ?? null;
+  const tier = (p: Pick<ConnectorPreset, "regions">) => regionTier(p, home);
+  let everywhere = false;
+  const order = (a: ConnectorPreset, b: ConnectorPreset) =>
+    Number(a.id === "custom") - Number(b.id === "custom") || tier(a) - tier(b) || (opts.easyFirst ? Number(!!a.needsOwnClient) - Number(!!b.needsOwnClient) : 0) || a.label.localeCompare(b.label);
+
   // A section per category, in CONNECTOR_CATEGORIES order; A to Z inside one, with "Other MCP server" last.
   const groups = CONNECTOR_CATEGORIES.map((c) => ({
     ...c,
-    presets: CONNECTOR_PRESETS.filter((p) => p.category === c.id && (!recipe || feeds(p, recipe)) && (!recipe || !opts.category || p.category === opts.category)).sort((a, b) => Number(a.id === "custom") - Number(b.id === "custom") || (opts.easyFirst ? Number(!!a.needsOwnClient) - Number(!!b.needsOwnClient) : 0) || a.label.localeCompare(b.label)),
+    presets: CONNECTOR_PRESETS.filter((p) => p.category === c.id && (!recipe || feeds(p, recipe)) && (!recipe || !opts.category || p.category === opts.category)).sort(order),
   })).filter((g) => g.presets.length);
   // Food and drink, and Habits and mind (connectors-research-2, "Where new areas live"): Apple Health and Oura feed both, so
   // each shows here as well as under Health. If CONNECTOR_CATEGORIES gains these ids, that category is used instead.
@@ -361,7 +369,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const extra = MIND_GROUPS.filter((v) => !CONNECTOR_CATEGORIES.some((c) => c.id === v.id)).map((v) => ({ ...v, presets: ouraPreset ? [ouraPreset] : [] }) as unknown as (typeof groups)[number]);
     groups.splice(at, 0, ...extra);
     // Habits and mind is a real category (Habitify, lib/presets/life.ts): Oura joins its presets there instead of a second group.
-    for (const g of groups) if (g.id === "habits" && ouraPreset && !g.presets.includes(ouraPreset)) g.presets = [...g.presets, ouraPreset].sort((x, y) => x.label.localeCompare(y.label));
+    for (const g of groups) if (g.id === "habits" && ouraPreset && !g.presets.includes(ouraPreset)) g.presets = [...g.presets, ouraPreset].sort(order);
   }
 
   /** The text with each search word marked, for the name and tagline. */
@@ -384,10 +392,10 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const count = state.connectors.filter((c) => c.provider === p.id).length;
     // Only what helps you choose: how many you have, or that it reuses a setup you've done.
     const reuse = p.needsOwnClient && p.ownClientLabel && ownClients(state)[p.ownClientLabel];
-    const meta = count ? `${count} connected` : reuse ? `Uses your ${ownClientName(p)} setup` : opts.easyFirst && p.needsOwnClient ? `Needs a ${ownClientName(p)} setup first` : "";
+    const meta = count ? `${count} connected` : reuse ? `Uses your ${ownClientName(p)} setup` : opts.easyFirst && p.needsOwnClient ? `Needs a ${ownClientName(p)} setup first` : tier(p) === 2 ? regionsLine(p) : "";
     const el = h(
       "button",
-      { class: "dir__card", type: "button" },
+      { class: "dir__card", type: "button", "data-away": tier(p) === 2 ? "" : undefined },
       brandLogo(p.id, "md"),
       h(
         "span",
@@ -454,19 +462,19 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
   }
 
   /** Apps whose history comes from an export file (views/connect.ts): a card in their group that opens the import. */
-  function fileCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
-    return FILE_IMPORTS.filter((f) => fileImportHome(f.format) === groupId && words.every((w) => foldText(`${f.name} ${f.tagline} ${f.aliases} ${groupLabel} import a file`).includes(w))).map((f) => {
+  function fileCards(groupId: string, groupLabel: string, words: string[], away: boolean): HTMLElement[] {
+    return FILE_IMPORTS.filter((f) => fileImportHome(f.format) === groupId && (!away || tier(f) !== 2) && words.every((w) => foldText(`${f.name} ${f.tagline} ${f.aliases} ${groupLabel} import a file`).includes(w))).map((f) => {
       const last = fileImportLine(f);
       const el = h(
         "button",
-        { class: "dir__card", type: "button" },
+        { class: "dir__card", type: "button", "data-away": tier(f) === 2 ? "" : undefined },
         backfillMark(f.format, "md"),
         h(
           "span",
           { class: "dir__body" },
           h("span", { class: "dir__name" }, ...marked(f.name, words)),
           h("span", { class: "dir__tagline" }, ...marked(f.tagline, words)),
-          last ? h("span", { class: "dir__meta dir__meta--on" }, icons.check(), last.when) : null
+          last ? h("span", { class: "dir__meta dir__meta--on" }, icons.check(), last.when) : tier(f) === 2 ? h("span", { class: "dir__meta" }, regionsLine(f)) : null
         ),
         h("span", { class: "dir__chev" }, icons.chevronRight())
       );
@@ -493,9 +501,12 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
 
   function paint() {
     const words = foldText(input.value).split(/\s+/).filter(Boolean);
+    // A search finds every country's services; the list without one keeps to the owner's country and everywhere.
+    const away = !everywhere && !words.length;
+    const hidden = away ? new Set([...groups.flatMap((g) => g.presets.filter((p) => tier(p) === 2).map((p) => `account:${p.id}`)), ...FILE_IMPORTS.filter((f) => tier(f) === 2 && groups.some((g) => g.id === fileImportHome(f.format))).map((f) => `file:${f.format}`)]).size : 0;
     const shown = groups
       // A group listed twice gets its file cards once.
-      .map((g, i) => ({ ...g, presets: g.presets.filter((p) => words.every((w) => foldText(`${p.label} ${p.tagline} ${g.label} ${(p.aliases ?? []).join(" ")}`).includes(w))), files: groups.findIndex((x) => x.id === g.id) === i ? fileCards(g.id, g.label, words) : [] }))
+      .map((g, i) => ({ ...g, presets: g.presets.filter((p) => (!away || tier(p) !== 2) && words.every((w) => foldText(`${p.label} ${p.tagline} ${g.label} ${(p.aliases ?? []).join(" ")}`).includes(w))), files: groups.findIndex((x) => x.id === g.id) === i ? fileCards(g.id, g.label, words, away) : [] }))
       .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length);
     first = shown.find((g) => g.presets.length)?.presets[0] ?? null;
     sections.clear();
@@ -505,7 +516,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     list.replaceChildren(
       ...(shown.length
         ? shown.map((g) => {
-            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.map((p) => card(p, words)), ...(g.id === "travel" ? timelineCard(words) : []), ...appleHealthCard(words, g.id), ...g.files));
+            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.filter((p) => tier(p) !== 2).map((p) => card(p, words)), ...(g.id === "travel" ? timelineCard(words) : []), ...appleHealthCard(words, g.id), ...g.files.filter((f) => !f.hasAttribute("data-away")), ...g.presets.filter((p) => tier(p) === 2).map((p) => card(p, words)), ...g.files.filter((f) => f.hasAttribute("data-away"))));
             sections.set(g.id, s);
             return s;
           })
@@ -516,7 +527,8 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
               h("p", { class: "form__hint dir__none" }, words.length ? `No service matches “${input.value.trim()}”. “Other MCP server” takes any address.` : `Nothing feeds ${recipeLabel} yet. “Other MCP server” takes any address.`),
               card(presetFor("custom"), [])
             ),
-          ])
+          ]),
+      ...countriesRow(hidden, words.length > 0)
     );
     for (const [id, chip] of chips) {
       const sh = shown.find((g) => g.id === id);
@@ -544,6 +556,27 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
       return chip;
     })
   );
+
+  /** Under the list: how many services are for other countries, and the way to them (or back). Nothing without a country. */
+  function countriesRow(hidden: number, searching: boolean): HTMLElement[] {
+    if (!home || searching || (!hidden && !everywhere)) return [];
+    const toggle = h("button", { class: "acct-link", type: "button" }, everywhere ? "Hide other countries" : "Show all countries");
+    toggle.addEventListener("click", () => {
+      everywhere = !everywhere;
+      paint();
+      const sc = scroller();
+      if (!sc) return;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Shown: take the reader to the first of them, since they land in their groups above. Hidden: stay at the end.
+      const first = everywhere ? list.querySelector<HTMLElement>("[data-away]") : null;
+      const head = body.querySelector<HTMLElement>(".dir__head")!.offsetHeight;
+      if (first) sc.scrollTo({ top: sc.scrollTop + first.getBoundingClientRect().top - sc.getBoundingClientRect().top - head - 8, behavior: reduce ? "auto" : "smooth" });
+      else sc.scrollTo({ top: sc.scrollHeight });
+      status.textContent = everywhere ? `${countWord(hidden)} more ${plural(hidden, "service", "services")} shown` : "Other countries hidden";
+    });
+    const text = everywhere ? "Showing services for every country." : `${countWord(hidden)} more ${plural(hidden, "service works", "services work")} only in other countries.`;
+    return [h("div", { class: "dir__more" }, h("p", { class: "dir__more-text" }, text), toggle)];
+  }
 
   /** Marks the chip of the group at the top of the list, and keeps it in view. */
   let current = "";

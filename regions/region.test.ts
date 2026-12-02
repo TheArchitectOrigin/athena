@@ -100,3 +100,13 @@ test("the GB pack keeps every UK word in one place", () => {
     assert.match(RECIPE_PROMPTS["email-digest"], /council tax/);
   });
 });
+
+test("the directory puts the owner's country first and keeps other countries' services back", async () => {
+  const { CONNECTOR_PRESETS, regionsLine, regionTier } = await import("../lib/connector-presets");
+  const monzo = CONNECTOR_PRESETS.find((p) => p.id === "monzo")!;
+  const strava = CONNECTOR_PRESETS.find((p) => p.id === "strava")!;
+  assert.deepEqual([regionTier(monzo, "GB"), regionTier(strava, "GB"), regionTier(monzo, "DE"), regionTier(monzo, null)], [0, 1, 2, 1]);
+  assert.equal(regionsLine(monzo), "United Kingdom only");
+  assert.equal(regionsLine(strava), "");
+  assert.ok(CONNECTOR_PRESETS.filter((p) => regionTier(p, "DE") === 2).length > 0);
+});

@@ -143,6 +143,8 @@ export interface FileImportCard {
   home: string;
   /** Sample mode's line, when it has a sample file. */
   sample?: string;
+  /** Where it's useful, from its source's manifest: "*" or ISO countries. */
+  regions?: "*" | string[];
 }
 
 /** Habits and mood go in the habits group when it's there, under Health until then. */
@@ -157,7 +159,7 @@ export const FILE_IMPORTS: FileImportCard[] = SOURCE_MANIFESTS.filter((m) => m.i
   .map((m) => {
     const { card, format } = m.importer!;
     const home = importHome(m);
-    return { source: m.id, format: format as FileImportFormat, name: card!.name, tagline: card!.tagline, aliases: card!.aliases, unit: card!.unit, home: home === "habits" ? habitsHome() : home, ...(card!.sample ? { sample: card!.sample } : {}) };
+    return { source: m.id, format: format as FileImportFormat, name: card!.name, tagline: card!.tagline, aliases: card!.aliases, unit: card!.unit, home: home === "habits" ? habitsHome() : home, regions: m.regions, ...(card!.sample ? { sample: card!.sample } : {}) };
   });
 
 /** The directory group a file import sits in. */

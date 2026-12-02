@@ -112,6 +112,8 @@ export interface ConnectorPreset {
   category: ConnectorCategory;
   /** Other words the directory's search finds it by ("bank", "electricity", another app's name that comes in through it). */
   aliases?: string[];
+  /** Where it's useful: "*" or left out for everywhere, else ISO countries (["GB"]). From its source's manifest. */
+  regions?: "*" | string[];
   url: string;
   auth: ConnectorAuthType;
   /** Other auth types the service also accepts (e.g. Linear API keys). */
@@ -403,4 +405,20 @@ export function collectionSource(recipe: RecipeId, name: string, label: string):
   const base = recipe === "custom" ? slug(name) || "collection" : recipe;
   const suffix = slug(label);
   return suffix ? `${base}-${suffix}` : base;
+}
+
+/**
+ * Where a service sits in the directory for an owner in `country`: 0 made for their country, 1 everywhere, 2 only
+ * for other countries. Without a country everything is 1, so nothing moves or hides. Pure.
+ */
+export function regionTier(p: Pick<ConnectorPreset, "regions">, country: string | null): 0 | 1 | 2 {
+  if (!country || !Array.isArray(p.regions)) return 1;
+  return p.regions.includes(country) ? 0 : 2;
+}
+
+/** "United Kingdom only", "United Kingdom and Ireland only": the countries a service is for, or "" for everywhere. Pure. */
+export function regionsLine(p: Pick<ConnectorPreset, "regions">): string {
+  if (!Array.isArray(p.regions) || !p.regions.length) return "";
+  const names = p.regions.map((cc) => new Intl.DisplayNames(["en"], { type: "region" }).of(cc) ?? cc);
+  return `${new Intl.ListFormat("en", { type: "conjunction" }).format(names)} only`;
 }
