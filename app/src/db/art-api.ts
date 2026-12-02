@@ -2,25 +2,19 @@
  * Artwork, day maps and Settings → Maps and artwork, over the API
  * (netlify/lib/days-art/routes.ts). Images come through the token like
  * files do, and are kept in Cache Storage so they open offline. The browser
- * never asks a map service, TMDB or anyone else for an image. A map key is set
- * on its source (db/source-settings.ts), which the Maps service then uses.
+ * never asks a map service, TMDB or anyone else for an image. Map and TMDB keys
+ * are set on their sources (db/source-settings.ts); the Maps service then uses
+ * the map key.
  */
 import { ApiError, getToken, isSampleMode, request } from "./api";
 import { chooseService, saveSourceSettings, type ServiceState } from "./source-settings";
 
-export type KeyStatus = "working" | "rejected";
-
 export interface MapsArtStatus {
-  tmdb: { status: KeyStatus; added_at: string } | null;
   setup: { encryption: boolean };
   art_count: number;
-  /** Only straight after adding or testing a key: what it looks like. */
-  preview?: { light?: string; dark?: string; poster?: string };
 }
 
-export const TMDB_KEYS_URL = "https://www.themoviedb.org/settings/api";
-
-const SAMPLE_STATUS: MapsArtStatus = { tmdb: null, setup: { encryption: true }, art_count: 0 };
+const SAMPLE_STATUS: MapsArtStatus = { setup: { encryption: true }, art_count: 0 };
 
 export async function fetchMapsArt(): Promise<MapsArtStatus> {
   if (isSampleMode()) return SAMPLE_STATUS;
@@ -32,9 +26,6 @@ export async function addTileKey(source: string, key: string): Promise<ServiceSt
   await saveSourceSettings(source, { secrets: { api_key: key } });
   return chooseService("map.tiles", { use: source });
 }
-export const addTmdbKey = (key: string) => request<MapsArtStatus>("/maps-art/tmdb", { method: "POST", body: JSON.stringify({ key }) });
-export const testTmdbKey = () => request<MapsArtStatus>("/maps-art/tmdb/test", { method: "POST" });
-export const removeTmdbKey = () => request<MapsArtStatus>("/maps-art/tmdb", { method: "DELETE" });
 
 async function authed(path: string, init: RequestInit = {}): Promise<Response> {
   const token = getToken();

@@ -1,6 +1,7 @@
 // TMDB's lookups (lib/capabilities/art.ts, metadata.ts): a film's or show's poster, and its genres, running time, year
 // and keywords. One search serves both. Every lookup needs the owner's key (./key.ts).
 import type { ArtImplementation, LookupKit } from "../../lib/capabilities/art";
+import { ArtFetchError } from "../../lib/art";
 import type { MetadataImplementation } from "../../lib/capabilities/metadata";
 import { readMeta, themesFromKeywords, type WatchMeta } from "../../lib/watch-meta";
 import { tmdbKeys } from "./key";
@@ -73,23 +74,35 @@ export async function tmdbDetails(kit: LookupKit, kind: Kind, title: string, yea
 
 const ready = async () => !!(await tmdbKeys.key().catch(() => null));
 
+/** A lookup with the owner's key; null without one. A key TMDB turns away is noted, so lookups stop until it's replaced. */
+async function withKey<T>(run: (key: string) => Promise<T | null>): Promise<T | null> {
+  const key = await tmdbKeys.key();
+  if (!key) return null;
+  try {
+    return await run(key);
+  } catch (error) {
+    if (error instanceof ArtFetchError && error.reason === "http" && /^40[13]$/.test(error.message)) await tmdbKeys.refused().catch(() => undefined);
+    throw error;
+  }
+}
+
 export const art: ArtImplementation = {
   ready,
-  async image(q, kit) {
-    const key = await tmdbKeys.key();
-    if (!key) return null;
-    if ("film" in q) return tmdbPoster(kit, "movie", q.film.title, q.film.year, key);
-    if ("show" in q) return tmdbPoster(kit, "tv", q.show.title, q.show.year, key);
-    return null;
-  },
+  image: (q, kit) =>
+    withKey((key) => {
+      if ("film" in q) return tmdbPoster(kit, "movie", q.film.title, q.film.year, key);
+      if ("show" in q) return tmdbPoster(kit, "tv", q.show.title, q.show.year, key);
+      return Promise.resolve(null);
+    }),
 };
 
 export const metadata: MetadataImplementation = {
   ready,
-  async about(q, kit) {
-    const key = await tmdbKeys.key();
-    if (!key || q.kind === "book") return null;
-    const d = await tmdbDetails(kit, q.kind === "film" ? "movie" : "tv", q.title, q.year, key);
-    return d ? tmdbMeta(d) : null;
-  },
+  about: (q, kit) =>
+    q.kind === "book"
+      ? Promise.resolve(null)
+      : withKey(async (key) => {
+          const d = await tmdbDetails(kit, q.kind === "film" ? "movie" : "tv", q.title, q.year, key);
+          return d ? tmdbMeta(d) : null;
+        }),
 };
