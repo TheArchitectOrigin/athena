@@ -5,23 +5,23 @@
  * readable in the database. No migration: `settings` already takes any key.
  *
  * carPorts() joins it to Life admin (assets, kind 'vehicle'), the nudge
- * store and the two lookups (netlify/lib/car-api.ts passes them in).
+ * store and the registers (netlify/lib/car-api.ts passes them in).
  */
 import { randomUUID } from "node:crypto";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { qRaw, archiveEntity } from "./db";
 import { getAsset, upsertAsset } from "./memory";
 import { closeNudgesLike } from "./proactive/store";
-import { EMPTY_CAR, type CarState } from "./car";
-import type { CarPorts, Lookup } from "./car-sync";
+import { EMPTY_CAR, upgradeVehicle, type CarState, type CarVehicle } from "./car";
+import type { CarPorts, CarRegister } from "./car-sync";
 
 export const CAR_KEY = "car";
 
 export async function loadCarState(): Promise<CarState> {
   const [row] = await qRaw<{ value: { sealed?: string } }>(`SELECT value FROM settings WHERE key = $1`, [CAR_KEY]);
   if (!row?.value?.sealed) return { vehicles: [] };
-  const o = JSON.parse(openStrict(row.value.sealed)) as Partial<CarState>;
-  return { vehicles: Array.isArray(o.vehicles) ? o.vehicles : EMPTY_CAR.vehicles };
+  const o = JSON.parse(openStrict(row.value.sealed)) as { vehicles?: unknown[] };
+  return { vehicles: Array.isArray(o.vehicles) ? o.vehicles.map(upgradeVehicle).filter((v): v is CarVehicle => !!v) : EMPTY_CAR.vehicles };
 }
 
 export async function saveCarState(state: CarState): Promise<void> {
@@ -32,12 +32,11 @@ export async function saveCarState(state: CarState): Promise<void> {
   );
 }
 
-export function carPorts(lookups: { ves: (reg: string) => Promise<Lookup<unknown>>; mot: (reg: string) => Promise<Lookup<unknown>> }): CarPorts {
+export function carPorts(registers: CarRegister[]): CarPorts {
   return {
     load: loadCarState,
     save: saveCarState,
-    ves: lookups.ves,
-    mot: lookups.mot,
+    registers,
     async getAsset(id) {
       const a = await getAsset(id, { includeArchived: true });
       return a ? { id: a.id, name: a.name, renews_on: a.renews_on, archived_at: a.archived_at } : null;

@@ -1,6 +1,8 @@
-// DVLA's Vehicle Enquiry: a car's tax and MOT dates, from a key the owner pastes (the car sync, lib/car-sync.ts).
+// DVLA's Vehicle Enquiry: a car's tax and MOT dates, from a key the owner pastes (the car sync, lib/car-sync.ts). A GB vehicle register (lib/capabilities/vehicle.ts): ./api.ts.
 import { defineSource } from "../../lib/sources/types";
-import { DVLA_REGISTER_URL } from "../../lib/presets/car";
+import { UK_PLATE } from "../_shared/uk-car/plate";
+
+const REGISTER_URL = "https://developer-portal.driver-vehicle-licensing.api.gov.uk/apis/vehicle-enquiry-service/vehicle-enquiry-service-description.html";
 
 export default defineSource({
   id: "dvla",
@@ -15,7 +17,7 @@ export default defineSource({
   url: "https://driver-vehicle-licensing.api.gov.uk",
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["vehicle"] }],
-  capabilities: { vehicle: { country: "GB" } },
+  capabilities: { vehicle: { country: "GB", name: "DVLA", plate: UK_PLATE } },
   dues: {
     inspection: { label: "MOT", remind: [30, 7, 0], prompt: "Help me book an MOT for the {label}" },
     tax: { label: "Car tax", remind: [30, 7, 0], prompt: "What do I need to renew the tax on the {label}?" },
@@ -29,7 +31,7 @@ export default defineSource({
       {
         title: "Ask DVLA for a Vehicle Enquiry key",
         sub: "It's free. DVLA sometimes stops taking new requests for a while. If it has, the DVSA key on its own still gives your MOT date.",
-        open: DVLA_REGISTER_URL,
+        open: REGISTER_URL,
       },
       { title: "Copy the key from DVLA's email" },
     ],
