@@ -6,9 +6,10 @@
  *
  * Sources. A health account is a source whose manifest lists `health` under capabilities, with the figures it sends
  * (HealthCapability.metrics), and whose server module implements HealthImplementation (the hourly check calls its
- * `day`). Three sources aren't accounts: the Apple Health Shortcut (POST /api/health/day), figures typed in on the
- * Health page, and check-in answers. HEALTH_SOURCES, SOURCE_NAMES, CAN_SEND and DEFAULT_PREFS are worked out from
- * those three and the manifests, so a new health source is one folder in sources/.
+ * `day`). A source with no account that lists `health` is a phone's: its days are sent to POST /api/health/day
+ * (sources/apple-health/, the iPhone Shortcut). Two more aren't sources: figures typed in on the Health page, and
+ * check-in answers. HEALTH_SOURCES, SOURCE_NAMES, CAN_SEND and DEFAULT_PREFS are worked out from those two and the
+ * manifests, so a new health source is one folder in sources/.
  */
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import type { SourceManifest } from "../sources/types";
@@ -52,8 +53,9 @@ export interface HealthSourceInfo {
   key: HealthSource;
   label: string;
   /**
-   * account: connected in Settings → Accounts (a source in sources/, its mark under `mark`). phone: the Apple Health
-   * Shortcut, set up in Settings → From your iPhone. athena: typed in or a check-in, never a choice.
+   * account: connected in Settings → Accounts (a source in sources/, its mark under `mark`). phone: a source with no
+   * account that a phone sends days to (the Apple Health Shortcut, set up in Settings → From your iPhone). athena:
+   * typed in or a check-in, never a choice.
    */
   via: "account" | "phone" | "athena";
   /** The source id whose logo Settings → Health shows (accounts only). */
@@ -61,6 +63,7 @@ export interface HealthSourceInfo {
   health: HealthCapability;
 }
 
+/** The Apple Health Shortcut's storage key (sources/apple-health/): the source a day sent to POST /api/health/day is from. */
 export const APPLE_HEALTH = "apple_health";
 /**
  * Figures the owner typed in on the Health page: for anyone without a
@@ -75,16 +78,6 @@ export const MANUAL_HEALTH = "manual";
  */
 export const CHECKIN_HEALTH = "athena_checkin";
 
-/** The Apple Health Shortcut: every figure an iPhone keeps, from the phone, a watch or any app that writes to Health. */
-const SHORTCUT: HealthSourceInfo = {
-  key: APPLE_HEALTH,
-  label: "Apple Health",
-  via: "phone",
-  health: {
-    metrics: { sleep: 50, steps: 10, weight: 20, workouts: 10, nutrition: 10, mind: 10 },
-    notes: { nutrition: { chosen: "Calories, water, coffee and drinks, from any food app that writes to Apple Health." } },
-  },
-};
 const TYPED_IN: HealthSourceInfo = { key: MANUAL_HEALTH, label: "Added by hand", via: "athena", health: { metrics: {} } };
 const CHECKINS: HealthSourceInfo = { key: CHECKIN_HEALTH, label: "Check-ins", via: "athena", health: { metrics: {} } };
 
@@ -114,13 +107,13 @@ export function healthCapabilityProblems(raw: unknown): string[] {
   return out;
 }
 
-/** Every health source: the Shortcut, each manifest that lists `health` (in directory order), then typed-in figures and check-ins. */
-export function healthSourcesOf(manifests: ReadonlyArray<Pick<SourceManifest, "id" | "label" | "order" | "capabilities">>): HealthSourceInfo[] {
-  const accounts = manifests
-    .filter((m) => m.capabilities.health)
-    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
-    .map((m): HealthSourceInfo => ({ key: storageKeyOf(m.id), label: m.label, via: "account", mark: m.id, health: m.capabilities.health as unknown as HealthCapability }));
-  return [SHORTCUT, ...accounts, TYPED_IN, CHECKINS];
+/** Every health source: a phone's (a manifest with no account), each account's (in directory order), then typed-in figures and check-ins. */
+export function healthSourcesOf(manifests: ReadonlyArray<Pick<SourceManifest, "id" | "label" | "order" | "capabilities" | "account">>): HealthSourceInfo[] {
+  const listed = manifests.filter((m) => m.capabilities.health).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const health = (m: (typeof listed)[number]) => m.capabilities.health as unknown as HealthCapability;
+  const phone = listed.filter((m) => m.account === false).map((m): HealthSourceInfo => ({ key: storageKeyOf(m.id), label: m.label, via: "phone", health: health(m) }));
+  const accounts = listed.filter((m) => m.account !== false).map((m): HealthSourceInfo => ({ key: storageKeyOf(m.id), label: m.label, via: "account", mark: m.id, health: health(m) }));
+  return [...phone, ...accounts, TYPED_IN, CHECKINS];
 }
 
 export interface HealthLists {
