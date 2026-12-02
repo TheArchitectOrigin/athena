@@ -14,7 +14,7 @@ import { openEditorSheet } from "./editor-sheet";
 import { choiceChips, field, input } from "./fields";
 import { showToast } from "./toast";
 import { saveHabit, type HabitInput, type OwnHabit } from "../db/habits";
-import { EVERY_DAY, HABIT_ICONS, WEEKDAYS_ONLY, WEEKENDS_ONLY, scheduleWords } from "../../../lib/habit-rules";
+import { EVERY_DAY, HABIT_ICONS, WEEKDAYS_ONLY, WEEKENDS_ONLY, scheduleWords } from "#lib/habit-rules";
 import { relativeTime } from "../lib/format";
 
 type Pattern = "every" | "weekdays" | "days" | "week";

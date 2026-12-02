@@ -14,7 +14,7 @@ import { plural, relativeTime } from "../lib/format";
 import type { SyncStatus } from "../db/data";
 import type { ViewId } from "./nav";
 import { clockTime } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 // ---------- Sources' health, shared with Settings ----------
 

@@ -2,7 +2,7 @@
  * Which accounts an enabled Home collection reads (home-run.ts). The Life log
  * leaves these to Home; the 15-minute appliance look reads only these.
  */
-import { listCollections } from "../../../lib/connectors";
+import { listCollections } from "#lib/connectors";
 
 /** Connector ids in any enabled Home collection. */
 export async function homeAccounts(): Promise<Set<string>> {
@@ -12,4 +12,4 @@ export async function homeAccounts(): Promise<Set<string>> {
 }
 
 /** The services Home reads: every source that provides transactions, energy or appliances (lib/capabilities/home.ts). */
-export { isHomeProvider } from "../../../lib/capabilities/home";
+export { isHomeProvider } from "#lib/capabilities/home";

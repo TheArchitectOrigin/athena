@@ -21,11 +21,11 @@
  * nsfw reaches Claude and the app by its community only, as in the Life log.
  */
 
-import type { ExternalKind, LinkInfo, OpenSources, SourceAccount, SourcesPort, SourceTool } from "../../../lib/answer";
-import { listConnectors, offeredInAsk, type Connector } from "../../../lib/connectors";
-import { askOf } from "../../../lib/capabilities/plays-registry";
-import { providesAny } from "../../../lib/capabilities/home";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import type { ExternalKind, LinkInfo, OpenSources, SourceAccount, SourcesPort, SourceTool } from "#lib/answer";
+import { listConnectors, offeredInAsk, type Connector } from "#lib/connectors";
+import { askOf } from "#lib/capabilities/plays-registry";
+import { providesAny } from "#lib/capabilities/home";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type ListedTool, type OpenConnector } from "./mcp-client";
 
 type Obj = Record<string, unknown>;

@@ -24,9 +24,9 @@
  * A run that rewrites the day keeps the lines (`keepNetflix`, through
  * keepImported in lib/keep-imported.ts).
  */
-import { parseCsv, readDate, splitDate, type DateOrder } from "../../lib/csv";
-import { titleKey } from "../../lib/title-key";
-import { linkService } from "../../lib/capabilities/library-registry";
+import { parseCsv, readDate, splitDate, type DateOrder } from "#lib/csv";
+import { titleKey } from "#lib/title-key";
+import { linkService } from "#lib/capabilities/library-registry";
 
 /** One row of the file, read. */
 export interface Viewing {

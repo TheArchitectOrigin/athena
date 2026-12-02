@@ -1,5 +1,5 @@
 // Plex: what the owner watches on their Plex server, found through plex.tv with their Plex token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { REACHABLE, WATCHED } from "../_shared/copy";
 
 /** Plex's directory of the owner's servers: the account's URL, since the server is found from it. */

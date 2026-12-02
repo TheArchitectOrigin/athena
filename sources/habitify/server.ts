@@ -1,6 +1,6 @@
 // Habitify's adapter, read-only (./adapter.ts).
 // Its habits come from the hourly check (lib/capabilities/habits.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { habitifyAdapter } from "./adapter";
 import { habitifyRecent } from "./recent";
 import manifest from "./manifest";

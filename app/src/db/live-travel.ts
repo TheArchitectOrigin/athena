@@ -11,9 +11,9 @@
 
 import { isSampleMode, request } from "./api";
 import { sampleFlightStatus, sampleTrainStatus } from "./sample-trips";
-import { liveCandidate, type TrainStatus } from "../../../lib/live-travel-text";
-import { flightCandidate, type FlightStatus } from "../../../lib/flight-text";
-import type { TravelLive } from "../../../lib/travel-day";
+import { liveCandidate, type TrainStatus } from "#lib/live-travel-text";
+import { flightCandidate, type FlightStatus } from "#lib/flight-text";
+import type { TravelLive } from "#lib/travel-day";
 import type { Booking } from "../types";
 
 const KEEP_MS = 2 * 60_000;

@@ -8,7 +8,7 @@
  */
 import { metres } from "../places-visits";
 import type { TravelMode } from "./types";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf } from "../sources/types";
 import type { RouteCapability } from "../capabilities/transit";
 

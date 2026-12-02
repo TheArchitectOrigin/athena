@@ -2,7 +2,7 @@
 // contract on made-up answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { artContract } from "../../lib/capabilities/art.test-kit";
+import { artContract } from "#lib/capabilities/art.test-kit";
 import { art, deezerCoverOf } from "./lookups";
 import manifest from "./manifest";
 

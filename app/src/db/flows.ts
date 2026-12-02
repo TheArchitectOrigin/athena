@@ -7,11 +7,11 @@
  */
 import { ApiError, isSampleMode, request } from "./api";
 import { sampleCatalog, sampleFlows, sampleRunFrom, type SampleFlows } from "./sample-flows";
-import { triggerGives } from "../../../lib/flow-trigger-gives";
+import { triggerGives } from "#lib/flow-trigger-gives";
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { listTeam } from "./team";
-import { needsAssistant, stillUnfilled, unansweredWords, type ImportedFlowInput, type ImportUnfilled } from "../../../lib/flow-share";
-import { FLOW_LIMITS, type CatalogEntry, type Flow, type FlowDraft, type FlowInput, type FlowListResponse, type FlowRun, type FlowSuggestion } from "../../../lib/flow-types";
+import { needsAssistant, stillUnfilled, unansweredWords, type ImportedFlowInput, type ImportUnfilled } from "#lib/flow-share";
+import { FLOW_LIMITS, type CatalogEntry, type Flow, type FlowDraft, type FlowInput, type FlowListResponse, type FlowRun, type FlowSuggestion } from "#lib/flow-types";
 
 export type { CatalogEntry, Flow, FlowDraft, FlowInput, FlowListResponse, FlowRun, FlowSuggestion };
 

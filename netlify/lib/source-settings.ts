@@ -21,9 +21,9 @@
  *   GET    /api/services                             each service, the sources that can do it and which is in use
  *   PUT    /api/services                             { service, use?, backup? } pick one
  */
-import { AthenaInputError, qRaw } from "../../lib/db";
-import { needsReseal, open, seal, secretBoxConfigured } from "../../lib/secret-box";
-import { loadSecretFormat } from "../../lib/secret-format";
+import { AthenaInputError, qRaw } from "#lib/db";
+import { needsReseal, open, seal, secretBoxConfigured } from "#lib/secret-box";
+import { loadSecretFormat } from "#lib/secret-format";
 import {
   checkSettingValue,
   choiceProblem,
@@ -41,10 +41,10 @@ import {
   type ServiceChoices,
   type ServiceId,
   type SettingValue,
-} from "../../lib/source-settings";
-import { storageKeyOf, type SourceManifest, type SourceSetting } from "../../lib/sources/types";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+} from "#lib/source-settings";
+import { storageKeyOf, type SourceManifest, type SourceSetting } from "#lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf, type CapabilityImplementations, type SourceServer } from "./sources";
 
 /** One of a select's choices, from the source. */

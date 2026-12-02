@@ -2,7 +2,7 @@
  * Sharing a flow (lib/flow-share.ts) in plain words: what it reaches, where a finding is, which steps ask a
  * question, and why a step can't go yet. Pure, so the tests can check the words without a DOM.
  */
-import { LOOKUP_TOOLS, type Reach } from "../../../lib/reach";
+import { LOOKUP_TOOLS, type Reach } from "#lib/reach";
 import { tierIcon, tierWords } from "../community/words";
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

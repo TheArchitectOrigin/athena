@@ -5,12 +5,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as W from "./fixtures/work-tools";
 import { describeShape, ShapeUnknown } from "./work-parse";
-import { linearIssues, linearMe } from "../../../sources/linear/server";
-import { githubMe, githubMergedBy, githubPrs, githubReviews } from "../../../sources/github/server";
+import { linearIssues, linearMe } from "#sources/linear/server";
+import { githubMe, githubMergedBy, githubPrs, githubReviews } from "#sources/github/server";
 import { allowsWork, FIRST_DAYS, OVERLAP_MS, readPlan, workSyncLine, workSyncOn } from "./work-sync";
-import { cycleTimes, heatYear, mergeTimes, noteKind, noteOpen, orderNotes, previousSpan, projectDetail, projectsIn, shippedByDay, workPage, workPeriods, type WorkNote } from "../../../lib/work-stats";
-import { ownItem, workKey, type WorkItem } from "../../../lib/work";
-import type { Collection } from "../../../lib/connectors";
+import { cycleTimes, heatYear, mergeTimes, noteKind, noteOpen, orderNotes, previousSpan, projectDetail, projectsIn, shippedByDay, workPage, workPeriods, type WorkNote } from "#lib/work-stats";
+import { ownItem, workKey, type WorkItem } from "#lib/work";
+import type { Collection } from "#lib/connectors";
 
 const TZ = "Europe/London";
 const me = { id: W.LINEAR_ME_ID };

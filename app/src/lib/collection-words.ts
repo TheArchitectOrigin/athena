@@ -14,15 +14,15 @@
  * missing, which reads as "not running" and "no history yet".
  */
 
-import { activityOf } from "../../../lib/capabilities/plays-registry";
+import { activityOf } from "#lib/capabilities/plays-registry";
 import { plural } from "./format";
-import { CONNECTOR_PRESETS, RECIPES, presetFor } from "../../../lib/connector-presets";
-import { activityLineFromStats, activityTotal } from "../../../lib/activity-words";
+import { CONNECTOR_PRESETS, RECIPES, presetFor } from "#lib/connector-presets";
+import { activityLineFromStats, activityTotal } from "#lib/activity-words";
 import type { Collection, CollectionRun, Connector, RecipeId } from "../types";
 import { clockOfDay, clockTime, uses12Hour } from "./clock";
-import { locale as ownerLocale } from "../../../lib/region";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { connectionFor } from "../../../lib/sources/types";
+import { locale as ownerLocale } from "#lib/region";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { connectionFor } from "#lib/sources/types";
 
 // ---------- Server fields that land with slice D (read as optional) ----------
 

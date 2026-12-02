@@ -2,10 +2,10 @@
 // Starling through the transactions contract kit (lib/capabilities/transactions.test-kit.ts), with fetch stubbed and
 // made-up fixtures (netlify/lib/connectors/fixtures/life-recorded.ts). The adapter's own tests are in life-direct.test.ts.
 import { afterEach, beforeEach } from "node:test";
-import type { Connector } from "../../lib/connectors";
-import { transactionsContract } from "../../lib/capabilities/transactions.test-kit";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
-import * as F from "../../netlify/lib/connectors/fixtures/life-recorded";
+import type { Connector } from "#lib/connectors";
+import { transactionsContract } from "#lib/capabilities/transactions.test-kit";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
+import * as F from "#netlify/lib/connectors/fixtures/life-recorded";
 import { openStarling, starlingTransactions } from "./adapter";
 import manifest from "./manifest";
 

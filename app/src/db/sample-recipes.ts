@@ -7,14 +7,14 @@
  * order from the same reasoning (lib/grocery-usuals.ts).
  */
 
-import { parseIngredient } from "../../../lib/recipe-units";
-import { buildGroceryLines, cleanPantry, DEFAULT_PANTRY, mergeIntoList, aisleOf } from "../../../lib/grocery";
-import { dueUsuals, learnedOrder, learnUsuals, skipUntil, walkOrder, type BoughtEntry } from "../../../lib/grocery-usuals";
-import { suggestPlan, weekDates, type Evening } from "../../../lib/meal-plan";
-import { cleanRecipeTags, matchesTime, minutesOf, type GroceryItem, type GroceryList, type PlanDay, type Recipe, type RecipeCard, type RecipePrefs, type TimeFilter, type WeekPlan } from "../../../lib/recipe-rules";
+import { parseIngredient } from "#lib/recipe-units";
+import { buildGroceryLines, cleanPantry, DEFAULT_PANTRY, mergeIntoList, aisleOf } from "#lib/grocery";
+import { dueUsuals, learnedOrder, learnUsuals, skipUntil, walkOrder, type BoughtEntry } from "#lib/grocery-usuals";
+import { suggestPlan, weekDates, type Evening } from "#lib/meal-plan";
+import { cleanRecipeTags, matchesTime, minutesOf, type GroceryItem, type GroceryList, type PlanDay, type Recipe, type RecipeCard, type RecipePrefs, type TimeFilter, type WeekPlan } from "#lib/recipe-rules";
 import { addDays, weekStart } from "../components/day-words";
 import { localToday } from "../lib/time";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const id = (n: number) => `5a3e0000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`;
 export const SAMPLE_RECIPE_IDS = { pie: id(1), stirFry: id(2), pasta: id(3), curry: id(4), soup: id(5), ragu: id(6), bread: id(7), shakshuka: id(8) } as const;

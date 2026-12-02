@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerBy, applyPreset, assignmentLine, canRemove, guestLine, lineupProblem, lineupWho, moveStage, ownerAnswers, presetOf, removeStage, setCheckpoint, sizeWords, stageBadge, stageStep, suggestedAnswers, swapStage, teamFull, thingsWait, threadCount, threadsOf, waitingPosts, waitTitle, WAITS_WORD } from "./assign-words";
-import type { Assignment, AssignmentStage, Lineup, StageQuestion, StageWho, TeamPost } from "../../../lib/assignment-types";
+import type { Assignment, AssignmentStage, Lineup, StageQuestion, StageWho, TeamPost } from "#lib/assignment-types";
 
 const who = (name: string, guest = true): StageWho => ({ id: name, name, avatar: {} as StageWho["avatar"], job: "Reads it", role: guest ? "seo" : null, guest });
 const stage = (p: Partial<AssignmentStage> = {}): AssignmentStage => ({ id: "s", position: 0, who: who("Piper"), checkpoint: "auto", status: "pending", waits_for: null, run_id: null, thread_id: null, waiting: 0, step: null, note_version: null, sent_back_from: null, started_at: null, finished_at: null, task: "Write it", handoff: null, questions: [], answers: [], ...p });

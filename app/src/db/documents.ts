@@ -12,14 +12,14 @@
  */
 import { request, isSampleMode } from "./api";
 import { getMeta, setMeta } from "./idb";
-import { STARTERS, fillTemplate, parseTemplate, splitTitle, templateNeeds, type Cite, type FieldValues } from "../../../lib/templates";
+import { STARTERS, fillTemplate, parseTemplate, splitTitle, templateNeeds, type Cite, type FieldValues } from "#lib/templates";
 import { SAMPLE_IDS, samplePeople, sampleEvents } from "./sample-data";
 import { sampleCommitments, sampleFacts, sampleInteractions } from "./sample-memory";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { localToday } from "../lib/time";
-import { freeTemplateName, readSharedTemplate, type SharedTemplate } from "../../../lib/template-share";
-import { documentsLink, documentsProvider, documentsProviders } from "../../../lib/capabilities/documents";
-import { locale as ownerLocale } from "../../../lib/region";
+import { freeTemplateName, readSharedTemplate, type SharedTemplate } from "#lib/template-share";
+import { documentsLink, documentsProvider, documentsProviders } from "#lib/capabilities/documents";
+import { locale as ownerLocale } from "#lib/region";
 
 export type FieldContext = "meeting" | "person" | "trip" | "project" | "week" | "none";
 

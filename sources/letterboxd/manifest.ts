@@ -1,5 +1,5 @@
 // Letterboxd: the owner's film diary and ratings, from their public diary feed (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "letterboxd",

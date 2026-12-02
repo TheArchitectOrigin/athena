@@ -14,9 +14,9 @@
  * Where you've been never goes into an error or a log line.
  */
 import { SWARM_API_URL, SWARM_API_VERSION } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { arg, clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -36,7 +36,7 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 export const SWARM_AUTHORIZE_URL = "https://foursquare.com/oauth2/authenticate";
 export const SWARM_TOKEN_URL = "https://foursquare.com/oauth2/access_token";

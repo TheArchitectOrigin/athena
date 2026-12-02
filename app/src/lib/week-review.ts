@@ -17,7 +17,7 @@
  */
 
 import { addDays, alsoSort, capital, list, monthName, plural, shortDate, weekStart, weekdayShort } from "../components/day-words";
-import { upcomingOccurrences, zonedToday } from "../../../lib/dates";
+import { upcomingOccurrences, zonedToday } from "#lib/dates";
 import type { Day, DayArt, DayEntry, Mood } from "../db/days-app";
 import type { Asset, AthenaEvent, Commitment, Interaction, Person, Trip } from "../types";
 import { DEFAULT_CATCH_UP } from "./format";

@@ -66,11 +66,11 @@ function stub() {
 
 test("Calendar: a run with no model keeps the next days in step", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const realFetch = globalThis.fetch;
-  const C = await import("../../../lib/connectors");
-  const { qRaw, getEvent } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { qRaw, getEvent } = await import("#lib/db");
   const { executeRun, AthenaWriter } = await import("./runner");
   const { withoutCoveredSync } = await import("./calendar-sync");
-  const { presetFor } = await import("../../../lib/connector-presets");
+  const { presetFor } = await import("#lib/connector-presets");
   const { handleConnectorRoutes } = await import("./routes");
 
   await qRaw(`DELETE FROM collection_runs`);

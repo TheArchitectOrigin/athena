@@ -20,7 +20,7 @@ import { getAll, put, putAll, del, get, getMeta, setMeta } from "./idb";
 import * as api from "./api";
 import { ApiError, isSampleMode } from "./api";
 import { putValue } from "./custom-fields-api";
-import type { FieldValue } from "../../../lib/custom-field-rules";
+import type { FieldValue } from "#lib/custom-field-rules";
 import type { Note, NotePatch, OutboxEntry } from "../types";
 
 type Listener = () => void;

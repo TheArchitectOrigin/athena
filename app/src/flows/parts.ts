@@ -7,8 +7,8 @@
 import { h, svg } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
 import { renderAvatarTile } from "../team/avatar";
-import type { AvatarSpec } from "../../../lib/team-types";
-import type { Flow, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "../../../lib/flow-types";
+import type { AvatarSpec } from "#lib/team-types";
+import type { Flow, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "#lib/flow-types";
 import { stepTone, valueColour, type FlowBadge, type Tone } from "./words";
 import { walk } from "./tree";
 import { connectorForKind } from "../team/trigger-editor-words";

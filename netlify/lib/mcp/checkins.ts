@@ -6,8 +6,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers } from "./results";
-import { CHECKIN_KINDS } from "../../../lib/checkin-types";
-import { listCheckins, loadCheckinSettings, readCheckin, readKind } from "../../../lib/checkins";
+import { CHECKIN_KINDS } from "#lib/checkin-types";
+import { listCheckins, loadCheckinSettings, readCheckin, readKind } from "#lib/checkins";
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 

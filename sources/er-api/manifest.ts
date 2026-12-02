@@ -1,6 +1,6 @@
 // ExchangeRate-API: the built-in exchange rates, with no key or account (./api.ts). AI spend reads them to show
 // dollars in the owner's currency (lib/fx.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "er-api",

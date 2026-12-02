@@ -30,7 +30,7 @@ import { openAsk } from "../lib/open-ask";
 import { onThreadsChange, requestOpen } from "../db/ask-threads";
 import { planCounts, waitsFrom } from "./page-pulse";
 import { deleteAssistant, getAssistant, listRuns, runNow, updateAssistant, type TeamAssistant, type TeamRun } from "../db/team";
-import { MAX_JOB, MAX_NAME } from "../../../lib/team-types";
+import { MAX_JOB, MAX_NAME } from "#lib/team-types";
 import { renderAvatarTile, setAvatarMood, updateAvatar, wardrobe } from "./avatar";
 import { paintWho } from "./dot-colour";
 import { skillSection } from "./team-skill-section";

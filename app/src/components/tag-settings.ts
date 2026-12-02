@@ -30,7 +30,7 @@ import { plural } from "../lib/format";
 import { cleanTag, removeTagColours, removeTagIn, renameTagColours, renameTagIn, renameTagProblem, tagTree, type TagNode } from "../lib/note-tree";
 import { onTagColours, ownTagColour, setTagColour, setTagColours, TAG_COLOUR_NAMES, TAG_COLOURS, tagColour, tagColours, type TagColour } from "../db/tag-colours";
 import { notesView } from "../lib/notes-view";
-import { isEncryptedPlaceholder } from "../../../lib/encrypted";
+import { isEncryptedPlaceholder } from "#lib/encrypted";
 import type { Note } from "../types";
 
 /** Notes whose tags this device can read and change. */

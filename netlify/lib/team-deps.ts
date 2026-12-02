@@ -3,9 +3,9 @@
  * free of the connector clients: runAssistantTurn (lib/team-chat.ts) with the
  * connector ports a run's tools need.
  */
-import { runAssistantTurn } from "../../lib/team-chat";
-import { asTrackerChecker } from "../../lib/trackers-store";
-import type { TeamRunDeps } from "../../lib/team-run";
+import { runAssistantTurn } from "#lib/team-chat";
+import { asTrackerChecker } from "#lib/trackers-store";
+import type { TeamRunDeps } from "#lib/team-run";
 import { calendarPort } from "./connectors/calendar-rsvp";
 import { mailPort } from "./connectors/gmail-drafts";
 import { chatPorts } from "./connectors/chat-ports";

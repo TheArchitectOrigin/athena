@@ -3,17 +3,17 @@
 import { backfillFor } from "./backfill";
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, HISTORY_LOADS, classifyTool, directApi } from "../../../lib/connector-presets";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, HISTORY_LOADS, classifyTool, directApi } from "#lib/connector-presets";
 import * as F from "./fixtures/life-b-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "../../../sources/listenbrainz/adapter";
-import { openRaindrop, raindropAdapter } from "../../../sources/raindrop/adapter";
-import { eventbriteAdapter, openEventbrite } from "../../../sources/eventbrite/adapter";
+import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "#sources/listenbrainz/adapter";
+import { openRaindrop, raindropAdapter } from "#sources/raindrop/adapter";
+import { eventbriteAdapter, openEventbrite } from "#sources/eventbrite/adapter";
 import { listensStream } from "./backfill-tools";
-import { eventbriteRows } from "../../../sources/eventbrite/backfill";
-import { raindropRows } from "../../../sources/raindrop/backfill";
+import { eventbriteRows } from "#sources/eventbrite/backfill";
+import { raindropRows } from "#sources/raindrop/backfill";
 import type { BackfillPage } from "./backfill";
 
 const TZ = "Europe/London";

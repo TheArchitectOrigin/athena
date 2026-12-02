@@ -2,12 +2,12 @@
 // Octopus's meter history: months stepped back within a deadline, to 24 months or the first empty month, resumable; and House's 25-month windows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays } from "../../../lib/dates";
-import type { HomeDayFigures } from "../../../lib/money";
+import { addDays } from "#lib/dates";
+import type { HomeDayFigures } from "#lib/money";
 import { historyFloor, monthStep, monthsBefore, OCTOPUS_HISTORY_MONTHS, stepBack, STEP_DAYS, type ReadDays, type StepState } from "./octopus-history";
-import { HOUSE_DAYS } from "../../../lib/house-data";
-import { TARIFF_HISTORY_DAYS } from "../../../sources/octopus/adapter";
-import { houseEnergy, homeMonths } from "../../../lib/house";
+import { HOUSE_DAYS } from "#lib/house-data";
+import { TARIFF_HISTORY_DAYS } from "#sources/octopus/adapter";
+import { houseEnergy, homeMonths } from "#lib/house";
 
 const TODAY = "2026-11-10";
 

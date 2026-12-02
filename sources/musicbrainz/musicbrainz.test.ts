@@ -1,7 +1,7 @@
 // MusicBrainz: the artist that matches, tags by votes, and the genres contract on made-up answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { genresContract } from "../../lib/capabilities/genres.test-kit";
+import { genresContract } from "#lib/capabilities/genres.test-kit";
 import { genres, mbPhrase, musicbrainzGenres } from "./lookups";
 import manifest from "./manifest";
 

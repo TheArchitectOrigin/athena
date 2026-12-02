@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { journeyPlanners, liveRoute, type Route, type RouteDeps } from "./directions";
-import { readTfl } from "../../../sources/tfl/api";
-import { readGoogle } from "../../../sources/google-routes/api";
-import type { RouteImplementation } from "../../../lib/capabilities/transit";
+import { readTfl } from "#sources/tfl/api";
+import { readGoogle } from "#sources/google-routes/api";
+import type { RouteImplementation } from "#lib/capabilities/transit";
 import { registered } from "../capability-offers";
 
 const islington = { lat: 51.5362, lng: -0.1033 };

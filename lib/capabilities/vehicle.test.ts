@@ -2,12 +2,12 @@
 // units, and a made-up second register that joins DVLA through a manifest and a server module alone.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { defineServer } from "../../netlify/lib/sources";
-import { registerImplementations, vehicleRegisters } from "../../netlify/lib/car-api";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { readVes } from "../../sources/dvla/api";
-import { VES_SAMPLE } from "../../sources/dvla/fixtures/ves";
+import { defineServer } from "#netlify/lib/sources";
+import { registerImplementations, vehicleRegisters } from "#netlify/lib/car-api";
+import { SOURCE_SERVERS } from "#sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { readVes } from "#sources/dvla/api";
+import { VES_SAMPLE } from "#sources/dvla/fixtures/ves";
 import { defineSource } from "../sources/types";
 import { carCard, wantedRenewals, type CarVehicle } from "../car";
 import { refreshCars, type CarRegister } from "../car-sync";

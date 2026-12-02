@@ -10,15 +10,15 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers, ToolResult } from "./results";
-import { AthenaInputError } from "../../../lib/db";
-import { LOG_ENTRY_KINDS, LogInputError, entryCard, healthCard, healthFigureWords, mergeHealth, readingCard, spendingCard } from "../../../lib/ask-logging";
-import { MONEY_CATEGORIES } from "../../../lib/day-types";
-import { zonedParts } from "../../../lib/dates";
-import { addManualPayment } from "../../../lib/money";
-import { HealthInputError, MANUAL_HEALTH, readHealthDay, readSourceDay, replaceManualHealthDay } from "../../../lib/health";
-import { addManualEntry } from "../../../lib/days";
-import { addReading, loadReadings } from "../../../lib/meter-readings";
-import { ownerToday } from "../../../lib/trips";
+import { AthenaInputError } from "#lib/db";
+import { LOG_ENTRY_KINDS, LogInputError, entryCard, healthCard, healthFigureWords, mergeHealth, readingCard, spendingCard } from "#lib/ask-logging";
+import { MONEY_CATEGORIES } from "#lib/day-types";
+import { zonedParts } from "#lib/dates";
+import { addManualPayment } from "#lib/money";
+import { HealthInputError, MANUAL_HEALTH, readHealthDay, readSourceDay, replaceManualHealthDay } from "#lib/health";
+import { addManualEntry } from "#lib/days";
+import { addReading, loadReadings } from "#lib/meter-readings";
+import { ownerToday } from "#lib/trips";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD, the owner's local day; today when left out");
 

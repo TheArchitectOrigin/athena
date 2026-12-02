@@ -14,11 +14,11 @@
  * are never returned: replies and quotes point at the other post by link only,
  * written with its DID, not a username.
  */
-import { AthenaInputError } from "../../lib/db";
+import { AthenaInputError } from "#lib/db";
 import { BLUESKY_APPVIEW_URL, BLUESKY_HOSTS } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -36,7 +36,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 const HELP = "Paste your profile link, like https://bsky.app/profile/you.bsky.social, or just your handle.";
 

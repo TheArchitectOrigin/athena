@@ -11,10 +11,10 @@ RECEIPTS.push({ from: "rides.example.com", kind: "ride", name: "Example Rides" }
 RECEIPTS.push({ from: "shop.example.com", kind: "order", name: "Example Shop" });
 SAVED_KINDS.push({ host: "books.example.com", path: /^\/book\/(\d{13})$/, type: "book", fact: "isbn" });
 
-const { saveReceipt } = await import("../../lib/receipts-save");
-const { serviceOf } = await import("../../lib/receipts");
-const { detectFromUrl } = await import("../../lib/saved-kinds");
-const { openStrict } = await import("../../lib/data-box");
+const { saveReceipt } = await import("#lib/receipts-save");
+const { serviceOf } = await import("#lib/receipts");
+const { detectFromUrl } = await import("#lib/saved-kinds");
+const { openStrict } = await import("#lib/data-box");
 
 type Store = NonNullable<Parameters<typeof saveReceipt>[1]["store"]>;
 

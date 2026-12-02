@@ -6,8 +6,8 @@
  *
  * What leaves Athena: two coordinates and the arrival time (a drive: leaving now). And the key, in a header.
  */
-import type { AskJson, Route, RouteImplementation, Spot } from "../../lib/capabilities/transit";
-import type { TravelMode } from "../../lib/proactive/types";
+import type { AskJson, Route, RouteImplementation, Spot } from "#lib/capabilities/transit";
+import type { TravelMode } from "#lib/proactive/types";
 
 export const GOOGLE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
 /** Two points beside Trafalgar Square: a key check, not anyone's journey. */

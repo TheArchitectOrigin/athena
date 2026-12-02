@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { askedPosts, makeSampleAssignments, SAMPLE_ASKED_THREAD, SAMPLE_ASSIGNMENT_IDS, sampleChat, STAGE_MS, standingPosts } from "./sample-assignments";
 import { waitingPosts } from "../team/assign-words";
-import type { TeamRun } from "../../../lib/team-types";
-import type { StageWho } from "../../../lib/assignment-types";
+import type { TeamRun } from "#lib/team-types";
+import type { StageWho } from "#lib/assignment-types";
 
 const T0 = Date.UTC(2026, 10, 17, 12);
 const { pricing, launch, offsite } = SAMPLE_ASSIGNMENT_IDS;

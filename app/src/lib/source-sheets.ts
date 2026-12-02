@@ -1,8 +1,8 @@
 // A source's own sheet (sources/<id>/sheet.ts, listed in sources/sheets.ts), opened by its id: a file import, with the
 // account it runs against when it has one (Netflix, YouTube, Goodreads). Nothing here names a service.
-import { SOURCE_SHEETS } from "../../../sources/sheets";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import type { CapabilityId, SourceManifest } from "../../../lib/sources/types";
+import { SOURCE_SHEETS } from "#sources/sheets";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import type { CapabilityId, SourceManifest } from "#lib/sources/types";
 import type { Connector } from "../types";
 
 /** Open the source's sheet; false when it has none. */

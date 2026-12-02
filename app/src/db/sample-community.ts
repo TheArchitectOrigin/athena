@@ -16,15 +16,15 @@
  * (light only). Sample mode starts with Paper lantern added at version 1.0 (db/sample-themes.ts), so its update shows,
  * and with Fog lamp, added and taken down since.
  */
-import { bundleHash, type CatalogueBundle, type CatalogueFile, type CatalogueIndex, type CatalogueItem } from "../../../lib/catalogue-types";
-import type { Reach } from "../../../lib/reach";
-import type { ShareKind } from "../../../lib/share-kinds";
-import type { UpdateCheck } from "../../../lib/community-api";
+import { bundleHash, type CatalogueBundle, type CatalogueFile, type CatalogueIndex, type CatalogueItem } from "#lib/catalogue-types";
+import type { Reach } from "#lib/reach";
+import type { ShareKind } from "#lib/share-kinds";
+import type { UpdateCheck } from "#lib/community-api";
 import { SAMPLE_FLOW_IDS } from "./sample-flows";
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { SAMPLE_SET_ID, sampleSetOf } from "./sample-checkins";
 import { FOG_LAMP_LISTING, PAPER_LANTERN_LISTING } from "./sample-themes";
-import type { OwnTheme } from "../../../lib/theme";
+import type { OwnTheme } from "#lib/theme";
 
 interface Seed {
   id: string;

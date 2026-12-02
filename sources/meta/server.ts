@@ -1,6 +1,6 @@
 // Meta's server half: with the owner's key, requests go to the Llama API's chat completions. The key is checked by
 // listing models.
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { keyCheck, ownKey } from "../_shared/ai/maker";
 import manifest from "./manifest";
 

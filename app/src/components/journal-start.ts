@@ -15,7 +15,7 @@ import { icons } from "./icons";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { loadTemplates, type NoteTemplate } from "../db/documents";
-import { journalFromTemplate } from "../../../lib/templates";
+import { journalFromTemplate } from "#lib/templates";
 import { longDate, weekLabel, weekStart } from "./day-words";
 import { communityHash } from "../community/words";
 import { journalGroups, START_LABEL, startWords, templateIcon } from "./template-share-words";

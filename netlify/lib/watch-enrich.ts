@@ -20,13 +20,13 @@
  * Only titles and ids the item already holds are sent, to the service it
  * came from or the lookups art already uses (docs: security/outside-services). Never throws.
  */
-import { ArtFetchError, lookupKit, lookups } from "../../lib/art";
-import type { MetadataQuery } from "../../lib/capabilities/metadata";
-import { q, sealer } from "../../lib/db";
-import { youtubeSaves, youtubeVideos } from "../../sources/youtube/enrich";
-import { traktSummary } from "../../sources/trakt/enrich";
-import { isEncryptedPlaceholder } from "../../lib/encrypted";
-import { bookGenres, isoMinutes, mergeMeta, nameList, readMeta, sameMeta, themesFromKeywords, youtubeGenres, youtubeId, type WatchMeta } from "../../lib/watch-meta";
+import { ArtFetchError, lookupKit, lookups } from "#lib/art";
+import type { MetadataQuery } from "#lib/capabilities/metadata";
+import { q, sealer } from "#lib/db";
+import { youtubeSaves, youtubeVideos } from "#sources/youtube/enrich";
+import { traktSummary } from "#sources/trakt/enrich";
+import { isEncryptedPlaceholder } from "#lib/encrypted";
+import { bookGenres, isoMinutes, mergeMeta, nameList, readMeta, sameMeta, themesFromKeywords, youtubeGenres, youtubeId, type WatchMeta } from "#lib/watch-meta";
 
 /** A source with nothing to say is asked again after this long. */
 export const RECHECK_MS = 14 * 86_400_000;

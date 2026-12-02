@@ -5,7 +5,7 @@
  */
 import { svg } from "../lib/dom";
 import type { LogoSize } from "./brand-logo";
-import { SOURCE_FILE_MARKS } from "../../../sources/marks";
+import { SOURCE_FILE_MARKS } from "#sources/marks";
 import { sourceOfFormat } from "../lib/import-target";
 
 /** A file import's format, as its manifest's importer names it ("apple_music"). */

@@ -5,7 +5,7 @@
  * the sample profile), and again when the owner changes their Region answer.
  */
 
-import { readRegion, REGION_KEY, setOwnerRegion, type Region } from "../../../lib/region";
+import { readRegion, REGION_KEY, setOwnerRegion, type Region } from "#lib/region";
 import { fetchSettings, isSampleMode } from "../db/api";
 
 const KEY = "athena.region";

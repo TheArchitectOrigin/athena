@@ -10,7 +10,7 @@ import { getMeta, setMeta } from "./idb";
 import { loadCommitments, memoryChanged } from "./memory";
 import { loadRecords, OfflineError } from "./records";
 import { sampleIdentities } from "./sample-memory";
-import { peopleNamedIn, wantsPersonSuggestion } from "../../../lib/todo-person";
+import { peopleNamedIn, wantsPersonSuggestion } from "#lib/todo-person";
 import type { PersonRef } from "../types";
 
 /** To-do id → who to offer (one, or a few to choose from). */

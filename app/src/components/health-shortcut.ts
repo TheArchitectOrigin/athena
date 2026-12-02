@@ -19,7 +19,7 @@ import { makeKey } from "./api-keys";
 import "../styles/health-shortcut.css";
 import { sparkline } from "./sparkline";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 interface Series {
   points: Array<{ day: string; value: number }>;

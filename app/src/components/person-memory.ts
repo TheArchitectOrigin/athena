@@ -35,10 +35,10 @@ import { personStory, type StoryEvent, type StoryInteraction, type StoryRow, typ
 import { describeSource } from "../lib/sources";
 import { CHANNEL_META } from "../lib/memory-meta";
 import { hueFor, initials } from "../lib/format";
-import { zonedToInstant } from "../../../lib/dates";
+import { zonedToInstant } from "#lib/dates";
 import { deviceZone, localToday, whenLocal } from "../lib/time";
 import type { Fact, Identity, IdentityKind, InteractionChannel, Person, PersonBrief } from "../types";
-import { chatSource, chatSources } from "../../../lib/capabilities/chat";
+import { chatSource, chatSources } from "#lib/capabilities/chat";
 
 const COMMON_KEYS = ["Partner", "Kids", "Pets", "Based in", "Role", "Team", "Coffee order", "Dietary", "Hobbies", "Prefers", "Working on"];
 

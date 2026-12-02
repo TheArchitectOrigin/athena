@@ -8,7 +8,7 @@
  * elements with the app's `h` (a DOM is needed, linkedom in tests); how a
  * citation and a run of text are drawn is the caller's.
  */
-import { citationParts, stripCitations } from "../../../lib/answer-text";
+import { citationParts, stripCitations } from "#lib/answer-text";
 import { linkPieces } from "../db/rich-links-rules";
 import { h } from "./dom";
 

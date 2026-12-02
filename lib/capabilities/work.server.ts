@@ -58,7 +58,7 @@ export interface WorkSource {
   read(ctx: WorkReadContext, page: { stream: string; since: string; cursor?: string; size: number }): Promise<WorkPage>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     work: WorkSource;
   }

@@ -15,7 +15,7 @@
 import { ApiError, isSampleMode, request } from "./api";
 import { getMeta, setMeta } from "./idb";
 import { withAnswer } from "../components/checkin-rules";
-import type { Checkin, CheckinKind, CheckinSet, CheckinSettings, CheckinSettingsView, CheckinSummary, CheckinTrends, CheckinValue, DeeperReply } from "../../../lib/checkin-types";
+import type { Checkin, CheckinKind, CheckinSet, CheckinSettings, CheckinSettingsView, CheckinSummary, CheckinTrends, CheckinValue, DeeperReply } from "#lib/checkin-types";
 
 export type { Checkin, CheckinKind, CheckinSet, CheckinSettings, CheckinSettingsView, CheckinSummary, CheckinTrends, CheckinValue };
 

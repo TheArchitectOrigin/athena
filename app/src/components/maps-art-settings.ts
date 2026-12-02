@@ -26,13 +26,13 @@ import { errorText } from "../lib/connectors-ui";
 import { prefersReducedMotion } from "../lib/motion";
 import { addTileKey, fetchMapsArt, fetchSample, type MapsArtStatus } from "../db/art-api";
 import { fetchServices, fetchSourceSettings, forgetSourceSettings, saveSourceSettings, type ServiceState, type SourceSettingsState } from "../db/source-settings";
-import { providersOf } from "../../../lib/source-settings";
-import type { SourceManifest } from "../../../lib/sources/types";
-import type { ArtMeta } from "../../../lib/capabilities/art";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { providersOf } from "#lib/source-settings";
+import type { SourceManifest } from "#lib/sources/types";
+import type { ArtMeta } from "#lib/capabilities/art";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { choiceChips } from "./fields";
 import { getMapApp, MAP_APP_LABELS, setMapApp } from "../lib/map-app";
-import { MAP_APPS, type MapApp } from "../../../lib/embeds";
+import { MAP_APPS, type MapApp } from "#lib/embeds";
 import "../styles/days-art.css";
 import { isDark, onSchemeChange } from "../lib/appearance";
 

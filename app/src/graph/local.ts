@@ -13,7 +13,7 @@ import "../styles/graph.css";
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { getGraph, onGraphChange } from "../db/graph";
-import { parseAthenaLinks } from "../../../lib/links";
+import { parseAthenaLinks } from "#lib/links";
 import { createRenderer } from "./renderer";
 import { openerFor, type OpenLink } from "./open";
 import { describe, isDetail, labelFor, titleFor } from "./kinds";

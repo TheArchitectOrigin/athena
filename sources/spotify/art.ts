@@ -1,6 +1,6 @@
 // Spotify's public art for its links (lib/art.ts ArtLookup): an album, track, episode or show's cover through
 // Spotify's oEmbed, no key. Never a profile.
-import type { ArtLookup } from "../../lib/art";
+import type { ArtLookup } from "#lib/art";
 
 /** "album/1EoDsNmgTLtmwe1BDAVxV5" from a Spotify link to an album, track, episode or show; null otherwise. */
 export function spotifyPath(raw: string): string | null {

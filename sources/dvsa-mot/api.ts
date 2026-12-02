@@ -6,9 +6,9 @@
  * test with its reading in km and DVSA's notes in plain words, and the MOT due. What leaves Athena: the registration,
  * to history.mot.api.gov.uk only, and the client and key.
  */
-import type { ConnectorSecrets } from "../../lib/connectors";
-import { milesToKm } from "../../lib/capabilities/vehicle";
-import type { VehicleImplementation, VehicleLookup, VehicleNote, VehicleRecord, VehicleTest } from "../../lib/capabilities/vehicle.server";
+import type { ConnectorSecrets } from "#lib/connectors";
+import { milesToKm } from "#lib/capabilities/vehicle";
+import type { VehicleImplementation, VehicleLookup, VehicleNote, VehicleRecord, VehicleTest } from "#lib/capabilities/vehicle.server";
 import { busy, call, CarKeyError } from "../_shared/uk-car/http";
 import manifest from "./manifest";
 

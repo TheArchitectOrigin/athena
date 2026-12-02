@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { thinkingModel, visionWarning, visionWords } from "./vision-warning";
-import type { CatalogueModel, ModelRef } from "../../../lib/model-types";
+import type { CatalogueModel, ModelRef } from "#lib/model-types";
 
 const model = (ref: ModelRef, name: string, vision: boolean | "unknown", blurb: string | null = "A model."): CatalogueModel => ({
   ref,

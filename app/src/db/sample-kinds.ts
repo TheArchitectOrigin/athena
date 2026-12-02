@@ -8,7 +8,7 @@
  */
 
 import { SAMPLE_IDS } from "./sample-data";
-import { customKindKey, type CustomField, type FieldValue } from "../../../lib/custom-field-rules";
+import { customKindKey, type CustomField, type FieldValue } from "#lib/custom-field-rules";
 import type { CustomKind, CustomRecord } from "../types";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();

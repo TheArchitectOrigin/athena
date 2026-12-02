@@ -13,11 +13,11 @@
  *    calendar_creates. iCloud sends the guests a cancellation.
  */
 import { randomUUID } from "node:crypto";
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
 import { IcloudError, type DavSession } from "./dav";
 import { parseIcal, parseLine } from "./ical";
 import { fold, logicalLines } from "./rsvp";
-import type { CreateArgs } from "../../../netlify/lib/connectors/calendar-create";
+import type { CreateArgs } from "#netlify/lib/connectors/calendar-create";
 
 const PRODID = "-//Athena//Calendar//EN";
 

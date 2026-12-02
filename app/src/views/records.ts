@@ -16,7 +16,7 @@ import { openNoteSheet } from "../components/note-detail";
 import { loadRecords, onRecordsChange } from "../db/records";
 import { loadKindValues, onCustomFieldsChange, valuesSearchText } from "../db/custom-fields";
 import { calendarDate, DEFAULT_CATCH_UP, dayLabel, hueFor, initials } from "../lib/format";
-import { nextOccurrence, daysBetween } from "../../../lib/dates";
+import { nextOccurrence, daysBetween } from "#lib/dates";
 import { localToday, whenLocal } from "../lib/time";
 import { sourceText } from "../lib/sources";
 import type { AnyRecord, AthenaEvent, EntityKind, Organisation, Person, Place, RecordKind } from "../types";

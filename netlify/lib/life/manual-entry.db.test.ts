@@ -15,10 +15,10 @@ if (url) {
 }
 
 test("Manual entry: spending, health, day entries and meter readings without any connector", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { getOwnerTimeZone } = await import("../../../lib/db");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { getOwnerTimeZone } = await import("#lib/db");
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await api(new Request(`https://athena.test/api${path}`, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer master-token-for-tests" }, body: body === undefined ? undefined : JSON.stringify(body) }), {} as never);
     const text = await res.text();
@@ -71,7 +71,7 @@ test("Manual entry: spending, health, day entries and meter readings without any
 
   // ---- Health ----
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND day = $1::date`, [yesterday]);
-  const { saveHealthDay } = await import("../../../lib/health");
+  const { saveHealthDay } = await import("#lib/health");
   await saveHealthDay({ date: yesterday, source: "apple_health", steps: 8000, sleep_minutes: 400 });
   const put = await call("PUT", "/health/manual", { date: yesterday, sleep_minutes: 480, weight_kg: 72.4 });
   assert.equal(put.status, 200, put.text);
@@ -109,7 +109,7 @@ test("Manual entry: spending, health, day entries and meter readings without any
   const house = (await call("GET", "/life/house")).json;
   assert.equal(house.readings.length, 2);
   // The typed days themselves: ten days at 8 kWh.
-  const { openStrict } = await import("../../../lib/data-box");
+  const { openStrict } = await import("#lib/data-box");
   const typed = await qRaw<{ day: string; ciphertext: string }>(`SELECT to_char(day, 'YYYY-MM-DD') AS day, ciphertext FROM sensitive_blobs WHERE domain = 'home' AND source = 'manual' ORDER BY day`);
   assert.equal(typed.length, 10);
   assert.deepEqual(JSON.parse(openStrict(typed[typed.length - 1].ciphertext)), { kwh: 8 });

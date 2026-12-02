@@ -16,15 +16,15 @@
  * `leave_by_route`: minutes, mode and source only, no coordinates. The caller asks only for the next event, within
  * 90 minutes of it, once per 5-minute run.
  */
-import { qRaw } from "../../../lib/db";
+import { qRaw } from "#lib/db";
 import type { TravelKeyDeps } from "../travel-key";
-import { recheckDue } from "../../../lib/proactive/travel";
-import { LEAVE_SPARE_MINUTES } from "../../../lib/proactive/rules";
-import type { TravelMode } from "../../../lib/proactive/types";
-import { pickPlanner, type AskJson, type PlannerOffer, type Route, type Spot } from "../../../lib/capabilities/transit";
+import { recheckDue } from "#lib/proactive/travel";
+import { LEAVE_SPARE_MINUTES } from "#lib/proactive/rules";
+import type { TravelMode } from "#lib/proactive/types";
+import { pickPlanner, type AskJson, type PlannerOffer, type Route, type Spot } from "#lib/capabilities/transit";
 import { offersFor, ownerCountry, type OfferDeps } from "../capability-offers";
 
-export type { Route } from "../../../lib/capabilities/transit";
+export type { Route } from "#lib/capabilities/transit";
 
 export const ROUTE_CACHE_MS = 10 * 60_000;
 export const ROUTE_WITHIN_MS = 90 * 60_000;

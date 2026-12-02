@@ -28,9 +28,9 @@ import {
   type ShareEdits,
   type ShareExport,
   type ImportPreview,
-} from "../../../lib/team-share";
-import { avatarFromSeed } from "../../../lib/team-seed";
-import type { TeamAnswer } from "../../../lib/team-skill";
+} from "#lib/team-share";
+import { avatarFromSeed } from "#lib/team-seed";
+import type { TeamAnswer } from "#lib/team-skill";
 
 export type { ShareEdits, ShareExport, ImportPreview };
 

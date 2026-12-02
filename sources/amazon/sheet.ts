@@ -16,16 +16,16 @@
  * export (lib/amazon-sample.ts) and the import runs here.
  */
 
-import { h } from "../../app/src/lib/dom";
-import { icons, type IconName } from "../../app/src/components/icons";
-import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
-import { setupBlock } from "../../app/src/components/setup-steps";
-import { plural } from "../../app/src/lib/format";
-import { isSampleMode, request } from "../../app/src/db/api";
-import { importPath, readZone } from "../../app/src/lib/import-target";
-import { rememberImport } from "../../app/src/lib/youtube-import-memo";
-import { sampleAmazonExport } from "../../app/src/lib/amazon-sample";
-import { backfillMark } from "../../app/src/components/backfill-marks";
+import { h } from "#app/lib/dom";
+import { icons, type IconName } from "#app/components/icons";
+import { openSheet, type SheetHandle } from "#app/components/sheet";
+import { setupBlock } from "#app/components/setup-steps";
+import { plural } from "#app/lib/format";
+import { isSampleMode, request } from "#app/db/api";
+import { importPath, readZone } from "#app/lib/import-target";
+import { rememberImport } from "#app/lib/youtube-import-memo";
+import { sampleAmazonExport } from "#app/lib/amazon-sample";
+import { backfillMark } from "#app/components/backfill-marks";
 import {
   AmazonExportError,
   batchMediaDays,
@@ -37,12 +37,12 @@ import {
   parseAmazonExport,
   type AmazonExport,
   type MediaSource,
-} from "../../lib/amazon-export";
-import "../../app/src/styles/youtube-import.css";
-import "../../app/src/styles/goodreads-import.css";
-import "../../app/src/styles/netflix-import.css";
-import "../../app/src/styles/amazon-import.css";
-import { locale as ownerLocale } from "../../lib/region";
+} from "#lib/amazon-export";
+import "#app/styles/youtube-import.css";
+import "#app/styles/goodreads-import.css";
+import "#app/styles/netflix-import.css";
+import "#app/styles/amazon-import.css";
+import { locale as ownerLocale } from "#lib/region";
 
 const TITLE = "Import your Amazon data";
 const PATH = importPath("amazon");

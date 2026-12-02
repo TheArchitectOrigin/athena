@@ -12,7 +12,7 @@
 import { ApiError, isSampleMode, request } from "./api";
 import { getThread, saveThread } from "./ask-threads";
 import type { AskFile, AskThread } from "../types";
-import type { ModelRef } from "../../../lib/model-types";
+import type { ModelRef } from "#lib/model-types";
 import type { Effective } from "./sample-models";
 
 export interface ArchivedPicture {

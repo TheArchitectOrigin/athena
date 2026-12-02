@@ -6,13 +6,13 @@
  */
 import { fetchConnectors, isSampleMode, request } from "./api";
 import { SAMPLE_SOURCES, sampleNudges } from "./sample-nudges";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { sourceSwitches } from "../../../lib/proactive/registry";
-import type { SourceManifest } from "../../../lib/sources/types";
-import { DEFAULT_PROACTIVE, mergeProactive, type ProactivePrefs } from "../../../lib/proactive/gate";
-import type { Nudge, RuleId, TravelMode } from "../../../lib/proactive/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { sourceSwitches } from "#lib/proactive/registry";
+import type { SourceManifest } from "#lib/sources/types";
+import { DEFAULT_PROACTIVE, mergeProactive, type ProactivePrefs } from "#lib/proactive/gate";
+import type { Nudge, RuleId, TravelMode } from "#lib/proactive/types";
 
-export type { Nudge, NudgeAction, RuleId, TravelMode } from "../../../lib/proactive/types";
+export type { Nudge, NudgeAction, RuleId, TravelMode } from "#lib/proactive/types";
 export { DEFAULT_PROACTIVE, type ProactivePrefs };
 
 export interface AppNudge extends Nudge {

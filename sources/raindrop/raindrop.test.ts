@@ -1,7 +1,7 @@
 // Raindrop.io against the plays contract (lib/capabilities/plays.test-kit.ts), on made-up bookmarks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { playsContract } from "../../lib/capabilities/plays.test-kit";
+import { playsContract } from "#lib/capabilities/plays.test-kit";
 import manifest from "./manifest";
 import server from "./server";
 

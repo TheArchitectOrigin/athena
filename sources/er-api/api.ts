@@ -1,6 +1,6 @@
 // ExchangeRate-API's open endpoint: today's rates against the dollar, no key, updated once a day. Only a request for
 // the dollar's rates is sent. This is the only file that knows its URL and answer.
-import { cleanRates, type Rates } from "../../lib/capabilities/fx";
+import { cleanRates, type Rates } from "#lib/capabilities/fx";
 
 export const ER_API_URL = "https://open.er-api.com/v6/latest/USD";
 

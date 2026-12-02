@@ -10,7 +10,7 @@
  * lasts 20 hours, and a newer finished run's card replaces an older one.
  */
 import type { AppNudge } from "./nudges";
-import type { TeamAssistant, TeamRun } from "../../../lib/team-types";
+import type { TeamAssistant, TeamRun } from "#lib/team-types";
 import { isQuiet, runWaits } from "../lib/team-report";
 import { eventWords, triggerSentence } from "../team/trigger-editor-words";
 import { pronouns } from "../team/detail-words";

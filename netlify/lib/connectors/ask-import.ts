@@ -26,10 +26,10 @@
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { randomUUID } from "node:crypto";
-import { onServer } from "../../../lib/ai";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { q } from "../../../lib/db";
-import { LIVE_ONLY_PROVIDERS, type ImportCandidate } from "../../../lib/answer";
+import { onServer } from "#lib/ai";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { q } from "#lib/db";
+import { LIVE_ONLY_PROVIDERS, type ImportCandidate } from "#lib/answer";
 import { collectOneItem, type OneItemResult, type OneItemWrite } from "./runner";
 import type { OpenConnector } from "./mcp-client";
 

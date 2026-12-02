@@ -1,14 +1,14 @@
 // Run: npx tsx --test sources/oura/adapter.test.ts
 // Oura over API v2, with fetch stubbed and recorded replies (shapes as api.ouraring.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
-import { readHealthDay } from "../../lib/health";
+import { readHealthDay } from "#lib/health";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "#netlify/lib/connectors/lifelog-b-http";
 import { daysOf, openOura, ouraAdapter, ouraAuthorizationUrl, tagKind, ouraHealth } from "./adapter";
-import { healthContract } from "../../lib/capabilities/health.test-kit";
+import { healthContract } from "#lib/capabilities/health.test-kit";
 import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };

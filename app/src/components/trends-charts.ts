@@ -38,11 +38,11 @@ import {
   type Side,
   type TrendRow,
   type TrendView,
-} from "../../../lib/house-trends";
-import type { MonthPoint } from "../../../lib/house";
-import type { Fuel } from "../../../lib/tariff";
-import { locale as ownerLocale } from "../../../lib/region";
-import { currencySign, priceWords, wholePrice } from "../../../lib/capabilities/energy";
+} from "#lib/house-trends";
+import type { MonthPoint } from "#lib/house";
+import type { Fuel } from "#lib/tariff";
+import { locale as ownerLocale } from "#lib/region";
+import { currencySign, priceWords, wholePrice } from "#lib/capabilities/energy";
 
 const monthLong = (m: string, year = false) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const monthShort = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" });

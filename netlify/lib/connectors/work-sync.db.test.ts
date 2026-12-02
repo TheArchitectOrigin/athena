@@ -21,12 +21,12 @@ if (url) {
 type Call = { account: string; tool: string; args: Record<string, unknown> };
 
 test("Your work, counted: two runs, the owner's own work only, no Claude, and off means off", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const C = await import("../../../lib/connectors");
-  const { q, qRaw } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { q, qRaw } = await import("#lib/db");
   const { handleConnectorRoutes } = await import("./routes");
   const { executeRun } = await import("./runner");
   const { syncWork, useWorkOpener, getWorkSync } = await import("./work-sync");
-  const { readWorkItems } = await import("../../../lib/work");
+  const { readWorkItems } = await import("#lib/work");
   type Open = import("./mcp-client").OpenConnector;
 
   for (const t of ["work_items", "collected_items", "collection_runs", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);

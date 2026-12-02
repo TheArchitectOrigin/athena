@@ -5,7 +5,7 @@
  */
 
 import { h } from "../lib/dom";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { localToday } from "../lib/time";
 import { longDate } from "../lib/record-story";
 import { clockOfDay } from "../lib/clock";

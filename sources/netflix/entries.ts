@@ -1,6 +1,6 @@
 // A Netflix viewing-history day as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
-import { titleKey } from "../../lib/title-key";
+import type { EntryInput } from "#lib/days";
+import { titleKey } from "#lib/title-key";
 import { episodeHash, type NetflixDay } from "./csv";
 
 export const NETFLIX_SOURCE = "netflix";

@@ -1,5 +1,5 @@
 // Atlassian: its MCP server, read through the tools the owner switches on.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 /** Atlassian's read and search permissions (Jira, Confluence, Rovo search). */
 const ATLASSIAN_READ_SCOPE = [

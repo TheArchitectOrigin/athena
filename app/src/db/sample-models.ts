@@ -6,8 +6,8 @@
  * puts each choice on that provider (the owner's and each assistant's) back to
  * the default, and Try it waits a believable moment.
  */
-import type { AiSourceView } from "../../../lib/capabilities/ai";
-import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, refKey, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel } from "../../../lib/model-types";
+import type { AiSourceView } from "#lib/capabilities/ai";
+import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, refKey, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel } from "#lib/model-types";
 
 /** GET /api/models, as the contract shapes it. */
 export interface ModelsResponse {

@@ -3,14 +3,14 @@
 // and nothing but the reply allowed with it. fetch is stubbed; every request is recorded.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canRsvp, presetFor, RSVP_TOOL } from "../../../lib/connector-presets";
-import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
-import { fromCalendar } from "../../../lib/rsvp";
-import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
-import { GoogleSession, isRsvpPatch, retryWaits } from "../../../sources/_shared/google/rest";
-import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
-import { GraphSession, graphRetryWaits, isRsvpPost } from "../../../sources/_shared/microsoft/graph";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { canRsvp, presetFor, RSVP_TOOL } from "#lib/connector-presets";
+import { rsvpScopeOf } from "#lib/capabilities/calendar";
+import { fromCalendar } from "#lib/rsvp";
+import { directTools, openGoogle } from "#sources/_shared/google/adapter";
+import { GoogleSession, isRsvpPatch, retryWaits } from "#sources/_shared/google/rest";
+import { microsoftTools, openMicrosoft } from "#sources/_shared/microsoft/adapter";
+import { GraphSession, graphRetryWaits, isRsvpPost } from "#sources/_shared/microsoft/graph";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 type Call = { method: string; url: URL; body: unknown };
@@ -89,7 +89,7 @@ test("with it on, the reply tool is offered and classed as a write (so collectio
   const m = microsoftTools(account("outlook-calendar", true)).find((t) => t.name === RSVP_TOOL)!;
   assert.equal(g.annotations.readOnlyHint, false);
   assert.equal(m.annotations.readOnlyHint, false);
-  const { classifyTool } = await import("../../../lib/connector-presets");
+  const { classifyTool } = await import("#lib/connector-presets");
   assert.equal(classifyTool("google-calendar", RSVP_TOOL, g.annotations), "write");
 });
 

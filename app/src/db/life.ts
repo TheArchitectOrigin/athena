@@ -8,10 +8,10 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { MoneyCategory } from "../../../lib/day-types";
-import type { RegularPayment } from "../../../lib/recurring";
-import { formatMinor } from "../../../lib/capabilities/transactions";
-import type { OwnHabit } from "../../../lib/habit-rules";
+import type { MoneyCategory } from "#lib/day-types";
+import type { RegularPayment } from "#lib/recurring";
+import { formatMinor } from "#lib/capabilities/transactions";
+import type { OwnHabit } from "#lib/habit-rules";
 
 export type { MoneyCategory, RegularPayment };
 

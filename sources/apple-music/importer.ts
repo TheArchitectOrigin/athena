@@ -1,8 +1,8 @@
 // Apple's data download (privacy.apple.com): the zip or the Apple Music Play Activity CSV in it, read on the device in
 // the owner's zone (lib/apple-music-export.ts). Each song a day is a listened entry, `<day>:<track key>`.
-import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
-import { appleMusicEntries } from "../../lib/day-imports";
-import { parseAppleMusic, sniffApple, type ListenDay, type Track } from "../../lib/apple-music-export";
+import { ImportInputError, readDays, text, whole, type Importer } from "#lib/capabilities/importer";
+import { appleMusicEntries } from "#lib/day-imports";
+import { parseAppleMusic, sniffApple, type ListenDay, type Track } from "#lib/apple-music-export";
 
 const fail = (m: string) => new ImportInputError(m);
 const TRACK_KEY = /^t[0-9a-z]{7}$/;

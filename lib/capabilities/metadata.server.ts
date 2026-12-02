@@ -4,7 +4,7 @@
  */
 import type { MetadataImplementation } from "./metadata";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     metadata: MetadataImplementation;
   }

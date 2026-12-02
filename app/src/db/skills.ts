@@ -6,11 +6,11 @@
  * in use.
  */
 import { getToken, isSampleMode, request } from "./api";
-import { STARTER_SKILLS } from "../../../lib/skill-starters";
-import { intakeEntries, parseSkillMd, serialiseSkillMd, skillTitle, SkillFormatError, type SkillFile, type SkillPreview, type SkillSkipped, type SkillSource } from "../../../lib/skills";
-import type { TeamSkillMeta } from "../../../lib/team-skill";
+import { STARTER_SKILLS } from "#lib/skill-starters";
+import { intakeEntries, parseSkillMd, serialiseSkillMd, skillTitle, SkillFormatError, type SkillFile, type SkillPreview, type SkillSkipped, type SkillSource } from "#lib/skills";
+import type { TeamSkillMeta } from "#lib/team-skill";
 import { sampleTeamSkills } from "./sample-team";
-import { skillImported } from "../../../lib/shared-limits";
+import { skillImported } from "#lib/shared-limits";
 
 export interface AppSkill {
   id: string;

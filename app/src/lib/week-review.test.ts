@@ -233,7 +233,7 @@ test("links are the entries' own addresses, once each; places skip home and work
 // ---------- The page's new copy ----------
 
 test("the review's new copy passes the house style check: no em dashes, no stock words", async () => {
-  const { styleProblems } = await import("../../../lib/writing-style");
+  const { styleProblems } = await import("#lib/writing-style");
   const copy = [
     "No one in your catch-ups or calendar this week.",
     "You're offline, so this is what this device kept.",
@@ -351,7 +351,7 @@ test("looking ahead: renewals in the next seven days, worded by kind", () => {
 });
 
 test("the moved-in copy passes the house style check", async () => {
-  const { styleProblems } = await import("../../../lib/writing-style");
+  const { styleProblems } = await import("#lib/writing-style");
   const copy = ["Still open", "one overdue", "two for other people", "two waiting on other people", "Nothing open. A clean slate for next week.", "See all eight in To do", "Catch up with", "Past their usual gap", "Last spoke three months ago", "Last spoke 74 days ago", "Not logged yet", "Life admin · Renews", "Expires", "Waiting on someone", "This week"];
   for (const s of copy) {
     assert.deepEqual(styleProblems(s), [], s);
@@ -384,7 +384,7 @@ test("heldLine: names what held, by name, never a percentage", async () => {
   // Without a start date the first day is a Monday.
   assert.equal(heldLine([row("Evening walk", "xxxxx..")]), "Evening walk every weekday.");
   for (const r of [heldLine(rows, FROM), heldLine(many, FROM)]) assert.doesNotMatch(r, /%|kept|missed|streak/i);
-  const { styleProblems } = await import("../../../lib/writing-style");
+  const { styleProblems } = await import("#lib/writing-style");
   assert.deepEqual(styleProblems(heldLine(rows, FROM)), []);
 });
 
@@ -404,8 +404,8 @@ test("the habits tile's model: missed days are blank in the grid, not boxes", ()
 // ---------- The Sunday push and the page agree (lib/week-push.ts) ----------
 
 test("push and page: the server's signals give the page's headline, word for word", async () => {
-  const { weekSignals } = await import("../../../lib/week-push");
-  const { weekHeadline } = await import("../../../lib/week-headline");
+  const { weekSignals } = await import("#lib/week-push");
+  const { weekHeadline } = await import("#lib/week-headline");
   const art = { id: "a", w: 2, h: 3 };
   const days = [
     day("2026-11-02", { mood: 4, places: [{ name: "Home" }, { name: "Barbican Centre", minutes: 120 }] as Day["places"], health: { sleep_minutes: 430, workouts: [{ type: "Run", minutes: 30, distance_m: 5000 }] } as Day["health"], entries: [{ id: "h1", kind: "habit", source: "habits", title: "Evening walk" }, { id: "w1", kind: "watched", source: "trakt", title: "S2E1", group: "Severance", art }] as Day["entries"], events: [{ id: "m1", title: "Standup", kind: "meeting", starts_at: "2026-11-02T09:00:00Z" }] }),

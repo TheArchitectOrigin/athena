@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { accountPanels, accountSource, importOnly, SOURCE_PANELS } from "./account-panels";
 
 const panels = (provider: string, auth_type: "oauth" | "token" | "none", problem = false, oauth: { google_route?: string } = {}) => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerLine, cardDetail, firstOpen, isEmptyValue, listWords, moved, ownQuestionProblem, pickPlan, scaleSentence, todayCheckin, withAnswer } from "./checkin-rules";
-import { DEFAULT_CHECKIN_SETTINGS, PRESET_QUESTIONS, type Checkin, type CheckinQuestion, type RoutineSettings } from "../../../lib/checkin-types";
+import { DEFAULT_CHECKIN_SETTINGS, PRESET_QUESTIONS, type Checkin, type CheckinQuestion, type RoutineSettings } from "#lib/checkin-types";
 import { parseCheckin, parseRoute } from "../lib/routes";
 
 const q = (id: string) => PRESET_QUESTIONS.find((x) => x.id === id)!;

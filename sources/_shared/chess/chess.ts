@@ -3,9 +3,9 @@
  * window's one line for the Life log ("Chess: 4 games, 3 wins, rating 1520"), the username a profile address
  * gives, and the list_games tool.
  */
-import { AthenaInputError } from "../../../lib/db";
-import { clean } from "../../../netlify/lib/connectors/tool-kit";
-import { CURSOR_PROP, WINDOW_PROPS, readOnly, type LifeTool } from "../../../netlify/lib/connectors/lifelog-b-http";
+import { AthenaInputError } from "#lib/db";
+import { clean } from "#netlify/lib/connectors/tool-kit";
+import { CURSOR_PROP, WINDOW_PROPS, readOnly, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
 
 export type ChessResult = "win" | "loss" | "draw";
 

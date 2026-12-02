@@ -16,7 +16,7 @@ if (url) {
 }
 
 async function tool(name: string, args: unknown): Promise<{ error: boolean; value: any }> {
-  const mcp = (await import("../../functions/mcp")).default;
+  const mcp = (await import("#netlify/functions/mcp")).default;
   const res = await mcp(
     new Request("https://athena.test/mcp", {
       method: "POST",
@@ -32,12 +32,12 @@ async function tool(name: string, args: unknown): Promise<{ error: boolean; valu
 }
 
 test("MCP logs spending, health, a day's entry and a meter reading straight away", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw, getOwnerTimeZone } = await import("../../../lib/db");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { MANUAL_HEALTH, readSourceDay, replaceManualHealthDay, clearManualHealthDay } = await import("../../../lib/health");
-  const { manualPayments, removeManualPayment } = await import("../../../lib/money");
-  const { loadReadings, removeReading } = await import("../../../lib/meter-readings");
-  const { removeManualEntry } = await import("../../../lib/days");
+  const { qRaw, getOwnerTimeZone } = await import("#lib/db");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { MANUAL_HEALTH, readSourceDay, replaceManualHealthDay, clearManualHealthDay } = await import("#lib/health");
+  const { manualPayments, removeManualPayment } = await import("#lib/money");
+  const { loadReadings, removeReading } = await import("#lib/meter-readings");
+  const { removeManualEntry } = await import("#lib/days");
   const tz = await getOwnerTimeZone();
   const today = zonedToday(new Date(), tz);
   const day = addDays(today, -5);

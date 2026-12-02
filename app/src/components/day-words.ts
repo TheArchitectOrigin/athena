@@ -6,11 +6,11 @@
  */
 
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
-import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
-import { entrySourceName, manifestOf } from "../../../lib/capabilities/plays-registry";
-import { receiptService } from "../../../lib/sources/types";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { locale as ownerLocale } from "../../../lib/region";
+import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "#lib/nudges";
+import { entrySourceName, manifestOf } from "#lib/capabilities/plays-registry";
+import { receiptService } from "#lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { locale as ownerLocale } from "#lib/region";
 
 // ---------- Dates ----------
 

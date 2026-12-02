@@ -107,7 +107,7 @@ function standIn(seen: { tools: string[]; context: string; results: string[]; sy
 }
 
 test("Plays and watches: two scheduled runs, then the evening run, then Load history again: every play and watch once, and never Claude", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mediaServerNet } = await import("../../../sources/_shared/media-server/net");
+  const { mediaServerNet } = await import("#sources/_shared/media-server/net");
   const realCheck = mediaServerNet.assertPublic;
   mediaServerNet.assertPublic = async () => undefined;
   F.installFetch();
@@ -117,8 +117,8 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun } = await import("./runner");
     const B = await import("./backfill");
-    const C = await import("../../../lib/connectors");
-    const { q, qRaw } = await import("../../../lib/db");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
     const { lifeRetryWaits } = await import("./feeds-shared");
     lifeRetryWaits.ms = [1, 1];
     B.backfillTrigger.send = async () => undefined;
@@ -156,7 +156,7 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
       (await q<{ source: string; date: string; title: string; count: number; run_id: string | null; folded_into: string | null; external_id: string }>(
         `SELECT source, to_char(date, 'YYYY-MM-DD') AS date, title, count, run_id, folded_into, external_id FROM day_entries WHERE source IN ('lastfm', 'plex', 'spotify')`,
       )).sort((a, b) => `${a.source}${a.date}${a.title}`.localeCompare(`${b.source}${b.date}${b.title}`));
-    const { openStrict } = await import("../../../lib/data-box");
+    const { openStrict } = await import("#lib/data-box");
     const open = (s: string) => {
       try {
         return openStrict(s);

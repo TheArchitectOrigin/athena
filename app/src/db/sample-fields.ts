@@ -10,9 +10,9 @@
 
 import { SAMPLE_IDS } from "./sample-data";
 import { sampleKindFields, sampleKindValues } from "./sample-kinds";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { localToday } from "../lib/time";
-import type { CustomField, FieldKind, FieldType, FieldValue } from "../../../lib/custom-field-rules";
+import type { CustomField, FieldKind, FieldType, FieldValue } from "#lib/custom-field-rules";
 
 const fid = (n: number) => `5a3e0000-0000-4000-8000-00000000c${String(n).padStart(3, "0")}`;
 const reading = (n: number) => `5a3e0000-0000-4000-8000-${String(950 + n).padStart(12, "0")}`;

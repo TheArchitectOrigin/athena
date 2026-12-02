@@ -4,7 +4,7 @@
 // No database (Athena's own search fails quietly without one); ask-import.db.test.ts saves for real.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answerQuestion } from "../../../lib/answer";
+import { answerQuestion } from "#lib/answer";
 import { answerSourcesWith } from "./answer-sources";
 import { callTool } from "./mcp-client";
 import { importAnswerItems, itemIdFrom, MAX_IMPORTS_PER_ANSWER, receiptItems } from "./ask-import";

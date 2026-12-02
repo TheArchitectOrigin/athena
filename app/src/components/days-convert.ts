@@ -13,7 +13,7 @@ import { icons } from "./icons";
 import { convertBatch, fetchConversionPlan, type ConversionPlan } from "../db/days";
 import { dayHref } from "../lib/day-link";
 import "../styles/days-convert.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const KIND_WORD: Record<string, [string, string]> = {
   watched: ["show or film", "shows and films"],

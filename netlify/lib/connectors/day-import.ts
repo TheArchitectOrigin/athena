@@ -9,11 +9,11 @@
  * file again changes nothing. Entries you hid stay hidden. The day's metric
  * is written when asked.
  */
-import { getOwnerTimeZone, q } from "../../../lib/db";
-import { zonedToday } from "../../../lib/dates";
-import { MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "../../../lib/days";
-import { collectionSource } from "../../../lib/connector-presets";
-import { listCollections, replaceDailyMetric, type Connector } from "../../../lib/connectors";
+import { getOwnerTimeZone, q } from "#lib/db";
+import { zonedToday } from "#lib/dates";
+import { MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "#lib/days";
+import { collectionSource } from "#lib/connector-presets";
+import { listCollections, replaceDailyMetric, type Connector } from "#lib/connectors";
 
 /** The metric the import fills, before the account suffix. */
 export const WATCHED_METRIC = "videos_watched_day";

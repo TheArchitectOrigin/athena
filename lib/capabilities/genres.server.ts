@@ -4,7 +4,7 @@
  */
 import type { GenresImplementation } from "./genres";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     genres: GenresImplementation;
   }

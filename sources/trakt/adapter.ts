@@ -7,10 +7,10 @@
  * Tools: what the owner watched (episodes and films), their watchlist, their
  * ratings, and what they've started and paused. GETs only (./api.ts).
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { getOwnerTimeZone } from "../../lib/db";
-import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { getOwnerTimeZone } from "#lib/db";
+import { arg, ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAdapter, SignInRevoker } from "#netlify/lib/connectors/direct";
 import {
   compact,
   inWindow,
@@ -27,7 +27,7 @@ import {
   windowSchema,
   type LifeTool,
   type Window,
-} from "../../netlify/lib/connectors/feeds-shared";
+} from "#netlify/lib/connectors/feeds-shared";
 import { exchangeTraktCode, TRAKT_API, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./api";
 
 interface Ids {

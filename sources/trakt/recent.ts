@@ -1,8 +1,8 @@
 // Trakt's hourly check, and its ratings for the evening run (netlify/lib/connectors/media-recent.ts).
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { ServiceError } from "../../netlify/lib/connectors/feeds-shared";
-import type { RecentRead, RecentStream, RecentSync } from "../../netlify/lib/connectors/media-sync";
-import { fullRead, playSlot, SIX_HOURS, untilSeen } from "../../netlify/lib/connectors/media-recent";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { ServiceError } from "#netlify/lib/connectors/feeds-shared";
+import type { RecentRead, RecentStream, RecentSync } from "#netlify/lib/connectors/media-sync";
+import { fullRead, playSlot, SIX_HOURS, untilSeen } from "#netlify/lib/connectors/media-recent";
 import { historyRow, PAGE_SIZE, traktStreams, type TraktRow } from "./backfill";
 import { TRAKT_READ, TraktSession } from "./api";
 

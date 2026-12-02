@@ -1,7 +1,7 @@
 // History on connect: Liked Songs, saved albums and playlists (netlify/lib/connectors/backfill-tools.ts).
-import type { BackfillStream, HistoryBackfill } from "../../netlify/lib/connectors/backfill";
-import { toolStream, type Mapped, type ToolSpec } from "../../netlify/lib/connectors/backfill-tools";
-import { clean, str, type Row } from "../../netlify/lib/connectors/activity-recent";
+import type { BackfillStream, HistoryBackfill } from "#netlify/lib/connectors/backfill";
+import { toolStream, type Mapped, type ToolSpec } from "#netlify/lib/connectors/backfill-tools";
+import { clean, str, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** A song saved to Liked Songs, or an album saved, as a saved entry on the day it was saved. */
 export function spotifySavedRows(kind: "tracks" | "albums") {
@@ -30,7 +30,7 @@ const SPOTIFY_SAVES: ToolSpec[] = [
 export const spotifyBackfill: HistoryBackfill = {
   tools: SPOTIFY_SAVES.map((s) => s.tool),
   async open(connector, secrets, ctx) {
-    const { directFor } = await import("../../netlify/lib/connectors/direct");
+    const { directFor } = await import("#netlify/lib/connectors/direct");
     const account = await directFor(connector)!.open(connector, secrets);
     const playlists: BackfillStream = {
       id: "playlists",

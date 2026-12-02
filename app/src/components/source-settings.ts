@@ -14,11 +14,11 @@ import { confirmDialog } from "./confirm";
 import { errorText, statusLine } from "../lib/connectors-ui";
 import { relativeTime } from "../lib/format";
 import { chooseService, fetchServices, fetchSourceSettings, forgetSourceSettings, saveSourceSettings, SettingsApiError, type ServiceState, type SourceSettingsState } from "../db/source-settings";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_PANELS } from "../../../sources/panels";
-import { checkSettingValue, isRequired, providersOf, SERVICES, serviceMeta, type ServiceId, type SettingValue } from "../../../lib/source-settings";
-import type { SourceManifest, SourceSetting } from "../../../lib/sources/types";
-import { gatewaysFor } from "../../../lib/capabilities/ai-registry";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_PANELS } from "#sources/panels";
+import { checkSettingValue, isRequired, providersOf, SERVICES, serviceMeta, type ServiceId, type SettingValue } from "#lib/source-settings";
+import type { SourceManifest, SourceSetting } from "#lib/sources/types";
+import { gatewaysFor } from "#lib/capabilities/ai-registry";
 
 /** What a source's own page is given. */
 export interface SourcePanelContext {

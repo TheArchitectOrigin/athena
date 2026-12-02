@@ -4,27 +4,27 @@
  * source that needs a key and has none isn't offered; one whose connection signs in with nothing (OpenSky) always is.
  * The drivers choose among them with lib/capabilities/transit.ts pickOffer.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf, type CapabilityImplementations } from "./sources";
 import { travelKey, type TravelKeyDeps } from "./travel-key";
-import { loadOwnerRegion } from "../../lib/profile";
-import { manifestsWith, pickOffer, type Offer, type Spot } from "../../lib/capabilities/transit";
-import type { CapabilityId } from "../../lib/sources/types";
-import { pickWeather, type WeatherOffer } from "../../lib/capabilities/weather";
-import "../../lib/capabilities/transit.server";
-import "../../lib/capabilities/flights.server";
-import "../../lib/capabilities/weather.server";
+import { loadOwnerRegion } from "#lib/profile";
+import { manifestsWith, pickOffer, type Offer, type Spot } from "#lib/capabilities/transit";
+import type { CapabilityId } from "#lib/sources/types";
+import { pickWeather, type WeatherOffer } from "#lib/capabilities/weather";
+import "#lib/capabilities/transit.server";
+import "#lib/capabilities/flights.server";
+import "#lib/capabilities/weather.server";
 
 type LiveCapability = "transit.route" | "transit.lines" | "transit.departures" | "flights" | "weather";
 
 /** What a manifest says under each capability. */
 interface CapabilityData {
-  "transit.route": import("../../lib/capabilities/transit").RouteCapability;
-  "transit.lines": import("../../lib/capabilities/transit").LinesCapability;
-  "transit.departures": import("../../lib/capabilities/transit").DeparturesCapability;
-  flights: import("../../lib/capabilities/flights").FlightsCapability;
-  weather: import("../../lib/capabilities/weather").WeatherCapability;
+  "transit.route": import("#lib/capabilities/transit").RouteCapability;
+  "transit.lines": import("#lib/capabilities/transit").LinesCapability;
+  "transit.departures": import("#lib/capabilities/transit").DeparturesCapability;
+  flights: import("#lib/capabilities/flights").FlightsCapability;
+  weather: import("#lib/capabilities/weather").WeatherCapability;
 }
 
 export type LiveOffer<K extends LiveCapability> = Offer<CapabilityData[K], CapabilityImplementations[K]>;

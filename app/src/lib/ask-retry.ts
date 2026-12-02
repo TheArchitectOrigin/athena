@@ -118,8 +118,8 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /** The step shown while Ask waits to try again. */
-import { BUSY_STEP_FIRST } from "../../../lib/ask-busy";
-export { BUSY_STEP_ID } from "../../../lib/ask-busy";
+import { BUSY_STEP_FIRST } from "#lib/ask-busy";
+export { BUSY_STEP_ID } from "#lib/ask-busy";
 export function busyStepText(w: RetryWait): string {
   if (w.kind === "dropped") return "The connection dropped. Asking again";
   // A wait the server set can be long: say how long, so the step doesn't look stuck.

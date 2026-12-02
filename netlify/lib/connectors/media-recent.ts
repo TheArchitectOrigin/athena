@@ -5,8 +5,8 @@
  * with `after`; a listing with no time filter is paged until a page reaches back past it (untilSeen), or read whole
  * (fullRead). GETs only, the same requests a Life log run makes.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { zonedParts, zonedToInstant } from "../../../lib/dates";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { zonedParts, zonedToInstant } from "#lib/dates";
 import type { BackfillStream } from "./backfill";
 import { listenedEntry, listenSession } from "./backfill-tools";
 import type { DirectAccount } from "./direct";

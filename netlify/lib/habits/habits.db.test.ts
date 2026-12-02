@@ -16,12 +16,12 @@ if (url) {
 }
 
 test("Own habits: sealed, ticked as athena entries, undone, logged by Shortcut, read by the Habits page, the nudge and Ask", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { getDay, readEntry, writeEntries } = await import("../../../lib/days");
-  const { owedToday, habitDays } = await import("../../../lib/own-habits");
-  const { createApiKey } = await import("../../../lib/api-keys");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { getDay, readEntry, writeEntries } = await import("#lib/days");
+  const { owedToday, habitDays } = await import("#lib/own-habits");
+  const { createApiKey } = await import("#lib/api-keys");
   const TZ = "Europe/London";
   await qRaw(`DELETE FROM day_entries`);
   await qRaw(`DELETE FROM days`);
@@ -161,7 +161,7 @@ test("Own habits: sealed, ticked as athena entries, undone, logged by Shortcut, 
   const gymSum = r.body.habits.find((x: any) => x.name === "Gym");
   assert.ok(gymSum.days.some((d: any) => d.date === addDays(lastMonday, 1) && !d.done), "1 of 3 last week: the rest are missed");
   assert.equal(gymSum.streak, 0);
-  const { habitRates } = await import("../../../lib/habits");
+  const { habitRates } = await import("#lib/habits");
   const rates = await habitRates(addDays(today, -2), addDays(today, -2), today);
   assert.ok((rates.get(addDays(today, -2)) ?? 1) < 1, "Read's missed day lowers the rate");
 

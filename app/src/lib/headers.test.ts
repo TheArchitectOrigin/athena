@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BOOT_SCRIPT } from "./appearance-boot";
-import { EMBED_FRAME_HOSTS } from "../../../lib/embeds";
+import { EMBED_FRAME_HOSTS } from "#lib/embeds";
 
 const toml = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../netlify.toml"), "utf8");
 

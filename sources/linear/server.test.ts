@@ -1,7 +1,7 @@
 // Linear's `work` on the contract kit (lib/capabilities/work.test-kit.ts), with made-up issues: the owner's own, a
 // teammate's and an unassigned one, two to a page.
-import * as W from "../../netlify/lib/connectors/fixtures/work-tools";
-import { workContract } from "../../lib/capabilities/work.test-kit";
+import * as W from "#netlify/lib/connectors/fixtures/work-tools";
+import { workContract } from "#lib/capabilities/work.test-kit";
 import manifest from "./manifest";
 import { linearWork } from "./server";
 

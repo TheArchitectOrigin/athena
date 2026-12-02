@@ -2,8 +2,8 @@
 // owner chose, add to a page Athena made, or (Undo) move one under "Removed by Athena". Nothing else, whatever the
 // server offers. The documents write gate (netlify/lib/connectors/mcp-client.ts callDocumentsWrite) runs it, through
 // this source's `documents` (server.ts writeProblem). Pure, so it's all unit-tested (rules.test.ts).
-import { keysIn } from "../../lib/documents-rules";
-import type { DocumentsWriteRules } from "../../lib/capabilities/documents.server";
+import { keysIn } from "#lib/documents-rules";
+import type { DocumentsWriteRules } from "#lib/capabilities/documents.server";
 import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_WRITE_TOOLS } from "./tools";
 
 

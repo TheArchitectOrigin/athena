@@ -2,9 +2,9 @@
 // source joins them without a change to core files, and the contract kit runs on it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { defineServer, capabilityOf } from "../../netlify/lib/sources";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { defineServer, capabilityOf } from "#netlify/lib/sources";
 import { defineSource } from "../sources/types";
 import { healthContract } from "./health.test-kit";
 import "./health.server";

@@ -13,14 +13,14 @@ import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
 import { ApiError, isSampleMode, request } from "../db/api";
-import type { AskFlowCard, FlowStep, FlowTrigger } from "../../../lib/flow-types";
+import type { AskFlowCard, FlowStep, FlowTrigger } from "#lib/flow-types";
 import type { AssistantChange } from "../types";
-import { stepParts, triggerWords, valueLabels, type WordPart } from "../../../lib/flow-draft-words";
-import { sampleFlow } from "../../../lib/flow-draft-sample";
+import { stepParts, triggerWords, valueLabels, type WordPart } from "#lib/flow-draft-words";
+import { sampleFlow } from "#lib/flow-draft-sample";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
-export { FLOW_WORDS } from "../../../lib/flow-draft-words";
+export { FLOW_WORDS } from "#lib/flow-draft-words";
 
 /** A flow card as the conversation keeps it: whether it's been turned on here since. */
 export type KeptFlowCard = AskFlowCard & { on?: boolean };

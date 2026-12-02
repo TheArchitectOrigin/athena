@@ -1,5 +1,5 @@
 // A Goodreads library day as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
+import type { EntryInput } from "#lib/days";
 import type { LibraryDay } from "./csv";
 
 export const GOODREADS_SOURCE = "goodreads";

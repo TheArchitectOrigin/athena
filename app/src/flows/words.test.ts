@@ -5,7 +5,7 @@ import { conditionWords, flowBadge, pausedWords, moveRefusal, waitsForGo, lastRu
 import { normaliseText, swapRef } from "./text";
 import { changes, defaultGo, goLocked, searchCatalog, stepFromEntry, unavailable } from "./steps";
 import { sampleCatalog } from "../db/sample-flows";
-import { NOTE_STYLE } from "../../../lib/writing-style";
+import { NOTE_STYLE } from "#lib/writing-style";
 
 const NOW = new Date(2026, 10, 20, 15, 0);
 

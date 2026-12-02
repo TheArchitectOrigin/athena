@@ -8,7 +8,7 @@
 import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { contextById, liveContexts, type ContextKind, type TodoContext } from "../db/todo-contexts";
-import type { ContextFilter } from "../../../lib/todo-context";
+import type { ContextFilter } from "#lib/todo-context";
 import "../styles/todo-contexts.css";
 
 const icon = (name: string) => (icons[name as IconName] ?? icons.tag)();

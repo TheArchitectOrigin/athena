@@ -9,9 +9,9 @@
  *
  * A to-do's own context is set on the commitment: PATCH /api/commitments/:id { area_id, where_id }.
  */
-import { AthenaInputError } from "../../lib/db";
-import { contextCounts, createContext, listContexts, reorderContexts, updateContext, type ContextInput } from "../../lib/todo-contexts";
-import type { ContextKind } from "../../lib/todo-context";
+import { AthenaInputError } from "#lib/db";
+import { contextCounts, createContext, listContexts, reorderContexts, updateContext, type ContextInput } from "#lib/todo-contexts";
+import type { ContextKind } from "#lib/todo-context";
 
 type Reply = (data: unknown, status?: number) => Response;
 

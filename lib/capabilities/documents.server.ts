@@ -8,7 +8,7 @@
  * (googleDocsRequestProblem in lib/documents-rules.ts; a source that writes through MCP, its `writeProblem`).
  */
 import type { Connector, ConnectorSecrets } from "../connectors";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 /** How a source reaches the service: the real ones by default; a test passes fakes. */
 export interface DocumentsIo {
@@ -65,7 +65,7 @@ export interface DocumentsSource {
   writeProblem?(tool: string, args: unknown, rules: DocumentsWriteRules): string | null;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     documents: DocumentsSource;
   }

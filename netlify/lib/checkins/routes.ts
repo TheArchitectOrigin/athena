@@ -14,8 +14,8 @@
  *  - POST /api/checkins/:date/:kind/done → Checkin.
  *  - POST /api/checkins/:date/:kind/deeper (DeeperRequest) → DeeperReply.
  */
-import { answerCheckin, checkinTrends, clearAnswer, deeperFor, finishCheckin, getCheckin, listCheckins, loadSettingsView, readKind, saveCheckinSettings } from "../../../lib/checkins";
-import { AthenaInputError } from "../../../lib/db";
+import { answerCheckin, checkinTrends, clearAnswer, deeperFor, finishCheckin, getCheckin, listCheckins, loadSettingsView, readKind, saveCheckinSettings } from "#lib/checkins";
+import { AthenaInputError } from "#lib/db";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -48,7 +48,7 @@ export async function handleCheckinRoutes(req: Request, url: URL, segments: stri
     return json({ error: "Method not allowed" }, 405);
   }
   if (date === "sets" && kindRaw && segments.length === 4) {
-    const { removeCheckinSet, setCheckinSetPaused } = await import("../../../lib/checkin-sets");
+    const { removeCheckinSet, setCheckinSetPaused } = await import("#lib/checkin-sets");
     if (req.method === "DELETE") return json(await removeCheckinSet(kindRaw));
     if (req.method !== "PUT") return json({ error: "Method not allowed" }, 405);
     const b = (await body(req)) as { paused?: unknown } | null;
@@ -58,7 +58,7 @@ export async function handleCheckinRoutes(req: Request, url: URL, segments: stri
   if (date === "share" && segments.length === 3) {
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
     const b = ((await body(req)) ?? {}) as Record<string, unknown>;
-    const [{ exportCheckinsFor, checkinZip }, { ownHosts }] = await Promise.all([import("../../../lib/checkin-sets"), import("../../../lib/team-share-store")]);
+    const [{ exportCheckinsFor, checkinZip }, { ownHosts }] = await Promise.all([import("#lib/checkin-sets"), import("#lib/team-share-store")]);
     const made = await exportCheckinsFor(b, { hosts: ownHosts(new URL(req.url).origin) });
     if (b.download !== true) return json(made);
     if (made.findings.length) return json({ error: "Check what's flagged first: edit it out, or say it's fine to share.", findings: made.findings }, 409);

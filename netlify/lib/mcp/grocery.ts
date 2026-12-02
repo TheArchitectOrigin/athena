@@ -7,7 +7,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers } from "./results";
-import { addGroceryLines, groceryListJson } from "../../../lib/assistant-recipes";
+import { addGroceryLines, groceryListJson } from "#lib/assistant-recipes";
 
 export function registerGroceryTools(server: McpServer, { ok, stored, safe }: Helpers): void {
   server.tool(

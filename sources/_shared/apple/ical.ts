@@ -11,7 +11,7 @@
  * INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS), RDATE and
  * EXDATE, and moved or cancelled occurrences (RECURRENCE-ID).
  */
-import { isValidTimeZone, zonedParts, zonedToInstant } from "../../../lib/dates";
+import { isValidTimeZone, zonedParts, zonedToInstant } from "#lib/dates";
 
 export interface IcalProp {
   name: string;

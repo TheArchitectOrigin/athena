@@ -37,14 +37,14 @@ import {
   setArchivedByCollector,
   type Collection,
   type RunStatsJson,
-} from "../../../lib/connectors";
-import { addDays, zonedParts, zonedToday } from "../../../lib/dates";
-import { getEvent } from "../../../lib/db";
-import { fromCalendar } from "../../../lib/rsvp";
-import { isCalendarSource, type ListedEvent } from "../../../lib/capabilities/calendar";
+} from "#lib/connectors";
+import { addDays, zonedParts, zonedToday } from "#lib/dates";
+import { getEvent } from "#lib/db";
+import { fromCalendar } from "#lib/rsvp";
+import { isCalendarSource, type ListedEvent } from "#lib/capabilities/calendar";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
-import { errorDetail } from "../../../lib/error-detail";
-import { locale as ownerLocale } from "../../../lib/region";
+import { errorDetail } from "#lib/error-detail";
+import { locale as ownerLocale } from "#lib/region";
 
 /** Every calendar source answers list_events with the same JSON (lib/capabilities/calendar.ts). */
 export const isCalendarProvider = (provider: string): boolean => isCalendarSource(provider);

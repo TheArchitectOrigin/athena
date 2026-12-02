@@ -37,7 +37,7 @@ import { openCreateSheet, zonedInstant } from "../components/create-sheet";
 import { bookingAsk } from "../lib/create-event";
 import { prepareCreate } from "../db/scheduling";
 import { localToday } from "../lib/time";
-import { groupSame } from "../../../lib/suggestion-similar";
+import { groupSame } from "#lib/suggestion-similar";
 import { acceptLabel, acceptedToast, consequence } from "../lib/suggestion-effect";
 import { openIgnoreSheet, senderName } from "../components/ignore-sheet";
 

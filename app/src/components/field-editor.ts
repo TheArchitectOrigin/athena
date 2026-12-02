@@ -21,7 +21,7 @@ import { showToast } from "./toast";
 import { saveField, setFieldArchived, type CustomField, type FieldKind } from "../db/custom-fields";
 import { FIELD_TYPE_ICON } from "../lib/field-meta";
 import { relativeTime } from "../lib/format";
-import { FIELD_TYPES, FIELD_TYPE_INFO, LIMITS, fieldKindInfo, hasOptions, typeChangeAllowed, type FieldType } from "../../../lib/custom-field-rules";
+import { FIELD_TYPES, FIELD_TYPE_INFO, LIMITS, fieldKindInfo, hasOptions, typeChangeAllowed, type FieldType } from "#lib/custom-field-rules";
 
 export function openFieldEditor(kind: FieldKind, initial: CustomField | null): void {
   let rec = initial;

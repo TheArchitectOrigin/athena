@@ -11,7 +11,7 @@
  */
 import "../styles/team-questions.css";
 import { h } from "../lib/dom";
-import { MAX_ANSWER, type TeamAnswer, type TeamQuestion } from "../../../lib/team-skill";
+import { MAX_ANSWER, type TeamAnswer, type TeamQuestion } from "#lib/team-skill";
 
 /** Answers by question id. "Something else" is kept as `other:<text>` so the field can come back filled in. */
 export type AnswerMap = Record<string, string>;

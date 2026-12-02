@@ -1,7 +1,7 @@
 // Nominatim against the place search contract kit (lib/capabilities/geocode.test-kit.ts), on made-up answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { geocodeContract, kitFetch } from "../../lib/capabilities/geocode.test-kit";
+import { geocodeContract, kitFetch } from "#lib/capabilities/geocode.test-kit";
 import manifest from "./manifest";
 import { GEOCODE } from "./server";
 import { NOMINATIM_AGENT, readReverse } from "./api";

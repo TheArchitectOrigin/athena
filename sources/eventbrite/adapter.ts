@@ -18,10 +18,10 @@
  * Rate limit: 2,000 calls an hour per token (Eventbrite's documented
  * default); a 429 is waited out by getJson.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 import { EVENTBRITE_API_URL } from "./manifest";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -37,7 +37,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 const BAD_TOKEN = "Eventbrite didn't accept the token. Copy the private token again from your API key at eventbrite.com/platform/api-keys and paste it under Edit.";
 

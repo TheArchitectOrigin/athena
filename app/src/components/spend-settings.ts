@@ -11,7 +11,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
 import { allowMore, loadSpend, onSpendChange, saveBudget, spendSnapshot, type SpendLine, type SpendView } from "../db/spend";
-import { areaName, money, spentWords } from "../../../lib/spend-types";
+import { areaName, money, spentWords } from "#lib/spend-types";
 import { clockTime } from "../lib/clock";
 
 /** Spend in the owner's currency: "£1.20", "Less than £0.01". */

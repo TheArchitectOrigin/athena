@@ -8,10 +8,10 @@
  * What leaves Athena: a box of latitude and longitude around an airport. Never a flight number, reference, seat, name
  * or booking id. The driver fetches through the SSRF guard, caches and rests when asked to (netlify/lib/live-flights.ts).
  */
-import type { FlightState, FlightStatus, FlightsImplementation } from "../../lib/capabilities/flights";
-import { airportByIata, callsignFor, type Airport } from "../../lib/capabilities/airports";
-import { zonedParts } from "../../lib/dates";
-import { bookedTerminal, bookingAirports, bookingFlight } from "../../lib/flight-text";
+import type { FlightState, FlightStatus, FlightsImplementation } from "#lib/capabilities/flights";
+import { airportByIata, callsignFor, type Airport } from "#lib/capabilities/airports";
+import { zonedParts } from "#lib/dates";
+import { bookedTerminal, bookingAirports, bookingFlight } from "#lib/flight-text";
 
 export const OPENSKY_STATES_URL = "https://opensky-network.org/api/states/all";
 export const OPENSKY_CACHE_MS = 150_000;

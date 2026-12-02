@@ -15,7 +15,7 @@ import { getAll, getMeta, setMeta } from "./idb";
 import { sampleEvents, sampleOrganisations, samplePeople, samplePlaces } from "./sample-data";
 import { refreshNotes } from "./data";
 import { DEFAULT_CATCH_UP } from "../lib/format";
-import { upcomingOccurrences } from "../../../lib/dates";
+import { upcomingOccurrences } from "#lib/dates";
 import { deviceZone, localToday } from "../lib/time";
 import type {
   AnyRecord,
@@ -31,7 +31,7 @@ import type {
   RsvpResult,
   Upcoming,
 } from "../types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export class OfflineError extends Error {
   constructor() {

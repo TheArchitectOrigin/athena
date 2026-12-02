@@ -1,5 +1,5 @@
 // An app-specific password, for iCloud Calendar and Contacts (app/src/components/setup-steps.ts).
-import type { SourceAppMeta } from "../../../lib/sources/types";
+import type { SourceAppMeta } from "#lib/sources/types";
 import { APP_PASSWORD_SHAPE } from "./preset";
 
 export const ICLOUD_APP: SourceAppMeta = {

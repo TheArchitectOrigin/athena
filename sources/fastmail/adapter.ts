@@ -16,13 +16,13 @@
  * (isDraftCreate); nothing can send, move, flag or delete.
  */
 import { FASTMAIL_SESSION_URL, fastmailDirect } from "./preset";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { canDraft } from "../../lib/connector-presets";
-import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { LifeApiError, lifeAccountProblem, lifeFailure, lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { canDraft } from "#lib/connector-presets";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import { LifeApiError, lifeAccountProblem, lifeFailure, lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { FASTMAIL_MAIL_TOOLS, NO_DRAFTS, READ_METHODS, isDraftCreate, fastmailPreview, fastmailRuleLabels, mailboxes, type FastmailContext, type JmapCall, type JmapReply } from "./mail";
-import { mailGuard, skippedCount } from "../../netlify/lib/connectors/mail-guard";
+import { mailGuard, skippedCount } from "#netlify/lib/connectors/mail-guard";
 
 /**
  * Only Fastmail's own hosts are ever sent the token: fastmail.com and names

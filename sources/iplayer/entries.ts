@@ -1,6 +1,6 @@
 // A BBC iPlayer download's programmes as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
-import type { WatchDay } from "../../lib/iplayer-export";
+import type { EntryInput } from "#lib/days";
+import type { WatchDay } from "#lib/iplayer-export";
 import manifest from "./manifest";
 
 /** The Day entries' source: this source's id. */

@@ -1,6 +1,6 @@
 // Google Docs' `documents` on the contract kit (lib/capabilities/documents.test-kit.ts): Google's API is faked at
 // fetch, so the request gate in ./adapter.ts runs for real.
-import { documentsContract, type DocumentsWorld } from "../../lib/capabilities/documents.test-kit";
+import { documentsContract, type DocumentsWorld } from "#lib/capabilities/documents.test-kit";
 import manifest from "./manifest";
 import { googleDocsDocuments } from "./server";
 

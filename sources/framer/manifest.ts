@@ -1,6 +1,6 @@
 // Framer: a player for published Framer sites in a note (./player.ts). No account; the site loads only when the owner
 // taps it, and its frame can't open new tabs.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { framer } from "./player";
 
 export default defineSource({

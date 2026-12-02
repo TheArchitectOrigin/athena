@@ -10,9 +10,9 @@
  *
  * One object usually serves several capabilities: a stream's entries are plays, its `watchRead` titles are library.
  */
-import type { HistoryBackfill } from "../../netlify/lib/connectors/backfill";
-import type { RecentSync } from "../../netlify/lib/connectors/media-sync";
-import type { ImportServer } from "../../netlify/lib/days/importer";
+import type { HistoryBackfill } from "#netlify/lib/connectors/backfill";
+import type { RecentSync } from "#netlify/lib/connectors/media-sync";
+import type { ImportServer } from "#netlify/lib/days/importer";
 
 export interface StreamsSource {
   recent?: RecentSync;
@@ -27,7 +27,7 @@ export type LibrarySource = PlaysSource;
 /** Its habits: the hourly check, or an import. */
 export type HabitsSource = Pick<StreamsSource, "recent" | "importer"> & ({ recent: RecentSync } | { importer: ImportServer });
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     plays: PlaysSource;
     library: LibrarySource;

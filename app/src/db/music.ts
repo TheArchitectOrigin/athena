@@ -7,10 +7,10 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { ArtistDetail, MusicData } from "../../../lib/music";
-import type { PlaylistsView, StoredPlaylist } from "../../../lib/playlists";
+import type { ArtistDetail, MusicData } from "#lib/music";
+import type { PlaylistsView, StoredPlaylist } from "#lib/playlists";
 
-export type { ArtistDetail, MusicAlbum, MusicArtist, MusicData, MusicDay, MusicPoint } from "../../../lib/music";
+export type { ArtistDetail, MusicAlbum, MusicArtist, MusicData, MusicDay, MusicPoint } from "#lib/music";
 
 const HOLD_MS = 60_000;
 const held = new Map<string, { at: number; value: Promise<unknown> }>();
@@ -43,7 +43,7 @@ export function loadArtist(name: string): Promise<ArtistDetail | null> {
 
 // ---------- Playlists (not tied to a period) ----------
 
-export type { PlaylistsView, PlaylistSummary } from "../../../lib/playlists";
+export type { PlaylistsView, PlaylistSummary } from "#lib/playlists";
 export type PlaylistDetail = StoredPlaylist & { source: string; updated: string };
 
 export function loadPlaylists(): Promise<PlaylistsView> {

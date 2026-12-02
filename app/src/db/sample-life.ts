@@ -5,17 +5,17 @@
  * entries and (when turned on) the money and home lines to sample days.
  */
 
-import type { Day, DayEntry, DayHome, DayMoney, MoneyCategory } from "../../../lib/day-types";
+import type { Day, DayEntry, DayHome, DayMoney, MoneyCategory } from "#lib/day-types";
 import { localToday } from "../lib/time";
 import type { HabitDayMark, HabitSummary, Habits, ManualPayment, Money, MoneyMonth, MoneyPrefs, RegularPayments, SpendingInput } from "./life";
-import { detectRecurring, monthlyTotals, type RecurringInputDay } from "../../../lib/recurring";
-import { homeMonths, householdBills, houseEnergy } from "../../../lib/house";
-import type { HomeDayFigures } from "../../../lib/money";
-import type { Rate, TariffStore } from "../../../lib/tariff";
+import { detectRecurring, monthlyTotals, type RecurringInputDay } from "#lib/recurring";
+import { homeMonths, householdBills, houseEnergy } from "#lib/house";
+import type { HomeDayFigures } from "#lib/money";
+import type { Rate, TariffStore } from "#lib/tariff";
 import type { House, MeterReading, ReadingInput } from "./house";
-import { readingDays } from "../../../lib/manual-entry";
+import { readingDays } from "#lib/manual-entry";
 import type { HabitInput, HabitsOn } from "./habits";
-import { ATHENA_SOURCE, EVERY_DAY, WEEKDAYS_ONLY, shortWeek, weekStart as weekStartOf, doneThisWeek, isDone, isDueOn, isHabitIcon, nameKey, progressNote, scheduleWords, showsOn, streakOf, type OwnHabit } from "../../../lib/habit-rules";
+import { ATHENA_SOURCE, EVERY_DAY, WEEKDAYS_ONLY, shortWeek, weekStart as weekStartOf, doneThisWeek, isDone, isDueOn, isHabitIcon, nameKey, progressNote, scheduleWords, showsOn, streakOf, type OwnHabit } from "#lib/habit-rules";
 
 const PREFS_KEY = "athena.sample.moneyPrefs";
 

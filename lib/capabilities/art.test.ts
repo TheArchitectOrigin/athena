@@ -4,10 +4,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { defineSource, type SourceManifest } from "../sources/types";
-import { defineServer, type SourceServer } from "../../netlify/lib/sources";
+import { defineServer, type SourceServer } from "#netlify/lib/sources";
 import { artDeps, artTries, artUrlAllowed, fetchTry, lookups, sourceKey } from "../art";
 import { artQueryKey, type ArtImplementation } from "./art";
 import "./art.server";

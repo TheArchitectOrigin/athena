@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { COUNTED, STEP_NAMES, stepOf, WORDS } from "./words";
-import { styleProblems } from "../../../lib/writing-style";
+import { styleProblems } from "#lib/writing-style";
 
 /** Every string in the words, functions called with a sample value. */
 function strings(value: unknown, out: string[] = []): string[] {

@@ -3,9 +3,9 @@
  * what starts a flow, each step's default title, a condition as a sentence,
  * a flow's state for its card, and a run's headline. Pure, so it's tested.
  */
-import type { CatalogEntry, CheckOp, Flow, FlowCondition, FlowRun, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "../../../lib/flow-types";
+import type { CatalogEntry, CheckOp, Flow, FlowCondition, FlowRun, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "#lib/flow-types";
 import { clockWords, connectorForKind, daysWords, EMAIL_KINDS, eventWords as teamEventWords, prefers12h } from "../team/trigger-editor-words";
-import type { EventFilter } from "../../../lib/team-types";
+import type { EventFilter } from "#lib/team-types";
 import { countSteps } from "./tree";
 import { isDraftTool } from "./steps";
 

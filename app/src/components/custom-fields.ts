@@ -23,7 +23,7 @@ import { field as propRow, input, autoTextarea, foldedEditor, pickerInput } from
 import { showToast } from "./toast";
 import { OfflineError } from "../db/records";
 import { liveFields, loadAllFields, loadRecordFields, onCustomFieldsChange, setFieldValue, type CustomField, type FieldKind, type FieldValue, type ValueMap } from "../db/custom-fields";
-import { addFieldsPrompt, FieldError, linkHref, normaliseValue, placeholderFor, starWords } from "../../../lib/custom-field-rules";
+import { addFieldsPrompt, FieldError, linkHref, normaliseValue, placeholderFor, starWords } from "#lib/custom-field-rules";
 
 export interface CustomFieldsSection {
   /** Put the rows at the end of a Details card. Call again whenever the card's own rows are rebuilt. */

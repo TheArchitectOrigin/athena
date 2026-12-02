@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { alreadyThere, firstGo, firstPerson, inVoice, nextRun, promiseLine, startsLine, voice } from "./setup-voice";
-import type { TeamTriggerInput } from "../../../lib/team-types";
+import type { TeamTriggerInput } from "#lib/team-types";
 
 const gift: TeamTriggerInput = { kind: "event", event: { source: "saved", savedAction: "gift-idea" } };
 const friday: TeamTriggerInput = { kind: "schedule", days: [5], time: "17:00" };

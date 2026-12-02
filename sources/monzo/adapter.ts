@@ -27,10 +27,10 @@
  * Claude (runner.ts skips sealed-sync accounts).
  */
 import { MONZO_API_URL } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
-import { clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "#lib/capabilities/transactions";
+import { clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -48,7 +48,7 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 export const MONZO_AUTHORIZE_URL = "https://auth.monzo.com/";
 export const MONZO_TOKEN_URL = "https://api.monzo.com/oauth2/token";

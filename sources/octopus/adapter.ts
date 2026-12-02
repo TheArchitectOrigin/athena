@@ -39,27 +39,27 @@
  * calls carry only the product and tariff codes and the dates. Not a tool:
  * a year of half-hourly prices is too big for one, and no model needs it.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { AthenaInputError } from "../../lib/db";
-import { resampleDays, type EnergyImplementation, type EnergyMeter, type Reading } from "../../lib/capabilities/energy";
-import { TARIFF_HISTORY_DAYS, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../lib/tariff";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { AthenaInputError } from "#lib/db";
+import { resampleDays, type EnergyImplementation, type EnergyMeter, type Reading } from "#lib/capabilities/energy";
+import { TARIFF_HISTORY_DAYS, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "#lib/tariff";
 import { isTwoRate, productOf, ratesOf } from "./tariffs";
 import { MeterAddressError, OCTOPUS_API_URL, withoutAccount, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "./meters";
-import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { AddressChoice, DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import type { HistoryBackfill } from "../../netlify/lib/connectors/backfill";
-import { saveHomeDays, type HomeDayFigures } from "../../lib/money";
-import { storageKeyOf } from "../../lib/sources/types";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { AddressChoice, DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import type { HistoryBackfill } from "#netlify/lib/connectors/backfill";
+import { saveHomeDays, type HomeDayFigures } from "#lib/money";
+import { storageKeyOf } from "#lib/sources/types";
 import manifest from "./manifest";
-import { addDays, zonedToday, zonedToInstant } from "../../lib/dates";
-import { monthStep } from "../../netlify/lib/connectors/octopus-history";
-import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
+import { addDays, zonedToday, zonedToInstant } from "#lib/dates";
+import { monthStep } from "#netlify/lib/connectors/octopus-history";
+import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
 
 export type { Meters };
 
 const HOSTS = ["api.octopus.energy"];
 const MAX_DAYS = 31;
-export { M3_TO_KWH } from "../../lib/capabilities/energy";
+export { M3_TO_KWH } from "#lib/capabilities/energy";
 
 /** The form's fields, an address Athena made, or the old one-line form → the address Athena keeps. */
 export function octopusAddress(raw: string): string {

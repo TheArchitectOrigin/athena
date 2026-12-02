@@ -11,17 +11,17 @@
  *
  * Nothing here logs a value.
  */
-import { archiveEntity, getOwnerTimeZone, q, qRaw } from "../../../lib/db";
-import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "../../../lib/data-box";
-import { zonedToday, zonedToInstant } from "../../../lib/dates";
-import { extKeys, MAX_JOURNAL_CHARS, touchDays, type EntryInput, type Mood } from "../../../lib/days";
-import { collectionSource } from "../../../lib/connector-presets";
-import { listCollections, type Connector } from "../../../lib/connectors";
-import { lastfmCovers, type LastfmLine } from "../../../lib/day-imports";
-import { ImportInputError, type Importer, type ImportDay, type ImportRecords } from "../../../lib/capabilities/importer";
-import { playSources } from "../../../lib/capabilities/plays";
-import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
-import { storageKeyOf, type SourceManifest } from "../../../lib/sources/types";
+import { archiveEntity, getOwnerTimeZone, q, qRaw } from "#lib/db";
+import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "#lib/data-box";
+import { zonedToday, zonedToInstant } from "#lib/dates";
+import { extKeys, MAX_JOURNAL_CHARS, touchDays, type EntryInput, type Mood } from "#lib/days";
+import { collectionSource } from "#lib/connector-presets";
+import { listCollections, type Connector } from "#lib/connectors";
+import { lastfmCovers, type LastfmLine } from "#lib/day-imports";
+import { ImportInputError, type Importer, type ImportDay, type ImportRecords } from "#lib/capabilities/importer";
+import { playSources } from "#lib/capabilities/plays";
+import { syncWatchRead, type WatchReadInput } from "#lib/watch-read-sync";
+import { storageKeyOf, type SourceManifest } from "#lib/sources/types";
 import { importToDays, type FoldResult, type HistoryTarget } from "../connectors/day-import";
 
 /** Everything a batch can say; each import's sheet reads its own part. */

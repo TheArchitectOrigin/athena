@@ -4,13 +4,13 @@
  * provides `vehicle` and holds a complete key; a register with none answers { none: true }, so its last record is
  * kept. Read only. What leaves Athena: the registration, to the hosts each register's manifest lists, and its key.
  */
-import { getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "../../lib/connectors";
-import "../../lib/capabilities/vehicle.server";
-import { vehicleRegistersOf, type VehicleImplementation, type VehicleRegisterInfo } from "../../lib/capabilities/vehicle";
-import { connectionFor, type SourceManifest } from "../../lib/sources/types";
-import type { CarRegister } from "../../lib/car-sync";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+import { getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import "#lib/capabilities/vehicle.server";
+import { vehicleRegistersOf, type VehicleImplementation, type VehicleRegisterInfo } from "#lib/capabilities/vehicle";
+import { connectionFor, type SourceManifest } from "#lib/sources/types";
+import type { CarRegister } from "#lib/car-sync";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf, type SourceServer } from "./sources";
 
 export interface RegisterImplementation {

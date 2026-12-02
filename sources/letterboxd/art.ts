@@ -1,6 +1,6 @@
 // Letterboxd's public art for its film links (lib/art.ts ArtLookup): the poster a film page names in its structured
 // data. Never a member's page.
-import type { ArtLookup } from "../../lib/art";
+import type { ArtLookup } from "#lib/art";
 
 /** "past-lives" from a Letterboxd film or diary link (letterboxd.com/film/x/ or letterboxd.com/<member>/film/x/…). */
 export function letterboxdFilm(raw: string): string | null {

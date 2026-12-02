@@ -19,18 +19,18 @@ import "../styles/nudges.css";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
-import { DEFAULT_PREFS, type NotificationPrefs, type NudgeKind } from "../../../lib/nudges";
+import { DEFAULT_PREFS, type NotificationPrefs, type NudgeKind } from "#lib/nudges";
 import { RULES } from "../lib/nudge-rules";
 import { DEFAULT_PROACTIVE, fetchProactive, notificationSources, saveProactive, unmuteRule, type JourneyPlanners, type ProactivePatch, type ProactivePrefs, type RuleId } from "../db/nudges";
-import { RULE_IDS, TRAVEL_MODES, type TravelMode } from "../../../lib/proactive/types";
-import { ruleOn } from "../../../lib/proactive/gate";
-import { CAP_GROUPS, CAP_NOTIFICATIONS, sourceRule, sourceSwitches } from "../../../lib/proactive/registry";
-import { storageKeyOf, type CapabilityId, type SourceManifest } from "../../../lib/sources/types";
+import { RULE_IDS, TRAVEL_MODES, type TravelMode } from "#lib/proactive/types";
+import { ruleOn } from "#lib/proactive/gate";
+import { CAP_GROUPS, CAP_NOTIFICATIONS, sourceRule, sourceSwitches } from "#lib/proactive/registry";
+import { storageKeyOf, type CapabilityId, type SourceManifest } from "#lib/sources/types";
 import { TRAVEL_WORDS } from "../lib/travel-words";
 import { loadCheckinSettings, onCheckinsChange } from "../db/checkins";
 import { deletePushSubscription, fetchNotificationPrefs, fetchPushKey, isSampleMode, saveNotificationPrefs, savePushSubscription, sendTestPush } from "../db/api";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export const COPY = {
   heading: "Notifications",

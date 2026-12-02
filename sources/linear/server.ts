@@ -8,10 +8,10 @@
 //
 // Linear's tools say who an issue is assigned to but not who closed it, so an issue closed by the owner but assigned to
 // someone else isn't counted: finding one would mean reading the whole team's issues.
-import type { WorkIssue } from "../../lib/capabilities/work";
-import type { WorkSource } from "../../lib/capabilities/work.server";
-import { defineServer } from "../../netlify/lib/sources";
-import { clean, describeShape, fieldList, idOf, isObj, json, nameOf, num, ShapeUnknown, str, time, type Obj } from "../../netlify/lib/connectors/work-parse";
+import type { WorkIssue } from "#lib/capabilities/work";
+import type { WorkSource } from "#lib/capabilities/work.server";
+import { defineServer } from "#netlify/lib/sources";
+import { clean, describeShape, fieldList, idOf, isObj, json, nameOf, num, ShapeUnknown, str, time, type Obj } from "#netlify/lib/connectors/work-parse";
 import manifest from "./manifest";
 
 const SOURCE = "linear";

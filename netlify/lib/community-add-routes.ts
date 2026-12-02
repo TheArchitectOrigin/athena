@@ -35,20 +35,20 @@
  * version's, and it goes off). Otherwise a second copy is added beside it. Behind the same bearer token as the rest
  * of the API.
  */
-import { CatalogueError, verifyBundle, type CatalogueBundle, type CatalogueItem } from "../../lib/catalogue-types";
-import type { AddChoices, AddPreview, AddRequest, AddResult } from "../../lib/community-api";
-import { answersFor, buildPreview, filesFromApp, itemFiles, NEWER_FORMAT_STATUS, NewerFormatError, sourceFor, type ItemFiles } from "../../lib/community-add";
-import { detectKind, type ShareKind } from "../../lib/share-kinds";
-import { SkillFormatError, SKILL_LIMITS, type IntakeEntry, type SkillSource } from "../../lib/skills";
-import { parseShareLink, ShareFormatError, type ImportInput, type SharedSkill } from "../../lib/team-share";
-import type { FlowAnswers, SharedFlow } from "../../lib/flow-share";
-import type { SharedCheckins } from "../../lib/checkin-share";
-import type { AddedCheckins } from "../../lib/checkin-sets";
-import type { SharedTemplate } from "../../lib/template-share";
-import type { AddedTemplate } from "../../lib/templates-db";
-import type { AddedTheme, SharedTheme } from "../../lib/theme-share";
-import type { OwnTheme, ThemeChoice } from "../../lib/theme";
-import { cleanAccountIds } from "../../lib/shared-limits";
+import { CatalogueError, verifyBundle, type CatalogueBundle, type CatalogueItem } from "#lib/catalogue-types";
+import type { AddChoices, AddPreview, AddRequest, AddResult } from "#lib/community-api";
+import { answersFor, buildPreview, filesFromApp, itemFiles, NEWER_FORMAT_STATUS, NewerFormatError, sourceFor, type ItemFiles } from "#lib/community-add";
+import { detectKind, type ShareKind } from "#lib/share-kinds";
+import { SkillFormatError, SKILL_LIMITS, type IntakeEntry, type SkillSource } from "#lib/skills";
+import { parseShareLink, ShareFormatError, type ImportInput, type SharedSkill } from "#lib/team-share";
+import type { FlowAnswers, SharedFlow } from "#lib/flow-share";
+import type { SharedCheckins } from "#lib/checkin-share";
+import type { AddedCheckins } from "#lib/checkin-sets";
+import type { SharedTemplate } from "#lib/template-share";
+import type { AddedTemplate } from "#lib/templates-db";
+import type { AddedTheme, SharedTheme } from "#lib/theme-share";
+import type { OwnTheme, ThemeChoice } from "#lib/theme";
+import { cleanAccountIds } from "#lib/shared-limits";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -91,15 +91,15 @@ export interface CommunityAddDeps {
 export async function liveDeps(): Promise<CommunityAddDeps> {
   const [{ loadBundle }, { fetchGithubFolder }, { catalogueUrl }, { q }, { importAssistant, updateImportedAssistant }, { createSkill, updateSkill, listSkills, freeName }, { addSharedFlow, replaceSharedFlow }, { addSharedCheckins, replaceSharedCheckins }, { addSharedTemplate, replaceSharedTemplate }, themePrefs] = await Promise.all([
     import("./community-catalogue"),
-    import("../../lib/skill-fetch"),
-    import("../../lib/community-config"),
-    import("../../lib/db"),
-    import("../../lib/team-share-store"),
-    import("../../lib/skills-store"),
-    import("../../lib/flow-share-store"),
-    import("../../lib/checkin-sets"),
-    import("../../lib/templates-db"),
-    import("../../lib/theme-prefs"),
+    import("#lib/skill-fetch"),
+    import("#lib/community-config"),
+    import("#lib/db"),
+    import("#lib/team-share-store"),
+    import("#lib/skills-store"),
+    import("#lib/flow-share-store"),
+    import("#lib/checkin-sets"),
+    import("#lib/templates-db"),
+    import("#lib/theme-prefs"),
   ]);
   const TABLE = { assistant: "team_assistants", skill: "ask_skills", flow: "flows", checkin: "checkin_sets", template: "note_templates" } as const;
   return {
@@ -416,7 +416,7 @@ async function filesFromForm(req: Request, max: number): Promise<{ entries: Inta
   const name = String(form.get("name") ?? "").slice(0, 200);
   // One zip: its files, read through the same reader as a skill's (central directory, caps, text only).
   if (entries.length === 1 && isZip(entries[0].bytes)) {
-    const { readSkillZip } = await import("../../lib/skill-zip");
+    const { readSkillZip } = await import("#lib/skill-zip");
     try {
       return { entries: readSkillZip(entries[0].bytes), name: name || entries[0].path.replace(/\.zip$/i, "") };
     } catch (error) {

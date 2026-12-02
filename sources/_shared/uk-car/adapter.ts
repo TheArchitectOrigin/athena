@@ -4,8 +4,8 @@
  * connection", and when it's added) makes one call with a registration too short to be real, so the service checks
  * the key and nothing about the owner is sent. Each source builds its own from this, with its own check.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { DirectAdapter } from "../../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import type { DirectAdapter } from "#netlify/lib/connectors/direct";
 import { CarKeyError } from "./http";
 
 const NOTHING = { text: "This account has nothing to read: Athena asks it itself for your car's dates.", isError: true };

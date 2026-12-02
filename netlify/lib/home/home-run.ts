@@ -19,14 +19,14 @@
  * merchant or a kWh figure), stats, and the accounts that need the owner in
  * `blocked_by`.
  */
-import { getConnector, markConnectorUsed, type Collection, type RunStatsJson } from "../../../lib/connectors";
-import { getOwnerTimeZone } from "../../../lib/db";
+import { getConnector, markConnectorUsed, type Collection, type RunStatsJson } from "#lib/connectors";
+import { getOwnerTimeZone } from "#lib/db";
 import { ConnectorNeedsSignIn, openConnector, type OpenConnector } from "../connectors/mcp-client";
 import { syncMoneyHome } from "../connectors/money-sync";
 import { syncAppliances } from "./appliance-sync";
 import { isHomeProvider } from "./home-accounts";
-import { providesAny } from "../../../lib/capabilities/home";
-import { errorDetail } from "../../../lib/error-detail";
+import { providesAny } from "#lib/capabilities/home";
+import { errorDetail } from "#lib/error-detail";
 
 /** How long the banks and meter get for their history steps in one run. Background functions have 15 minutes. */
 const MONEY_HOME_BUDGET_MS = 120_000;

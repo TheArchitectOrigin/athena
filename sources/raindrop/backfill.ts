@@ -1,6 +1,6 @@
 // History on connect: bookmarks, `raindrop:<id>` (netlify/lib/connectors/backfill-tools.ts).
-import { toolBackfill, type Mapped } from "../../netlify/lib/connectors/backfill-tools";
-import { clean, str, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { toolBackfill, type Mapped } from "#netlify/lib/connectors/backfill-tools";
+import { clean, str, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** A Raindrop.io bookmark: a saved entry on the day it was saved, the collection as its note. */
 export function raindropRows(rows: Row[]): Mapped {

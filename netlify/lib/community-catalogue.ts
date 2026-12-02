@@ -26,7 +26,7 @@
  */
 import { getStore } from "@netlify/blobs";
 import { publicFetch } from "./connectors/icons";
-import { catalogueFileUrl, catalogueUrl, loadCommunityCheck } from "../../lib/community-config";
+import { catalogueFileUrl, catalogueUrl, loadCommunityCheck } from "#lib/community-config";
 import {
   CATALOGUE_ID,
   CATALOGUE_LIMITS,
@@ -41,15 +41,15 @@ import {
   type CatalogueBundle,
   type CatalogueIndex,
   type CatalogueItem,
-} from "../../lib/catalogue-types";
-import { isLookupTool, tierOf, type Reach } from "../../lib/reach";
-import { FLOW_DRAFT_TOOLS } from "../../lib/flow-share";
-import { isShareKind, SHARE_KINDS, type ShareKind } from "../../lib/share-kinds";
-import type { UpdateCheck } from "../../lib/community-api";
-import type { FlowStep } from "../../lib/flow-types";
-import { readSharedTheme, themeSwatches, THEME_FILE, type ThemeSwatches } from "../../lib/theme-share";
-import { verifyIndexSignature } from "../../lib/catalogue-signature";
-import { locale as ownerLocale } from "../../lib/region";
+} from "#lib/catalogue-types";
+import { isLookupTool, tierOf, type Reach } from "#lib/reach";
+import { FLOW_DRAFT_TOOLS } from "#lib/flow-share";
+import { isShareKind, SHARE_KINDS, type ShareKind } from "#lib/share-kinds";
+import type { UpdateCheck } from "#lib/community-api";
+import type { FlowStep } from "#lib/flow-types";
+import { readSharedTheme, themeSwatches, THEME_FILE, type ThemeSwatches } from "#lib/theme-share";
+import { verifyIndexSignature } from "#lib/catalogue-signature";
+import { locale as ownerLocale } from "#lib/region";
 
 /** How long a copy of the index is used before it's read again. */
 export const INDEX_TTL_MS = 24 * 60 * 60 * 1000;

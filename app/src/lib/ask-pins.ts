@@ -6,7 +6,7 @@
  * Archived conversations' pins don't show.
  */
 import { plainText } from "./ask-rich";
-import { replaceAthenaLinks } from "../../../lib/links";
+import { replaceAthenaLinks } from "#lib/links";
 
 export interface PinnedAnswer {
   threadId: string;

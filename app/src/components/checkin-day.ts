@@ -11,7 +11,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { answerLine, ROUTINE_NAME } from "./checkin-rules";
 import { loadCheckin, loadCheckinRange, onCheckinsChange, type Checkin } from "../db/checkins";
-import type { CheckinKind } from "../../../lib/checkin-types";
+import type { CheckinKind } from "#lib/checkin-types";
 
 export function checkinDaySection(date: string): { el: HTMLElement; destroy: () => void } {
   const el = h("section", { class: "day-sec checkin-day", "aria-labelledby": `checkin-day-${date}`, hidden: true });

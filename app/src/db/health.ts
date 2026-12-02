@@ -6,11 +6,11 @@
  */
 
 import { isSampleMode, request } from "./api";
-import { CAN_SEND, DEFAULT_PREFS, type HealthChoice, type HealthFigures, type HealthPrefs, type HealthSource } from "../../../lib/capabilities/health";
+import { CAN_SEND, DEFAULT_PREFS, type HealthChoice, type HealthFigures, type HealthPrefs, type HealthSource } from "#lib/capabilities/health";
 
-export { HEALTH, SOURCE_NAMES } from "../../../lib/capabilities/health";
-export type { HealthChoice, HealthPrefs, HealthSource, Workout } from "../../../lib/capabilities/health";
-export type { SleepStages } from "../../../lib/health-line";
+export { HEALTH, SOURCE_NAMES } from "#lib/capabilities/health";
+export type { HealthChoice, HealthPrefs, HealthSource, Workout } from "#lib/capabilities/health";
+export type { SleepStages } from "#lib/health-line";
 
 /** One day, merged across sources, as the Health page shows it. */
 export type HealthDay = { date: string } & HealthFigures;

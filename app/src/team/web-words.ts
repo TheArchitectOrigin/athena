@@ -7,7 +7,7 @@
  * Every line names the assistant by its own pronoun, never "it" for one who
  * is "she".
  */
-import type { Personality } from "../../../lib/team-types";
+import type { Personality } from "#lib/team-types";
 import { cap, pronouns } from "./detail-words";
 
 /** The app-wide setting every assistant's switch follows (Settings → Ask). */

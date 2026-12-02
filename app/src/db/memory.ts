@@ -25,10 +25,10 @@ import {
 import { DEFAULT_CATCH_UP } from "../lib/format";
 import { learnedAboutOwner } from "../lib/owner-rule";
 import { markdownToText } from "../lib/markdown-text";
-import { chatSource } from "../../../lib/capabilities/chat";
-import { addDays, daysBetween, upcomingOccurrences } from "../../../lib/dates";
-import { cleanLinks, cleanPriority, cleanSteps } from "../../../lib/todo-details";
-import { caughtBy, sameKey } from "../../../lib/suggestion-similar";
+import { chatSource } from "#lib/capabilities/chat";
+import { addDays, daysBetween, upcomingOccurrences } from "#lib/dates";
+import { cleanLinks, cleanPriority, cleanSteps } from "#lib/todo-details";
+import { caughtBy, sameKey } from "#lib/suggestion-similar";
 import { sampleOrderFor, sampleSaveFoundPurchase } from "./trips";
 
 /** A mail rule from the Inbox: skip a sender (an address or a domain) or a subject phrase. */

@@ -1,9 +1,9 @@
 // ElevenLabs' server half: its settings (the key checked before it's kept, the voice list, this month's credits) and
 // both voice services, each call made with the owner's key (./api.ts). A key ElevenLabs refuses is noted as the
 // source's problem, so Services and its page say so until it works again.
-import { AthenaInputError } from "../../lib/db";
-import { defineServer } from "../../netlify/lib/sources";
-import type { OpenSettings } from "../../netlify/lib/source-settings";
+import { AthenaInputError } from "#lib/db";
+import { defineServer } from "#netlify/lib/sources";
+import type { OpenSettings } from "#netlify/lib/source-settings";
 import manifest from "./manifest";
 import {
   defaultVoice,

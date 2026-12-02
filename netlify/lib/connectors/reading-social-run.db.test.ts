@@ -85,7 +85,7 @@ const BSKY = "public.api.bsky.app";
 const MASTO = "mastodon.social";
 
 test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a quiet second run ends at precheck", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mastodonNet } = await import("../../../sources/mastodon/adapter");
+  const { mastodonNet } = await import("#sources/mastodon/adapter");
   const lookup = mastodonNet.lookup;
   mastodonNet.lookup = async () => [{ address: "151.101.1.1", family: 4 }];
   const seen = { calls: 0, system: "", tools: [] as string[], descriptions: {} as Record<string, string>, results: {} as Record<string, Obj> };
@@ -103,8 +103,8 @@ test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a q
 
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun } = await import("./runner");
-    const C = await import("../../../lib/connectors");
-    const { q, qRaw } = await import("../../../lib/db");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
     for (const t of ["collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`DELETE FROM notes WHERE source LIKE 'life-log%'`);
     for (const t of ["day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
@@ -162,7 +162,7 @@ test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a q
     for (const d of described("my_posts")) assert.match(d, /For the Life log: one posted entry per post/);
 
     // The days: entries and a line each, no note.
-    const { getDay } = await import("../../../lib/days");
+    const { getDay } = await import("#lib/days");
     const day = (await getDay(DAY, { tz: "Europe/London" }))!;
     assert.equal(day.line, "Highlights from The Long Wreck and a few posts");
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes WHERE source LIKE 'life-log%'`))[0].n, 0, "no day note");

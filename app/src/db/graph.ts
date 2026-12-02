@@ -20,7 +20,7 @@ import { notesSnapshot, onNotes, refreshNotes } from "./data";
 import { loadRecords, onRecordsChange } from "./records";
 import { deviceFacts, loadCommitments, loadInteractions, loadReading, onMemoryChange } from "./memory";
 import { loadKindRecords, loadKinds, onKindsChange } from "./custom-kinds";
-import { edgeKindOf, parseAthenaLinks, type LinkKind } from "../../../lib/links";
+import { edgeKindOf, parseAthenaLinks, type LinkKind } from "#lib/links";
 
 /** A mention's kind as the graph names it: a to-do is a commitment, a Watch & read title a reading item. */
 const graphKindOf = (kind: LinkKind): GraphKind => edgeKindOf(kind) as GraphKind;

@@ -7,7 +7,7 @@ const url = process.env.ATHENA_TEST_DB_URL;
 if (url) process.env.NETLIFY_DB_URL = url;
 
 test("watermarks and changed ids read from every watched table", { skip: !url }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   const { readChanges, readWatermarks } = await import("./watch");
   const before = await readWatermarks(qRaw);
   assert.deepEqual(await readChanges(qRaw, before, await readWatermarks(qRaw)), []);
@@ -32,7 +32,7 @@ test("watermarks and changed ids read from every watched table", { skip: !url },
 });
 
 test("Days, habits and recipes: each write is seen, with the day's date or the row's id", { skip: !url }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   const { readChanges, readWatermarks } = await import("./watch");
   const date = "1999-01-02";
   const before = await readWatermarks(qRaw);

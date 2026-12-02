@@ -15,15 +15,15 @@ if (url) {
 }
 
 test("Money, home and habits: sealed by a model-free sync, opt-in on Days, read by Ask only through its tools", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { executeRun } = await import("../connectors/runner");
-  const { q, qRaw } = await import("../../../lib/db");
-  const C = await import("../../../lib/connectors");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { getDay, readEntry, writeEntries } = await import("../../../lib/days");
-  const { createPurchase } = await import("../../../lib/trips");
-  const { answerQuestion } = await import("../../../lib/answer");
+  const { q, qRaw } = await import("#lib/db");
+  const C = await import("#lib/connectors");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { getDay, readEntry, writeEntries } = await import("#lib/days");
+  const { createPurchase } = await import("#lib/trips");
+  const { answerQuestion } = await import("#lib/answer");
   const { answerSourcesWith } = await import("../connectors/answer-sources");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
   const F = await import("../connectors/fixtures/life-recorded");
@@ -37,7 +37,7 @@ test("Money, home and habits: sealed by a model-free sync, opt-in on Days, read 
   await qRaw(`DELETE FROM settings WHERE key IN ('money_backfill', 'days_money_home')`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   // "Let Ask read transactions" on, for Ask's money below (off is in lib/ask-real.db.test.ts).
-  await (await import("../../../lib/money")).saveAskMoney({ on: true });
+  await (await import("#lib/money")).saveAskMoney({ on: true });
 
   const today = zonedToday(new Date(), TZ);
   const day = addDays(today, -1);
@@ -143,7 +143,7 @@ test("Money, home and habits: sealed by a model-free sync, opt-in on Days, read 
 
     // The Waitrose payment is linked to the purchase; the purchase itself gets no amount.
     const [blob] = await qRaw<{ ciphertext: string }>(`SELECT ciphertext FROM sensitive_blobs WHERE domain = 'money' AND day = $1::date`, [day]);
-    const { openStrict } = await import("../../../lib/data-box");
+    const { openStrict } = await import("#lib/data-box");
     const figures = JSON.parse(openStrict(blob.ciphertext)) as { payments: Array<{ merchant?: string; purchase_id?: string }> };
     assert.equal(figures.payments.find((p) => p.merchant?.startsWith("Waitrose"))?.purchase_id, purchase.id);
     const p = await call("GET", `/purchases/${purchase.id}`);

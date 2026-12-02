@@ -13,8 +13,8 @@
  * published deploys only.
  */
 import type { Config, Context } from "@netlify/functions";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const RUN_PATH = "/.netlify/functions/profile-learner-run";
 

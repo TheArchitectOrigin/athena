@@ -11,8 +11,8 @@
 import { h } from "../lib/dom";
 import { previewVars } from "../components/appearance-settings";
 import athenaChart from "../themes/athena-chart.json";
-import { CHART_SERIES, type Scheme } from "../../../lib/theme";
-import { themeSchemes, type SharedTheme } from "../../../lib/theme-share";
+import { CHART_SERIES, type Scheme } from "#lib/theme";
+import { themeSchemes, type SharedTheme } from "#lib/theme-share";
 import { SCHEME_WORDS, themeModesWords } from "./words";
 
 const COPY = {

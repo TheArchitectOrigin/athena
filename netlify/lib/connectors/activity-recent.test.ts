@@ -5,15 +5,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as A from "./activity-recent";
-import { polarHealth } from "../../../sources/polar/adapter";
+import { polarHealth } from "#sources/polar/adapter";
 import { METRICS, metricsFor } from "./activity-metrics";
-import { goodreadsRecent } from "../../../sources/goodreads/recent";
-import { raindropRecent } from "../../../sources/raindrop/recent";
-import { eventbriteRecent } from "../../../sources/eventbrite/recent";
+import { goodreadsRecent } from "#sources/goodreads/recent";
+import { raindropRecent } from "#sources/raindrop/recent";
+import { eventbriteRecent } from "#sources/eventbrite/recent";
 import { activityLine, countNew, tallyOf, wordOf, type RecentRead, type RecentStream, type StreamContext } from "./media-sync";
-import type { EntryInput } from "../../../lib/days";
+import type { EntryInput } from "#lib/days";
 import { lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
-import { activityLineFromStats } from "../../../lib/activity-words";
+import { activityLineFromStats } from "#lib/activity-words";
 
 import { all, ctx, fake, NOW, titles } from "./recent-test-kit";
 

@@ -5,7 +5,7 @@
  */
 
 import { request } from "./api";
-import type { CustomField, CustomValue, FieldKind, FieldType, FieldValue } from "../../../lib/custom-field-rules";
+import type { CustomField, CustomValue, FieldKind, FieldType, FieldValue } from "#lib/custom-field-rules";
 
 export async function fetchFields(includeArchived = false): Promise<CustomField[]> {
   const { fields } = await request<{ fields: CustomField[] }>(`/custom-fields${includeArchived ? "?archived=1" : ""}`);

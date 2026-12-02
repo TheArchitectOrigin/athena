@@ -1,7 +1,7 @@
 // Netlify AI Gateway's server half: dictation through Gemini (./listen.ts), on any deploy with AI Gateway or a
 // GEMINI_API_KEY, and the route to every maker it carries: each request goes with the key and address the gateway
 // injected for that maker (./env.ts), and its list of models is the gateway's own (./models.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import manifest from "./manifest";
 import { credentials, GATEWAY_ENV } from "./env";
 import { geminiReachable, transcribe } from "./listen";

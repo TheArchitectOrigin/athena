@@ -9,7 +9,7 @@ import "../styles/car.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import type { CarCard } from "../db/car";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const SOURCES = "#/settings/sources?add=travel";
 

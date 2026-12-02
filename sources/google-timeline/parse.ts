@@ -18,7 +18,7 @@
  * Pure: shared by the import sheet (./sheet.ts) and the server's checks.
  */
 
-import { MIN_VISIT_MINUTES, type TimelineVisit } from "../../lib/places-timeline";
+import { MIN_VISIT_MINUTES, type TimelineVisit } from "#lib/places-timeline";
 
 export interface TimelineParse {
   format: "phone" | "takeout";

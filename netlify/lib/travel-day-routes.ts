@@ -14,11 +14,11 @@
  * so a travel day can say so under the strip. Each lookup fails soft: null.
  */
 
-import { getBooking } from "../../lib/trips";
-import { reminderTimeZone } from "../../lib/db";
-import { DEFAULT_TZ, zonedToday } from "../../lib/dates";
-import { loadCommute } from "../../lib/briefing-run";
-import { MAX_LIVE, type LegLive, type TravelLive } from "../../lib/travel-day";
+import { getBooking } from "#lib/trips";
+import { reminderTimeZone } from "#lib/db";
+import { DEFAULT_TZ, zonedToday } from "#lib/dates";
+import { loadCommute } from "#lib/briefing-run";
+import { MAX_LIVE, type LegLive, type TravelLive } from "#lib/travel-day";
 import { trainStatus } from "./live-travel";
 import { flightSource, flightStatus, type FlightProvider } from "./live-flights";
 

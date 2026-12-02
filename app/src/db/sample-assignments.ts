@@ -8,9 +8,9 @@
  * works for a few seconds, hands off, and the next one starts. Nothing here
  * touches the page or a server, so the tests drive it with their own clock.
  */
-import { ASSIGNMENT_LIMITS, type Assignment, type AssignmentStage, type Checkpoint, type DocumentFile, type Handoff, type Lineup, type LineupStage, type PostKind, type RoleKey, type StageAnswer, type StageQuestion, type StageWho, type Suggestions, type TeamChat, type TeamPost } from "../../../lib/assignment-types";
-import type { TeamAssistant, TeamRun } from "../../../lib/team-types";
-import { avatarFromSeed } from "../../../lib/team-seed";
+import { ASSIGNMENT_LIMITS, type Assignment, type AssignmentStage, type Checkpoint, type DocumentFile, type Handoff, type Lineup, type LineupStage, type PostKind, type RoleKey, type StageAnswer, type StageQuestion, type StageWho, type Suggestions, type TeamChat, type TeamPost } from "#lib/assignment-types";
+import type { TeamAssistant, TeamRun } from "#lib/team-types";
+import { avatarFromSeed } from "#lib/team-seed";
 import { guestSeed, ROLE_JOB, ROLE_NAME, suggestedAnswers } from "../team/assign-words";
 import { splitReport } from "../lib/team-report";
 

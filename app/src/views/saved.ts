@@ -21,7 +21,7 @@
  */
 
 import { openAsk } from "../lib/open-ask";
-import { savedTitle } from "../../../lib/mentions";
+import { savedTitle } from "#lib/mentions";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
 import { librarySegments } from "../components/library-nav";
@@ -33,7 +33,7 @@ import { localToday } from "../lib/time";
 import { isSampleMode } from "../db/api";
 import { savesAtOnce, setAlwaysSaveShares } from "../db/share-prefs";
 import { forgetSavedImage, getSavedItem, loadSaved, onSavedChange, patchSaved, refetchSaved, removeSaved, saveNew, savedImageUrl, type SavedItem, type SavedKind, type SavedPage } from "../db/saved";
-import { readingTime } from "../../../lib/saved-rules";
+import { readingTime } from "#lib/saved-rules";
 import { filedLine, quickAction, savedActionsPanel, thingText } from "../components/saved-actions";
 import type { ViewId } from "../components/nav";
 import "../styles/saved.css";
@@ -44,7 +44,7 @@ import { kindMark, trackerHref, trackingFor, trackingPanel, untilGone } from "..
 import { openTrackSheet } from "../components/track-sheet";
 import { getTracker, listTrackers, onTrackersChange, stopTracking, updateTracker, type TrackerView } from "../db/trackers";
 import { checkedLine, readTracker, trackerGlance, trackerGlanceParts } from "../lib/tracker-words";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 type Go = (view: ViewId, opts?: { noteId?: string | null }) => void;
 

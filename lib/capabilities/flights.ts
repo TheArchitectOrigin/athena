@@ -9,7 +9,7 @@
  * answer.
  */
 import type { BookingLike } from "../trip-text";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf } from "../sources/types";
 import type { Offer } from "./transit";
 

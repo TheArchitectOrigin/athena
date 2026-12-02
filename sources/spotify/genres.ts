@@ -1,8 +1,8 @@
 // Spotify's genres for Music's genre radar (netlify/lib/music-genres.ts): one search for the artist by name
 // (`/search?type=artist`), whose artists carry their genres. Only an exact name match counts. Spotify has been listing
 // fewer genres since 2025, so an answer with none falls through to MusicBrainz. Only the artist's name is sent.
-import { artistKey } from "../../lib/genre-mix";
-import type { GenreLookup } from "../../netlify/lib/sources";
+import { artistKey } from "#lib/genre-mix";
+import type { GenreLookup } from "#netlify/lib/sources";
 import { spotifyGet } from "./adapter";
 
 export interface SpotifyArtist {

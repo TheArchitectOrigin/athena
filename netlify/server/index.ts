@@ -10,7 +10,7 @@ import { handleAssistant } from "./routes/assistant";
 import { handleLive } from "./routes/live";
 import { handleTalk } from "./routes/talk";
 import { handleTeamChat } from "./routes/team-chat";
-import { primeOwnerRegion } from "../../lib/profile";
+import { primeOwnerRegion } from "#lib/profile";
 
 const routes: Record<string, (req: Request, context: Context) => Promise<Response>> = {
   assistant: handleAssistant,

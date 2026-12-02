@@ -12,9 +12,9 @@
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { mentionIcon } from "./mention-menu";
-import { MENTION_KIND_LABEL, type MentionResult } from "../../../lib/mentions";
-import { athenaUrl, type LinkKind } from "../../../lib/links";
-import { cleanLinkUrl, linkSite, linkTarget, LINK_TITLE_LENGTH, MAX_LINKS, newItemId, type TodoLink } from "../../../lib/todo-details";
+import { MENTION_KIND_LABEL, type MentionResult } from "#lib/mentions";
+import { athenaUrl, type LinkKind } from "#lib/links";
+import { cleanLinkUrl, linkSite, linkTarget, LINK_TITLE_LENGTH, MAX_LINKS, newItemId, type TodoLink } from "#lib/todo-details";
 import { hueFor } from "../lib/format";
 import { showToast } from "./toast";
 

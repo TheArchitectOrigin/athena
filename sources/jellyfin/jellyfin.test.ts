@@ -1,7 +1,7 @@
 // Jellyfin against the plays and library contracts (lib/capabilities/plays.test-kit.ts), on made-up history.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { playsContract } from "../../lib/capabilities/plays.test-kit";
+import { playsContract } from "#lib/capabilities/plays.test-kit";
 import manifest from "./manifest";
 import server from "./server";
 

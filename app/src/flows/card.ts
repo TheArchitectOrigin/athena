@@ -4,8 +4,8 @@
  */
 import { h } from "../lib/dom";
 import { updateDot } from "../community/status";
-import type { Flow, FlowRun } from "../../../lib/flow-types";
-import type { TeamAssistant } from "../../../lib/team-types";
+import type { Flow, FlowRun } from "#lib/flow-types";
+import type { TeamAssistant } from "#lib/team-types";
 import { badge, chain, face } from "./parts";
 import { flowBadge, lastRunLine, triggerWords } from "./words";
 

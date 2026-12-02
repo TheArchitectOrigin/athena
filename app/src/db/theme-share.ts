@@ -9,8 +9,8 @@
 import { getToken, isSampleMode, request } from "./api";
 import { sampleKnown } from "./flow-share";
 import { flushTheme, themeState } from "../lib/theme";
-import { exportTheme, serialiseSharedTheme, type ThemeExport, type ThemeExportContext } from "../../../lib/theme-share";
-import { ShareFormatError, type Finding } from "../../../lib/team-share";
+import { exportTheme, serialiseSharedTheme, type ThemeExport, type ThemeExportContext } from "#lib/theme-share";
+import { ShareFormatError, type Finding } from "#lib/team-share";
 
 export type { ThemeExport };
 /** What the person can change in the share sheet. It changes the file, never the theme. */

@@ -1,7 +1,7 @@
 // Steam's hourly check: `<day>:<app id>`, minutes from the game's total the day before
 // (netlify/lib/connectors/activity-recent.ts).
-import { zonedToday } from "../../lib/dates";
-import { activity, allRows, clean, hash, isoOf, num, stream, str, type Dated, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { zonedToday } from "#lib/dates";
+import { activity, allRows, clean, hash, isoOf, num, stream, str, type Dated, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** Each game's total the last time it was seen, and the total before that day: [day, hours, hours the day before]. */
 type GameMemory = Record<string, [string, number, number | null]>;

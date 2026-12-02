@@ -1,7 +1,7 @@
 // Open Library: book covers by ISBN or title, and a book's first year, pages and subjects for Watch & read
 // (./lookups.ts). No key or account: a public source, not in "Add an account".
-import { defineSource } from "../../lib/sources/types";
-import type { ArtMeta } from "../../lib/capabilities/art";
+import { defineSource } from "#lib/sources/types";
+import type { ArtMeta } from "#lib/capabilities/art";
 
 export default defineSource({
   id: "openlibrary",

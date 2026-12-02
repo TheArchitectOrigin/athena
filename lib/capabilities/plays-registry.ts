@@ -3,7 +3,7 @@
  * providers: who writes what, the music order, the daily counts, the names Days shows, how Ask reads an account and
  * the pre-check's glance. Pure: manifests only, shared by the app and the server.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf, type AskMeta, type GlanceMeta, type SourceManifest } from "../sources/types";
 import { playSources, type PlayMetric } from "./plays";
 import { librarySources } from "./library";

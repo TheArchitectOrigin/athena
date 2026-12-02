@@ -17,8 +17,8 @@ import {
   videoIdFrom,
   WATCHED_HEADING,
 } from "./takeout";
-import { dayTitle } from "../../lib/day-title";
-import { keepImported } from "../../lib/keep-imported";
+import { dayTitle } from "#lib/day-title";
+import { keepImported } from "#lib/keep-imported";
 
 const fixture = (ext: string) => readFileSync(new URL(`./fixtures/takeout-watch-history.${ext}`, import.meta.url), "utf8");
 

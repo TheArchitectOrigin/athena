@@ -4,7 +4,7 @@
  * by step id then key). With no such run yet, the sheet shows chip labels.
  * Pure, so it's tested.
  */
-import type { FlowRun } from "../../../lib/flow-types";
+import type { FlowRun } from "#lib/flow-types";
 
 /** { trigger: { company: "…" } } as { "trigger.company": "…" }, the keys refKey makes. */
 export function flatValues(values: FlowRun["values"]): Record<string, string> {

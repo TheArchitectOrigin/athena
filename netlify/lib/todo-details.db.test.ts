@@ -17,7 +17,7 @@ if (url) {
 
 test("To-do details: steps, links and priority round-trip sealed, sync edges and clean up", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = (await import("../functions/api")).default;
-  const { qRaw, upsertPerson, createNote } = await import("../../lib/db");
+  const { qRaw, upsertPerson, createNote } = await import("#lib/db");
   await qRaw(`DELETE FROM edges WHERE source_type = 'commitment' OR target_type = 'commitment'`);
   await qRaw(`DELETE FROM commitments`);
 
@@ -93,9 +93,9 @@ test("To-do details: steps, links and priority round-trip sealed, sync edges and
 });
 
 test("To-do details from Ask, Team assistants and flows (Ask's tools), and from collections", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { q, qRaw, upsertPerson } = await import("../../lib/db");
-  const { runAssistantTool, applyUndo } = await import("../../lib/assistant");
-  const { getCommitment } = await import("../../lib/memory");
+  const { q, qRaw, upsertPerson } = await import("#lib/db");
+  const { runAssistantTool, applyUndo } = await import("#lib/assistant");
+  const { getCommitment } = await import("#lib/memory");
   const { AthenaWriter } = await import("./connectors/runner");
   await qRaw(`DELETE FROM suggestions WHERE op = 'commitment'`);
   await qRaw(`DELETE FROM edges WHERE source_type = 'commitment' OR target_type = 'commitment'`);

@@ -5,7 +5,7 @@
  */
 import type { HealthImplementation } from "./health";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     health: HealthImplementation;
   }

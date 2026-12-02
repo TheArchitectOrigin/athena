@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector } from "../../../lib/connectors";
-import { answerSourcesWith } from "../../lib/connectors/answer-sources";
-import { ConnectorNeedsSignIn, type OpenConnector } from "../../lib/connectors/mcp-client";
+import type { Connector } from "#lib/connectors";
+import { answerSourcesWith } from "#netlify/lib/connectors/answer-sources";
+import { ConnectorNeedsSignIn, type OpenConnector } from "#netlify/lib/connectors/mcp-client";
 import { MAX_AGE_MS, warmSources } from "./warm-sources";
 
 const row = (over: Partial<Connector> = {}): Connector =>

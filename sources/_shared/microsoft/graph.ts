@@ -20,12 +20,12 @@
  * never logged.
  */
 import { MICROSOFT_GRAPH_URL, type MicrosoftProvider } from "./preset";
-import { oauthScope } from "../../../lib/connector-presets";
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import type { StoredTokens } from "../../../netlify/lib/connectors/tool-kit";
-import type { ChosenCalendar } from "../../../netlify/lib/connectors/calendar-choice";
-import type { MailGuard } from "../../../netlify/lib/connectors/mail-guard";
-import { ledger } from "../../../lib/calendar-creates";
+import { oauthScope } from "#lib/connector-presets";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import type { StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { ChosenCalendar } from "#netlify/lib/connectors/calendar-choice";
+import type { MailGuard } from "#netlify/lib/connectors/mail-guard";
+import { ledger } from "#lib/calendar-creates";
 
 export const MICROSOFT_TENANT = "common";
 export const MICROSOFT_AUTHORIZE_URL = `https://login.microsoftonline.com/${MICROSOFT_TENANT}/oauth2/v2.0/authorize`;

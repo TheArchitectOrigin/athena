@@ -18,7 +18,7 @@ import { loadRecords } from "../db/records";
 import { addManualVisit, type ManualVisit } from "../db/place-visits";
 import { localToday } from "../lib/time";
 import type { Place } from "../types";
-import { fillRegionWords } from "../../../lib/region";
+import { fillRegionWords } from "#lib/region";
 
 type Where = "place" | "address";
 const STAYS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => ({ value: String(m), label: m < 60 ? `${m} min` : m === 60 ? "1 hour" : m === 90 ? "1½ hours" : `${m / 60} hours` }));

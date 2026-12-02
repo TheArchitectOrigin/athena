@@ -13,10 +13,10 @@
  * administrator, who is normally the owner. Jellyfin keeps one "last played"
  * date per item, so a rewatch moves an item rather than adding a second play.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { AthenaInputError } from "../../lib/db";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { AthenaInputError } from "#lib/db";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import { mediaServerNet } from "../_shared/media-server/net";
 import {
   CURSOR_PROP,
@@ -35,7 +35,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 export const JELLYFIN_UNREACHABLE =
   "Athena can't reach your Jellyfin server from the internet. Check the address opens on your phone with Wi-Fi off.";

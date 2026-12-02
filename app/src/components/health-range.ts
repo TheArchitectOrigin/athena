@@ -4,8 +4,8 @@
  * Four weeks is a bar a day, six months a bar a week, a year a bar a month.
  */
 
-import { addDays } from "../../../lib/dates";
-import { locale as ownerLocale } from "../../../lib/region";
+import { addDays } from "#lib/dates";
+import { locale as ownerLocale } from "#lib/region";
 
 export type Range = "4w" | "6m" | "1y";
 

@@ -1,5 +1,5 @@
 // OpenStreetMap as the maps app for "Open map" and "Directions" (lib/sources/types.ts DirectionsRule), on the web.
-import type { DirectionsRule } from "../../lib/sources/types";
+import type { DirectionsRule } from "#lib/sources/types";
 import { ll, params } from "../_shared/directions";
 
 export const DIRECTIONS: DirectionsRule[] = [

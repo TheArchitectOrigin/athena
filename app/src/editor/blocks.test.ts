@@ -17,7 +17,7 @@ g.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 
 const { Editor } = await import("@tiptap/core");
 const { baseExtensions } = await import("./extensions");
-const { calloutHead, toneOf, calloutHeadText } = await import("../../../lib/callouts");
+const { calloutHead, toneOf, calloutHeadText } = await import("#lib/callouts");
 
 function open(md: string) {
   return new Editor({ element: null, extensions: baseExtensions(), content: md, contentType: "markdown" });

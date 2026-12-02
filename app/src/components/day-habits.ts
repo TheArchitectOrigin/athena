@@ -14,9 +14,9 @@ import "../styles/own-habits.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { habitTick } from "./habit-tick";
-import { entrySourceName } from "../../../lib/capabilities/plays-registry";
+import { entrySourceName } from "#lib/capabilities/plays-registry";
 import { loadHabitsOn, onHabitsChange, type HabitsOn } from "../db/habits";
-import { isDone, progressOf } from "../../../lib/habit-rules";
+import { isDone, progressOf } from "#lib/habit-rules";
 import type { DayEntry } from "../db/days-app";
 
 const SHORT_NOTE = /^(\d+(?:\.\d+)?) of (\d+(?:\.\d+)?)\b/;

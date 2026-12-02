@@ -2,7 +2,7 @@
 // Run: npx tsx --test app/src/community/words.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { CatalogueItem } from "../../../lib/catalogue-types";
+import type { CatalogueItem } from "#lib/catalogue-types";
 import { checkWords, emptyKindWords, lastReadWords, readWhen, communityHash, downloadCount, submitSteps, downloadWords, filtered, hasDownloads, matches, ordered, readKind, readSort, tierWords, versionWords } from "./words";
 
 const item = (over: Partial<CatalogueItem>): CatalogueItem => ({

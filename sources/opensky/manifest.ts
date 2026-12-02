@@ -1,6 +1,6 @@
 // OpenSky: live flight times with no key (./api.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { FlightsCapability } from "../../lib/capabilities/flights";
+import { defineSource } from "#lib/sources/types";
+import type { FlightsCapability } from "#lib/capabilities/flights";
 
 export const OPENSKY_API_URL = "https://opensky-network.org/api";
 

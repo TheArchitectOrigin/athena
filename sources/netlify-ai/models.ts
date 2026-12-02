@@ -2,7 +2,7 @@
 // Kept for a day in memory and in the `settings` row `ai_gateway_models`; when it can't be read, Athena uses the last
 // copy it has, else the snapshot committed beside this file.
 import snapshot from "./models-snapshot.json";
-import type { ModelList } from "../../lib/capabilities/ai.server";
+import type { ModelList } from "#lib/capabilities/ai.server";
 import manifest from "./manifest";
 
 const GATEWAY_URL = "https://api.netlify.com/api/v1/ai-gateway/providers";
@@ -35,7 +35,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 async function readKept(): Promise<ModelList | null> {
   try {
-    const { qRaw } = await import("../../lib/db");
+    const { qRaw } = await import("#lib/db");
     const [row] = await qRaw<{ value: ModelList }>(`SELECT value FROM settings WHERE key = $1`, [ROW]);
     return row?.value ? readGatewayList(row.value, row.value.fetched_at) : null;
   } catch {
@@ -45,7 +45,7 @@ async function readKept(): Promise<ModelList | null> {
 
 async function keep(list: ModelList): Promise<void> {
   try {
-    const { qRaw } = await import("../../lib/db");
+    const { qRaw } = await import("#lib/db");
     await qRaw(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [ROW, JSON.stringify(list)]);
   } catch {
     // Not kept: the next request reads the gateway again.

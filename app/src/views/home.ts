@@ -47,7 +47,7 @@ import { newNoteButton } from "../components/new-note-button";
 import "../styles/moments.css";
 import "../styles/first-week.css";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export interface HomeContext {
   openNote: (note: Note) => void;

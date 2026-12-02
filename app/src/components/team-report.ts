@@ -26,7 +26,7 @@ import { teamNudgeFrom, teamNudgeName } from "../lib/team-nudge";
 import { jobsToday, jobsWords, liveRuns, ownWords, reviewWords, runWaits, saysNothing, splitReport, teamHomeLine, teamWorkingSentence, waitsWords, workingWords } from "../lib/team-report";
 import { loadTeam } from "./ask-who";
 import { causeWords, clock } from "../team/page-words";
-import type { AvatarSpec } from "../../../lib/team-types";
+import type { AvatarSpec } from "#lib/team-types";
 
 /** The device's clock, as the Team page and the assistant's page write it ("22:10", "10:10 pm"). */
 const timeOf = (iso: string) => clock(iso);

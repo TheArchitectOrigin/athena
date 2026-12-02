@@ -7,7 +7,7 @@
  *   n.avatar + n.name / n.assistant_id
  * and needs an avatar spec (an object with a species) to show one.
  */
-import type { AvatarSpec } from "../../../lib/team-types";
+import type { AvatarSpec } from "#lib/team-types";
 
 export interface TeamNudgeFrom {
   id: string | null;

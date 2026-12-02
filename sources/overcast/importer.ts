@@ -1,8 +1,8 @@
 // Overcast's OPML export, read on the device in the owner's zone (lib/overcast-opml.ts): each episode played, on the
 // day it was first seen played, as a listened entry under `ep:<id>`.
-import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
+import { ImportInputError, readDays, text, whole, type Importer } from "#lib/capabilities/importer";
 import { overcastEntries } from "./entries";
-import { parseOvercast, type Episode, type PodcastDay } from "../../lib/overcast-opml";
+import { parseOvercast, type Episode, type PodcastDay } from "#lib/overcast-opml";
 
 const fail = (m: string) => new ImportInputError(m);
 

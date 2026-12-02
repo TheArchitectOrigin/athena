@@ -13,13 +13,13 @@
  * each started). It doesn't share watch history: YouTube closed that to
  * apps in 2016. A Google Takeout import is planned for that.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import type { GoogleProvider } from "../../lib/connector-presets";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import type { GoogleProvider } from "#lib/connector-presets";
 export { YOUTUBE_READ_SCOPE } from "./manifest";
-import { getOwnerTimeZone } from "../../lib/db";
+import { getOwnerTimeZone } from "#lib/db";
 import { apiUrl, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession } from "../_shared/google/rest";
-import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { arg, ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   beforeWindow,
   compact,
@@ -36,7 +36,7 @@ import {
   windowSchema,
   type LifeTool,
   type Window,
-} from "../../netlify/lib/connectors/feeds-shared";
+} from "#netlify/lib/connectors/feeds-shared";
 import { googleRevoker } from "../_shared/google/revoke";
 
 export const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";

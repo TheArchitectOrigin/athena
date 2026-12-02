@@ -2,10 +2,10 @@
  * Community's words and list logic, pure so they're tested (words.test.ts): a kind and a reach tier in plain
  * words, the filter, the search, and the order (featured first, then newest).
  */
-import type { CatalogueItem } from "../../../lib/catalogue-types";
-import { LOOKUP_TOOLS, type Reach } from "../../../lib/reach";
-import { SHARE_KINDS, type ShareKind } from "../../../lib/share-kinds";
-import { locale as ownerLocale } from "../../../lib/region";
+import type { CatalogueItem } from "#lib/catalogue-types";
+import { LOOKUP_TOOLS, type Reach } from "#lib/reach";
+import { SHARE_KINDS, type ShareKind } from "#lib/share-kinds";
+import { locale as ownerLocale } from "#lib/region";
 
 export type KindFilter = ShareKind | "all";
 

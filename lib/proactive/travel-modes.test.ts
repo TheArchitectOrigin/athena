@@ -6,8 +6,8 @@ import { DEFAULT_PROACTIVE, MAX_TRAVEL_CHOICES, mergeProactive, readProactive } 
 import { leaveBy } from "./rules";
 import { estimateFor, travelModeFor } from "./travel";
 import { pickPlanner, type PlannerOffer, type RouteCapability, type RouteImplementation } from "../capabilities/transit";
-import { tflRoute } from "../../sources/tfl/api";
-import { googleRoute } from "../../sources/google-routes/api";
+import { tflRoute } from "#sources/tfl/api";
+import { googleRoute } from "#sources/google-routes/api";
 import { NO_DRIVE_TIME, type InputEvent, type ProactiveInput } from "./types";
 
 test("the usual way, and a journey's own choice over it", () => {

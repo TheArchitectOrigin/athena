@@ -9,8 +9,8 @@
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { companyOf } from "./models-words";
-import { makerOf } from "../../../lib/capabilities/ai-registry";
-import type { ProviderId } from "../../../lib/model-types";
+import { makerOf } from "#lib/capabilities/ai-registry";
+import type { ProviderId } from "#lib/model-types";
 
 export function agreementBody(provider: ProviderId, model: string, on: { agree: () => Promise<void>; cancel: () => void }): HTMLElement {
   const co = companyOf(provider);

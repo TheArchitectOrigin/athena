@@ -14,9 +14,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers } from "./results";
-import { findField, kindInfo, knownKind, listFields, recordTitle, recordValues, setValue, valuesByRecord } from "../../../lib/custom-fields";
-import { FIELD_KIND_LIST, formatValue, isFieldKind, type FieldKind, type FieldValue } from "../../../lib/custom-field-rules";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { findField, kindInfo, knownKind, listFields, recordTitle, recordValues, setValue, valuesByRecord } from "#lib/custom-fields";
+import { FIELD_KIND_LIST, formatValue, isFieldKind, type FieldKind, type FieldValue } from "#lib/custom-field-rules";
+import { KIND_WORD } from "#lib/custom-kind-words";
 
 /** One filled-in field, as agents read it. */
 interface FieldOut {

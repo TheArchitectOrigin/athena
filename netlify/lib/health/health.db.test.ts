@@ -17,14 +17,14 @@ if (url) {
 }
 
 test("Health: sealed by the Shortcut and the tool, charted, one line on each Day, never a note", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { AthenaWriter } = await import("../connectors/runner");
-  const { qRaw, archiveEntity, getNote } = await import("../../../lib/db");
-  const { createApiKey } = await import("../../../lib/api-keys");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const H = await import("../../../lib/health");
-  const { getDay } = await import("../../../lib/days");
+  const { qRaw, archiveEntity, getNote } = await import("#lib/db");
+  const { createApiKey } = await import("#lib/api-keys");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const H = await import("#lib/health");
+  const { getDay } = await import("#lib/days");
   const lineOn = async (date: string) => (await getDay(date, { tz: "Europe/London" }))!.health?.line ?? null;
   const notes = async () => (await qRaw<{ n: number }>(`SELECT count(*)::int AS n FROM notes`))[0].n;
 
@@ -98,7 +98,7 @@ test("Health: sealed by the Shortcut and the tool, charted, one line on each Day
   // ---- a Life log, and Strava through the runner's tool ----
   const yt = await routes("POST", "/connectors", { provider: "youtube", name: "YouTube", account_label: "personal", client_id: "1-yt.apps.googleusercontent.com", client_secret: "GOCSPX-yt" });
   const life = await routes("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [yt.id], schedule: "daily", run_at: "23:30" });
-  const C = await import("../../../lib/connectors");
+  const C = await import("#lib/connectors");
   const collection = (await C.getCollection(life.id))!;
   const writer = new AthenaWriter(collection, "00000000-0000-0000-0000-000000000000", { notes_created: 0, notes_updated: 0, restored: 0, metrics: 0 } as never, now, "Europe/London");
   assert.ok(!writer.tools.some((t) => t.name === "athena_health_day"), "only offered with a health account");

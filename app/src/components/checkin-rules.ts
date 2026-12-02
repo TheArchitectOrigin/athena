@@ -5,8 +5,8 @@
  * no network, so it's tested on its own (checkin-rules.test.ts).
  */
 
-import type { Checkin, CheckinAnswer, CheckinKind, CheckinQuestion, CheckinSettings, CheckinValue, QuestionType, RoutineSettings, ScaleValue } from "../../../lib/checkin-types";
-import { MAX_PER_DAY } from "../../../lib/checkin-types";
+import type { Checkin, CheckinAnswer, CheckinKind, CheckinQuestion, CheckinSettings, CheckinValue, QuestionType, RoutineSettings, ScaleValue } from "#lib/checkin-types";
+import { MAX_PER_DAY } from "#lib/checkin-types";
 
 export const ROUTINE_NAME: Record<CheckinKind, string> = { morning: "Morning preparation", evening: "Evening reflection" };
 

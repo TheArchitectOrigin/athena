@@ -3,14 +3,14 @@
  * happens once it's added. Pure, so the tests can read the words without a DOM. Athena's words throughout, never
  * the file's: a file only supplies its name, summary, questions and content, each shown as its author's.
  */
-import type { AddPreview } from "../../../lib/community-api";
-import { LOOKUP_TOOLS } from "../../../lib/reach";
-import { listingIdOf } from "../../../lib/community-site";
+import type { AddPreview } from "#lib/community-api";
+import { LOOKUP_TOOLS } from "#lib/reach";
+import { listingIdOf } from "#lib/community-site";
 import { downloadWords, tierWords } from "../community/words";
-import type { Reach } from "../../../lib/reach";
-import type { ShareKind } from "../../../lib/share-kinds";
-import { ownMirror, type CheckinKind, type QuestionType } from "../../../lib/checkin-types";
-import { FLOW_DRAFT_TOOLS, FLOW_LOOK_TOOLS, FLOW_SHARE_TOOLS, type FlowPick, type SharedFlowStep } from "../../../lib/flow-share";
+import type { Reach } from "#lib/reach";
+import type { ShareKind } from "#lib/share-kinds";
+import { ownMirror, type CheckinKind, type QuestionType } from "#lib/checkin-types";
+import { FLOW_DRAFT_TOOLS, FLOW_LOOK_TOOLS, FLOW_SHARE_TOOLS, type FlowPick, type SharedFlowStep } from "#lib/flow-share";
 
 export const KIND_LABEL: Record<ShareKind, string> = { assistant: "Assistant", skill: "Skill", flow: "Flow", checkin: "Check-in questions", template: "Template", theme: "Theme" };
 

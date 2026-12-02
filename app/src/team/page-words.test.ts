@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byDay, causeWords, clock, dayWords, deskFor, nextSlot, nextWords, nowWords, resultWords, teamLede, waitsForGo, type Desk } from "./page-words";
-import type { TeamRun, TeamTrigger } from "../../../lib/team-types";
+import type { TeamRun, TeamTrigger } from "#lib/team-types";
 
 // Sunday 15 November 2026, 14:30 local.
 const NOW = new Date(2026, 10, 15, 14, 30);

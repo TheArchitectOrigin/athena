@@ -13,8 +13,8 @@ import { OfflineError } from "./records";
 import { samplePurchases, sampleTrips } from "./sample-trips";
 import { localToday } from "../lib/time";
 import type { ArchivedItem, Booking, BookingFields, ConnectionState, LogisticsKind, Purchase, PurchaseFields, PurchaseStatus, Trip } from "../types";
-import { PURCHASE_STATUSES, normaliseReference, purchaseName } from "../../../lib/trip-text";
-import { zonedToInstant } from "../../../lib/dates";
+import { PURCHASE_STATUSES, normaliseReference, purchaseName } from "#lib/trip-text";
+import { zonedToInstant } from "#lib/dates";
 
 // ---------- change notifications ----------
 

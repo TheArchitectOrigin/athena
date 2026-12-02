@@ -8,8 +8,8 @@
  */
 import type { Config, Context } from "@netlify/functions";
 import { backfillTrigger, dueBackfills } from "../lib/connectors/backfill";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const unscoped = async (_req: Request, context: Context) => {
   // Dates, money, units and words follow where the owner is.

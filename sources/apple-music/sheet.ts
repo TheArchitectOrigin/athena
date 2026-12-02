@@ -9,14 +9,14 @@
  * already logged that day is left to Last.fm. The flow is the shared one in
  * download-import.ts; this file brings the words and the preview.
  */
-import { h } from "../../app/src/lib/dom";
-import { plural } from "../../app/src/lib/format";
-import { backfillMark } from "../../app/src/components/backfill-marks";
-import { chips, count, duration, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "../../app/src/components/download-import";
-import { sampleAppleMusicExport } from "../../app/src/lib/apple-music-sample";
-import { batchListenDays, parseAppleMusic, sniffApple, type AppleMusicExport, type ListenDay } from "../../lib/apple-music-export";
-import { appleMusicId } from "../../lib/day-imports";
-import "../../app/src/styles/apple-music-import.css";
+import { h } from "#app/lib/dom";
+import { plural } from "#app/lib/format";
+import { backfillMark } from "#app/components/backfill-marks";
+import { chips, count, duration, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "#app/components/download-import";
+import { sampleAppleMusicExport } from "#app/lib/apple-music-sample";
+import { batchListenDays, parseAppleMusic, sniffApple, type AppleMusicExport, type ListenDay } from "#lib/apple-music-export";
+import { appleMusicId } from "#lib/day-imports";
+import "#app/styles/apple-music-import.css";
 
 const hoursOf = (minutes: number) => (minutes >= 90 ? Math.round(minutes / 60) : minutes);
 

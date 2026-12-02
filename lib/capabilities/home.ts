@@ -4,7 +4,7 @@
  * seals what it reads (lib/money.ts) and never offers its tools to Claude. The Home collection reads those and the
  * sources that provide `appliances` (netlify/lib/home/home-run.ts).
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { CapabilityId } from "../sources/types";
 
 /** What Athena reads and seals itself. */

@@ -1,6 +1,6 @@
 // Athena's notes on Anthropic's models (lib/capabilities/ai.ts AiModelNote), and their list prices in $ per million tokens
 // [input, output, cached input, audio input], from Anthropic's own price list, checked 17 Nov 2026.
-import type { AiMaker } from "../../lib/capabilities/ai";
+import type { AiMaker } from "#lib/capabilities/ai";
 
 export const models: Pick<AiMaker, "models" | "prices" | "picturePrices"> = {
   models: [

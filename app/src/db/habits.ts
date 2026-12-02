@@ -13,7 +13,7 @@
 
 import { ApiError, isSampleMode, request } from "./api";
 import { getMeta, setMeta } from "./idb";
-import { isDone, type OwnHabit } from "../../../lib/habit-rules";
+import { isDone, type OwnHabit } from "#lib/habit-rules";
 
 export type { OwnHabit };
 

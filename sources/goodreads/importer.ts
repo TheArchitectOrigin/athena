@@ -1,8 +1,8 @@
 // Goodreads' library export (My Books → Import and export → Export library), read on the device (./csv.ts),
 // for one of the owner's Goodreads accounts. A finished book is a read entry on the day it was finished, a to-read one
 // saved on the day it was added; every book goes into Watch & read with its stars.
-import { ImportInputError, readDays, type Importer } from "../../lib/capabilities/importer";
-import type { WatchReadInput } from "../../lib/capabilities/library";
+import { ImportInputError, readDays, type Importer } from "#lib/capabilities/importer";
+import type { WatchReadInput } from "#lib/capabilities/library";
 import { goodreadsEntries, goodreadsUrl } from "./entries";
 import { groupBooksByDay, parseLibrary, type DayBook, type LibraryDay } from "./csv";
 

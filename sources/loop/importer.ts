@@ -1,10 +1,10 @@
 // Loop Habit Tracker's export: the zip (or one CSV from it), read on the device (lib/loop-csv.ts). Each habit on each
 // day it was ticked or skipped becomes a habit entry under the habits contract's id, `<day>:<habit key>`.
-import { readDays, type Importer } from "../../lib/capabilities/importer";
-import { readHabitMarks } from "../../lib/capabilities/habits";
-import { ImportInputError } from "../../lib/capabilities/importer";
-import { habitEntries } from "../../lib/day-imports";
-import { parseLoopExport, type HabitDay } from "../../lib/loop-csv";
+import { readDays, type Importer } from "#lib/capabilities/importer";
+import { readHabitMarks } from "#lib/capabilities/habits";
+import { ImportInputError } from "#lib/capabilities/importer";
+import { habitEntries } from "#lib/day-imports";
+import { parseLoopExport, type HabitDay } from "#lib/loop-csv";
 
 const fail = (m: string) => new ImportInputError(m);
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { flowRunHref, flowRunOf, flowSourceWords, isFlowActivity } from "./activity";
 import { RULES } from "../lib/nudge-rules";
-import { RULE_IDS } from "../../../lib/proactive/types";
+import { RULE_IDS } from "#lib/proactive/types";
 
 test("What Ask did names a plain flow's change and links to its run", () => {
   assert.equal(isFlowActivity({ source: "flow" }), true);

@@ -6,7 +6,7 @@
  * someone else's job; values for time fields and the API stay "HH:MM".
  */
 
-import { PARTS_LOCALE } from "../../../lib/dates";
+import { PARTS_LOCALE } from "#lib/dates";
 
 let forced: boolean | null = null;
 let device: boolean | null = null;

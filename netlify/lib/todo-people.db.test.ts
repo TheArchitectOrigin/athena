@@ -18,8 +18,8 @@ if (url) {
 
 test("to-do people: offered to the app, linked in one PATCH, dismissed for good, never to a capture key", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = (await import("../functions/api")).default;
-  const { qRaw } = await import("../../lib/db");
-  const { createApiKey, removeApiKey } = await import("../../lib/api-keys");
+  const { qRaw } = await import("#lib/db");
+  const { createApiKey, removeApiKey } = await import("#lib/api-keys");
   await qRaw(`DELETE FROM suggestions WHERE op = 'commitment'`);
   await qRaw(`DELETE FROM commitments`);
   await qRaw(`DELETE FROM settings WHERE key = 'todo_person_dismissed'`);

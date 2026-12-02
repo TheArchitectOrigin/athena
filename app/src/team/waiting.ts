@@ -10,7 +10,7 @@ import { listAssignments } from "../db/assignments";
 import { getChat, onChatChange } from "../db/team-chat";
 import { watchTeamPulse, type TeamPulse } from "./page-pulse";
 import { waitingPosts } from "./assign-words";
-import type { Assignment } from "../../../lib/assignment-types";
+import type { Assignment } from "#lib/assignment-types";
 
 /** The pulse's names with guests at work added. */
 export function workingWith(p: Pick<TeamPulse, "working">, list: readonly Assignment[]): string[] {

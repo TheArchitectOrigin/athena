@@ -1,7 +1,7 @@
 // Google Calendar: Google's adapter (sources/_shared/google/adapter.ts), shared with Gmail, and the calendar contracts.
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { googleAdapter } from "../_shared/google/adapter";
-import { choicesFromAccount, sharedRsvpPort, sharedSchedulingPort } from "../../lib/capabilities/calendar.server";
+import { choicesFromAccount, sharedRsvpPort, sharedSchedulingPort } from "#lib/capabilities/calendar.server";
 import manifest from "./manifest";
 
 export default defineServer(manifest, {

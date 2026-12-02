@@ -3,7 +3,7 @@
  * and lib/static-map.ts draws with whichever the owner picked (netlify/lib/source-settings.ts useService). A keyed
  * source's settings take tileKeySettings(): a new key draws the sample map before it's kept.
  */
-import type { OpenSettings, SettingsServer } from "../../netlify/lib/source-settings";
+import type { OpenSettings, SettingsServer } from "#netlify/lib/source-settings";
 import type { MapTheme } from "./maps";
 
 export interface MapTilesImplementation {
@@ -17,7 +17,7 @@ export interface MapTilesImplementation {
   tile(s: OpenSettings, style: string, z: number, x: number, y: number): string | null;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     "map.tiles": MapTilesImplementation;
   }

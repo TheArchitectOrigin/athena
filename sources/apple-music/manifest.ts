@@ -1,5 +1,5 @@
 // Apple Music: no account. Apple's data download is read on the device in the owner's zone (sources/apple-music/importer.ts).
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 import { appleMusic } from "./player";
 
 export default defineFileSource({

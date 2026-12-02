@@ -12,7 +12,7 @@
 
 import { h } from "../lib/dom";
 import { icons } from "./icons";
-import { foodLine, valenceWord } from "../../../lib/health-line";
+import { foodLine, valenceWord } from "#lib/health-line";
 import type { FoodMind } from "../db/health";
 import "../styles/day-food.css";
 import { clockOfDay } from "../lib/clock";

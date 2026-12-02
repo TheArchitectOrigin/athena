@@ -8,7 +8,7 @@ import "../styles/car.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
-import { PLATE_EXAMPLE } from "../../../lib/car";
+import { PLATE_EXAMPLE } from "#lib/car";
 import { addCar, fetchCar, removeCar, type CarView } from "../db/car";
 
 type Group = (title: string, ...children: Array<HTMLElement | null>) => HTMLElement;

@@ -2,10 +2,10 @@
  * Every chat source's chat.drafts port (lib/capabilities/chat.ts), by storage key, from the sources' server modules.
  * Each loads its source's code on first use.
  */
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
-import { storageKeyOf } from "../../../lib/sources/types";
-import type { ChatPort, ChatPorts } from "../../../lib/capabilities/chat";
+import { storageKeyOf } from "#lib/sources/types";
+import type { ChatPort, ChatPorts } from "#lib/capabilities/chat";
 
 export const chatPorts: ChatPorts = Object.fromEntries(
   SOURCE_SERVERS.flatMap((s) => {

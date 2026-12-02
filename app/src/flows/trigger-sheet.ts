@@ -6,12 +6,12 @@
  */
 import { h } from "../lib/dom";
 import { openSheet } from "../components/sheet";
-import type { FlowTrigger } from "../../../lib/flow-types";
-import type { EventFilter, TeamWeekday } from "../../../lib/team-types";
+import type { FlowTrigger } from "#lib/flow-types";
+import type { EventFilter, TeamWeekday } from "#lib/team-types";
 import { connectorForKind, EMAIL_KINDS, WEEK } from "../team/trigger-editor-words";
 import { segmented, switchInput } from "./parts";
 import { DATE_KINDS, triggerWords } from "./words";
-import { NOTE_FROM } from "../../../lib/note-from";
+import { NOTE_FROM } from "#lib/note-from";
 
 type Mode = "event" | "schedule" | "before-event" | "before-date" | "manual";
 

@@ -20,7 +20,7 @@ export interface MailDraftsSource {
   port(): Promise<MailPort>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     mail: MailSource;
     "mail.drafts": MailDraftsSource;
@@ -28,4 +28,4 @@ declare module "../../netlify/lib/sources" {
 }
 
 /** The port every mail source shares today: their tools have Gmail's names and shapes (gmail-drafts.ts). */
-export const sharedMailPort = (): Promise<MailPort> => import("../../netlify/lib/connectors/gmail-drafts").then((m) => m.mailPort);
+export const sharedMailPort = (): Promise<MailPort> => import("#netlify/lib/connectors/gmail-drafts").then((m) => m.mailPort);

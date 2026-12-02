@@ -6,8 +6,8 @@
  * Each panel's own code stays where it is. This file only decides which ones appear, and in which order.
  */
 
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { connectionFor, type CapabilityId, type SourceConnection, type SourceManifest } from "../../../lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { connectionFor, type CapabilityId, type SourceConnection, type SourceManifest } from "#lib/sources/types";
 import type { Connector } from "../types";
 
 /** One source's own panels, named in its manifest's `panels` (YouTube's Takeout import, Spotify's playlists). */

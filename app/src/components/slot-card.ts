@@ -25,7 +25,7 @@ import { findTimes, moveEvent, prepareCreate, undoMove, type FindInput, type Mov
 import { createReceipt, openCreateSheet } from "./create-sheet";
 import { slotBooking } from "../lib/create-event";
 import { clockTime, uses12Hour } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const first = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];

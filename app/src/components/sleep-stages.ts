@@ -14,7 +14,7 @@
 
 import "../styles/sleep-stages.css";
 import { h } from "../lib/dom";
-import { hoursMinutes } from "../../../lib/health-line";
+import { hoursMinutes } from "#lib/health-line";
 import type { SleepStages } from "../db/health";
 
 export interface StageInfo {

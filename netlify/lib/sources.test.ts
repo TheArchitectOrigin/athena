@@ -2,8 +2,8 @@
 // names, and an MCP connection reaches no adapter.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { directFor } from "./connectors/direct";
 
 test("direct connections reach their source's adapter; MCP ones reach none", () => {

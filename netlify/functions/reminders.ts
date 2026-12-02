@@ -75,8 +75,8 @@
  * only, not deploy previews.
  */
 import type { Config } from "@netlify/functions";
-import { aiConfigured } from "../../lib/ai";
-import { briefingState, claimKey, dbDeliverDeps, deliverBriefing, handOff, loadBriefingInput, meetingPeople, watchdogDue } from "../../lib/briefing-run";
+import { aiConfigured } from "#lib/ai";
+import { briefingState, claimKey, dbDeliverDeps, deliverBriefing, handOff, loadBriefingInput, meetingPeople, watchdogDue } from "#lib/briefing-run";
 import {
   advanceReminder,
   claimIndexedReminder,
@@ -89,26 +89,26 @@ import {
   reminderKeysWithPrefix,
   reminderTimeZone,
   type Reminder,
-} from "../../lib/db";
-import { listInteractions } from "../../lib/memory";
-import { addDays, zonedParts, zonedToInstant, zonedToday } from "../../lib/dates";
-import { runProactive } from "../../lib/proactive/run";
+} from "#lib/db";
+import { listInteractions } from "#lib/memory";
+import { addDays, zonedParts, zonedToInstant, zonedToday } from "#lib/dates";
+import { runProactive } from "#lib/proactive/run";
 import { runCarSync } from "../lib/car-routes";
-import { claimDueRoutines, deliverRoutines, handOffRoutine } from "../../lib/routine-run";
-import { migrateRoutines } from "../../lib/team-migrate";
-import { moveTriggers } from "../../lib/team-flows";
-import { queueTeamRuns } from "../../lib/team-triggers";
-import { runFlowTriggers } from "../../lib/flow-triggers-db";
+import { claimDueRoutines, deliverRoutines, handOffRoutine } from "#lib/routine-run";
+import { migrateRoutines } from "#lib/team-migrate";
+import { moveTriggers } from "#lib/team-flows";
+import { queueTeamRuns } from "#lib/team-triggers";
+import { runFlowTriggers } from "#lib/flow-triggers-db";
 // Plugs the engine into triggers: without it runFlowTriggers does nothing (lib/flow-engine.ts).
-import "../../lib/flow-engine";
-import { deliverTeamNudges, failStaleRuns, handOffQueuedRuns, handOffTeamRun } from "../../lib/team-run";
-import { pruneTeamEvents } from "../../lib/team-events";
-import { sweepAssignments } from "../../lib/assignment-run";
-import { deliverStopPushes } from "../../lib/assignment-push";
+import "#lib/flow-engine";
+import { deliverTeamNudges, failStaleRuns, handOffQueuedRuns, handOffTeamRun } from "#lib/team-run";
+import { pruneTeamEvents } from "#lib/team-events";
+import { sweepAssignments } from "#lib/assignment-run";
+import { deliverStopPushes } from "#lib/assignment-push";
 import "../lib/assignment-wiring";
-import { sweepPosts } from "../../lib/team-posts";
-import { sweepFlowRuns } from "../../lib/flow-run";
-import { deliverFlowNotices, flowEffects, handOffFlowRun } from "../../lib/flow-effects";
+import { sweepPosts } from "#lib/team-posts";
+import { sweepFlowRuns } from "#lib/flow-run";
+import { deliverFlowNotices, flowEffects, handOffFlowRun } from "#lib/flow-effects";
 import { loadSentMail } from "../lib/proactive/mail";
 import { liveRoute } from "../lib/proactive/directions";
 import {
@@ -117,27 +117,27 @@ import {
   isBriefingTime,
   isWeeklyReviewTime,
   meetingContext,
-} from "../../lib/briefing";
-import { weekPushHeadline } from "../../lib/week-push";
-import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
-import { LEGACY_PAYMENT_PREFIXES, PAYMENT_RULE, dayKept, eveningPrompt, inQuietHours, isEveningTime, paymentNudges, rekeyLegacyPayment, type SeenToday } from "../../lib/nudges";
-import { deliverSignals, signal } from "../../lib/proactive/signals";
-import { blindIndexes, currentKeyId } from "../../lib/data-box";
-import { seenEvents } from "../../lib/week-review";
-import { regularPayments } from "../../lib/money";
-import { getDay } from "../../lib/days";
-import { REPEAT_LABELS, describeWhen } from "../../lib/reminders";
-import { archiveSettledPurchases, listBookingsStarting } from "../../lib/trips";
-import { BOOKING_PUSH_LEAD_MINUTES, bookingPush } from "../../lib/trip-text";
-import { trainPush } from "../../lib/live-travel-text";
+} from "#lib/briefing";
+import { weekPushHeadline } from "#lib/week-push";
+import { loadNotificationPrefs, pushConfigured, sendToAll } from "#lib/push";
+import { LEGACY_PAYMENT_PREFIXES, PAYMENT_RULE, dayKept, eveningPrompt, inQuietHours, isEveningTime, paymentNudges, rekeyLegacyPayment, type SeenToday } from "#lib/nudges";
+import { deliverSignals, signal } from "#lib/proactive/signals";
+import { blindIndexes, currentKeyId } from "#lib/data-box";
+import { seenEvents } from "#lib/week-review";
+import { regularPayments } from "#lib/money";
+import { getDay } from "#lib/days";
+import { REPEAT_LABELS, describeWhen } from "#lib/reminders";
+import { archiveSettledPurchases, listBookingsStarting } from "#lib/trips";
+import { BOOKING_PUSH_LEAD_MINUTES, bookingPush } from "#lib/trip-text";
+import { trainPush } from "#lib/live-travel-text";
 import { trainStatus } from "../lib/live-travel";
 import { flightStatus } from "../lib/live-flights";
-import { flightPush } from "../../lib/flight-text";
-import { eveningPlan, loadCheckinSettings, morningKey, morningPush, morningPushDue, reflectionPrompt, type LoadCheckin } from "../../lib/checkin-push";
+import { flightPush } from "#lib/flight-text";
+import { eveningPlan, loadCheckinSettings, morningKey, morningPush, morningPushDue, reflectionPrompt, type LoadCheckin } from "#lib/checkin-push";
 
-import { loadCheckin } from "../../lib/checkins";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { loadCheckin } from "#lib/checkins";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 /** In-app route per kind (mirrors app/src/main.ts); projects have no page, so they open Reminders. */
 const ROUTE: Record<string, string> = {

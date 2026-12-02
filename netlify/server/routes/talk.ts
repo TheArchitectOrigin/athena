@@ -11,9 +11,9 @@
  *        falls back to /speak when the socket isn't open.
  */
 import { onShutdown, upgradeWebSocket, type Context } from "@netlify/server";
-import api from "../../functions/api";
-import { NOT_CONNECTED } from "../../lib/voice/routes";
-import { useService } from "../../lib/source-settings";
+import api from "#netlify/functions/api";
+import { NOT_CONNECTED } from "#netlify/lib/voice/routes";
+import { useService } from "#netlify/lib/source-settings";
 import { ANON_LIMIT, countRequest, isFull, jsonResponse, limitKey, rateLimit } from "../shared";
 import { attachTalkSession, closeTalkSessions, type TalkSocket } from "../talk/session";
 import { issueTicket, ticketHolder, TICKET_TTL_MS } from "../talk/ticket";

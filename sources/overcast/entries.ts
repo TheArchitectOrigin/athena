@@ -1,6 +1,6 @@
 // An Overcast export's episodes as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
-import type { PodcastDay } from "../../lib/overcast-opml";
+import type { EntryInput } from "#lib/days";
+import type { PodcastDay } from "#lib/overcast-opml";
 
 export const OVERCAST_SOURCE = "overcast";
 

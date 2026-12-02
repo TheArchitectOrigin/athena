@@ -2,18 +2,18 @@
 // The real path on Postgres is media-sync.db.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Collection, Connector } from "../../../lib/connectors";
-import type { DayEntry, EntryInput } from "../../../lib/days";
-import { albumDayId } from "../../../lib/day-imports";
+import type { Collection, Connector } from "#lib/connectors";
+import type { DayEntry, EntryInput } from "#lib/days";
+import { albumDayId } from "#lib/day-imports";
 import { listensStream } from "./backfill-tools";
 import { recentPlaysStream, recentToolStream, untilSeen, playSlot } from "./media-recent";
-import { LASTFM_LISTENS } from "../../../sources/lastfm/backfill";
-import { letterboxdRows } from "../../../sources/letterboxd/backfill";
-import { mediaServerRows } from "../../../sources/_shared/media-server/rows";
-import { inProgressRows, traktRatingsSince } from "../../../sources/trakt/recent";
+import { LASTFM_LISTENS } from "#sources/lastfm/backfill";
+import { letterboxdRows } from "#sources/letterboxd/backfill";
+import { mediaServerRows } from "#sources/_shared/media-server/rows";
+import { inProgressRows, traktRatingsSince } from "#sources/trakt/recent";
 import { dropRepeats, foldPlays, hourlyOn, playsPerHour, playsWatchesLine, waitAfter } from "./media-sync";
-import { historyRow, traktStreams, type TraktRow } from "../../../sources/trakt/backfill";
-import { youtubeStreams, type YtItem } from "../../../sources/youtube/backfill";
+import { historyRow, traktStreams, type TraktRow } from "#sources/trakt/backfill";
+import { youtubeStreams, type YtItem } from "#sources/youtube/backfill";
 
 type Row = Record<string, unknown>;
 
@@ -277,7 +277,7 @@ test("a whole read keeps only what's dated since the cursor, and waits its inter
 
 test("every media source is read whole: the evening run writes nothing for them but the line", async () => {
   const { recentFor } = await import("./media-sync");
-  const { writesWhole } = await import("../../../lib/capabilities/plays-registry");
+  const { writesWhole } = await import("#lib/capabilities/plays-registry");
   for (const provider of ["spotify", "lastfm", "listenbrainz", "trakt", "youtube", "plex", "jellyfin", "letterboxd"]) {
     const auth = provider === "letterboxd" || provider === "listenbrainz" ? "none" : provider === "lastfm" || provider === "plex" || provider === "jellyfin" ? "token" : "oauth";
     const sync = recentFor({ provider, auth_type: auth, oauth: {} } as Connector);

@@ -3,7 +3,7 @@
 // global), the checks on a manifest's data, and every registered source's data passing them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { departuresCapabilityProblems, linesCapabilityProblems, pickPlanner, rankOffers, readLineStatus, routeCapabilityProblems, type PlannerOffer, type RouteImplementation, type Spot } from "./transit";
 import { flightsCapabilityProblems } from "./flights";
 import { weatherCapabilityProblems } from "./weather";

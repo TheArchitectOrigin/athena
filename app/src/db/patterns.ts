@@ -5,9 +5,9 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { Pattern, PatternWindow } from "../../../lib/patterns";
+import type { Pattern, PatternWindow } from "#lib/patterns";
 
-export type { Pattern, PatternWindow } from "../../../lib/patterns";
+export type { Pattern, PatternWindow } from "#lib/patterns";
 
 const TTL_MS = 5 * 60_000;
 const loaded = new Map<number, { at: number; p: Promise<Pattern[]> }>();

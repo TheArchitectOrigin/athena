@@ -1,5 +1,5 @@
 // DVLA's Vehicle Enquiry: a car's tax and MOT dates, from a key the owner pastes (the car sync, lib/car-sync.ts). A GB vehicle register (lib/capabilities/vehicle.ts): ./api.ts.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { UK_PLATE } from "../_shared/uk-car/plate";
 
 const REGISTER_URL = "https://developer-portal.driver-vehicle-licensing.api.gov.uk/apis/vehicle-enquiry-service/vehicle-enquiry-service-description.html";

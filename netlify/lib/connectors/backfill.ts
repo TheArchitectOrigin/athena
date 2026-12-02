@@ -26,16 +26,16 @@
  * starts it. Nothing here sends a notification. Titles and ids are never
  * logged.
  */
-import { getConnectorWithSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { getOwnerTimeZone, q } from "../../../lib/db";
-import { zonedToday } from "../../../lib/dates";
-import { fillEntryHours, MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "../../../lib/days";
-import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
+import { getConnectorWithSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import { getOwnerTimeZone, q } from "#lib/db";
+import { zonedToday } from "#lib/dates";
+import { fillEntryHours, MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "#lib/days";
+import { syncWatchRead, type WatchReadInput } from "#lib/watch-read-sync";
 import { directFor } from "./direct";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
-import { connectionFor } from "../../../lib/sources/types";
+import { connectionFor } from "#lib/sources/types";
 import { HAND_OFF_MS, handedOff } from "./hand-off";
 import { ServiceError } from "./feeds-shared";
 import { historyTarget } from "./day-import";

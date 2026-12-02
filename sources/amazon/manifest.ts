@@ -1,6 +1,6 @@
 // Amazon's data export: no account. Read on the device in the owner's zone (sources/amazon/importer.ts): orders into
 // Purchases, Kindle, Audible and Prime Video into Days and Watch & read.
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "amazon",

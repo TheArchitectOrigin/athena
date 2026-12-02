@@ -7,7 +7,7 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { ManualVisitInput, ManualVisitRow } from "../../../lib/places-visits";
+import type { ManualVisitInput, ManualVisitRow } from "#lib/places-visits";
 
 export type ManualVisit = ManualVisitRow;
 export type { ManualVisitInput };

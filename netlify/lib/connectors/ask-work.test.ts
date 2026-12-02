@@ -5,8 +5,8 @@
 // No database (Athena's own search fails quietly without one).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answerQuestion } from "../../../lib/answer";
-import type { Connector } from "../../../lib/connectors";
+import { answerQuestion } from "#lib/answer";
+import type { Connector } from "#lib/connectors";
 import { answerSourcesWith } from "./answer-sources";
 import { importAnswerItems } from "./ask-import";
 import type { OpenConnector } from "./mcp-client";
@@ -77,8 +77,8 @@ test("“What's on Priya's plate?” is answered from Linear, live, and nothing 
   // Kept in the chat like any other answer (LIVE_ANSWERS_NOT_KEPT is off).
   assert.equal(reply.live_only, undefined);
   // The scrub still works for an answer marked live_only, should the switch go back on.
-  const { scrubLiveOnly } = await import("../../../lib/ask-threads");
-  const { LIVE_ONLY_KEPT } = await import("../../../lib/answer-text");
+  const { scrubLiveOnly } = await import("#lib/ask-threads");
+  const { LIVE_ONLY_KEPT } = await import("#lib/answer-text");
   const toSave = { role: "answer", at: "2026-11-08T10:00:00Z", question: "What's on Priya's plate?", text: reply.text, sources: reply.sources, related: [], searched: reply.searched, skipped: [], found: true, flagged: false, sample: false, note: null, fallback: null, next: ["What's Priya doing next?"], live_only: true, versions: [{ role: "answer", text: "Priya has two issues", sources: reply.sources, live_only: true }] };
   const kept = scrubLiveOnly(toSave);
   assert.equal(kept.text, LIVE_ONLY_KEPT);

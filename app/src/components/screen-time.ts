@@ -15,8 +15,8 @@ import { h } from "../lib/dom";
 import { openSheet } from "./sheet";
 import { barChart, heatmap } from "./house-charts";
 import { loadScreenTime } from "../db/days-app";
-import { minutesWords } from "../../../lib/watch-meta";
-import { DAY_PARTS, type ScreenTime, type StatItem } from "../../../lib/watch-stats";
+import { minutesWords } from "#lib/watch-meta";
+import { DAY_PARTS, type ScreenTime, type StatItem } from "#lib/watch-stats";
 import "../styles/house.css";
 import "../styles/screen-time.css";
 

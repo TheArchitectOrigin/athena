@@ -5,7 +5,7 @@
  *   jobFromText("When I save a gift idea, find a good price") → "Finds a good price"
  *   triggersFromText("Every Friday at 5, sum up my week") → [{ kind: "schedule", days: [5], time: "17:00" }]
  */
-import type { TeamTriggerInput } from "../../../lib/team-types";
+import type { TeamTriggerInput } from "#lib/team-types";
 import { connectorForKind, WEEK } from "./trigger-editor-words";
 
 const IRREGULAR: Record<string, string> = { do: "Does", go: "Goes", have: "Has", be: "Is" };

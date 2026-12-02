@@ -6,9 +6,9 @@
  * gateway that carries the maker and can reach it on this deploy (Netlify AI Gateway). lib/llm builds the client from
  * the maker's protocol and the endpoint chosen here, so core never names a maker.
  */
-import type { OpenSettings } from "../../netlify/lib/source-settings";
+import type { OpenSettings } from "#netlify/lib/source-settings";
 import type { SourceManifest } from "../sources/types";
-import type { SourceServer } from "../../netlify/lib/sources";
+import type { SourceServer } from "#netlify/lib/sources";
 import { aiSources, gatewaysFor, makerOf, makers, useTestAiSources } from "./ai-registry";
 import type { AiModelRef, AiSourceView } from "./ai";
 import { ProviderUnavailable } from "../llm/errors";
@@ -40,7 +40,7 @@ export interface AiImplementation {
   models?(s: OpenSettings): Promise<{ list: ModelList; source: "live" | "kept" | "snapshot" }>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     ai: AiImplementation;
   }
@@ -59,7 +59,7 @@ export function useTestAiServers(sources: Array<{ manifest: SourceManifest; serv
 async function serverOf(id: string): Promise<SourceServer | undefined> {
   const own = extraServers.find((s) => s.id === id);
   if (own) return own;
-  const { SOURCE_SERVERS } = await import("../../sources/server");
+  const { SOURCE_SERVERS } = await import("#sources/server");
   return SOURCE_SERVERS.find((s) => s.id === id);
 }
 
@@ -78,7 +78,7 @@ export async function aiStanding(): Promise<Standing[]> {
   const all = aiSources();
   let opened: Map<string, { settings: OpenSettings; complete: boolean }> | null = null;
   try {
-    const { openSourceSettings } = await import("../../netlify/lib/source-settings");
+    const { openSourceSettings } = await import("#netlify/lib/source-settings");
     opened = await openSourceSettings(all);
   } catch (error) {
     console.warn("Athena AI: couldn't read the AI sources' settings", (error as Error).message?.slice(0, 120));

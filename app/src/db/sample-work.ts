@@ -8,8 +8,8 @@
  * rules as the server's (lib/work-stats.ts).
  */
 
-import type { WorkItem } from "../../../lib/work";
-import { projectDetail, workPage, type WorkData, type WorkNote, type WorkProjectDetail } from "../../../lib/work-stats";
+import type { WorkItem } from "#lib/work";
+import { projectDetail, workPage, type WorkData, type WorkNote, type WorkProjectDetail } from "#lib/work-stats";
 
 const TZ = "Europe/London";
 const pad = (n: number) => String(n).padStart(2, "0");

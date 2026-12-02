@@ -1,8 +1,8 @@
 // Goodreads' hourly check: `book:r<review id>` finished, `started:r<review id>`, `want:r<review id>`, on the book's
 // noticed_on day (netlify/lib/connectors/activity-recent.ts).
-import { readRating } from "../../lib/days";
-import type { WatchReadInput } from "../../lib/watch-read-sync";
-import { activity, allRows, clean, isoOf, stream, str, type Dated, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { readRating } from "#lib/days";
+import type { WatchReadInput } from "#lib/watch-read-sync";
+import { activity, allRows, clean, isoOf, stream, str, type Dated, type Row } from "#netlify/lib/connectors/activity-recent";
 
 const SHELF = { read: { kind: "read", prefix: "book", note: "finished", status: "done" }, "currently-reading": { kind: "read", prefix: "started", note: "started", status: "reading" }, "to-read": { kind: "saved", prefix: "want", note: "want to read", status: "queued" } } as const;
 type Shelf = keyof typeof SHELF;

@@ -20,7 +20,7 @@ const skip = !url && "set ATHENA_TEST_DB_URL";
 const AROUND = "2026-11-09";
 
 async function call(method: string, path: string, body?: unknown) {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const res = await api(
     new Request(`https://athena.test/api/${path}`, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer master-token-for-tests" }, body: body === undefined ? undefined : JSON.stringify(body) }),
     {} as never,
@@ -29,10 +29,10 @@ async function call(method: string, path: string, body?: unknown) {
 }
 
 test("firsts: anniversaries within three days, a year ago or more, with who and where on the candidate days", { skip }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { sealText } = await import("../../../lib/data-box");
-  const { upsertPerson } = await import("../../../lib/db");
-  const { logInteraction } = await import("../../../lib/memory");
+  const { qRaw } = await import("#lib/db");
+  const { sealText } = await import("#lib/data-box");
+  const { upsertPerson } = await import("#lib/db");
+  const { logInteraction } = await import("#lib/memory");
 
   for (const t of ["interaction_people", "interactions", "place_geo", "reading_items"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM places`);
@@ -123,7 +123,7 @@ test("firsts: anniversaries within three days, a year ago or more, with who and 
 });
 
 test("memories on Home: on by default; the switch and Not this one are kept for every device", { skip }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM settings WHERE key = 'days_memories'`);
   let r = await call("GET", "days/memories");
   assert.equal(r.status, 200);

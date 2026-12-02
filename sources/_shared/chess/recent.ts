@@ -1,6 +1,6 @@
 // The hourly check for a chess site (Lichess, Chess.com): `chess:<day>`, one entry a site a day, the games and the
 // summary's line. No opponent, ever (netlify/lib/connectors/activity-recent.ts).
-import { activity, allRows, clean, daysFrom, stream, type Dated, type Row } from "../../../netlify/lib/connectors/activity-recent";
+import { activity, allRows, clean, daysFrom, stream, type Dated, type Row } from "#netlify/lib/connectors/activity-recent";
 import { chessSummary, type ChessGame } from "./chess";
 
 /** One chess entry a site a day (`source` is its manifest: id and label). */

@@ -7,8 +7,8 @@
  *
  * Pure: the thread is read by shape.
  */
-import { citedNumbers } from "../../../lib/answer-text";
-import { parseAthenaLinks } from "../../../lib/links";
+import { citedNumbers } from "#lib/answer-text";
+import { parseAthenaLinks } from "#lib/links";
 import { MAX_REFS, MAX_TURNS, sourceRef, type AskTurn } from "./ask-contract";
 import { withoutCitations } from "./ask-rich";
 

@@ -4,7 +4,7 @@
  * way receipts and embeds are; the first to list a code keeps it. Pure (no Node or DOM), so the server and the app
  * read the same table.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 export interface Airport {
   iata: string;

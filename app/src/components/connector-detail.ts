@@ -33,8 +33,8 @@ import {
   toolTitle,
   trail,
 } from "../lib/connectors-ui";
-import { draftScopeOf } from "../../../lib/capabilities/mail";
-import { canDraft, canMove, canRsvp, directApi, EVENTS_SWITCH, FASTMAIL_DRAFT_MARKER, GMAIL_READ_SCOPE, isCustomServer, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../../lib/connector-presets";
+import { draftScopeOf } from "#lib/capabilities/mail";
+import { canDraft, canMove, canRsvp, directApi, EVENTS_SWITCH, FASTMAIL_DRAFT_MARKER, GMAIL_READ_SCOPE, isCustomServer, OUTLOOK_DRAFT_SCOPE, presetFor } from "#lib/connector-presets";
 import { setAnswering } from "../lib/rsvp-switch";
 import { setMoving } from "../lib/move-switch";
 import "../styles/scheduling.css";

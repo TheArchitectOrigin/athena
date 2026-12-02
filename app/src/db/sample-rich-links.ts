@@ -5,9 +5,9 @@
  * Nothing here touches the network.
  */
 
-import { embedFor } from "../../../lib/embeds";
-import { siteOf } from "../../../lib/saved-rules";
-import type { LinkPreview } from "../../../lib/link-previews";
+import { embedFor } from "#lib/embeds";
+import { siteOf } from "#lib/saved-rules";
+import type { LinkPreview } from "#lib/link-previews";
 import type { ReadingItem } from "../types";
 import type { LivePicture } from "./rich-links-rules";
 import { dayFrom } from "./rich-links-rules";

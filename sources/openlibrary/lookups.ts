@@ -1,8 +1,8 @@
 // Open Library's lookups (lib/capabilities/art.ts, metadata.ts): a cover by ISBN or title, and a book's first year,
 // pages and subjects. One search serves both.
-import { isbnOf, type ArtImplementation, type LookupKit } from "../../lib/capabilities/art";
-import type { MetadataImplementation } from "../../lib/capabilities/metadata";
-import { bookGenres, readMeta, type WatchMeta } from "../../lib/watch-meta";
+import { isbnOf, type ArtImplementation, type LookupKit } from "#lib/capabilities/art";
+import type { MetadataImplementation } from "#lib/capabilities/metadata";
+import { bookGenres, readMeta, type WatchMeta } from "#lib/watch-meta";
 
 export interface OpenLibraryDoc {
   title?: string;

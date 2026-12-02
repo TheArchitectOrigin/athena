@@ -1,9 +1,9 @@
 // Amazon's import (sources/amazon/orders.ts): its days are Kindle, Audible and Prime Video; orders go into
 // Purchases with prices sealed, and finished books into Watch & read, each as a part of its own.
-import { defineServer } from "../../netlify/lib/sources";
-import type { ImportServer } from "../../netlify/lib/days/importer";
+import { defineServer } from "#netlify/lib/sources";
+import type { ImportServer } from "#netlify/lib/days/importer";
 import { importFinished, importMedia, importOrders, readFinished, readMediaDays, readOrders, undoImport } from "./orders";
-import type { MediaDay } from "../../lib/amazon-export";
+import type { MediaDay } from "#lib/amazon-export";
 import { amazonImporter } from "./importer";
 import manifest from "./manifest";
 

@@ -71,13 +71,13 @@ import {
   type Connector,
   type ConnectorSecrets,
   type ConnectorTool,
-} from "../../../lib/connectors";
-import { AthenaInputError } from "../../../lib/db";
-import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } from "../../../lib/connector-presets";
-import { callToolPolicy, isCallToolWrite, portOnlyRoute, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
-import { isMailSource } from "../../../lib/capabilities/mail";
+} from "#lib/connectors";
+import { AthenaInputError } from "#lib/db";
+import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } from "#lib/connector-presets";
+import { callToolPolicy, isCallToolWrite, portOnlyRoute, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "#lib/capabilities/writes";
+import { isMailSource } from "#lib/capabilities/mail";
 import { publicFetch, resolveServerInfo } from "./icons";
-import type { DocumentsWriteRules } from "../../../lib/capabilities/documents.server";
+import type { DocumentsWriteRules } from "#lib/capabilities/documents.server";
 
 /** MCP servers and their sign-in pages: never a private address, except a local server under `netlify dev`. */
 const mcpFetch = (input: string | URL, init?: RequestInit): Promise<Response> =>
@@ -85,10 +85,10 @@ const mcpFetch = (input: string | URL, init?: RequestInit): Promise<Response> =>
 import { directAccountProblem, directFailure, directFor, type DirectAccount, type DirectAdapter } from "./direct";
 import { pkcePair } from "./tool-kit";
 import { guardMail, mailGuard } from "./mail-guard";
-import { SOURCE_SERVERS } from "../../../sources/server";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { capabilityOf } from "../sources";
-import "../../../lib/capabilities/mail.server";
+import "#lib/capabilities/mail.server";
 
 const REQUEST_TIMEOUT_MS = 45_000;
 /** Cap on one tool result handed to the model (characters). */

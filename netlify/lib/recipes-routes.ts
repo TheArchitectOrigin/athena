@@ -26,8 +26,8 @@
  *   GET    /api/recipes/grocery/history      → { shops, since }; DELETE → { shops } (every shop forgotten)
  *   GET    /api/recipes/prefs, PUT { pantry?, system? } → RecipePrefs
  */
-import { AthenaInputError } from "../../lib/db";
-import { takeSaveSlot } from "../../lib/saved";
+import { AthenaInputError } from "#lib/db";
+import { takeSaveSlot } from "#lib/saved";
 import {
   addOwnGroceryItem,
   addToGroceryList,
@@ -53,9 +53,9 @@ import {
   updateGroceryItem,
   updateRecipe,
   type PlanCalendar,
-} from "../../lib/recipes";
-import type { TimeFilter } from "../../lib/recipe-rules";
-import { finishShopping, forgetGroceryHistory, groceryHistory, skipUsual, undoShopping } from "../../lib/grocery-memory";
+} from "#lib/recipes";
+import type { TimeFilter } from "#lib/recipe-rules";
+import { finishShopping, forgetGroceryHistory, groceryHistory, skipUsual, undoShopping } from "#lib/grocery-memory";
 
 type Reply = (data: unknown, status?: number) => Response;
 

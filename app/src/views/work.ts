@@ -29,7 +29,7 @@ import { openSheet } from "../components/sheet";
 import { openAsk } from "../lib/open-ask";
 import { loadWork, loadWorkProject, type WorkData, type WorkNote, type WorkProject, type WorkProjectDetail, type WorkSpread } from "../db/work";
 import type { ViewId } from "../components/nav";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const PERIOD_KEY = "athena.work.period";
 const read = () => {

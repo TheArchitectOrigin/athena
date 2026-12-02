@@ -7,7 +7,7 @@
  * a people field and goals are stored as one text value.
  */
 
-import { athenaLinkRegex, formatAthenaLink, unescapeLabel } from "../../../lib/links";
+import { athenaLinkRegex, formatAthenaLink, unescapeLabel } from "#lib/links";
 import type { Fact, PersonRef } from "../types";
 
 export const PROFILE_STEPS = [

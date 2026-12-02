@@ -24,8 +24,8 @@ import { checkTemplateExport, downloadTemplateExport, type TemplateExport, type 
 import { isSampleMode } from "../db/api";
 import { submitToCommunity } from "../community/submit";
 import { findingKindWords, removedWords } from "../team/share-words";
-import { TEMPLATE_SHARE_LIMITS } from "../../../lib/template-share";
-import type { Finding } from "../../../lib/team-share";
+import { TEMPLATE_SHARE_LIMITS } from "#lib/template-share";
+import type { Finding } from "#lib/team-share";
 import type { NoteTemplate } from "../db/documents";
 import { templateReachWords, templateWhereWords, TEMPLATE_SHARE_INTRO, templateFindingsLede } from "./template-share-words";
 

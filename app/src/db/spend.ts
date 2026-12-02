@@ -7,9 +7,9 @@
  * Sample mode answers from db/sample-spend.ts and never touches the network.
  */
 import { isSampleMode, request } from "./api";
-import type { AllowMoreBody, BudgetPatch, SpendView } from "../../../lib/spend-types";
+import type { AllowMoreBody, BudgetPatch, SpendView } from "#lib/spend-types";
 
-export type { SpendView, BudgetPatch, BudgetNotice, AssistantCap, SpendLine, SpendDay } from "../../../lib/spend-types";
+export type { SpendView, BudgetPatch, BudgetNotice, AssistantCap, SpendLine, SpendDay } from "#lib/spend-types";
 
 const sample = () => import("./sample-spend");
 

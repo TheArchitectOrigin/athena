@@ -6,7 +6,7 @@
  */
 import type { DeparturesImplementation, LinesImplementation, RouteImplementation } from "./transit";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     "transit.route": RouteImplementation;
     "transit.lines": LinesImplementation;

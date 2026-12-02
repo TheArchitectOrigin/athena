@@ -3,8 +3,8 @@
 // and a custom server is kept apart from other accounts. The stored side is in custom-mcp.db.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyTool, isCustomServer } from "../../../lib/connector-presets";
-import { keptApart, mixedCollectionError, offeredInAsk, toolNeedsApproval, toolTextHash } from "../../../lib/connectors";
+import { classifyTool, isCustomServer } from "#lib/connector-presets";
+import { keptApart, mixedCollectionError, offeredInAsk, toolNeedsApproval, toolTextHash } from "#lib/connectors";
 import { cappedSchema, listAllowedTools, MAX_TOOL_DESCRIPTION, type OpenConnector } from "./mcp-client";
 
 test("M10: a custom server's readOnlyHint counts for nothing", () => {

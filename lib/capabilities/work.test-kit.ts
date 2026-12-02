@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { RECORD_OF, workInfo, workItemProblem, type WorkItem } from "./work";
 import type { WorkReadContext, WorkSource } from "./work.server";
 import { storageKeyOf, type SourceManifest } from "../sources/types";
-import { ShapeUnknown } from "../../netlify/lib/connectors/work-parse";
+import { ShapeUnknown } from "#netlify/lib/connectors/work-parse";
 
 export interface WorkFixtures {
   /** The fake account: a tool's reply text for these arguments. Throw for a tool it doesn't know. */

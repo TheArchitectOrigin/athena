@@ -22,12 +22,12 @@ import { loadSaved } from "../db/saved";
 import { loadMusic } from "../db/music";
 import { loadWork } from "../db/work";
 import { listFlows } from "../db/flows";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { KIND_WORD } from "#lib/custom-kind-words";
 import { plural } from "../lib/format";
 import { localToday } from "../lib/time";
 import type { RecordKind } from "../types";
 import { pageHead } from "../components/page-head";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 /** What each section is for, shown until (or instead of) its live summary. */
 const ABOUT: Partial<Record<ViewId, string>> = {

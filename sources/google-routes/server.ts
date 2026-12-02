@@ -1,7 +1,7 @@
 // Google Maps routes: its key check (netlify/lib/connectors/live-travel-direct.ts keyAdapter) and journey times for
 // Leave by anywhere (transit.route, ./api.ts).
-import { defineServer } from "../../netlify/lib/sources";
-import { keyAdapter } from "../../netlify/lib/connectors/live-travel-direct";
+import { defineServer } from "#netlify/lib/sources";
+import { keyAdapter } from "#netlify/lib/connectors/live-travel-direct";
 import { googleCheck, googleRoute } from "./api";
 import manifest from "./manifest";
 

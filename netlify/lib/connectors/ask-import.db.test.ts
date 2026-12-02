@@ -18,7 +18,7 @@ const EMAIL_DIGEST = { id: "c-email", name: "Email", recipe: "email-digest", con
 const STATS = { turns: 0, tool_calls: 0, source_calls: 0, notes_created: 0, notes_updated: 0, skipped_dismissed: 0, archived: 0, restored: 0, events_created: 0, events_updated: 0, metrics: 0, people: 0, catch_ups: 0, todos: 0, details: 0, suggestions: 0 };
 
 async function db() {
-  const { q } = await import("../../../lib/db");
+  const { q } = await import("#lib/db");
   return q;
 }
 
@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 /** Ask the question, then save what the answer cited, as the app does once the answer is on screen. */
 async function askAndSave(calls: string[], collector = collectorModel()) {
-  const { answerQuestion } = await import("../../../lib/answer");
+  const { answerQuestion } = await import("#lib/answer");
   const { answerSourcesWith } = await import("./answer-sources");
   const { importAnswerItems } = await import("./ask-import");
   const gmail = gmailAccount(calls);
@@ -101,7 +101,7 @@ test("Finds under 0.8 go to the Review inbox, as in a collection, and the receip
 });
 
 test("Undo archives what was saved; it isn't saved again, and a later collection leaves it alone", { skip }, async () => {
-  const { applyUndo } = await import("../../../lib/assistant");
+  const { applyUndo } = await import("#lib/assistant");
   const { AthenaWriter } = await import("./runner");
   const q = await db();
   const { receipt } = await askAndSave([]);
@@ -134,8 +134,8 @@ test("Saving one item never sends: send and reply aren't offered to the collecto
 });
 
 test("Undo on a Life log line hides the day entries that import saved, and nothing else", { skip }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { applyUndo } = await import("../../../lib/assistant");
+  const { qRaw } = await import("#lib/db");
+  const { applyUndo } = await import("#lib/assistant");
   await qRaw(`TRUNCATE day_entries CASCADE`);
   const importId = "33333333-0000-4000-8000-000000000003";
   const other = "44444444-0000-4000-8000-000000000004";

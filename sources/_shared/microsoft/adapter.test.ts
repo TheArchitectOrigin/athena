@@ -2,17 +2,17 @@
 // Outlook over Microsoft Graph, with fetch stubbed and recorded Graph replies (fixtures/microsoft-graph.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, googleDirect, presetFor } from "../../../lib/connector-presets";
-import * as F from "../../../netlify/lib/connectors/fixtures/microsoft-graph";
-import { directFor, directFailure } from "../../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, googleDirect, presetFor } from "#lib/connector-presets";
+import * as F from "#netlify/lib/connectors/fixtures/microsoft-graph";
+import { directFor, directFailure } from "#netlify/lib/connectors/direct";
 import { googleAdapter } from "../google/adapter";
 import { authorizationUrl as googleAuthorizationUrl } from "../google/rest";
 import { microsoftAdapter, microsoftAccountProblem, microsoftFailure, openMicrosoft } from "./adapter";
 import { graphRetryWaits, MicrosoftTokenError, tokenStore } from "./graph";
 import { parseGmailQuery } from "./mail";
-import { glance, parseGmailThreads } from "../../../netlify/lib/connectors/precheck";
-import type { OpenConnector } from "../../../netlify/lib/connectors/mcp-client";
+import { glance, parseGmailThreads } from "#netlify/lib/connectors/precheck";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 // ---------- a fetch stub that answers from the fixtures ----------
 

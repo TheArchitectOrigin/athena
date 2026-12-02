@@ -1,8 +1,8 @@
 // Reddit's hourly check: the post or comment's link; saved and upvoted `saved:<link>`, `upvoted:<link>`, on the day
 // first seen. Comment text is dropped; nsfw is "Saved a post in r/…" with nothing else
 // (netlify/lib/connectors/activity-recent.ts).
-import { zonedToday } from "../../lib/dates";
-import { activity, allRows, clean, hash, isoOf, KEEP_SEEN, stream, str, type Dated, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { zonedToday } from "#lib/dates";
+import { activity, allRows, clean, hash, isoOf, KEEP_SEEN, stream, str, type Dated, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** The owner's post or comment: the post's title, the community, the link. A private community is its name only; nsfw is "Posted in r/…" alone. */
 export function redditPosted(r: Row): Dated | null {

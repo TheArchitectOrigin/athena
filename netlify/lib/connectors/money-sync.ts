@@ -34,21 +34,21 @@
  * The run summary gets counts of days only: never an amount, a merchant or a
  * kWh figure.
  */
-import { qRaw } from "../../../lib/db";
-import { addDays, zonedToday } from "../../../lib/dates";
-import { dayList, moneyDays, refreshRecurring, saveHomeDays, saveMoneyDays, type MoneyTxn } from "../../../lib/money";
-import type { Mandate } from "../../../lib/recurring";
-import { isSealedSync } from "../../../lib/capabilities/home";
-import type { TransactionsAccount, TransactionsImplementation } from "../../../lib/capabilities/transactions";
-import { connectionFor, storageKeyOf } from "../../../lib/sources/types";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { qRaw } from "#lib/db";
+import { addDays, zonedToday } from "#lib/dates";
+import { dayList, moneyDays, refreshRecurring, saveHomeDays, saveMoneyDays, type MoneyTxn } from "#lib/money";
+import type { Mandate } from "#lib/recurring";
+import { isSealedSync } from "#lib/capabilities/home";
+import type { TransactionsAccount, TransactionsImplementation } from "#lib/capabilities/transactions";
+import { connectionFor, storageKeyOf } from "#lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf, type CapabilityImplementations } from "../sources";
 import { callTool, type OpenConnector } from "./mcp-client";
-import { getConnectorWithSecrets } from "../../../lib/connectors";
-import { clearTariffStore, loadTariffStore, saveTariffStore } from "../../../lib/tariff-store";
-import { energyDays, type EnergyImplementation, type EnergyReader } from "../../../lib/capabilities/energy";
-import { TARIFF_HISTORY_DAYS } from "../../../lib/tariff";
+import { getConnectorWithSecrets } from "#lib/connectors";
+import { clearTariffStore, loadTariffStore, saveTariffStore } from "#lib/tariff-store";
+import { energyDays, type EnergyImplementation, type EnergyReader } from "#lib/capabilities/energy";
+import { TARIFF_HISTORY_DAYS } from "#lib/tariff";
 import { stepBack } from "./octopus-history";
 import { getBackfill } from "./backfill";
 

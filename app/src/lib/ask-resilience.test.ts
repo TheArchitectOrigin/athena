@@ -16,7 +16,7 @@ const { boldSpans, draftRich, lastLine, plainText, richBlocks, richNodes, withou
 const { generalNote, isGeneral, isGeneralNote, isWebSource, MAX_REFS, MAX_TURNS, siteName, sourceRef, sourcesOf } = await import("./ask-contract");
 const { h } = await import("./dom");
 type RetryWait = import("./ask-retry").RetryWait;
-type AnswerReply = import("../../../lib/answer-text").AnswerReply;
+type AnswerReply = import("#lib/answer-text").AnswerReply;
 
 const status = (n: number) => Object.assign(new Error(`HTTP ${n}`), { status: n });
 const broken = () => Object.assign(new Error("The reply stopped part-way"), { name: "StreamBroken" });

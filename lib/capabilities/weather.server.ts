@@ -5,7 +5,7 @@
  */
 import type { WeatherImplementation } from "./weather";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     weather: WeatherImplementation;
   }

@@ -15,8 +15,8 @@
  *
  * transcribeDictation() is /api/voice/transcribe's: the listening source, then its backup if it fails.
  */
-import { AthenaInputError } from "../../../lib/db";
-import { VoiceError } from "../../../lib/capabilities/voice";
+import { AthenaInputError } from "#lib/db";
+import { VoiceError } from "#lib/capabilities/voice";
 import { useService } from "../source-settings";
 
 type Json = (data: unknown, status?: number) => Response;

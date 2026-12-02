@@ -2,13 +2,13 @@
 // Letterboxd's diary feed and Goodreads' shelf widgets, with fetch stubbed (fixtures/feeds-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { presetFor } from "../../../lib/connector-presets";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { presetFor } from "#lib/connector-presets";
 import * as F from "./fixtures/feeds-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./feeds-shared";
-import { letterboxdFeedUrl, openLetterboxd } from "../../../sources/letterboxd/adapter";
-import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "../../../sources/goodreads/adapter";
+import { letterboxdFeedUrl, openLetterboxd } from "#sources/letterboxd/adapter";
+import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "#sources/goodreads/adapter";
 import { glance } from "./precheck";
 import type { OpenConnector } from "./mcp-client";
 

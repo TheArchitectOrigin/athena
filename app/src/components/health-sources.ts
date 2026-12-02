@@ -14,7 +14,7 @@ import { brandLogo } from "./brand-logo";
 import { icons } from "./icons";
 import { showToast } from "./toast";
 import { HEALTH, loadHealthSources, saveHealthSources, SOURCE_NAMES, type HealthChoice, type HealthSource, type HealthSources } from "../db/health";
-import { healthChoices, type HealthSourceInfo } from "../../../lib/capabilities/health";
+import { healthChoices, type HealthSourceInfo } from "#lib/capabilities/health";
 import "../styles/health.css";
 
 /** Each figure, with its own line under it. A source's note for the figure (lib/capabilities/health.ts) is added to it, or replaces it while that source is picked. */

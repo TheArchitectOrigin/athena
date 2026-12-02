@@ -2,8 +2,8 @@
 // note shows them: for the Places page (place-visits.ts) and the Timeline import (sources/google-timeline/sheet.ts).
 import { h } from "../lib/dom";
 import { localToday } from "../lib/time";
-import { addDays } from "../../../lib/dates";
-import { locale as ownerLocale } from "../../../lib/region";
+import { addDays } from "#lib/dates";
+import { locale as ownerLocale } from "#lib/region";
 
 export interface PlacesStatus {
   days: number;

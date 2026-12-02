@@ -1,8 +1,8 @@
 // Shared by Plex and Jellyfin (sources/plex/, sources/jellyfin/): a media server's plays as Day entries and Watch & read.
-import type { BackfillPage } from "../../../netlify/lib/connectors/backfill";
-import type { Mapped } from "../../../netlify/lib/connectors/backfill-tools";
-import { clean, num, str, type Row } from "../../../netlify/lib/connectors/activity-recent";
-import type { WatchReadInput } from "../../../lib/watch-read-sync";
+import type { BackfillPage } from "#netlify/lib/connectors/backfill";
+import type { Mapped } from "#netlify/lib/connectors/backfill-tools";
+import { clean, num, str, type Row } from "#netlify/lib/connectors/activity-recent";
+import type { WatchReadInput } from "#lib/watch-read-sync";
 
 /** A media server's play (any server whose watch_history has these fields): a watched entry, and the film or show for Watch & read (recipes.ts). */
 export function mediaServerRows(source: string) {

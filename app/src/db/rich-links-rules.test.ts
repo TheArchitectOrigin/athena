@@ -24,8 +24,8 @@ import {
   type Clock,
   type StoredPreview,
 } from "./rich-links-rules";
-import type { LinkPreview } from "../../../lib/link-previews";
-import type { SavedItem } from "../../../lib/saved-rules";
+import type { LinkPreview } from "#lib/link-previews";
+import type { SavedItem } from "#lib/saved-rules";
 import type { AthenaEvent, Commitment, Note, Person, Place, ReadingItem } from "../types";
 
 const NOW = Date.parse("2026-11-08T12:00:00Z");

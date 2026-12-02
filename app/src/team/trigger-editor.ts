@@ -8,7 +8,7 @@
 import "../styles/team-trigger.css";
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
-import { MAX_TRIGGERS, type EventFilter, type TeamTriggerInput } from "../../../lib/team-types";
+import { MAX_TRIGGERS, type EventFilter, type TeamTriggerInput } from "#lib/team-types";
 import { CONNECTORS, EMAIL_KINDS, MAIL_CONNECTORS, WEEK, connectorById, dayList, triggerSentence } from "./trigger-editor-words";
 
 export const newSchedule = (): TeamTriggerInput => ({ kind: "schedule", days: [1, 2, 3, 4, 5], time: "09:00" });

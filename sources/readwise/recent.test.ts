@@ -1,7 +1,7 @@
 // Readwise's hourly check, faked at its own tools (netlify/lib/connectors/recent-test-kit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, ctx, fake } from "../../netlify/lib/connectors/recent-test-kit";
+import { all, ctx, fake } from "#netlify/lib/connectors/recent-test-kit";
 import { readwiseRecent } from "./recent";
 
 test("Readwise: added since the cursor names the days, each day is read whole, counts only, never a highlight's words", async () => {

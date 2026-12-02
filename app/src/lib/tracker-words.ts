@@ -16,9 +16,9 @@
  * converted. Sums and differences are done on whole units (no floating point)
  * at the tracker's own number of decimal places.
  */
-import { TRACKER_LIMITS, type Tracker, type TrackerChecker, type TrackerDirection, type TrackerKind, type TrackerPoint, type TrackerSummary, type TrackerTarget, type TrackerView } from "../../../lib/tracker-types";
+import { TRACKER_LIMITS, type Tracker, type TrackerChecker, type TrackerDirection, type TrackerKind, type TrackerPoint, type TrackerSummary, type TrackerTarget, type TrackerView } from "#lib/tracker-types";
 import { clockTime, uses12Hour } from "./clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const DAY_MS = 86_400_000;
 

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { anniversary, firstSentence, memorySentence, namesTopic, pickMemory, placeClauses, remembered, seedOf, whatHappened, type MemoryCandidate } from "./memories";
-import { styleProblems } from "../../../lib/writing-style";
+import { styleProblems } from "#lib/writing-style";
 
 const TODAY = "2026-11-09";
 const pick = (candidates: MemoryCandidate[], extra: { hidden?: string[]; neverTopics?: string[]; today?: string } = {}) =>

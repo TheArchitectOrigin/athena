@@ -17,7 +17,7 @@ import { icons, type IconName } from "./icons";
 import type { ViewId } from "./nav";
 import { isKindView, kindView, type KindView } from "../lib/routes";
 import { kindsSnapshot, onKindsChange } from "../db/custom-kinds";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { KIND_WORD } from "#lib/custom-kind-words";
 import { segmentItems, withKinds, type LibraryGroup, type LibraryItem } from "../lib/library-layout";
 
 export type { LibraryGroup, LibraryItem };

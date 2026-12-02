@@ -1,6 +1,6 @@
 // Anthropic: Claude, Athena's default models. Reached through Netlify AI Gateway with no setup; with the owner's own
 // key on its page, Claude runs on their Anthropic account instead (./server.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { models } from "./models";
 
 export default defineSource({

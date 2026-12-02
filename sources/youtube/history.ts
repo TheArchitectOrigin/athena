@@ -6,7 +6,7 @@
  */
 import { youtubeEntries } from "./entries";
 import type { TakeoutDay } from "./takeout";
-import { importToDays, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
+import { importToDays, type HistoryTarget } from "#netlify/lib/connectors/day-import";
 
 /** Per request: whole days only, at most this many. */
 export const MAX_DAYS = 62;

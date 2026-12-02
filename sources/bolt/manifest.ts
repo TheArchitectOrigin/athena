@@ -1,5 +1,5 @@
 // Bolt: ride receipts, read from the owner's email. No account.
-import { defineReceiptSource } from "../../lib/receipts-kit";
+import { defineReceiptSource } from "#lib/receipts-kit";
 import parse from "./receipts";
 
 export default defineReceiptSource({

@@ -5,11 +5,11 @@
  * car (sample-car.ts) and keeps changes on this page.
  */
 import { isSampleMode, request } from "./api";
-import { BAD_PLATE, carCard, plateCountry, type CarCard, type CarVehicle } from "../../../lib/car";
-import { VEHICLE_REGISTERS } from "../../../lib/capabilities/vehicle";
+import { BAD_PLATE, carCard, plateCountry, type CarCard, type CarVehicle } from "#lib/car";
+import { VEHICLE_REGISTERS } from "#lib/capabilities/vehicle";
 import { sampleVehicle } from "./sample-car";
 
-export type { CarCard } from "../../../lib/car";
+export type { CarCard } from "#lib/car";
 
 export interface CarView {
   vehicles: CarCard[];

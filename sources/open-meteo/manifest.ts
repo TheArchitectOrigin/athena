@@ -1,7 +1,7 @@
 // Open-Meteo: the weather, anywhere, and towns by name, with no key or account (./api.ts). A public source: not in
 // "Add an account". Place search's backup: it finds a town when Nominatim is busy.
-import { defineSource } from "../../lib/sources/types";
-import type { WeatherCapability } from "../../lib/capabilities/weather";
+import { defineSource } from "#lib/sources/types";
+import type { WeatherCapability } from "#lib/capabilities/weather";
 
 export default defineSource({
   id: "open-meteo",

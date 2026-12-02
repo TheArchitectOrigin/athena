@@ -13,7 +13,7 @@
  * Units: distances in km. Display converts by the register's country (distanceUnit) until the region work reads the
  * owner's own.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf, type DueKind, type SourceManifest } from "../sources/types";
 
 // ---------- The record ----------

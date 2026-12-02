@@ -1,9 +1,9 @@
 // Fastmail against the mail contract kit, on a stand-in JMAP server serving the kit's made-up mailbox.
-import { mailContract, MAILBOX, type KitMessage } from "../../lib/capabilities/mail.test-kit";
+import { mailContract, MAILBOX, type KitMessage } from "#lib/capabilities/mail.test-kit";
 import { openFastmail } from "./adapter";
-import { guardMail } from "../../netlify/lib/connectors/mail-guard";
-import type { Connector } from "../../lib/connectors";
-import type { MailRules } from "../../lib/mail-rules";
+import { guardMail } from "#netlify/lib/connectors/mail-guard";
+import type { Connector } from "#lib/connectors";
+import type { MailRules } from "#lib/mail-rules";
 
 const BOXES = [
   { id: "mb-in", name: "Inbox", role: "inbox" },

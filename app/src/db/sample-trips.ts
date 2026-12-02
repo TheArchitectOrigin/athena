@@ -9,10 +9,10 @@
  * refunded. Same rules as sample-data.ts: stable ids, dates relative to today.
  */
 
-import { addDays, zonedParts, zonedToInstant } from "../../../lib/dates";
-import type { TrainStatus } from "../../../lib/live-travel-text";
-import type { FlightStatus } from "../../../lib/flight-text";
-import type { TravelLive } from "../../../lib/travel-day";
+import { addDays, zonedParts, zonedToInstant } from "#lib/dates";
+import type { TrainStatus } from "#lib/live-travel-text";
+import type { FlightStatus } from "#lib/flight-text";
+import type { TravelLive } from "#lib/travel-day";
 import { localToday } from "../lib/time";
 import type { Booking, BookingKind, Purchase, PurchaseStatus, PurchaseUpdate, Trip } from "../types";
 

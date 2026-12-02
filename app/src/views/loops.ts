@@ -21,19 +21,19 @@ import { dueLine } from "../lib/waiting-words";
 import { readTodoView, writeTodoView, type GroupBy, type TodoView } from "../lib/todo-view";
 import { contextFilterChip, menuChip } from "../components/todo-context-ui";
 import { contextById, onContextsChange, contextsSnapshot } from "../db/todo-contexts";
-import { filterByContext, groupByContext, type ContextFilter } from "../../../lib/todo-context";
+import { filterByContext, groupByContext, type ContextFilter } from "#lib/todo-context";
 import { localToday } from "../lib/time";
 import { flip } from "../lib/finish-motion";
 import type { Commitment, CommitmentKind } from "../types";
 import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
-import { parseQuickTodo, type QuickTodo } from "../../../lib/todo-quick";
-import { PRIORITY_LABEL } from "../../../lib/todo-details";
+import { parseQuickTodo, type QuickTodo } from "#lib/todo-quick";
+import { PRIORITY_LABEL } from "#lib/todo-details";
 import { priorityMark } from "../components/todo-props";
 import { dueLabel } from "../components/loop-row";
 import { loadGrocery, onRecipesElsewhere, type GroceryList } from "../db/recipes";
 import "../styles/todo-detail.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export interface LoopsContext {
   go: (view: ViewId) => void;

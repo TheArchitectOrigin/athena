@@ -12,14 +12,14 @@ import { showToast } from "./toast";
 import { setCommitmentStatus } from "../db/memory";
 import { COMMITMENT_META } from "../lib/memory-meta";
 import { calendarDate, relativeTime } from "../lib/format";
-import { daysBetween } from "../../../lib/dates";
+import { daysBetween } from "#lib/dates";
 import { localToday } from "../lib/time";
 import { collapse, dur, expand, finishPlan, finishQueue, motionWait } from "../lib/finish-motion";
 import { prefersReducedMotion } from "../lib/motion";
-import { stepProgress } from "../../../lib/todo-details";
+import { stepProgress } from "#lib/todo-details";
 import "../styles/todo-detail.css";
 import type { Commitment } from "../types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 /**
  * To-dos coming back (Undo, or reopened from Done): whichever list shows one

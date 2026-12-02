@@ -17,7 +17,7 @@
  */
 
 import { plural } from "./format";
-import { presetFor } from "../../../lib/connector-presets";
+import { presetFor } from "#lib/connector-presets";
 import { andList, collectionTitle, failReason, fits, servicesFor, type RunLike } from "./collection-words";
 import { accountProblem } from "../components/connector-detail";
 import { setSourcesStatus } from "../components/status";

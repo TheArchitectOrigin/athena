@@ -4,7 +4,7 @@
  * CapabilityImplementations makes defineServer require them from every source whose connections provide them.
  */
 import type { Connector, ConnectorSecrets } from "../connectors";
-import type { DirectAccount } from "../../netlify/lib/connectors/direct";
+import type { DirectAccount } from "#netlify/lib/connectors/direct";
 import type { CalendarChoice, CalendarPort, SchedulingPort } from "./calendar";
 
 /** `calendar`: the picker's calendars. */
@@ -28,7 +28,7 @@ export interface CalendarWriteSource {
   port(): Promise<SchedulingPort>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     calendar: CalendarSource;
     "calendar.rsvp": CalendarRsvpSource;
@@ -46,5 +46,5 @@ export const choicesFromAccount: CalendarSource = {
 };
 
 /** The ports every calendar source shares today: their tools have Google Calendar's names and shapes. */
-export const sharedRsvpPort = (): Promise<CalendarPort> => import("../../netlify/lib/connectors/calendar-rsvp").then((m) => m.calendarPort);
-export const sharedSchedulingPort = (): Promise<SchedulingPort> => import("../../netlify/lib/connectors/calendar-scheduling").then((m) => m.schedulingPort);
+export const sharedRsvpPort = (): Promise<CalendarPort> => import("#netlify/lib/connectors/calendar-rsvp").then((m) => m.calendarPort);
+export const sharedSchedulingPort = (): Promise<SchedulingPort> => import("#netlify/lib/connectors/calendar-scheduling").then((m) => m.schedulingPort);

@@ -6,12 +6,12 @@
  * Adding one happens on the `#/add` screen (app/src/db/community.ts); sample mode's Add for a flow is
  * db/flows.ts sampleAddSharedFlow.
  */
-import { COMMUNITY_SITE, listingPageUrl } from "../../../lib/community-site";
+import { COMMUNITY_SITE, listingPageUrl } from "#lib/community-site";
 import { getToken, isSampleMode, request } from "./api";
 import { samplePeople, samplePlaces, sampleOrganisations } from "./sample-data";
-import { exportFlow, serialiseSharedFlow, type FlowExport, type FlowExportBlocked, type FlowExportContext } from "../../../lib/flow-share";
-import { ShareFormatError, type Finding, type KnownTerm } from "../../../lib/team-share";
-import type { Flow } from "../../../lib/flow-types";
+import { exportFlow, serialiseSharedFlow, type FlowExport, type FlowExportBlocked, type FlowExportContext } from "#lib/flow-share";
+import { ShareFormatError, type Finding, type KnownTerm } from "#lib/team-share";
+import type { Flow } from "#lib/flow-types";
 
 export type { FlowExport };
 /** What the owner can change in the share sheet. It changes the file, never the flow. */

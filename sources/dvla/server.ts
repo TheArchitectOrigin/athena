@@ -1,6 +1,6 @@
 // DVLA: the account's key check (sources/_shared/uk-car/adapter.ts) and the vehicle capability (./api.ts).
-import { defineServer } from "../../netlify/lib/sources";
-import { vehicleImplementation } from "../../lib/capabilities/vehicle";
+import { defineServer } from "#netlify/lib/sources";
+import { vehicleImplementation } from "#lib/capabilities/vehicle";
 import { ukCarAdapter } from "../_shared/uk-car/adapter";
 import { checkDvlaKey, dvlaVehicle } from "./api";
 import manifest from "./manifest";

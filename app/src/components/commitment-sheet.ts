@@ -38,7 +38,7 @@ import { describeSource } from "../lib/sources";
 import { relativeTime } from "../lib/format";
 import { openAppLink } from "../lib/app-links";
 import { prefersReducedMotion } from "../lib/motion";
-import { linkTarget, stepProgress, type TodoLink, type TodoPriority, type TodoStep } from "../../../lib/todo-details";
+import { linkTarget, stepProgress, type TodoLink, type TodoPriority, type TodoStep } from "#lib/todo-details";
 import type { NoteEditorHandle } from "../editor/editor";
 import type { Commitment, CommitmentKind, PersonRef } from "../types";
 import "../styles/todo-detail.css";

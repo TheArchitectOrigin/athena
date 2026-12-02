@@ -3,8 +3,8 @@
 // Run: npx tsx --test netlify/lib/flow-draft-routes.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { FlowDraft } from "../../lib/flow-types";
-import type { DraftDeps } from "../../lib/flow-draft";
+import type { FlowDraft } from "#lib/flow-types";
+import type { DraftDeps } from "#lib/flow-draft";
 import { handleFlowDraftRoutes } from "./flow-draft-routes";
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });

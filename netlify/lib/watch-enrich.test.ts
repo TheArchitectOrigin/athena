@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { WatchMeta } from "../../lib/watch-meta";
+import type { WatchMeta } from "#lib/watch-meta";
 import { due, enrichRows, playlistsByVideo, RECHECK_MS, traktMeta, traktPath, youtubeVideoMeta, type EnrichRow, type EnrichSources } from "./watch-enrich";
-import { tmdbMeta } from "../../sources/themoviedb/lookups";
-import { openLibraryMeta } from "../../sources/openlibrary/lookups";
+import { tmdbMeta } from "#sources/themoviedb/lookups";
+import { openLibraryMeta } from "#sources/openlibrary/lookups";
 
 const NOW = new Date("2026-11-10T10:00:00.000Z");
 const row = (over: Partial<EnrichRow>): EnrichRow => ({ id: "1", kind: "video", title: "A title", author: "", url: "", sync: null, meta: null, ...over });

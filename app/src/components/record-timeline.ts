@@ -18,7 +18,7 @@ import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { isSampleMode, request } from "../db/api";
 import { getMeta, setMeta } from "../db/idb";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { CHANNEL_META } from "../lib/memory-meta";
 import { storyWhen, type StoryInteraction, type StoryRow, type StorySeen } from "../lib/record-story";
 import "../styles/week-review.css";

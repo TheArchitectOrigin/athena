@@ -23,9 +23,9 @@ import { checkThemeExport, downloadThemeExport, type ThemeExport, type ThemeShar
 import { isSampleMode } from "../db/api";
 import { submitToCommunity } from "../community/submit";
 import { findingKindWords, removedWords } from "../team/share-words";
-import { NAME_MAX, SUMMARY_MAX, type OwnTheme } from "../../../lib/theme";
-import { serialiseSharedTheme, THEME_FILE } from "../../../lib/theme-share";
-import type { Finding } from "../../../lib/team-share";
+import { NAME_MAX, SUMMARY_MAX, type OwnTheme } from "#lib/theme";
+import { serialiseSharedTheme, THEME_FILE } from "#lib/theme-share";
+import type { Finding } from "#lib/team-share";
 import { themeFindingsLede, themeReachWords, themeWhereWords, THEME_SHARE_INTRO } from "./theme-share-words";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message && !/fetch|network|Failed/i.test(error.message) ? error.message : "That didn't work. Check you're online.");

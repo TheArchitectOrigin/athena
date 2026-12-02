@@ -23,8 +23,8 @@ import { isSampleMode } from "../db/api";
 import { createEvent, undoCreate, type CreateProposal, type CreateResult } from "../db/scheduling";
 import { inviteLine, namesList } from "../lib/create-event";
 import { clockTime } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
-import { PARTS_LOCALE } from "../../../lib/dates";
+import { locale as ownerLocale } from "#lib/region";
+import { PARTS_LOCALE } from "#lib/dates";
 
 const first = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
 

@@ -3,10 +3,10 @@
  * lib/day-types.ts, routes in netlify/lib/days/routes.ts). Shared with
  * days-design, which adds its sample mode beside it; keep these signatures.
  */
-import type { Day, DayPatch, DaySearch, DaysRange } from "../../../lib/day-types";
+import type { Day, DayPatch, DaySearch, DaysRange } from "#lib/day-types";
 import { request } from "./api";
 
-export type { Day, DayEntry, DayPatch, DaySearch, DaySearchHit, DaysRange, DaySummary } from "../../../lib/day-types";
+export type { Day, DayEntry, DayPatch, DaySearch, DaySearchHit, DaysRange, DaySummary } from "#lib/day-types";
 
 export const fetchDays = (from: string, to: string) => request<DaysRange>(`/days?${new URLSearchParams({ from, to })}`);
 

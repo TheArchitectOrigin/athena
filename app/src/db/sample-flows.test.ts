@@ -3,9 +3,9 @@
 // and walk the way the run page expects.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLOW_LIMITS, VALUE_KINDS } from "../../../lib/flow-types";
+import { FLOW_LIMITS, VALUE_KINDS } from "#lib/flow-types";
 import { SAMPLE_FLOW_IDS, sampleCatalog, sampleFlows, sampleRunFrom, sampleSuggestions } from "./sample-flows";
-import { triggerGives } from "../../../lib/flow-trigger-gives";
+import { triggerGives } from "#lib/flow-trigger-gives";
 import { brokenSteps, countSteps, depthOf, walk } from "../flows/tree";
 
 test("every sample flow keeps within the limits and uses only values it can reach", () => {

@@ -1,7 +1,7 @@
 // Run: npx tsx --test app/src/flows/preview.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { FlowRun } from "../../../lib/flow-types";
+import type { FlowRun } from "#lib/flow-types";
 import { flatValues, nestValues, previewRun } from "./preview";
 
 const run = (id: string, started_at: string, values?: FlowRun["values"]): FlowRun => ({ id, flow_id: "f1", status: "done", waits_for: null, label: `Run ${id}`, assistant_id: null, summary: null, steps: [], values, dry: false, error: null, started_at, finished_at: started_at });

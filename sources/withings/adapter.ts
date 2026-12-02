@@ -21,10 +21,10 @@
  * never into an error or a log line.
  */
 import { WITHINGS_API_URL, WITHINGS_SCOPE } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { stagesOf } from "../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { stagesOf } from "#lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -43,13 +43,13 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 import { addDays, newestFirst, pageDays } from "../_shared/daily/days";
-import { zonedParts } from "../../lib/dates";
-import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
-import { daySummary } from "../../lib/capabilities/health";
-import type { HealthImplementation } from "../../lib/capabilities/health.server";
-import { storageKeyOf } from "../../lib/sources/types";
+import { zonedParts } from "#lib/dates";
+import { healthRecent } from "#netlify/lib/connectors/activity-recent";
+import { daySummary } from "#lib/capabilities/health";
+import type { HealthImplementation } from "#lib/capabilities/health.server";
+import { storageKeyOf } from "#lib/sources/types";
 import manifest from "./manifest";
 
 export const WITHINGS_AUTHORIZE_URL = "https://account.withings.com/oauth2_user/authorize2";

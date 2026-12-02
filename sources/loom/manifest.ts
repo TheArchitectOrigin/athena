@@ -1,6 +1,6 @@
 // Loom: a player for its links in a note (./player.ts), and its links flagged as private before an assistant is shared
 // (lib/team-share.ts). No account; the player loads from Loom only when the owner taps it.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { loom } from "./player";
 
 export default defineSource({

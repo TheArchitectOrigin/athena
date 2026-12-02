@@ -9,7 +9,7 @@
  * them in batches (addressbook-multiget REPORTs) and searches and sorts
  * them itself. Photos are never kept, and contact groups are left out.
  */
-import { ToolInputError, arg, clean, clip, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError, arg, clean, clip, mapLimit } from "#netlify/lib/connectors/tool-kit";
 import { DavSession, IcloudError, find, lastSegment, xmlText } from "./dav";
 import { parseLine, unescapeText, type IcalProp } from "./ical";
 

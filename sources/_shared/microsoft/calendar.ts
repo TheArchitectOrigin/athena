@@ -17,11 +17,11 @@
  * tentativelyAccept or decline), offered only for an account that's allowed
  * to answer invites (canRsvp).
  */
-import { isValidTimeZone } from "../../../lib/dates";
-import { CREATE_TOOL, FREE_BUSY_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "../../../netlify/lib/connectors/calendar-create";
-import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "../../../netlify/lib/connectors/tool-kit";
-import { MAIN_ONLY, isChosen, pickChosen, type CalendarChoice, type ChosenCalendar } from "../../../netlify/lib/connectors/calendar-choice";
+import { isValidTimeZone } from "#lib/dates";
+import { CREATE_TOOL, FREE_BUSY_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "#lib/connector-presets";
+import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "#netlify/lib/connectors/calendar-create";
+import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "#netlify/lib/connectors/tool-kit";
+import { MAIN_ONLY, isChosen, pickChosen, type CalendarChoice, type ChosenCalendar } from "#netlify/lib/connectors/calendar-choice";
 import { toInstant } from "../google/calendar";
 import { GRAPH, GraphApiError, graphUrl, person, utcIso, type GraphContext, type GraphTool } from "./graph";
 

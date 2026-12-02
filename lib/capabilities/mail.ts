@@ -20,7 +20,7 @@
  * vocabulary) puts those ids on each message as `ruleLabels`; the driver reads them and takes them off.
  */
 import type { SourceManifest } from "../sources/types";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 // ---------- What a manifest says ----------
 

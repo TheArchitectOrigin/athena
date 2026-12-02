@@ -14,9 +14,9 @@
  *  - DELETE /api/trackers/:id/points/:pointId → { ok: true } (never the save point: 409). POST
  *    …/:pointId/restore → { ok: true }.
  */
-import { TrackerInputError } from "../../../lib/trackers";
-import type { TrackerInput, TrackerPointInput, TrackerPointResponse, TrackerResponse, TrackersResponse } from "../../../lib/tracker-types";
-import { createTracker, getTracker, listTrackers, pointTracker, recordPoint, removePoint, removeTracker, restorePoint, restoreTracker, updateTracker } from "../../../lib/trackers-store";
+import { TrackerInputError } from "#lib/trackers";
+import type { TrackerInput, TrackerPointInput, TrackerPointResponse, TrackerResponse, TrackersResponse } from "#lib/tracker-types";
+import { createTracker, getTracker, listTrackers, pointTracker, recordPoint, removePoint, removeTracker, restorePoint, restoreTracker, updateTracker } from "#lib/trackers-store";
 
 type Json = (data: unknown, status?: number) => Response;
 

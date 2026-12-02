@@ -13,11 +13,11 @@
  * re-reads and tries once more. ./adapter.ts offers it only with "Let
  * Athena move events you organise" on.
  */
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
 import { IcloudError, type DavSession } from "./dav";
 import { durationMs, ianaZone, instantOf, parseIcal, parseLine, parseTime, zoneAliases } from "./ical";
 import { fold, logicalLines, type Line } from "./rsvp";
-import { zonedParts } from "../../../lib/dates";
+import { zonedParts } from "#lib/dates";
 
 const mailOf = (line: string) =>
   parseLine(line)

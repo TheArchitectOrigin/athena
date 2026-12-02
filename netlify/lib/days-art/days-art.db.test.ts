@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ArtHint, ArtRef } from "../../../lib/art";
+import type { ArtHint, ArtRef } from "#lib/art";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -32,11 +32,11 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
   const sharp = (await import("sharp")).default;
   const { BlobsServer } = await import("@netlify/blobs/server");
   const { getStore } = await import("@netlify/blobs");
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { sealText } = await import("../../../lib/data-box");
-  const A = await import("../../../lib/art");
-  const M = await import("../../../lib/static-map");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { sealText } = await import("#lib/data-box");
+  const A = await import("#lib/art");
+  const M = await import("#lib/static-map");
 
   // A local Blobs server, as Netlify runs it.
   const dir = mkdtempSync(join(tmpdir(), "athena-blobs-"));
@@ -272,14 +272,14 @@ test("Days art: day maps (no key, a refused key, a working key, cached, sealed) 
 });
 
 test("The backfill on the collect tick: Days entries without art get it, a few at a time; posts never do", { skip: !url && "set ATHENA_TEST_DB_URL" }, async (t) => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   const [has] = await qRaw<{ t: string | null }>(`SELECT to_regclass('day_entries')::text AS t`);
   if (!has?.t) return t.skip("no day_entries table (claude/days-data's migration 0032 isn't applied here)");
   const sharp = (await import("sharp")).default;
   const { BlobsServer } = await import("@netlify/blobs/server");
   const { getStore } = await import("@netlify/blobs");
-  const A = await import("../../../lib/art");
-  const { backfillDayArt } = await import("../../../lib/day-art-backfill");
+  const A = await import("#lib/art");
+  const { backfillDayArt } = await import("#lib/day-art-backfill");
   const dir = mkdtempSync(join(tmpdir(), "athena-blobs-"));
   const server = new BlobsServer({ directory: dir, token: "blobs-token" });
   const { port } = await server.start();

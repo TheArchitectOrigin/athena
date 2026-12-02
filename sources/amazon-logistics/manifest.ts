@@ -1,5 +1,5 @@
 // Amazon as a carrier (its own deliveries), not the order import (sources/amazon/): tracking links, on amazon.co.uk for an owner in the United Kingdom. Checked 6 Nov 2026 with a sample number.
-import { defineCarrier } from "../../lib/capabilities/parcels";
+import { defineCarrier } from "#lib/capabilities/parcels";
 
 export default defineCarrier({
   id: "amazon-logistics",

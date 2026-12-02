@@ -8,7 +8,7 @@
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { receiptSenderNames } from "../../../lib/receipts";
+import { receiptSenderNames } from "#lib/receipts";
 
 export const RECEIPT_TOOL: Anthropic.Tool = {
   name: "athena_receipt",

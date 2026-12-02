@@ -12,8 +12,8 @@ import "../styles/patterns.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { dayIcons } from "./day-icons";
-import { MEANINGFUL, minutesWords, patternFigure, patternLabels, SURE_WORDS, type Outcome, type Pattern } from "../../../lib/patterns";
-import { locale as ownerLocale } from "../../../lib/region";
+import { MEANINGFUL, minutesWords, patternFigure, patternLabels, SURE_WORDS, type Outcome, type Pattern } from "#lib/patterns";
+import { locale as ownerLocale } from "#lib/region";
 
 const OUTCOME_NAME: Record<Outcome, string> = { sleep: "Sleep", deep: "Deep sleep", mood: "Mood", steps: "Steps", resting_hr: "Resting heart rate" };
 const OUTCOME_ICON: Record<Outcome, () => SVGSVGElement> = { sleep: icons.bed, deep: icons.bed, mood: dayIcons.sun, steps: dayIcons.steps, resting_hr: icons.heart };

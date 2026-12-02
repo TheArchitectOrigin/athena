@@ -2,12 +2,12 @@
 // Strava over API v3, with fetch stubbed and recorded replies (shapes as www.strava.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "#netlify/lib/connectors/lifelog-b-http";
 import { exchangeStravaCode, openStrava, stravaAdapter, stravaAuthorizationUrl, stravaHealth } from "./adapter";
-import { healthContract } from "../../lib/capabilities/health.test-kit";
+import { healthContract } from "#lib/capabilities/health.test-kit";
 import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };

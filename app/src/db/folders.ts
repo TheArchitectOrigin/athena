@@ -24,7 +24,7 @@ import {
   newFolderProblem,
   parentOnDelete,
   type NoteFolder,
-} from "../../../lib/note-folder-rules";
+} from "#lib/note-folder-rules";
 import { SAMPLE_FOLDERS } from "./sample-data";
 
 export type { NoteFolder };

@@ -8,8 +8,8 @@
  */
 import { getToken, isSampleMode, request } from "./api";
 import { sampleKnown } from "./flow-share";
-import { exportCheckins, serialiseSharedCheckins, type CheckinExport, type CheckinExportContext } from "../../../lib/checkin-share";
-import { ShareFormatError, type Finding } from "../../../lib/team-share";
+import { exportCheckins, serialiseSharedCheckins, type CheckinExport, type CheckinExportContext } from "#lib/checkin-share";
+import { ShareFormatError, type Finding } from "#lib/team-share";
 
 export type { CheckinExport };
 /** What the owner can change in the share sheet. It changes the file, never the questions. */

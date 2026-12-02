@@ -21,7 +21,7 @@
  * is set; the owner reads it and presses send. Safe to call from a sheet:
  * open sheets close first, and Esc in Ask goes back to where you were.
  */
-import type { LinkKind } from "../../../lib/links";
+import type { LinkKind } from "#lib/links";
 
 /** Something in Athena that a question is about. */
 export interface AskAbout {

@@ -73,8 +73,8 @@ function youtubeRoute(opts: { quota?: () => boolean } = {}): F.Route {
 async function setup() {
   const { handleConnectorRoutes } = await import("./routes");
   const B = await import("./backfill");
-  const C = await import("../../../lib/connectors");
-  const { qRaw, q } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { qRaw, q } = await import("#lib/db");
   const { lifeRetryWaits } = await import("./feeds-shared");
   lifeRetryWaits.ms = [1, 1];
   for (const t of ["custom_values", "day_entries", "days", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
@@ -145,7 +145,7 @@ test("Trakt: connecting loads the whole history, once, and it never shows as new
     assert.ok(F.calls.every((c) => c.url.host === "api.trakt.tv"), F.calls.map((c) => c.url.host).join(","));
 
     // Ask's taste tool reads it: the rated film, and the one watched twice.
-    const { tasteProfile } = await import("../../../lib/taste");
+    const { tasteProfile } = await import("#lib/taste");
     const taste = await tasteProfile({ area: "films" });
     assert.equal(taste.from, "2019-03-02");
     assert.deepEqual(taste.films!.rated, [{ title: "Lowfield", stars: 5, finished: "2021-06-01" }]);
@@ -248,7 +248,7 @@ test("YouTube: likes, playlists and subscriptions load, the quota pauses it, and
     const { api, B, connect, entries, watchRead, q } = await setup();
     const id = await connect({ provider: "youtube", name: "YouTube", client_id: "x.apps.googleusercontent.com", client_secret: "s" });
     // A Life log run already wrote YouTube's saves for 1 October: that day stays the run's.
-    const { writeEntries } = await import("../../../lib/days");
+    const { writeEntries } = await import("#lib/days");
     await writeEntries([{ date: "2026-10-01", entry: { kind: "saved", source: "youtube", external_id: "run-chose-this", title: "Why bridges sing", note: "liked" } }], { collection: "life-log-personal" });
     let now = Date.parse("2026-11-09T12:00:00Z");
     const first = (await B.runBackfill(id, { budgetMs: 60_000, clock: () => now }))!;

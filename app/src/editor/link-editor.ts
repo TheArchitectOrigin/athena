@@ -26,7 +26,7 @@ import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } fro
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { showToast } from "../components/toast";
 import { attachContextMenu, contextMenuOpen, closeContextMenu } from "../components/context-menu";
-import { PROVIDER_NAMES, embedFor } from "../../../lib/embeds";
+import { PROVIDER_NAMES, embedFor } from "#lib/embeds";
 import { previewFor, previewKnown } from "./link-data";
 import { blockPlacement, isBlockMode, pasteMode, pastedUrl, shownMode, tapAction, type LinkMode, type LinkTarget } from "./link-model";
 import { linkAt, ownerPicked, thingNow } from "./link-view";

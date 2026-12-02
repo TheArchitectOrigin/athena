@@ -15,17 +15,17 @@
  * a mail account allowed to save drafts (never a send).
  */
 import { microsoftDirect, type MicrosoftProvider } from "./preset";
-import { canDraft, canMove, canRsvp, RSVP_TOOL } from "../../../lib/connector-presets";
+import { canDraft, canMove, canRsvp, RSVP_TOOL } from "#lib/connector-presets";
 
 /** The calendar writes behind "Let Athena add and update events" (lib/capabilities/writes.ts). */
 const EVENT_WRITES = new Set(WRITE_CAPABILITIES["calendar.write"].tools);
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import { OUTLOOK_MAIL_TOOLS, outlookPreview, outlookRuleLabels } from "./mail";
-import { mailGuard, skippedCount } from "../../../netlify/lib/connectors/mail-guard";
+import { mailGuard, skippedCount } from "#netlify/lib/connectors/mail-guard";
 import { OUTLOOK_CALENDAR_TOOLS, chosenOutlookCalendars, outlookCalendarChoices } from "./calendar";
-import { once } from "../../../netlify/lib/connectors/calendar-choice";
+import { once } from "#netlify/lib/connectors/calendar-choice";
 import {
   GraphApiError,
   GraphSession,
@@ -38,7 +38,7 @@ import {
   type GraphContext,
   type GraphTool,
 } from "./graph";
-import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
+import { offersTool, WRITE_CAPABILITIES } from "#lib/capabilities/writes";
 
 export function microsoftTools(connector: Pick<Connector, "provider" | "scope">): GraphTool[] {
   // create_draft only once "Let Athena save drafts" is on for it.

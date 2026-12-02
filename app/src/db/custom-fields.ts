@@ -37,7 +37,7 @@ import {
   type CustomField,
   type FieldKind,
   type FieldValue,
-} from "../../../lib/custom-field-rules";
+} from "#lib/custom-field-rules";
 import type { ConnectionState } from "../types";
 import type { FieldInput } from "./custom-fields-api";
 

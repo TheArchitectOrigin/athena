@@ -5,8 +5,8 @@
  * (MailGuard), so Athena's own adapters (sources/_shared/google/gmail.ts, sources/_shared/microsoft/mail.ts,
  * sources/fastmail/mail.ts) can put them in the search and count what they keep out.
  */
-import type { Connector } from "../../../lib/connectors";
-import { FILTERED_NOTE, REFUSED_NOTE, hasRules, keepsMessage, reachesOwner, threadKept, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "../../../lib/mail-rules";
+import type { Connector } from "#lib/connectors";
+import { FILTERED_NOTE, REFUSED_NOTE, hasRules, keepsMessage, reachesOwner, threadKept, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "#lib/mail-rules";
 import { ToolInputError } from "./tool-kit";
 
 export interface MailGuard {

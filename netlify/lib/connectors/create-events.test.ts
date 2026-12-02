@@ -5,17 +5,17 @@
 // network. fetch is stubbed; every request is recorded with its headers.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, classifyTool, CREATE_TOOL, EVENTS_SWITCH, MOVE_MARKER, presetFor, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-import { ledger } from "../../../lib/calendar-creates";
-import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
-import { GoogleSession, isCreateInsert, isCreatedDelete, isMovePatch, retryWaits } from "../../../sources/_shared/google/rest";
-import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
-import { allowedWrite, GraphSession, graphRetryWaits, isCreatePost, isCreatedDelete as isGraphDelete, isDraftCreate } from "../../../sources/_shared/microsoft/graph";
-import { icloudTools } from "../../../sources/_shared/apple/adapter";
-import { ICLOUD_CALENDAR_TOOLS, type IcloudCalendarContext } from "../../../sources/_shared/apple/calendar";
-import { DavSession, davRetryWaits } from "../../../sources/_shared/apple/dav";
-import { isNewEventIcs, newEventIcs } from "../../../sources/_shared/apple/create";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { canMove, classifyTool, CREATE_TOOL, EVENTS_SWITCH, MOVE_MARKER, presetFor, UNDO_CREATE_TOOL } from "#lib/connector-presets";
+import { ledger } from "#lib/calendar-creates";
+import { directTools, openGoogle } from "#sources/_shared/google/adapter";
+import { GoogleSession, isCreateInsert, isCreatedDelete, isMovePatch, retryWaits } from "#sources/_shared/google/rest";
+import { microsoftTools, openMicrosoft } from "#sources/_shared/microsoft/adapter";
+import { allowedWrite, GraphSession, graphRetryWaits, isCreatePost, isCreatedDelete as isGraphDelete, isDraftCreate } from "#sources/_shared/microsoft/graph";
+import { icloudTools } from "#sources/_shared/apple/adapter";
+import { ICLOUD_CALENDAR_TOOLS, type IcloudCalendarContext } from "#sources/_shared/apple/calendar";
+import { DavSession, davRetryWaits } from "#sources/_shared/apple/dav";
+import { isNewEventIcs, newEventIcs } from "#sources/_shared/apple/create";
 import { readCreateArgs } from "./calendar-create";
 import { callTool, type OpenConnector } from "./mcp-client";
 

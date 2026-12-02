@@ -18,16 +18,16 @@
  * exactly as before. A collection with "Skip days with nothing new" off
  * (skip_quiet) always runs.
  */
-import { glanceOf } from "../../../lib/capabilities/plays-registry";
-import { isMailSource } from "../../../lib/capabilities/mail";
-import { isCalendarSource } from "../../../lib/capabilities/calendar";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { q } from "../../../lib/db";
-import { askJev, choice, noul } from "../../../lib/jev";
-import { addDays, zonedParts } from "../../../lib/dates";
-import { listCollected, type Collection, type CollectionRun } from "../../../lib/connectors";
+import { glanceOf } from "#lib/capabilities/plays-registry";
+import { isMailSource } from "#lib/capabilities/mail";
+import { isCalendarSource } from "#lib/capabilities/calendar";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { q } from "#lib/db";
+import { askJev, choice, noul } from "#lib/jev";
+import { addDays, zonedParts } from "#lib/dates";
+import { listCollected, type Collection, type CollectionRun } from "#lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
-import { fillRegionWords } from "../../../lib/region";
+import { fillRegionWords } from "#lib/region";
 
 export interface Precheck {
   /** End the run here: nothing worth Claude's time. */

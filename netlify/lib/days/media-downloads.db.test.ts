@@ -21,7 +21,7 @@ const opts = { tz: "Europe/London", today: "2026-11-08" };
 
 const setup = async () => {
   const { handleImportRoute } = await import("./import-route");
-  const { qRaw, q } = await import("../../../lib/db");
+  const { qRaw, q } = await import("#lib/db");
   for (const t of ["reading_items", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
@@ -38,8 +38,8 @@ const setup = async () => {
 
 test("Apple Music: songs on days, Last.fm's own entry kept, nothing twice, Undo", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { call, qRaw, q } = await setup();
-  const { parseAppleMusic, batchListenDays } = await import("../../../lib/apple-music-export");
-  const { writeEntries } = await import("../../../lib/days");
+  const { parseAppleMusic, batchListenDays } = await import("#lib/apple-music-export");
+  const { writeEntries } = await import("#lib/days");
   const dir = join(fixtures, "apple-music");
   const x = await parseAppleMusic(
     [
@@ -97,14 +97,14 @@ test("Apple Music: songs on days, Last.fm's own entry kept, nothing twice, Undo"
 
 test("iPlayer: programmes watched, series and films into Watch & read, news left out, nothing twice, Undo", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { call, qRaw, q } = await setup();
-  const { parseIplayer, batchWatchDays } = await import("../../../lib/iplayer-export");
+  const { parseIplayer, batchWatchDays } = await import("#lib/iplayer-export");
   const x = await parseIplayer([{ name: "v", text: readFileSync(join(fixtures, "iplayer/iPlayer Viewing History.csv"), "utf8") }], opts);
   const file = { items: 6, days: 4 };
   const r = await call("iplayer", "POST", { part: "days", days: batchWatchDays(x.days)[0], file });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.added, 5, "two Time Ward episodes, Bramble, The Saboteurs, the news");
   assert.equal(r.json.watch_read.created, 3, "Time Ward, Bramble, The Saboteurs; not the news");
-  const { extKeys } = await import("../../../lib/days");
+  const { extKeys } = await import("#lib/days");
   const entry = (await q<{ kind: string; title: string; subtitle: string; url: string; minutes: number }>(`SELECT kind, title, subtitle, url, minutes FROM day_entries WHERE source = 'iplayer' AND ext_key = ANY($1::text[])`, [extKeys("iplayer", "2026-05-18:m001zgd2")]))[0];
   assert.deepEqual(entry, { kind: "watched", title: "Time Ward", subtitle: "Series 14 · The Gallows Tune", url: "https://www.bbc.co.uk/iplayer/episode/m001zgd2", minutes: 45 });
   const items = (await q<{ title: string; kind: string; status: string }>(`SELECT title, kind, status FROM reading_items WHERE archived_at IS NULL`)).sort((a, b) => a.title.localeCompare(b.title));
@@ -126,8 +126,8 @@ test("iPlayer: programmes watched, series and films into Watch & read, news left
 
 test("Spotify streaming history: an album a day with hours, Last.fm's kept, a Life log day only gains times, nothing twice, Undo", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { call, qRaw, q } = await setup();
-  const { parseSpotifyHistory } = await import("../../../lib/spotify-history");
-  const { writeEntries } = await import("../../../lib/days");
+  const { parseSpotifyHistory } = await import("#lib/spotify-history");
+  const { writeEntries } = await import("#lib/days");
   const play = (ts: string, track: string, artist: string, album: string) => ({ ts, ms_played: 200_000, master_metadata_track_name: track, master_metadata_album_artist_name: artist, master_metadata_album_album_name: album });
   const x = await parseSpotifyHistory(
     [

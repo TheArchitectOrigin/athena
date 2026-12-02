@@ -37,18 +37,18 @@ test("Saved: capture key, readable copy, images, quotes, CORS, the app's routes 
   const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   // The page reader's seams: the local server is "public", and is read over http (production always reads https).
-  const { pageDeps } = await import("../../../lib/saved-fetch");
+  const { pageDeps } = await import("#lib/saved-fetch");
   pageDeps.fetch = (input, init) => fetch(input, init);
   pageDeps.assertPublic = async () => undefined;
   pageDeps.upgrade = (u) => u;
 
   const blobs = new Map<string, Uint8Array>();
-  const { useSavedStore } = await import("../../../lib/saved");
+  const { useSavedStore } = await import("#lib/saved");
   useSavedStore(() => ({ set: async (k: string, v: ArrayBuffer) => void blobs.set(k, new Uint8Array(v)), get: async (k: string) => (blobs.has(k) ? blobs.get(k)!.buffer : null), delete: async (k: string) => void blobs.delete(k) }) as never);
 
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { createApiKey } = await import("../../../lib/api-keys");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { createApiKey } = await import("#lib/api-keys");
   await qRaw(`DELETE FROM saved_items`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const capture = (await createApiKey("Extension", "capture")).token;
@@ -295,7 +295,7 @@ test("Saved: capture key, readable copy, images, quotes, CORS, the app's routes 
   assert.match(r.body.error, /Convert it to JPEG/);
 
   // ---- 60 saves a minute per key, then 429; another key is unaffected ----
-  const { takeSaveSlot } = await import("../../../lib/saved");
+  const { takeSaveSlot } = await import("#lib/saved");
   await qRaw(`DELETE FROM saved_rate`);
   const burst = (await createApiKey("Burst", "capture")).token;
   const reqFor = (tok: string) => new Request("https://athena.test/api/saved", { headers: { Authorization: `Bearer ${tok}` } });

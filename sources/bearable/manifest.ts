@@ -1,5 +1,5 @@
 // Bearable: no account. Its CSV export is read on the device (sources/bearable/importer.ts): factors as habits, moods, and symptoms and energy sealed with health.
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "bearable",

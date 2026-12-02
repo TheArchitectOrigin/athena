@@ -13,9 +13,9 @@
  * Wager"), never the highlights.
  */
 import { READWISE_API_URL } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { ToolInputError, arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -34,7 +34,7 @@ import {
   withItems,
   type LifeTool,
   type Window,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["readwise.io"];
 const BAD_TOKEN = "Readwise didn't accept the access token. Copy it again at readwise.io/access_token and paste the new one here.";

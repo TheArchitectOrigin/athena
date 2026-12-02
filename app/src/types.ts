@@ -7,11 +7,11 @@
  * sample-data.ts, and every view/component under src/views and src/components.
  */
 
-import type { ConnectorOAuthSettings } from "../../lib/connector-presets";
-import type { FieldValue } from "../../lib/custom-field-rules";
-import type { MailRules } from "../../lib/mail-rules";
-import type { TodoLink, TodoPriority, TodoStep } from "../../lib/todo-details";
-import type { MessageChannel } from "../../lib/capabilities/chat";
+import type { ConnectorOAuthSettings } from "#lib/connector-presets";
+import type { FieldValue } from "#lib/custom-field-rules";
+import type { MailRules } from "#lib/mail-rules";
+import type { TodoLink, TodoPriority, TodoStep } from "#lib/todo-details";
+import type { MessageChannel } from "#lib/capabilities/chat";
 
 export type NoteType = "note" | "daily" | "project" | "area" | "capture";
 
@@ -383,10 +383,10 @@ export interface Suggestion extends Provenance {
   existing?: SuggestionTarget | null;
 }
 
-export type { SuggestionEmail } from "../../lib/suggestion-similar";
-export type { SuggestionTarget } from "../../lib/suggestion-target";
-import type { SuggestionTarget } from "../../lib/suggestion-target";
-import type { SuggestionEmail } from "../../lib/suggestion-similar";
+export type { SuggestionEmail } from "#lib/suggestion-similar";
+export type { SuggestionTarget } from "#lib/suggestion-target";
+import type { SuggestionTarget } from "#lib/suggestion-target";
+import type { SuggestionEmail } from "#lib/suggestion-similar";
 
 export type AssetKind = "passport" | "licence" | "insurance" | "vehicle" | "warranty" | "subscription" | "home" | "pet" | "health" | "other";
 
@@ -414,10 +414,10 @@ export interface Renewal {
 }
 
 /** Watch & read (lib/watch-read.ts): book, film, tv, article, … and queued / reading / done. */
-export type { ReadingKind, ReadingProgress, ReadingStatus } from "../../lib/watch-read";
-import type { ReadingKind, ReadingProgress, ReadingStatus } from "../../lib/watch-read";
-export type { WatchMeta } from "../../lib/watch-meta";
-import type { WatchMeta } from "../../lib/watch-meta";
+export type { ReadingKind, ReadingProgress, ReadingStatus } from "#lib/watch-read";
+import type { ReadingKind, ReadingProgress, ReadingStatus } from "#lib/watch-read";
+export type { WatchMeta } from "#lib/watch-meta";
+import type { WatchMeta } from "#lib/watch-meta";
 
 export interface ReadingItem {
   id: string;
@@ -504,8 +504,8 @@ export interface WeeklyReview {
 
 // ---------- Trips and purchases (mirrors lib/trips.ts) ----------
 
-export type { BookingKind, BookingStatus, PurchaseStatus } from "../../lib/trip-text";
-import type { BookingKind, BookingStatus, PurchaseStatus } from "../../lib/trip-text";
+export type { BookingKind, BookingStatus, PurchaseStatus } from "#lib/trip-text";
+import type { BookingKind, BookingStatus, PurchaseStatus } from "#lib/trip-text";
 
 /** A flight, train, hotel stay, car hire or ticket. Instants are UTC; each end keeps its place's IANA zone. */
 export interface Booking {
@@ -693,7 +693,7 @@ export interface Connector {
   calendars?: string[] | null;
   /** Gmail and Outlook: which emails Athena reads; null = no rules. */
   /** Off, Ask me first or Allow per write (lib/capabilities/writes.ts). */
-  write_policy?: import("../../lib/capabilities/writes").WritePolicies;
+  write_policy?: import("#lib/capabilities/writes").WritePolicies;
   mail_rules?: MailRules | null;
   has_token: boolean;
   has_own_client: boolean;
@@ -958,7 +958,7 @@ export interface AskPlan {
 
 /** Ask's start_assignment card: the proposed lineup, and the assignment's id once Go started it. */
 export interface AskLineupCard {
-  lineup: import("../../lib/assignment-types").Lineup;
+  lineup: import("#lib/assignment-types").Lineup;
   /** The draft the server keeps it as (start_assignment): Go replaces that draft's lineup and starts it. */
   id?: string;
   /** The plain lineup, when the model's didn't check out. */
@@ -977,7 +977,7 @@ export interface WatchPick {
 }
 
 /** A confirm card as the app holds it: the draft is the app's MessageDraft. */
-export type AskConfirmCard = import("../../lib/assistant-confirm").ConfirmCard<MessageDraft>;
+export type AskConfirmCard = import("#lib/assistant-confirm").ConfirmCard<MessageDraft>;
 
 export interface AssistantReply {
   text: string;
@@ -1043,7 +1043,7 @@ export type SavedAskMessage =
       /** What set off a Team run ("New gift idea: “…”", "Run now"), not the owner's words: a quiet line with no Edit (lib/team-chat.ts). */
       run_line?: boolean;
       /** This message only: the thinking model the owner picked when the chosen one couldn't see its photo (lib/vision-warning.ts). */
-      model?: import("../../lib/model-types").ModelRef;
+      model?: import("#lib/model-types").ModelRef;
     }
   | {
       role: "athena";

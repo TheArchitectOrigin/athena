@@ -22,8 +22,8 @@ import { liveFields, loadAllFields, onCustomFieldsChange, type CustomField } fro
 import { rememberFieldsKind } from "../lib/field-meta";
 import { kindIcon } from "../lib/entity-icon";
 import { relativeTime } from "../lib/format";
-import { KIND_ICONS, singular } from "../../../lib/custom-field-rules";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { KIND_ICONS, singular } from "#lib/custom-field-rules";
+import { KIND_WORD } from "#lib/custom-kind-words";
 import type { ConnectionState, CustomKind } from "../types";
 import type { ViewId } from "./nav";
 

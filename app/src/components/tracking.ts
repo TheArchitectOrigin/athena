@@ -28,7 +28,7 @@ import { showToast } from "./toast";
 import { openContextMenu } from "./context-menu";
 import { addCheck, clearTarget, listTrackers, onTrackersChange, removeCheck, restoreCheck, setTarget, stopTracking, type TrackerPoint, type TrackerView } from "../db/trackers";
 import { agoWords, cantWords, cap, checkerWords, defaultOp, hostOf, labelWords, numberSeries, readTracker, rowDay, sourceOf, stateRuns, targetWords, trackerDetail, trackerGlance, trackerSentence, valueWords, toUnits, whenWords, whoState, whoWords, type TrackerRead, type WhoState } from "../lib/tracker-words";
-import type { TrackerTarget } from "../../../lib/tracker-types";
+import type { TrackerTarget } from "#lib/tracker-types";
 import { listTeam, onTeamChange, updateAssistant, type TeamAssistant } from "../db/team";
 import { loadAskWeb } from "../db/api";
 import { renderAvatarTile } from "../team/avatar";

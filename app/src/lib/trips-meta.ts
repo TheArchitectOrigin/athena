@@ -6,7 +6,7 @@
 
 import type { IconName } from "../components/icons";
 import type { BookingKind, PurchaseStatus } from "../types";
-import { dateFormat } from "../../../lib/region";
+import { dateFormat } from "#lib/region";
 import { directionsTo } from "./map-app";
 
 export const BOOKING_ICON: Record<BookingKind, IconName> = {

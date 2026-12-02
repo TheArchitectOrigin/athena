@@ -1,9 +1,9 @@
 // Overcast's import sheet: how to get the file, what it holds and what Athena keeps. The sheet itself is
 // app/src/components/backfill-import.ts; this is opened from Sources through sources/sheets.ts. App only.
-import { openBackfillImport, top, leftOut, list, count, n, type BackfillSpec } from "../../app/src/components/backfill-import";
-import { plural } from "../../app/src/lib/format";
-import { MAX_CSV_BYTES, readText } from "../../app/src/lib/file-limits";
-import { parseOvercast, type PodcastDay } from "../../lib/overcast-opml";
+import { openBackfillImport, top, leftOut, list, count, n, type BackfillSpec } from "#app/components/backfill-import";
+import { plural } from "#app/lib/format";
+import { MAX_CSV_BYTES, readText } from "#app/lib/file-limits";
+import { parseOvercast, type PodcastDay } from "#lib/overcast-opml";
 
 const spec: BackfillSpec = {
   name: "Overcast",

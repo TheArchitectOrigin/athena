@@ -29,7 +29,7 @@ import {
   unescapeLabel,
   type LinkKind,
   type LinkMode,
-} from "../../../lib/links";
+} from "#lib/links";
 import { athenaModeAttr } from "./athena-link";
 import { linkNodeView } from "./link-view";
 

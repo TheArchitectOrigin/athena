@@ -13,8 +13,8 @@
 
 import { h } from "../lib/dom";
 import { linkDisplayLabel } from "../lib/markdown-text";
-import { athenaLinkRegex, formatAthenaLink, LINK_KINDS, unescapeLabel, type LinkKind } from "../../../lib/links";
-import { MENTION_KIND_LABEL, mentionLabel, mentionsToText, type MentionResult } from "../../../lib/mentions";
+import { athenaLinkRegex, formatAthenaLink, LINK_KINDS, unescapeLabel, type LinkKind } from "#lib/links";
+import { MENTION_KIND_LABEL, mentionLabel, mentionsToText, type MentionResult } from "#lib/mentions";
 import { mentionIcon, mentionMenu, type MenuRow } from "./mention-menu";
 
 export interface MentionInput {

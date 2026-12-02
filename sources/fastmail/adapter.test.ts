@@ -2,10 +2,10 @@
 // becomes a JMAP filter, and the tools give Gmail-shaped threads with the owner's rules applied.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Connector } from "../../lib/connectors";
-import { NO_RULES } from "../../lib/mail-rules";
+import type { Connector } from "#lib/connectors";
+import { NO_RULES } from "#lib/mail-rules";
 import { openFastmail } from "./adapter";
-import { LifeApiError } from "../../netlify/lib/connectors/lifelog-b-http";
+import { LifeApiError } from "#netlify/lib/connectors/lifelog-b-http";
 import { fastmailAdapter } from "./adapter";
 
 const NOW = new Date("2026-11-12T12:00:00Z");

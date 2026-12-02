@@ -1,7 +1,7 @@
 // Goodreads' hourly check, faked at its own tools (netlify/lib/connectors/recent-test-kit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, ctx, fake, NOW } from "../../netlify/lib/connectors/recent-test-kit";
+import { all, ctx, fake, NOW } from "#netlify/lib/connectors/recent-test-kit";
 import { goodreadsRecent } from "./recent";
 
 test("Goodreads: each shelf from the cursor; finished, started and want to read on the day noticed, with the library's id shape", async () => {

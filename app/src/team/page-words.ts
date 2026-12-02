@@ -8,7 +8,7 @@
  *   nextWords(wren)          → "Next run Friday at 17:00"
  *   teamLede(team, desks)    → "Moss is working. Dot needs your approval."
  */
-import type { TeamAssistant, TeamRun } from "../../../lib/team-types";
+import type { TeamAssistant, TeamRun } from "#lib/team-types";
 import { isQuiet, runWaits, splitReport } from "../lib/team-report";
 import { cap, pronouns } from "./detail-words";
 import { clockWords, eventWords, prefers12h, triggerSentence, WEEK } from "./trigger-editor-words";

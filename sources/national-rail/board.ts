@@ -11,9 +11,9 @@
  * What leaves Athena: two station codes, a time window and the key. The driver fetches and caches
  * (netlify/lib/live-travel.ts).
  */
-import type { DeparturesImplementation, TrainStatus } from "../../lib/capabilities/transit";
-import { zonedParts } from "../../lib/dates";
-import type { BookingLike } from "../../lib/trip-text";
+import type { DeparturesImplementation, TrainStatus } from "#lib/capabilities/transit";
+import { zonedParts } from "#lib/dates";
+import type { BookingLike } from "#lib/trip-text";
 import { crsFor, stationName } from "./stations";
 
 /** The Live Departure Board on the Rail Data Marketplace. ATHENA_RDM_URL replaces it if the product page gives another. */

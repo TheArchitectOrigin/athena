@@ -3,11 +3,11 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { zonedToInstant } from "../../lib/dates";
-import type { TravelBooking } from "../../lib/travel-day";
-import type { FlightStatus } from "../../lib/flight-text";
+import { zonedToInstant } from "#lib/dates";
+import type { TravelBooking } from "#lib/travel-day";
+import type { FlightStatus } from "#lib/flight-text";
 import { clearFlightCache, flightStatus, type FlightProvider } from "./live-flights";
-import { findState, readOpenSky } from "../../sources/opensky/api";
+import { findState, readOpenSky } from "#sources/opensky/api";
 
 const OPENSKY = JSON.parse(readFileSync(new URL("../../lib/fixtures/recorded/opensky-states-lhr.json", import.meta.url), "utf8")) as unknown;
 

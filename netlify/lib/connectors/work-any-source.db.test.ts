@@ -6,8 +6,8 @@
 // Skipped without ATHENA_TEST_DB_URL. Empties work_items and the connector tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { WorkIssue } from "../../../lib/capabilities/work";
-import type { WorkSource } from "../../../lib/capabilities/work.server";
+import type { WorkIssue } from "#lib/capabilities/work";
+import type { WorkSource } from "#lib/capabilities/work.server";
 import { describeShape, isObj, json, ShapeUnknown, str, time, type Obj } from "./work-parse";
 
 const url = process.env.ATHENA_TEST_DB_URL;
@@ -86,11 +86,11 @@ const jiraWork: WorkSource = {
 };
 
 test("a made-up Jira source counts on the Work page", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const C = await import("../../../lib/connectors");
-  const { qRaw } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { qRaw } = await import("#lib/db");
   const { syncWork, useWorkOpener, useWorkSources, countsWork } = await import("./work-sync");
-  const { readWorkItems } = await import("../../../lib/work");
-  const { workData } = await import("../../../lib/work-data");
+  const { readWorkItems } = await import("#lib/work");
+  const { workData } = await import("#lib/work-data");
   type Open = import("./mcp-client").OpenConnector;
 
   for (const t of ["work_items", "collected_items", "collection_runs", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);

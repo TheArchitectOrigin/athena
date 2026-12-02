@@ -10,7 +10,7 @@
  * and tries once more. Nothing here creates, moves, edits or deletes an
  * event. ./adapter.ts offers it only with "Let Athena answer invites" on.
  */
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
 import { IcloudError, type DavSession } from "./dav";
 import { parseIcal, parseLine, parseTime, recurrenceStamp, zoneAliases } from "./ical";
 

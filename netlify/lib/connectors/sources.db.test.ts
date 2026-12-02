@@ -19,8 +19,8 @@ const CLIENT_SECRET = "GOCSPX-sources-secret";
 test("Sources: client reuse, run state, blocked_by and run items", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { handleConnectorRoutes } = await import("./routes");
   const { executeRun } = await import("./runner");
-  const C = await import("../../../lib/connectors");
-  const { createNote, archiveEntity, qRaw } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { createNote, archiveEntity, qRaw } = await import("#lib/db");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);

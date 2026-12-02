@@ -1,6 +1,6 @@
 // GitHub: its hosted MCP server. The work sync counts pull requests and reviews from its tools (`work` in server.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { WorkInfo } from "../../lib/capabilities/work";
+import { defineSource } from "#lib/sources/types";
+import type { WorkInfo } from "#lib/capabilities/work";
 
 export default defineSource({
   id: "github",

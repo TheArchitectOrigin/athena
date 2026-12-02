@@ -1,5 +1,5 @@
 // Run: npx tsx --test sources/inpost/inpost.test.ts
-import { carrierContract } from "../../lib/capabilities/parcels.test-kit";
+import { carrierContract } from "#lib/capabilities/parcels.test-kit";
 import manifest from "./manifest";
 
 carrierContract(manifest, {

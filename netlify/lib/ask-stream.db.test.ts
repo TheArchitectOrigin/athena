@@ -75,16 +75,16 @@ before(async () => {
   process.env.ANTHROPIC_API_KEY = "test";
   const g = globalThis as { Netlify?: unknown };
   g.Netlify = { env: { get: (k: string) => (k === "MCP_BEARER_TOKEN" ? "test" : process.env[k]) } };
-  const { q } = await import("../../lib/db");
+  const { q } = await import("#lib/db");
   await q(`DELETE FROM notes WHERE title = 'Pricing call with Elena'`);
 });
 
 after(async () => {
   if (!url) return;
   server?.close();
-  const { q } = await import("../../lib/db");
+  const { q } = await import("#lib/db");
   await q(`DELETE FROM notes WHERE title = 'Pricing call with Elena'`);
-  const { closePool } = (await import("../../lib/db")) as { closePool?: () => Promise<void> };
+  const { closePool } = (await import("#lib/db")) as { closePool?: () => Promise<void> };
   await closePool?.();
 });
 
@@ -141,7 +141,7 @@ async function stream(path: string, body: unknown, opts: { abortAfterText?: numb
 }
 
 test("a written answer streams its words, then the reply with resolved citations and chips", { skip }, async () => {
-  const { createNote } = await import("../../lib/db");
+  const { createNote } = await import("#lib/db");
   const note = await createNote({ title: "Pricing call with Elena", body: "Elena said pricing should stay at £40 a seat until the renewal in March." });
   const text = "Elena wants to keep pricing at £40 a seat until the March renewal [1].";
   script = (body) => {

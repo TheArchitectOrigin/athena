@@ -14,7 +14,7 @@ import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { planWaits } from "../lib/team-report";
 import { planCounts, waitsFrom } from "../team/page-pulse";
 import { dismissRun, isDismissed, onDismissChange } from "../team/page-dismiss";
-import type { TeamChat, TeamPost } from "../../../lib/assignment-types";
+import type { TeamChat, TeamPost } from "#lib/assignment-types";
 
 export type { TeamChat, TeamPost };
 

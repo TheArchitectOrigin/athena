@@ -1,9 +1,9 @@
 // TMDB's lookups (lib/capabilities/art.ts, metadata.ts): a film's or show's poster, and its genres, running time, year
 // and keywords. One search serves both. Every lookup needs the owner's key (./key.ts).
-import type { ArtImplementation, LookupKit } from "../../lib/capabilities/art";
-import { ArtFetchError } from "../../lib/art";
-import type { MetadataImplementation } from "../../lib/capabilities/metadata";
-import { readMeta, themesFromKeywords, type WatchMeta } from "../../lib/watch-meta";
+import type { ArtImplementation, LookupKit } from "#lib/capabilities/art";
+import { ArtFetchError } from "#lib/art";
+import type { MetadataImplementation } from "#lib/capabilities/metadata";
+import { readMeta, themesFromKeywords, type WatchMeta } from "#lib/watch-meta";
 import { tmdbKeys } from "./key";
 
 type Kind = "movie" | "tv";

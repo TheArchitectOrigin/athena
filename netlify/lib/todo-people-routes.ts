@@ -8,7 +8,7 @@
  *
  * Linking is the to-do's own PATCH /api/commitments/:id { person_id }.
  */
-import { dismissTodoPerson, todoPersonSuggestions } from "../../lib/todo-people";
+import { dismissTodoPerson, todoPersonSuggestions } from "#lib/todo-people";
 
 type Reply = (data: unknown, status?: number) => Response;
 

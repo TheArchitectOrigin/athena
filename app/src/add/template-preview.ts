@@ -11,8 +11,8 @@
 import "../styles/documents.css";
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
-import { blankRanges, parseTemplate } from "../../../lib/templates";
-import type { SharedTemplate } from "../../../lib/template-share";
+import { blankRanges, parseTemplate } from "#lib/templates";
+import type { SharedTemplate } from "#lib/template-share";
 import { fieldLine } from "./words";
 
 export function templatePreview(t: SharedTemplate): { el: HTMLElement; fields: HTMLElement | null; destroy: () => void } {

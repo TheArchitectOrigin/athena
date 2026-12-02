@@ -9,12 +9,12 @@
  *
  * Read at most once an hour, inside working hours (netlify/functions/reminders.ts).
  */
-import { listConnectors } from "../../../lib/connectors";
-import { resolvePerson } from "../../../lib/memory";
+import { listConnectors } from "#lib/connectors";
+import { resolvePerson } from "#lib/memory";
 import { callTool, openConnector } from "../connectors/mcp-client";
 import { parseAddress } from "../connectors/gmail-drafts";
-import { isMailSource } from "../../../lib/capabilities/mail";
-import type { SentThread } from "../../../lib/proactive/types";
+import { isMailSource } from "#lib/capabilities/mail";
+import type { SentThread } from "#lib/proactive/types";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 

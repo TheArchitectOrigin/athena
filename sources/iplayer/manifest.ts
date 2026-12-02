@@ -1,5 +1,5 @@
 // BBC iPlayer: no account. The BBC's account data is read on the device in the owner's zone (sources/iplayer/importer.ts).
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "iplayer",

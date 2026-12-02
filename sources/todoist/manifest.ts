@@ -1,5 +1,5 @@
 // Todoist: its hosted MCP server when signed in; its API with a personal token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "todoist",

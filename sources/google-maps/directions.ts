@@ -1,6 +1,6 @@
 // Google Maps as the maps app for "Open map" and "Directions" (lib/sources/types.ts DirectionsRule): the app on a phone
 // that has it, the web anywhere else.
-import type { DirectionsRule } from "../../lib/sources/types";
+import type { DirectionsRule } from "#lib/sources/types";
 import { ll, params } from "../_shared/directions";
 
 export const DIRECTIONS: DirectionsRule[] = [

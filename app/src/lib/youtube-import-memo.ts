@@ -6,7 +6,7 @@
  * server answers.
  */
 import { request } from "../db/api";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const KEY = (id: string) => `athena.ytimport.${id}`;
 

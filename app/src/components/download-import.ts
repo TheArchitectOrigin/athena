@@ -19,14 +19,14 @@ import { plural } from "../lib/format";
 import { isSampleMode, request } from "../db/api";
 import { importPath, readZone, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
-import { blobSource, findExportFiles, isZipSource, ZipError } from "../../../lib/apple-music-export";
+import { blobSource, findExportFiles, isZipSource, ZipError } from "#lib/apple-music-export";
 import type { SetupStep } from "./setup-steps";
 import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/amazon-import.css";
 import "../styles/download-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export const n = (x: number) => x.toLocaleString(ownerLocale());
 export const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one, many)}`;

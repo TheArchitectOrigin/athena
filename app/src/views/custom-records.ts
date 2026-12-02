@@ -16,7 +16,7 @@ import { kindById, loadKindRecords, loadKinds, onKindsChange } from "../db/custo
 import { loadKindValues, onCustomFieldsChange, valuesSearchText, type CustomField, type ValueMap } from "../db/custom-fields";
 import { rememberFieldsKind } from "../lib/field-meta";
 import { markdownToText } from "../lib/markdown-text";
-import { addFieldsPrompt } from "../../../lib/custom-field-rules";
+import { addFieldsPrompt } from "#lib/custom-field-rules";
 import { kindView, type ViewId } from "../components/nav";
 import type { CustomKind, CustomRecord, EntityKind } from "../types";
 import { pageHead } from "../components/page-head";

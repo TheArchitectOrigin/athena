@@ -23,10 +23,10 @@ import { openModelPicker, nameOf } from "./models-picker";
 import { agreedWords, companyOf, JOB_WORDS, listWords, pickRole, notePieces, rowNote, savedWords, shownRef, takeBackEffects, TIERS, whyWords, targetLabel, type Resolved, type RowNote, type Target } from "./models-words";
 import { assistantModels, ConsentNeeded, loadModels, onModelsChange, saveModels, takeBack, type ModelsResponse } from "../db/models";
 import { listTeam } from "../db/team";
-import { aiSource, aiSources, makerOf } from "../../../lib/capabilities/ai-registry";
+import { aiSource, aiSources, makerOf } from "#lib/capabilities/ai-registry";
 import { brandLogo } from "./brand-logo";
 import { statusLine, trail } from "../lib/connectors-ui";
-import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, type JobId, type ModelRef, type ProviderId } from "../../../lib/model-types";
+import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, type JobId, type ModelRef, type ProviderId } from "#lib/model-types";
 
 const ADVANCED_KEY = "athena.models.advanced";
 

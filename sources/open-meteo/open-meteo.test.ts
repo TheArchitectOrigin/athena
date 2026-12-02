@@ -2,8 +2,8 @@
 // Open-Meteo against the weather contract kit, on made-up answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { weatherContract } from "../../lib/capabilities/weather.test-kit";
-import { geocodeContract, kitFetch } from "../../lib/capabilities/geocode.test-kit";
+import { weatherContract } from "#lib/capabilities/weather.test-kit";
+import { geocodeContract, kitFetch } from "#lib/capabilities/geocode.test-kit";
 import { OPEN_METEO } from "./api";
 import { GEOCODE } from "./server";
 import manifest from "./manifest";

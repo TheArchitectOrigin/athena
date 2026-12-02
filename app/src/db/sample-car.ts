@@ -3,9 +3,9 @@
  * two advisories, tax paid. Records in the vehicle contract's shape (lib/capabilities/vehicle.ts), keyed by each
  * register's storage key. Its Life admin renewals are in sample-memory.ts.
  */
-import { addDays } from "../../../lib/dates";
-import { milesToKm } from "../../../lib/capabilities/vehicle";
-import type { CarVehicle } from "../../../lib/car";
+import { addDays } from "#lib/dates";
+import { milesToKm } from "#lib/capabilities/vehicle";
+import type { CarVehicle } from "#lib/car";
 
 export function sampleVehicle(today: string): CarVehicle {
   const mot = addDays(today, 21);

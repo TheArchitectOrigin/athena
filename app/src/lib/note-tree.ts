@@ -6,8 +6,8 @@
  * Pure: notes and folders in, plain objects out.
  */
 
-import { descendants, type NoteFolder } from "../../../lib/note-folder-rules";
-import { collator as collatorFor } from "../../../lib/region";
+import { descendants, type NoteFolder } from "#lib/note-folder-rules";
+import { collator as collatorFor } from "#lib/region";
 
 interface Countable {
   folder_id?: string | null;

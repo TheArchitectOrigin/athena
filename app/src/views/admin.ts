@@ -15,14 +15,14 @@ import { customFieldsSection } from "../components/custom-fields";
 import { deleteMemoryForever, loadAssets, onMemoryChange, saveAsset, setMemoryArchived } from "../db/memory";
 import { calendarDate, relativeTime } from "../lib/format";
 import { ASSET_META, renewalLabel } from "../lib/memory-meta";
-import { daysBetween } from "../../../lib/dates";
+import { daysBetween } from "#lib/dates";
 import { localToday } from "../lib/time";
 import type { Asset, AssetKind } from "../types";
 import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
 import { carCardView } from "../components/car-card";
 import { fetchCar, refreshCar, type CarView } from "../db/car";
-import { fillRegionWords, locale as ownerLocale } from "../../../lib/region";
+import { fillRegionWords, locale as ownerLocale } from "#lib/region";
 
 /** "9 Nov", or "9 Nov 2027" when it isn't this year. */
 function shortDay(date: string, today: string): string {

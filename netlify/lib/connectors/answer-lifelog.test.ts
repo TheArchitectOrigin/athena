@@ -4,17 +4,17 @@
 // Athena's own search fails quietly without one, as it's built to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector } from "../../../lib/connectors";
-import type { Anthropic } from "../../../lib/ai";
-import { answerQuestion, type AnswerReply } from "../../../lib/answer";
+import type { Connector } from "#lib/connectors";
+import type { Anthropic } from "#lib/ai";
+import { answerQuestion, type AnswerReply } from "#lib/answer";
 import type { DirectAdapter } from "./direct";
 import type { OpenConnector } from "./mcp-client";
 import { answerSourcesWith } from "./answer-sources";
-import { media, traktAdapter } from "../../../sources/trakt/adapter";
-import { redditAdapter, redditItem } from "../../../sources/reddit/adapter";
-import { spotifyAdapter } from "../../../sources/spotify/adapter";
-import { letterboxdAdapter } from "../../../sources/letterboxd/adapter";
-import { systemText } from "../../../lib/llm/shared";
+import { media, traktAdapter } from "#sources/trakt/adapter";
+import { redditAdapter, redditItem } from "#sources/reddit/adapter";
+import { spotifyAdapter } from "#sources/spotify/adapter";
+import { letterboxdAdapter } from "#sources/letterboxd/adapter";
+import { systemText } from "#lib/llm/shared";
 
 const NOW = new Date("2026-11-07T10:00:00Z");
 const TZ = "Europe/London";

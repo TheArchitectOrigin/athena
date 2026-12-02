@@ -2,8 +2,8 @@
 // checks, and the contract kit on made-up fixtures.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { vehicleContract } from "../../lib/capabilities/vehicle.test-kit";
-import { milesToKm } from "../../lib/capabilities/vehicle";
+import { vehicleContract } from "#lib/capabilities/vehicle.test-kit";
+import { milesToKm } from "#lib/capabilities/vehicle";
 import { CarKeyError } from "../_shared/uk-car/http";
 import { checkDvsaKey, clearMotToken, dvsaVehicle, MOT_URL, plainAdvisory, readMot } from "./api";
 import { MOT_SAMPLE, NEW_REG_SAMPLE } from "./fixtures/mot";

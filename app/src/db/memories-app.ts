@@ -7,7 +7,7 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { DayFirst, MemoryContext, MemoryDay, MemoryPrefs } from "../../../lib/memory-types";
+import type { DayFirst, MemoryContext, MemoryDay, MemoryPrefs } from "#lib/memory-types";
 
 export type { DayFirst, MemoryContext, MemoryDay, MemoryPrefs };
 

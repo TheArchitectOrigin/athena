@@ -7,11 +7,11 @@
  * Kept free of dates and run-specific values so the system prompt is a
  * stable, cacheable prefix; the per-run context goes in the first user turn.
  */
-import type { RecipeId } from "../../../lib/connector-presets";
-import { NOTE_STYLE } from "../../../lib/writing-style";
-import { fillRegionWords } from "../../../lib/region";
-import { carrierNames } from "../../../lib/carriers";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import type { RecipeId } from "#lib/connector-presets";
+import { NOTE_STYLE } from "#lib/writing-style";
+import { fillRegionWords } from "#lib/region";
+import { carrierNames } from "#lib/carriers";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 export const BASE_PROMPT = `You are one of Athena's collection agents. Athena is the owner's personal second brain: a database of notes, people, projects and metrics. You run on a schedule with nobody watching. Each run you read recent activity from the owner's connected accounts and write a small number of useful, durable records into Athena.
 

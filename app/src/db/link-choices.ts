@@ -5,7 +5,7 @@
  * Offline or in sample mode there are none, and every such link stays plain.
  */
 import { isSampleMode, request } from "./api";
-import type { ChoiceMode, LinkChoice } from "../../../lib/links";
+import type { ChoiceMode, LinkChoice } from "#lib/links";
 
 export async function loadLinkChoices(noteId: string): Promise<LinkChoice[]> {
   if (isSampleMode() || !navigator.onLine) return [];

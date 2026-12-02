@@ -42,7 +42,7 @@ import {
   whenPhrase,
   type DayPart,
 } from "../lib/collection-words";
-import { RECIPES, collectionSource } from "../../../lib/connector-presets";
+import { RECIPES, collectionSource } from "#lib/connector-presets";
 import type { Collection, Connector, ConnectorsState, RecipeId } from "../types";
 
 export type CollectionInit = Collection | { recipe: RecipeId; connectorIds?: string[]; label?: string };

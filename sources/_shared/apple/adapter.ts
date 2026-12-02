@@ -17,13 +17,13 @@
  * on (respond_to_event, ./rsvp.ts).
  */
 import { isAppleProvider, appleDirect, skippedCalendars, type AppleProvider } from "./preset";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, canRsvp } from "../../../lib/connector-presets";
-import { ledger } from "../../../lib/calendar-creates";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { canMove, canRsvp } from "#lib/connector-presets";
+import { ledger } from "#lib/calendar-creates";
 
-import { ToolInputError, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter, DirectToolInfo } from "../../../netlify/lib/connectors/direct";
-import { ownerZone } from "../../../netlify/lib/connectors/lifelog-b-http";
+import { ToolInputError, mapLimit } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter, DirectToolInfo } from "#netlify/lib/connectors/direct";
+import { ownerZone } from "#netlify/lib/connectors/lifelog-b-http";
 import { DavSession, IcloudError, NEW_PASSWORD, discover } from "./dav";
 import { ICLOUD_CALENDAR_TOOLS, eventsIn, readCalendars, type IcloudCalendar, type IcloudCalendarContext } from "./calendar";
 import { ICLOUD_CONTACTS_TOOLS, readBooks, readPeople, type Contact, type IcloudContactsContext } from "./contacts";
@@ -117,9 +117,9 @@ export function pickCalendars(all: IcloudCalendar[], skipped: string[]): IcloudC
   return picked;
 }
 
-export type { CalendarChoice } from "../../../lib/capabilities/calendar";
-import type { CalendarChoice } from "../../../lib/capabilities/calendar";
-import { offersTool } from "../../../lib/capabilities/writes";
+export type { CalendarChoice } from "#lib/capabilities/calendar";
+import type { CalendarChoice } from "#lib/capabilities/calendar";
+import { offersTool } from "#lib/capabilities/writes";
 
 /** Every calendar on the account, for the owner to choose from, with how busy each is. */
 export async function icloudCalendarChoices(connector: Connector, secrets: ConnectorSecrets, now = new Date()): Promise<CalendarChoice[]> {

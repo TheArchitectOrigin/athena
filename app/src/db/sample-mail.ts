@@ -4,7 +4,7 @@
  * promotions, people), the account's labels, and rules already set up.
  * The preview is worked out here with the same rules the server uses.
  */
-import { NO_RULES, passes, topSenders, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "../../../lib/mail-rules";
+import { NO_RULES, passes, topSenders, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "#lib/mail-rules";
 import type { MailRulesPort } from "../components/mail-rules";
 
 const LABELS: MailLabel[] = [

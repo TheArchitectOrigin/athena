@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONNECTOR_PRESETS } from "../../../lib/connector-presets";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { CONNECTOR_PRESETS } from "#lib/connector-presets";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { ICON_FALLBACK, hasMark } from "./brand-logo";
 import { icons } from "./icons";
 

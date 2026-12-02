@@ -19,14 +19,14 @@ if (url) {
 const TZ = "Europe/London";
 
 test("Patterns: found from sealed days, served to the owner only, nothing written or logged, and Ask reads them for a sleep question", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { createApiKey } = await import("../../../lib/api-keys");
-  const { zonedToday, zonedToInstant, addDays } = await import("../../../lib/dates");
-  const { saveHealthDay } = await import("../../../lib/health");
-  const { patchDay } = await import("../../../lib/days");
-  const { forgetPatternDays } = await import("../../../lib/patterns-data");
-  const { answerQuestion } = await import("../../../lib/answer");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { createApiKey } = await import("#lib/api-keys");
+  const { zonedToday, zonedToInstant, addDays } = await import("#lib/dates");
+  const { saveHealthDay } = await import("#lib/health");
+  const { patchDay } = await import("#lib/days");
+  const { forgetPatternDays } = await import("#lib/patterns-data");
+  const { answerQuestion } = await import("#lib/answer");
   const { answerSourcesWith } = await import("../connectors/answer-sources");
 
   for (const t of ["day_files", "day_entries", "days", "location_todo", "location_cache", "place_geo"]) await qRaw(`DELETE FROM ${t}`);

@@ -12,7 +12,7 @@ import { openEditorSheet } from "./editor-sheet";
 import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
 import { contextCount, createContext, liveContexts, loadContexts, onContextsChange, reorderContexts, updateContext, type ContextKind, type TodoContext } from "../db/todo-contexts";
-import { CONTEXT_COLOURS, CONTEXT_ICONS } from "../../../lib/todo-context";
+import { CONTEXT_COLOURS, CONTEXT_ICONS } from "#lib/todo-context";
 import { plural } from "../lib/format";
 import type { ConnectionState } from "../types";
 import "../styles/todo-contexts.css";

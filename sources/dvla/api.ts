@@ -4,8 +4,8 @@
  * VehicleRecord (lib/capabilities/vehicle.ts): make, colour, year, fuel, and the MOT and tax dues in the contract's
  * statuses. What leaves Athena: the registration and the key, to this host only.
  */
-import type { ConnectorSecrets } from "../../lib/connectors";
-import type { DueStatus, VehicleDue, VehicleImplementation, VehicleLookup, VehicleRecord } from "../../lib/capabilities/vehicle.server";
+import type { ConnectorSecrets } from "#lib/connectors";
+import type { DueStatus, VehicleDue, VehicleImplementation, VehicleLookup, VehicleRecord } from "#lib/capabilities/vehicle.server";
 import { busy, call, CarKeyError } from "../_shared/uk-car/http";
 
 export const VES_URL = "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles";

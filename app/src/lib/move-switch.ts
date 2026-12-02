@@ -6,7 +6,7 @@
  * server asks for at sign-in (oauthScope), so turning it on signs in again
  * unless answering invites already has it. iCloud needs no sign-in.
  */
-import { calendarWriteScope, canRsvp, MOVE_MARKER } from "../../../lib/capabilities/calendar";
+import { calendarWriteScope, canRsvp, MOVE_MARKER } from "#lib/capabilities/calendar";
 import { updateConnector } from "../db/api";
 import type { Connector } from "../types";
 

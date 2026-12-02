@@ -1,5 +1,5 @@
 // Parcelforce: tracking links for its parcels. Parcelforce refuses automated visits, so the link follows its published format.
-import { defineCarrier } from "../../lib/capabilities/parcels";
+import { defineCarrier } from "#lib/capabilities/parcels";
 
 export default defineCarrier({
   id: "parcelforce",

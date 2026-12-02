@@ -1,6 +1,6 @@
 // Fastmail: email over JMAP with an API token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
+import { defineSource } from "#lib/sources/types";
+import type { MailDraftsOptions, MailOptions } from "#lib/capabilities/mail";
 import { FASTMAIL_DRAFT_MARKER, FASTMAIL_SESSION_URL } from "./preset";
 
 export default defineSource({

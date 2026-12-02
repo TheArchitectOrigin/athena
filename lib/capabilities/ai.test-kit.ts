@@ -2,7 +2,7 @@
 // its server half holds. Nothing in core names it; useTestAiServers adds it to the registry, and `answering` stands in
 // for its API on fetch. Used by lib/capabilities/ai.test.ts and lib/ai-sources.db.test.ts.
 import { defineSource, type SourceManifest } from "../sources/types";
-import { defineServer, type SourceServer } from "../../netlify/lib/sources";
+import { defineServer, type SourceServer } from "#netlify/lib/sources";
 import { useTestAiServers } from "./ai.server";
 
 export const KESTREL_BASE = "https://kestrel.example.com/v1";

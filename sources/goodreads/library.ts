@@ -7,11 +7,11 @@
  * to-read book is a saved entry on the day it was added. Every book also
  * goes into Watch & read with its stars.
  */
-import { updateConnectorSecrets, type Connector } from "../../lib/connectors";
+import { updateConnectorSecrets, type Connector } from "#lib/connectors";
 import { bookKey, type LibraryDay } from "./csv";
 import { goodreadsEntries } from "./entries";
-import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
-import { syncWatchRead } from "../../lib/watch-read-sync";
+import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "#netlify/lib/connectors/day-import";
+import { syncWatchRead } from "#lib/watch-read-sync";
 
 export const MAX_DAYS = 200;
 export const MAX_BOOKS = 1000;

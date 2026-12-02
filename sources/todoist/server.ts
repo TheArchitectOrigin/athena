@@ -1,6 +1,6 @@
 // Todoist's adapter (./adapter.ts).
 // Its habits come from the hourly check (lib/capabilities/habits.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { todoistAdapter } from "./adapter";
 import { todoistRecent } from "./recent";
 import manifest from "./manifest";

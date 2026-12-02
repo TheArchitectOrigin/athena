@@ -1,7 +1,7 @@
 // OpenStreetMap's Nominatim: where an address or a town is, and what's at a spot. No key; its usage policy asks for
 // an app name and at most one request a second, which lib/places-visits.ts keeps to across this process. This is the
 // only file that knows Nominatim's URLs and answers.
-import { GeocodeBusy, isGeoHit, type GeoHit, type SpotFound } from "../../lib/capabilities/geocode";
+import { GeocodeBusy, isGeoHit, type GeoHit, type SpotFound } from "#lib/capabilities/geocode";
 
 export const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
 export const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";

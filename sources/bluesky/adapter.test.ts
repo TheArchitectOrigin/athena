@@ -2,14 +2,14 @@
 // Bluesky over the public AppView, with fetch stubbed and recorded replies (fixtures/reading-social-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import * as F from "../../netlify/lib/connectors/fixtures/reading-social-recorded";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import * as F from "#netlify/lib/connectors/fixtures/reading-social-recorded";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { blueskyAdapter, blueskyProfileUrl, openBluesky } from "./adapter";
-import { itemKinds } from "../../netlify/lib/connectors/answer-sources";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { itemKinds } from "#netlify/lib/connectors/answer-sources";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 const HOST = "public.api.bsky.app";
 const connector = (url = "https://bsky.app/profile/jordan.bsky.social") => ({ id: "bs1", name: "Bluesky", provider: "bluesky", auth_type: "none", url, scope: "" }) as Connector;
@@ -153,8 +153,8 @@ test("Ask names each link: posts as posts, replies as comments", async () => {
 });
 
 test("a Life log run reads it, and precheck sees whether anything's new", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
-  const { glance } = await import("../../netlify/lib/connectors/precheck");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
+  const { glance } = await import("#netlify/lib/connectors/precheck");
   F.stub(profile, feed);
   const c = { ...connector(), allowed_tools: ["my_posts"] } as Connector;
   const open = { connector: c, direct: await openBluesky(c, {}, "UTC"), close: async () => undefined } as OpenConnector;

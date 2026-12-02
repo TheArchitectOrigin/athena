@@ -16,7 +16,7 @@ import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
 import { setHabitDay, type OwnHabit } from "../db/habits";
 import { settle } from "../lib/finish-motion";
-import { clampProgress, isDone, nextTap, progressNote } from "../../../lib/habit-rules";
+import { clampProgress, isDone, nextTap, progressNote } from "#lib/habit-rules";
 
 const LONG_PRESS_MS = 450;
 

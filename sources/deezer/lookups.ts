@@ -1,5 +1,5 @@
 // Deezer's album covers by name (lib/capabilities/art.ts): an album, a track's album, or an artist's best-known album.
-import { musicKey, type ArtImplementation, type LookupKit } from "../../lib/capabilities/art";
+import { musicKey, type ArtImplementation, type LookupKit } from "#lib/capabilities/art";
 
 /** An album title without the edition it is: "(Deluxe)", "[Remastered 2011]", " - EP", " - Single". */
 const bareTitle = (t: string) =>

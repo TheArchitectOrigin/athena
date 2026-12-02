@@ -8,7 +8,7 @@
  * the function.
  */
 import type { Context } from "@netlify/server";
-import api from "../../functions/api";
+import api from "#netlify/functions/api";
 import { countRequest } from "../shared";
 
 export async function handleTeamChat(req: Request, context: Context): Promise<Response> {

@@ -15,7 +15,7 @@ export interface AppliancesImplementation {
 }
 
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     appliances: AppliancesImplementation;
   }

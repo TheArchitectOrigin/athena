@@ -6,7 +6,7 @@
  *   runLabel(run, triggers) → "New gift idea: “Lego Ferrari”", "Every Friday at 17:00", "Run now"
  *   nextStart(triggers) → "Sunday at 10:00", or null when no schedule is on
  */
-import type { AvatarSpec, Personality, TeamRun, TeamTrigger } from "../../../lib/team-types";
+import type { AvatarSpec, Personality, TeamRun, TeamTrigger } from "#lib/team-types";
 import { WEEK, clockWords, dayList, eventWords, prefers12h, triggerSentence } from "./trigger-editor-words";
 
 export interface Pronouns {

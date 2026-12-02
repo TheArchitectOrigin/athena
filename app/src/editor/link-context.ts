@@ -16,7 +16,7 @@
 
 import type { ContextMenuSpec, MenuAction } from "../components/context-menu";
 import { showToast } from "../components/toast";
-import { athenaUrl } from "../../../lib/links";
+import { athenaUrl } from "#lib/links";
 import { linkData } from "./link-data";
 import { MODE_ICON, MODE_LABEL, allowedModes, type LinkMode } from "./link-model";
 import { peekContent } from "./link-peek";

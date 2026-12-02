@@ -12,20 +12,20 @@
  * repeat, so stopping or importing the same file again adds nothing twice.
  */
 
-import { MAX_FILE_BYTES, TOO_BIG } from "../../app/src/lib/file-limits";
-import { h } from "../../app/src/lib/dom";
-import { icons } from "../../app/src/components/icons";
-import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
-import { setupBlock } from "../../app/src/components/setup-steps";
-import { plural } from "../../app/src/lib/format";
-import { request } from "../../app/src/db/api";
-import { entriesFromZip, isZip } from "../../app/src/lib/takeout-zip";
-import { batchVisitDays, groupVisitsByDay, type TimelineDay } from "../../lib/places-timeline";
+import { MAX_FILE_BYTES, TOO_BIG } from "#app/lib/file-limits";
+import { h } from "#app/lib/dom";
+import { icons } from "#app/components/icons";
+import { openSheet, type SheetHandle } from "#app/components/sheet";
+import { setupBlock } from "#app/components/setup-steps";
+import { plural } from "#app/lib/format";
+import { request } from "#app/db/api";
+import { entriesFromZip, isZip } from "#app/lib/takeout-zip";
+import { batchVisitDays, groupVisitsByDay, type TimelineDay } from "#lib/places-timeline";
 import { mergeParses, parseTimeline, PHONE_FILE, TAKEOUT_MONTH, TimelineError, type TimelineParse } from "./parse";
-import { dayPreview, type PlacesStatus } from "../../app/src/components/places-status";
-import "../../app/src/styles/youtube-import.css";
-import "../../app/src/styles/places.css";
-import { locale as ownerLocale } from "../../lib/region";
+import { dayPreview, type PlacesStatus } from "#app/components/places-status";
+import "#app/styles/youtube-import.css";
+import "#app/styles/places.css";
+import { locale as ownerLocale } from "#lib/region";
 
 interface BatchResult {
   days: number;

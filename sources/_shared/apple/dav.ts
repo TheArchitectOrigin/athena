@@ -24,7 +24,7 @@
  *  - Discovery as RFC 6764 / 4791 / 6352 describe it: the principal
  *    (current-user-principal), then its calendar or address book home.
  */
-import type { ConnectorSecrets } from "../../../lib/connectors";
+import type { ConnectorSecrets } from "#lib/connectors";
 import { isNewEventIcs } from "./create";
 
 export type DavMethod = "GET" | "PROPFIND" | "REPORT";

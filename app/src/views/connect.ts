@@ -9,15 +9,15 @@ import { h } from "../lib/dom";
 import { brandMark } from "../components/brand-mark";
 import { checkHealth, isApiKey, signIn } from "../db/api";
 import { SIGN_IN_HELP_URL } from "../lib/version";
-import { CONNECTOR_CATEGORIES } from "../../../lib/connector-presets";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { importHome } from "../../../lib/sources/types";
+import { CONNECTOR_CATEGORIES } from "#lib/connector-presets";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { importHome } from "#lib/sources/types";
 import { request } from "../db/api";
 import { lastImportTitle, type ImportLine, type ImportMemo } from "../lib/youtube-import-memo";
 import { backfillMark } from "../components/backfill-marks";
 import type { FileImportFormat } from "../components/backfill-marks";
-import { SOURCE_SHEETS } from "../../../sources/sheets";
-import { locale as ownerLocale } from "../../../lib/region";
+import { SOURCE_SHEETS } from "#sources/sheets";
+import { locale as ownerLocale } from "#lib/region";
 
 export function renderConnect(onDone: (mode: "connected" | "sample") => void): HTMLElement {
   const input = h("input", {

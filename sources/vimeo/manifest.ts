@@ -1,6 +1,6 @@
 // Vimeo: a player for its links in a note (./player.ts). No account; the player loads from Vimeo only when the owner
 // taps it.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { vimeo } from "./player";
 
 export default defineSource({

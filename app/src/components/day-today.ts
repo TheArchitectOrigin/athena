@@ -33,8 +33,8 @@ import { checkinEntry } from "./checkin-entry";
 import { journalEditor } from "./day-journal";
 import { catchUps } from "./home-personal";
 import { loadHabitsOn, onHabitsChange, type HabitsOn } from "../db/habits";
-import { isDone } from "../../../lib/habit-rules";
-import { eveningLine, keptLead, type SeenToday } from "../../../lib/nudges";
+import { isDone } from "#lib/habit-rules";
+import { eveningLine, keptLead, type SeenToday } from "#lib/nudges";
 
 import { phaseAt } from "./day-words";
 import { clockTime } from "../lib/clock";

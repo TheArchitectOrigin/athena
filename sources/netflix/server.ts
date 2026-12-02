@@ -1,7 +1,7 @@
 // Netflix: an account with nothing to call (./history.ts), and its viewing activity
 // import, folded with Trakt's entries for the same episode or film.
-import { defineServer } from "../../netlify/lib/sources";
-import type { ImportServer } from "../../netlify/lib/days/importer";
+import { defineServer } from "#netlify/lib/sources";
+import type { ImportServer } from "#netlify/lib/days/importer";
 import { importViewing, netflixAdapter, viewingTarget } from "./history";
 import type { NetflixDay } from "./csv";
 import { netflixImporter } from "./importer";

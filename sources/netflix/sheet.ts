@@ -12,15 +12,15 @@
  * file never adds anything twice.
  */
 
-import { MAX_CSV_BYTES, TOO_BIG } from "../../app/src/lib/file-limits";
-import { h } from "../../app/src/lib/dom";
-import { icons } from "../../app/src/components/icons";
-import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
-import { setupBlock } from "../../app/src/components/setup-steps";
-import { plural } from "../../app/src/lib/format";
-import { request } from "../../app/src/db/api";
-import { importPath, readZone } from "../../app/src/lib/import-target";
-import { rememberImport } from "../../app/src/lib/youtube-import-memo";
+import { MAX_CSV_BYTES, TOO_BIG } from "#app/lib/file-limits";
+import { h } from "#app/lib/dom";
+import { icons } from "#app/components/icons";
+import { openSheet, type SheetHandle } from "#app/components/sheet";
+import { setupBlock } from "#app/components/setup-steps";
+import { plural } from "#app/lib/format";
+import { request } from "#app/db/api";
+import { importPath, readZone } from "#app/lib/import-target";
+import { rememberImport } from "#app/lib/youtube-import-memo";
 import {
   batchNetflixDays,
   countWatched,
@@ -31,12 +31,12 @@ import {
   type NetflixParse,
   type Viewing,
 } from "./csv";
-import type { DateOrder } from "../../lib/csv";
-import type { Connector } from "../../app/src/types";
-import "../../app/src/styles/youtube-import.css";
-import "../../app/src/styles/goodreads-import.css";
-import "../../app/src/styles/netflix-import.css";
-import { locale as ownerLocale } from "../../lib/region";
+import type { DateOrder } from "#lib/csv";
+import type { Connector } from "#app/types";
+import "#app/styles/youtube-import.css";
+import "#app/styles/goodreads-import.css";
+import "#app/styles/netflix-import.css";
+import { locale as ownerLocale } from "#lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;

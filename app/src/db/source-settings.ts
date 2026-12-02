@@ -6,8 +6,8 @@
  * Sample mode answers from made-up data kept in memory, so Services and a source's page can be tried without a server.
  */
 import { ApiError, getToken, isSampleMode } from "./api";
-import type { ServiceChoice, ServiceId, SettingValue } from "../../../lib/source-settings";
-import type { VoiceProblem } from "../../../lib/capabilities/voice";
+import type { ServiceChoice, ServiceId, SettingValue } from "#lib/source-settings";
+import type { VoiceProblem } from "#lib/capabilities/voice";
 import { sample } from "./sample-source-settings";
 
 export type SettingsProblem = VoiceProblem | "setup" | "format";

@@ -18,8 +18,8 @@ if (url) {
 const fixtures = join(import.meta.dirname, "../../lib/fixtures/amazon");
 
 const setup = async () => {
-  const { handleImportRoute } = await import("../../netlify/lib/days/import-route");
-  const { qRaw, q } = await import("../../lib/db");
+  const { handleImportRoute } = await import("#netlify/lib/days/import-route");
+  const { qRaw, q } = await import("#lib/db");
   for (const t of ["purchase_updates", "purchases", "custom_values", "reading_items", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'finance'`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
@@ -35,9 +35,9 @@ const setup = async () => {
 
 test("Amazon export: orders, returns, prices encrypted, Days, Watch & read, idempotent, Undo", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { call, qRaw, q } = await setup();
-  const { bytesSource, findAmazonFiles, parseAmazonExport, batchMediaDays } = await import("../../lib/amazon-export");
-  const { savePurchase, listPurchases } = await import("../../lib/trips");
-  const { openStrict } = await import("../../lib/data-box");
+  const { bytesSource, findAmazonFiles, parseAmazonExport, batchMediaDays } = await import("#lib/amazon-export");
+  const { savePurchase, listPurchases } = await import("#lib/trips");
+  const { openStrict } = await import("#lib/data-box");
 
   const found = await findAmazonFiles(bytesSource(new Uint8Array(readFileSync(join(fixtures, "export.zip")))));
   const x = await parseAmazonExport(await Promise.all(found.map(async (f) => ({ name: f.name, kind: f.kind, text: await f.text() }))), { tz: "Europe/London", today: "2026-11-08" });

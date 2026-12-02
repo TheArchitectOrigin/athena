@@ -51,7 +51,7 @@ import {
   type RunWords,
 } from "../lib/collection-words";
 import type { Collection, Connector, RecipeId } from "../types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 import { sourceOf } from "./account-panels";
 
 /** What a collection's detail can ask of the page around it. Slice A passes the optional ones in. */

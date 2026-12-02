@@ -13,9 +13,9 @@ import { BOOT_MARKER, BOOT_SCRIPT } from "./appearance-boot";
 import { APPEARANCE_KEY } from "./appearance";
 import { ATHENA, BLOCKS, compileTheme, glow, paintCss, personalCss, readPersonal, safeValue, SYSTEM_FONT, type Paint } from "./theme-paint";
 import { BUILT_IN, PAINT_KEY, PERSONAL_KEY, REPAINTING, adoptThemeState, applyPaint, applyPersonal, chooseTheme, deleteOwnTheme, isTrying, saveOwnTheme, setPersonal, stopTrying, themeState, tryTheme } from "./theme";
-import { ATHENA_THEME_NAMES, readSharedTheme } from "../../../lib/theme-share";
+import { ATHENA_THEME_NAMES, readSharedTheme } from "#lib/theme-share";
 import { SAMPLE_ADDED_THEME } from "../db/sample-themes";
-import { COLOUR_KEYS, COLOUR_TOKEN, canonicalColour, closePairs, readTheme, type Theme } from "../../../lib/theme";
+import { COLOUR_KEYS, COLOUR_TOKEN, canonicalColour, closePairs, readTheme, type Theme } from "#lib/theme";
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 import athenaChart from "../themes/athena-chart.json";

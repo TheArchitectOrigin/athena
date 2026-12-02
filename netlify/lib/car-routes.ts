@@ -12,11 +12,11 @@
  * registrations come back to the owner's own app, and nowhere else.
  * runCarSync is the once-a-day read, from the reminders function.
  */
-import { getOwnerTimeZone } from "../../lib/db";
-import { zonedToday } from "../../lib/dates";
-import { addKeyWords, carCard, vehicleLabels, type CarCard, type CarState } from "../../lib/car";
-import { addVehicle, carsDue, CarInputError, refreshCars, removeVehicle, type CarPorts } from "../../lib/car-sync";
-import { carPorts, loadCarState } from "../../lib/car-store";
+import { getOwnerTimeZone } from "#lib/db";
+import { zonedToday } from "#lib/dates";
+import { addKeyWords, carCard, vehicleLabels, type CarCard, type CarState } from "#lib/car";
+import { addVehicle, carsDue, CarInputError, refreshCars, removeVehicle, type CarPorts } from "#lib/car-sync";
+import { carPorts, loadCarState } from "#lib/car-store";
 import { vehicleRegisters } from "./car-api";
 
 type Reply = (data: unknown, status?: number) => Response;

@@ -22,8 +22,8 @@
  * a phone and a laptop can want different sizes. They sit above any theme.
  */
 
-import { readTheme, readOwnThemes, readThemeChoice, newThemeId, type OwnTheme, type Theme, type ThemeChoice } from "../../../lib/theme";
-import { markChanged } from "../../../lib/theme-share";
+import { readTheme, readOwnThemes, readThemeChoice, newThemeId, type OwnTheme, type Theme, type ThemeChoice } from "#lib/theme";
+import { markChanged } from "#lib/theme-share";
 import { SAMPLE_ADDED_THEME, SAMPLE_THEMES_KEY, SAMPLE_WITHDRAWN_THEME } from "../db/sample-themes";
 import { isSampleMode, fetchSettings, saveThemeSetting } from "../db/api";
 import { repaint } from "./appearance";

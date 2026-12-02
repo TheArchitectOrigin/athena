@@ -18,7 +18,7 @@
  *
  * lib/capabilities/writes.test.ts lists every (source, write tool) pair, so a change that adds a write shows there.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { connectionFor } from "../sources/types";
 import { canDraft, DRAFT_TOOL } from "./mail";
 import { DOCUMENTS_WRITE_TOOLS } from "./documents";

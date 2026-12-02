@@ -12,7 +12,7 @@
  *
  * Providers: Google Docs (its own API, drive.file) and Notion (its MCP server, under a page the owner picks).
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 /** What a manifest says under `capabilities.documents`. Every string is shown to the owner. */
 export interface DocumentsInfo {

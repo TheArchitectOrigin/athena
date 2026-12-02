@@ -2,17 +2,17 @@
 // iCloud Calendar and Contacts over CalDAV and CardDAV, with fetch stubbed and iCloud-shaped replies (fixtures/icloud-dav.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { directAccountProblem, directFailure, directFor } from "../../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import { directAccountProblem, directFailure, directFor } from "#netlify/lib/connectors/direct";
 import { davRetryWaits, icloudHost, IcloudError } from "./dav";
 import { icloudCalendarChoices, openIcloud } from "./adapter";
 import { expandRule, occurrences, type IcalTime } from "./ical";
-import { eventCount, sameUpcoming } from "../../../netlify/lib/connectors/precheck";
+import { eventCount, sameUpcoming } from "#netlify/lib/connectors/precheck";
 import { oneOccurrence } from "./calendar";
-import * as F from "../../../netlify/lib/connectors/fixtures/icloud-dav";
-import { contactFill, contactsDirectory, matchContact } from "../../../netlify/lib/connectors/icloud-people";
-import type { OpenConnector } from "../../../netlify/lib/connectors/mcp-client";
+import * as F from "#netlify/lib/connectors/fixtures/icloud-dav";
+import { contactFill, contactsDirectory, matchContact } from "#netlify/lib/connectors/icloud-people";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 type Req = { method: string; url: string; body: string; depth?: string; auth?: string };
 type Reply = { status?: number; body?: string; location?: string };
@@ -337,7 +337,7 @@ test("precheck: list_events replies count as events", () => {
 });
 
 test("Meetings tells the agent to fill in attendees from a contacts source", async () => {
-  const { RECIPE_PROMPTS } = await import("../../../netlify/lib/connectors/recipes");
+  const { RECIPE_PROMPTS } = await import("#netlify/lib/connectors/recipes");
   assert.match(RECIPE_PROMPTS["calendar-meetings"], /search_contacts/);
   assert.match(RECIPE_PROMPTS["calendar-meetings"], /phone, birthday and company/);
 });

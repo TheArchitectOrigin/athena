@@ -17,7 +17,7 @@
  * answer: each thing with a link, and Undo, which archives it.
  */
 
-import { LIVE_ANSWERS_NOT_KEPT } from "../../../lib/answer-text";
+import { LIVE_ANSWERS_NOT_KEPT } from "#lib/answer-text";
 import { openDay } from "../lib/day-link";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
@@ -34,7 +34,7 @@ import { openItem } from "../lib/open-item";
 import { artImg } from "./art-img";
 import { findWho, whoMark } from "./ask-who";
 import type { AssistantChange, EntityKind } from "../types";
-import { joinList, type AnswerReply, type AnswerSource, type RelatedItem } from "../../../lib/answer-text";
+import { joinList, type AnswerReply, type AnswerSource, type RelatedItem } from "#lib/answer-text";
 import type { AskAnswer } from "../lib/ask";
 import { acted, generalNote, isGeneral, isWebSource, siteName, sourcesOf, type AskReply, type AskSource, type WebSource } from "../lib/ask-contract";
 import { FALLBACK_NOTE, fallbackCause, type FallbackCause } from "../lib/ask-fallback";
@@ -46,9 +46,9 @@ import { trackingReplyCard } from "./tracking";
 import { isPriceHistoryQuestion, samplePriceAnswer } from "../db/sample-trackers";
 import "../styles/answer.css";
 import "../styles/ask-receipt.css";
-import { dateFormat, locale as ownerLocale } from "../../../lib/region";
+import { dateFormat, locale as ownerLocale } from "#lib/region";
 
-export type { AnswerReply, AnswerTurn } from "../../../lib/answer-text";
+export type { AnswerReply, AnswerTurn } from "#lib/answer-text";
 export type { AskReply } from "../lib/ask-contract";
 export { answerHistory } from "../lib/ask-history";
 

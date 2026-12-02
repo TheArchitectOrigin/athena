@@ -2,7 +2,7 @@
 // AI models, and run through it until the owner adds a maker's own key on its page), and it's the built-in listening
 // source: it writes down dictation and spoken questions with Gemini (./listen.ts). It can't listen live, so Talk needs
 // another source.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "netlify-ai",

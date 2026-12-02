@@ -15,8 +15,8 @@
  * Pure: the reading and saving are passed in, so the tests need no network
  * or database.
  */
-import { addDays } from "../../../lib/dates";
-import type { HomeDayFigures } from "../../../lib/money";
+import { addDays } from "#lib/dates";
+import type { HomeDayFigures } from "#lib/money";
 
 /** Two years: rolling 12 months against the 12 before, and the same month last year, both priced. */
 export const OCTOPUS_HISTORY_MONTHS = 24;

@@ -20,16 +20,16 @@ if (url) {
 }
 
 async function call(path: string, token = "master-token-for-tests") {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const res = await api(new Request(`https://athena.test/api${path}`, { method: "GET", headers: { Authorization: `Bearer ${token}` } }), {} as never);
   return { status: res.status, json: (await res.json()) as Record<string, unknown> };
 }
 
 test("Music: sealed listened entries grouped by artist and album, per period, with the span before", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { writeEntries } = await import("../../../lib/days");
-  const { zonedToday } = await import("../../../lib/dates");
-  const { tasteProfile } = await import("../../../lib/taste");
+  const { qRaw } = await import("#lib/db");
+  const { writeEntries } = await import("#lib/days");
+  const { zonedToday } = await import("#lib/dates");
+  const { tasteProfile } = await import("#lib/taste");
   for (const t of ["day_files", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
 
@@ -97,7 +97,7 @@ test("Music: sealed listened entries grouped by artist and album, per period, wi
   assert.equal((await call("/life/music?period=month", "wrong-token")).status, 401);
 
   // ---- when: plays per hour, written, reloaded and filled in ----
-  const { fillEntryHours, readEntry } = await import("../../../lib/days");
+  const { fillEntryHours, readEntry } = await import("#lib/days");
   const hrs = (h: Record<number, number>) => Array.from({ length: 24 }, (_, i) => h[i] ?? 0);
   // A history load wrote Tidal Hours on the 1st without times; loading again brings them, count untouched, no new row.
   const before = (await qRaw<{ n: string }>(`SELECT count(*) AS n FROM day_entries`))[0].n;
@@ -136,10 +136,10 @@ test("Music: sealed listened entries grouped by artist and album, per period, wi
 });
 
 test("Music genres: the book sealed in one settings row, folded into families on read, lookups only after the reply", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { writeEntries } = await import("../../../lib/days");
-  const { zonedToday } = await import("../../../lib/dates");
-  const { saveGenres, loadGenreBook, GENRES_KEY } = await import("../../../lib/music-genre-store");
+  const { qRaw } = await import("#lib/db");
+  const { writeEntries } = await import("#lib/days");
+  const { zonedToday } = await import("#lib/dates");
+  const { saveGenres, loadGenreBook, GENRES_KEY } = await import("#lib/music-genre-store");
   for (const t of ["day_files", "day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM settings WHERE key = $1`, [GENRES_KEY]);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
@@ -161,7 +161,7 @@ test("Music genres: the book sealed in one settings row, folded into families on
 
   // The lookup is handed only the artists not known yet, and only through waitUntil (after the reply).
   // Nothing leaves the machine: no Spotify account, and MusicBrainz is stubbed at fetch.
-  const { artDeps } = await import("../../../lib/art");
+  const { artDeps } = await import("#lib/art");
   const was = { fetch: artDeps.fetch, assertPublic: artDeps.assertPublic };
   const sent: string[] = [];
   artDeps.assertPublic = async () => undefined;
@@ -172,7 +172,7 @@ test("Music genres: the book sealed in one settings row, folded into families on
     return new Response(JSON.stringify({ artists: [{ name: "Bicep", score: 100, tags: [{ name: "electronic", count: 4 }, { name: "house", count: 2 }] }] }), { headers: { "content-type": "application/json" } });
   };
   const asked: Promise<unknown>[] = [];
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const res = await api(new Request("https://athena.test/api/life/music?period=month", { headers: { Authorization: "Bearer master-token-for-tests" } }), { waitUntil: (p: Promise<unknown>) => void asked.push(p) } as never);
   const m = (await res.json()) as { genres: { now: { genres: Array<{ genre: string; plays: number }>; known: number }; covered: number; learning: number } };
   assert.deepEqual(m.genres.now.genres, [
@@ -202,13 +202,13 @@ test("Music genres: the book sealed in one settings row, folded into families on
 });
 
 test("Music covers: plays with none get their album's from Deezer after the reply, an artist with none their best-known album's", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { writeEntries } = await import("../../../lib/days");
-  const { zonedToday } = await import("../../../lib/dates");
+  const { qRaw } = await import("#lib/db");
+  const { writeEntries } = await import("#lib/days");
+  const { zonedToday } = await import("#lib/dates");
   const sharp = (await import("sharp")).default;
   const { BlobsServer } = await import("@netlify/blobs/server");
   const { getStore } = await import("@netlify/blobs");
-  const A = await import("../../../lib/art");
+  const A = await import("#lib/art");
   const dir = mkdtempSync(join(tmpdir(), "athena-blobs-"));
   const server = new BlobsServer({ directory: dir, token: "blobs-token" });
   const { port } = await server.start();
@@ -242,7 +242,7 @@ test("Music covers: plays with none get their album's from Deezer after the repl
       if (id && images[id]) return new Response(new Uint8Array(images[id]), { headers: { "content-type": "image/jpeg" } });
       return new Response("not found", { status: 404 });
     };
-    const api = (await import("../../functions/api")).default;
+    const api = (await import("#netlify/functions/api")).default;
     type Page = { top_artists: Array<{ name: string; art?: { id: string } }>; top_albums: Array<{ title: string; art?: { id: string } }> };
     const load = async (waitUntil?: (p: Promise<unknown>) => void) => (await (await api(new Request("https://athena.test/api/life/music?period=month", { headers: { Authorization: "Bearer master-token-for-tests" } }), (waitUntil ? { waitUntil } : {}) as never)).json()) as Page;
 

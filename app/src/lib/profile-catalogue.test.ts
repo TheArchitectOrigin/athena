@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as server from "../../../lib/profile";
+import * as server from "#lib/profile";
 import * as app from "./profile-catalogue";
 import type { Fact } from "../types";
 

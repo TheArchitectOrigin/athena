@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Context } from "@netlify/server";
-import { onServer } from "../../../lib/ai";
+import { onServer } from "#lib/ai";
 import { runHost } from "../assistant/host";
 import { handleAssistant } from "./assistant";
 

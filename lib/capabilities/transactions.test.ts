@@ -2,9 +2,9 @@
 // The transactions contract: units from Intl (never ÷100, never pounds by default), records, and the registry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { capabilityOf } from "../../netlify/lib/sources";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { capabilityOf } from "#netlify/lib/sources";
 import { formatMinor, isCurrency, minorDigits, moneyTxnProblem, parseMinor, toMajor, toMinor, transactionsCapabilityProblems } from "./transactions";
 import { isHomeProvider, isSealedSync } from "./home";
 import { exactMoney } from "../recurring";

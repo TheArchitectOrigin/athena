@@ -18,11 +18,11 @@
  * Watch history isn't in the API (closed to apps in 2016); it comes from
  * the Takeout import (./history.ts).
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import type { EntryInput } from "../../lib/days";
-import type { WatchReadInput } from "../../lib/watch-read-sync";
-import type { BackfillStream, HistoryBackfill } from "../../netlify/lib/connectors/backfill";
-import { local, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import type { EntryInput } from "#lib/days";
+import type { WatchReadInput } from "#lib/watch-read-sync";
+import type { BackfillStream, HistoryBackfill } from "#netlify/lib/connectors/backfill";
+import { local, ServiceError } from "#netlify/lib/connectors/feeds-shared";
 
 type Get = <T>(path: string, params: Record<string, string | number | undefined>) => Promise<T>;
 

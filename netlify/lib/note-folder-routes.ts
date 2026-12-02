@@ -9,8 +9,8 @@
  *
  * A note's own folder is set on the note: PATCH /api/notes/:id { folder_id }.
  */
-import { AthenaInputError } from "../../lib/db";
-import { createFolder, deleteFolder, folderCounts, listFolders, updateFolder } from "../../lib/note-folders";
+import { AthenaInputError } from "#lib/db";
+import { createFolder, deleteFolder, folderCounts, listFolders, updateFolder } from "#lib/note-folders";
 
 type Reply = (data: unknown, status?: number) => Response;
 

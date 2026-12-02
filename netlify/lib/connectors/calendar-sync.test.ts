@@ -5,8 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attendeeOf, calendarSyncLine, coveredByCalendar, eventNote, moved, saveInput, skipReason, unchanged } from "./calendar-sync";
-import { calendarSyncLine as appLine } from "../../../app/src/lib/collection-words";
-import { eventsLeftToCalendar } from "../../../app/src/lib/connectors-ui";
+import { calendarSyncLine as appLine } from "#app/lib/collection-words";
+import { eventsLeftToCalendar } from "#app/lib/connectors-ui";
 
 test("attendee lines: name and email, tags, replies, and what isn't a person", () => {
   assert.deepEqual(attendeeOf("Priya Shah <priya@example.com> (organiser): accepted"), { name: "Priya Shah", email: "priya@example.com", you: false, declined: false });

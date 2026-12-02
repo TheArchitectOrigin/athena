@@ -11,11 +11,11 @@
  *
  * Nothing here reads or returns a secret's value.
  */
-import { dataKeyConfigured, dataKeyProblem, currentKeyId } from "../../lib/data-box";
-import { getEncryptionSetting, q } from "../../lib/db";
-import { aiConfigured } from "../../lib/ai";
-import { secretBoxConfigured } from "../../lib/secret-box";
-import { validSiteSession } from "../../lib/site-session";
+import { dataKeyConfigured, dataKeyProblem, currentKeyId } from "#lib/data-box";
+import { getEncryptionSetting, q } from "#lib/db";
+import { aiConfigured } from "#lib/ai";
+import { secretBoxConfigured } from "#lib/secret-box";
+import { validSiteSession } from "#lib/site-session";
 import {
   applyGuideChange,
   GUIDE_KEY,
@@ -28,7 +28,7 @@ import {
   type GuideProgress,
   type SetupStatus,
   type SiteChecks,
-} from "../../lib/setup-guide";
+} from "#lib/setup-guide";
 
 type Reply = (data: unknown, status?: number) => Response;
 

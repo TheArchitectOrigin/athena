@@ -5,8 +5,8 @@
  *  - GET /api/patterns?window=30|90|365&outcome=sleep,deep,mood,steps,resting_hr   → PatternsReply
  *  - GET /api/patterns/digest                                                        → WeeklyDigest
  */
-import { DataBoxError } from "../../../lib/data-box";
-import { getPatterns, getWeeklyDigest, isOutcome, isWindow, type PatternWindow } from "../../../lib/patterns-data";
+import { DataBoxError } from "#lib/data-box";
+import { getPatterns, getWeeklyDigest, isOutcome, isWindow, type PatternWindow } from "#lib/patterns-data";
 
 type Json = (data: unknown, status?: number) => Response;
 

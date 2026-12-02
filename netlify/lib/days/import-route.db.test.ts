@@ -22,7 +22,7 @@ function zip(dir: string, prefix = ""): Array<{ name: string; text: string }> {
 
 const setup = async () => {
   const { handleImportRoute } = await import("./import-route");
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   for (const t of ["day_entries", "day_files", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND source = 'bearable'`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.file-%'`);
@@ -39,12 +39,12 @@ const setup = async () => {
 
 test("backfill imports: idempotent, sealed, and the owner's mood wins", { skip: !url }, async () => {
   const { call, qRaw } = await setup();
-  const { patchDay, getDay } = await import("../../../lib/days");
-  const { parseLoopExport } = await import("../../../lib/loop-csv");
-  const { parseDaylio } = await import("../../../lib/daylio-csv");
-  const { parseBearable } = await import("../../../lib/bearable-csv");
-  const { parseOvercast } = await import("../../../lib/overcast-opml");
-  const { parseTfl } = await import("../../../lib/tfl-csv");
+  const { patchDay, getDay } = await import("#lib/days");
+  const { parseLoopExport } = await import("#lib/loop-csv");
+  const { parseDaylio } = await import("#lib/daylio-csv");
+  const { parseBearable } = await import("#lib/bearable-csv");
+  const { parseOvercast } = await import("#lib/overcast-opml");
+  const { parseTfl } = await import("#lib/tfl-csv");
   const now = { today: "2026-11-07" };
 
   assert.equal((await call("GET", "/import/strava")).status, 404);
@@ -117,7 +117,7 @@ test("backfill imports: idempotent, sealed, and the owner's mood wins", { skip: 
   assert.ok(commute.every((e) => e.group === "commute" && e.kind === "other"));
 
   // A hidden entry stays hidden on re-import.
-  const { hideEntry } = await import("../../../lib/days");
+  const { hideEntry } = await import("#lib/days");
   await hideEntry(commute[0].id);
   assert.equal((await call("POST", "/import/tfl", { days: tfl.days })).json.added, 0);
   assert.equal((await getDay("2026-11-03"))!.entries.filter((e) => e.source === "tfl").length, 2);

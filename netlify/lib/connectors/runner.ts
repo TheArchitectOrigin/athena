@@ -20,13 +20,13 @@
  *    (athena_archive_collected) reaches only records this collection wrote;
  *  - caps on turns, wall-clock time and notes written per run.
  */
-import { eventTwin } from "../../../lib/event-twins";
-import { collectedKind, emitTeamEvent, facetsOf } from "../../../lib/team-events";
-import { noteAdded } from "../../../lib/note-events";
-import { rejectedTool } from "../../../lib/ai";
-import { clientFor } from "../../../lib/llm";
-import { fallbackRef, resolveJobModel } from "../../../lib/models";
-import { ANY_OBJECT } from "../../../lib/ask-tool-pick";
+import { eventTwin } from "#lib/event-twins";
+import { collectedKind, emitTeamEvent, facetsOf } from "#lib/team-events";
+import { noteAdded } from "#lib/note-events";
+import { rejectedTool } from "#lib/ai";
+import { clientFor } from "#lib/llm/index";
+import { fallbackRef, resolveJobModel } from "#lib/models";
+import { ANY_OBJECT } from "#lib/ask-tool-pick";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import {
@@ -53,7 +53,7 @@ import {
   type BlockedAccount,
   type Collection,
   type Connector,
-} from "../../../lib/connectors";
+} from "#lib/connectors";
 import {
   createNote,
   getConnections,
@@ -76,52 +76,52 @@ import {
   PAGE_TYPES,
   type ArchivableKind,
   type PageType,
-} from "../../../lib/db";
+} from "#lib/db";
 import { createHash } from "node:crypto";
-import { signal } from "../../../lib/proactive/signals";
-import { addFact, ASSET_KINDS, findAsset, logInteraction, propose, upsertAsset, upsertCommitment, type AssetKind } from "../../../lib/memory";
-import { emailIdOf, mailFrom, type SuggestionEmail } from "../../../lib/suggestion-similar";
-import { isMailSource } from "../../../lib/capabilities/mail";
-import { isCalendarSource } from "../../../lib/capabilities/calendar";
-import { saveBooking, savePurchase } from "../../../lib/trips";
-import { saveReceipt } from "../../../lib/receipts-save";
+import { signal } from "#lib/proactive/signals";
+import { addFact, ASSET_KINDS, findAsset, logInteraction, propose, upsertAsset, upsertCommitment, type AssetKind } from "#lib/memory";
+import { emailIdOf, mailFrom, type SuggestionEmail } from "#lib/suggestion-similar";
+import { isMailSource } from "#lib/capabilities/mail";
+import { isCalendarSource } from "#lib/capabilities/calendar";
+import { saveBooking, savePurchase } from "#lib/trips";
+import { saveReceipt } from "#lib/receipts-save";
 import { RECEIPT_TOOL, receiptInput } from "./receipt-tool";
-import { BOOKING_LABEL, PURCHASE_LABEL, purchaseName, tripLabel } from "../../../lib/trip-text";
-import { collectionSource, presetFor } from "../../../lib/connector-presets";
-import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "../../../lib/dates";
-import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../../lib/push";
-import { inQuietHours } from "../../../lib/nudges";
+import { BOOKING_LABEL, PURCHASE_LABEL, purchaseName, tripLabel } from "#lib/trip-text";
+import { collectionSource, presetFor } from "#lib/connector-presets";
+import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "#lib/dates";
+import { loadNotificationPrefs, pushConfigured, sendToAll } from "#lib/push";
+import { inQuietHours } from "#lib/nudges";
 import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
 import { metricsFor, writeActivityMetrics } from "./activity-metrics";
 export { WATCH_READ_RULE } from "./recipes";
-import { styleProblems } from "../../../lib/writing-style";
-import { fillRegionWords } from "../../../lib/region";
-import { carrierExamples } from "../../../lib/carriers";
-import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "../../../lib/todo-details";
-import { withoutPlaces } from "../../../lib/places-line";
-import { syncPlaces } from "../../../sources/swarm/sync";
+import { styleProblems } from "#lib/writing-style";
+import { fillRegionWords } from "#lib/region";
+import { carrierExamples } from "#lib/carriers";
+import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "#lib/todo-details";
+import { withoutPlaces } from "#lib/places-line";
+import { syncPlaces } from "#sources/swarm/sync";
 import { syncMoneyHome } from "./money-sync";
 import { runHome } from "../home/home-run";
 import { homeAccounts } from "../home/home-accounts";
-import { syncPlaylists } from "../../../sources/spotify/playlists";
-import { isSealedSync } from "../../../lib/capabilities/home";
-import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
-import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
-import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";
+import { syncPlaylists } from "#sources/spotify/playlists";
+import { isSealedSync } from "#lib/capabilities/home";
+import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "#lib/health";
+import { HEALTH_DAY_SOURCES } from "#lib/capabilities/health";
+import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "#lib/days";
 import { runWorkSync } from "./work-sync";
 import { runCalendarSync, withoutCoveredSync } from "./calendar-sync";
 import { activitySources, addRatings, applyRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
-import { artStorable, fillDayArt } from "../../../lib/art";
+import { artStorable, fillDayArt } from "#lib/art";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { contactsDirectory, type ContactsDirectory } from "./icloud-people";
 import { lastGoodRun, precheck } from "./precheck";
-import { fromCalendar, syncAnswerOnly, syncRsvp, type CalendarInvite } from "../../../lib/rsvp";
-import { calibrated, guardText } from "../../../lib/jev";
-import { SYNC_KINDS, SYNC_SOURCES, syncWatchRead } from "../../../lib/watch-read-sync";
-import { copyTripItAccounts } from "../../../sources/tripit/trips";
-import { checkBudget, isBudgetUnchecked, recordUsage } from "../../../lib/spend";
-import { errorDetail, stackLines } from "../../../lib/error-detail";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { fromCalendar, syncAnswerOnly, syncRsvp, type CalendarInvite } from "#lib/rsvp";
+import { calibrated, guardText } from "#lib/jev";
+import { SYNC_KINDS, SYNC_SOURCES, syncWatchRead } from "#lib/watch-read-sync";
+import { copyTripItAccounts } from "#sources/tripit/trips";
+import { checkBudget, isBudgetUnchecked, recordUsage } from "#lib/spend";
+import { errorDetail, stackLines } from "#lib/error-detail";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 /** Read by Athena's own syncs and sealed, never by Claude: a manifest that says `sealed`, and the banks and the meter. */
 const readByAthena = (provider: string): boolean => SOURCE_MANIFESTS.some((m) => m.id === provider && m.sealed) || isSealedSync(provider);

@@ -1,7 +1,7 @@
 // The Life log recipe and the manifests that name its rules (lifeLog.rule).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
 
 test("every manifest's lifeLog.rule starts a rule in the Life log recipe, and goes once the source is written whole", () => {

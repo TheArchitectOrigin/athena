@@ -1,8 +1,8 @@
 // TfL: its key check (netlify/lib/connectors/live-travel-direct.ts keyAdapter), the Journey Planner in London
 // (transit.route) and line status (transit.lines), both in ./api.ts. And the journey history import: each journey
 // as an entry in the day's commute group (./importer.ts).
-import { defineServer } from "../../netlify/lib/sources";
-import { keyAdapter } from "../../netlify/lib/connectors/live-travel-direct";
+import { defineServer } from "#netlify/lib/sources";
+import { keyAdapter } from "#netlify/lib/connectors/live-travel-direct";
 import { tflCheck, tflLines, tflRoute } from "./api";
 import { tflImporter } from "./importer";
 import manifest from "./manifest";

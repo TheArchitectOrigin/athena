@@ -20,12 +20,12 @@ import { isSampleMode, createNote } from "../db/api";
 import { loadModels } from "../db/models";
 import { pictureModelFor } from "../db/ask-pictures";
 import { notesSnapshot } from "../db/data";
-import { DEFAULT_MODELS, sameRef, type ModelRef } from "../../../lib/model-types";
-import { fellBackLine, modelLabel } from "../../../lib/model-label";
+import { DEFAULT_MODELS, sameRef, type ModelRef } from "#lib/model-types";
+import { fellBackLine, modelLabel } from "#lib/model-label";
 import { SAMPLE_GEMINI } from "../db/sample-models";
 import type { AskFile } from "../types";
 import "../styles/ask-picture.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 /** A picture in a reply (lib/images.ts MadePicture), and where the owner has put it since. */
 export interface ShownPicture {

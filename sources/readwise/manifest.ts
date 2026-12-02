@@ -1,5 +1,5 @@
 // Readwise: what the owner highlights as they read, with their own access token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const READWISE_API_URL = "https://readwise.io/api/v2";
 

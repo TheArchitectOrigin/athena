@@ -1,6 +1,6 @@
 // Run: npx tsx --test sources/tfl/tfl.test.ts
 // TfL against the transit contract kits (lib/capabilities/transit.test-kit.ts), on made-up answers.
-import { linesContract, routeContract } from "../../lib/capabilities/transit.test-kit";
+import { linesContract, routeContract } from "#lib/capabilities/transit.test-kit";
 import { tflLines, tflRoute } from "./api";
 import manifest from "./manifest";
 

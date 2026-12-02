@@ -1,5 +1,5 @@
 // Loop Habit Tracker (Android): no account. Its export is read on the device (sources/loop/importer.ts).
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "loop",

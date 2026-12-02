@@ -8,7 +8,7 @@
 import { h } from "../lib/dom";
 import { habitTick } from "./habit-tick";
 import { loadHabitsOn, onHabitsChange, type HabitsOn } from "../db/habits";
-import { isDone } from "../../../lib/habit-rules";
+import { isDone } from "#lib/habit-rules";
 
 /** "4 in a row", "3 weeks running", "2 of 3 this week". */
 export function streakAside(d: { streak: number; streak_unit: "day" | "week"; week_done?: number }, perWeek: number | null): string | null {

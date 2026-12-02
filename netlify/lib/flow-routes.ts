@@ -22,15 +22,15 @@
  * /api/flows/draft and /api/flows/suggestions are drafting's and suggestions' (null here, so their routes answer).
  * Behind the same bearer token as the rest of the API.
  */
-import { AthenaInputError, q } from "../../lib/db";
-import { FLOW_LIMITS, type Flow, type FlowListResponse, type FlowRun } from "../../lib/flow-types";
-import { flowCatalog } from "../../lib/flow-catalog";
-import { createFlow, deleteFlow, getFlow, getRun, insertRun, latestRuns, listFlows, listRuns, saveRun, setFlowAssistant, updateFlow } from "../../lib/flows";
-import { settleRun, stopRun, type FlowEffects, type Settle } from "../../lib/flow-run";
-import { clip } from "../../lib/flow-steps";
-import type { EventFilter } from "../../lib/team-types";
-import type { TeamEventRow } from "../../lib/team-events";
-import { unansweredWords } from "../../lib/flow-share";
+import { AthenaInputError, q } from "#lib/db";
+import { FLOW_LIMITS, type Flow, type FlowListResponse, type FlowRun } from "#lib/flow-types";
+import { flowCatalog } from "#lib/flow-catalog";
+import { createFlow, deleteFlow, getFlow, getRun, insertRun, latestRuns, listFlows, listRuns, saveRun, setFlowAssistant, updateFlow } from "#lib/flows";
+import { settleRun, stopRun, type FlowEffects, type Settle } from "#lib/flow-run";
+import { clip } from "#lib/flow-steps";
+import type { EventFilter } from "#lib/team-types";
+import type { TeamEventRow } from "#lib/team-events";
+import { unansweredWords } from "#lib/flow-share";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -51,7 +51,7 @@ const stepIdOf = (b: Record<string, unknown>): string => {
 
 /** The newest team_events row that matches a trigger's filter, for a try (team_events keeps seven days). */
 async function lastMatching(f: EventFilter): Promise<TeamEventRow | null> {
-  const { matchesFilter, toEventRow } = await import("../../lib/team-triggers");
+  const { matchesFilter, toEventRow } = await import("#lib/team-triggers");
   // q, not qRaw: facets are sealed (lib/team-events.ts); toEventRow parses them.
   const rows = (await q<Parameters<typeof toEventRow>[0]>(`SELECT id, kind, ref_id, ref_kind, facets, created_at FROM team_events ORDER BY id DESC LIMIT 1000`)).map(toEventRow);
   return rows.find((r) => matchesFilter(f, { kind: r.kind, facets: r.facets })) ?? null;
@@ -59,17 +59,17 @@ async function lastMatching(f: EventFilter): Promise<TeamEventRow | null> {
 
 /** What a run starts from: Run now's words and values, or a try's on the last thing that matched, with the values a real run would get. */
 async function startFrom(flow: Flow, dry: boolean, tz: string, now: Date): Promise<{ label: string; values: Record<string, unknown>; event_ids?: string[] }> {
-  const { pickValues, scheduleValues, eventValues } = await import("../../lib/flow-triggers");
+  const { pickValues, scheduleValues, eventValues } = await import("#lib/flow-triggers");
   if (flow.trigger.kind === "schedule") return { label: dry ? "A try, as if it were today" : "Run now", values: pickValues(flow.trigger, scheduleValues(now, tz)) };
   if (flow.trigger.kind === "manual") {
-    const { zonedToday } = await import("../../lib/dates");
+    const { zonedToday } = await import("#lib/dates");
     return { label: "Run now", values: { date: zonedToday(now, tz) } };
   }
   if (!dry) return { label: "Run now", values: {} };
   if (flow.trigger.kind === "event") {
     const ev = await lastMatching(flow.trigger.event);
     if (!ev) throw new AthenaInputError("Nothing has matched this trigger in the last week, so there's nothing to try it on yet.");
-    const [{ runLabel }, { dbItemValues }] = await Promise.all([import("../../lib/team-run"), import("../../lib/flow-triggers-db")]);
+    const [{ runLabel }, { dbItemValues }] = await Promise.all([import("#lib/team-run"), import("#lib/flow-triggers-db")]);
     const more = await dbItemValues(ev).catch(() => ({}));
     return { label: `A try on: ${runLabel(null, [ev])}`, values: pickValues(flow.trigger, { ...eventValues([ev]), ...more }), event_ids: [ev.id] };
   }
@@ -164,7 +164,7 @@ export async function handleFlowRoutes(req: Request, segments: string[], body: (
   if (third === "hand") {
     const b = (await body()) ?? {};
     const want = b.assistant_id;
-    const { createAssistant, listAssistants } = await import("../../lib/team");
+    const { createAssistant, listAssistants } = await import("#lib/team");
     let assistantId: string;
     if (want === "new") {
       // A fresh seed gives it a name, a face and a voice; its job says what it's for.
@@ -183,8 +183,8 @@ export async function handleFlowRoutes(req: Request, segments: string[], body: (
 
   if (third === "export") {
     const b = (await body()) ?? {};
-    const { exportFlowFor, flowZip } = await import("../../lib/flow-share-store");
-    const { ownHosts } = await import("../../lib/team-share-store");
+    const { exportFlowFor, flowZip } = await import("#lib/flow-share-store");
+    const { ownHosts } = await import("#lib/team-share-store");
     const made = await exportFlowFor(flow.id, { body: b, hosts: ownHosts(new URL(req.url).origin) });
     if (b.download !== true) return json(made);
     if (made.findings.length || made.blocked.length) return json({ error: made.blocked.length ? "A step can't be shared yet. See the sheet for which." : "Check what's flagged first: edit it out, or say it's fine to share.", findings: made.findings, blocked: made.blocked }, 409);

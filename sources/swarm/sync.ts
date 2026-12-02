@@ -12,11 +12,11 @@
  *  3. Spends what's left of its budget naming days still waiting
  *     (Nominatim, one lookup a second) and filling in their weather.
  */
-import { qRaw } from "../../lib/db";
-import { addDays, zonedToInstant, zonedToday } from "../../lib/dates";
-import { localDay } from "../../lib/places-timeline";
-import { nameWaitingDays, saveCheckins, type Checkin } from "../../lib/places-visits";
-import { callTool, type OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { qRaw } from "#lib/db";
+import { addDays, zonedToInstant, zonedToday } from "#lib/dates";
+import { localDay } from "#lib/places-timeline";
+import { nameWaitingDays, saveCheckins, type Checkin } from "#lib/places-visits";
+import { callTool, type OpenConnector } from "#netlify/lib/connectors/mcp-client";
 import type { SwarmCheckin } from "./adapter";
 
 export const RECENT_DAYS = 3;

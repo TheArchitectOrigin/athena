@@ -3,7 +3,7 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { revokeSignIn } from "./revoke";
-import type { ConnectorSecrets } from "../../../lib/connectors";
+import type { ConnectorSecrets } from "#lib/connectors";
 
 const realFetch = globalThis.fetch;
 const realWarn = console.warn;

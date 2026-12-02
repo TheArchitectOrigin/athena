@@ -14,10 +14,10 @@ import { confirmDialog } from "./confirm";
 import { forgetGroceryHistory, loadGroceryHistory, loadRecipePrefs, saveRecipePrefs } from "../db/recipes";
 import { plural } from "../lib/format";
 import "../styles/life.css";
-import { DEFAULT_PANTRY } from "../../../lib/grocery";
-import type { UnitSystem } from "../../../lib/recipe-units";
+import { DEFAULT_PANTRY } from "#lib/grocery";
+import type { UnitSystem } from "#lib/recipe-units";
 import "../styles/recipes.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export function recipeSettingsSection(): { el: HTMLElement; destroy: () => void } {
   let pantry: string[] = [];

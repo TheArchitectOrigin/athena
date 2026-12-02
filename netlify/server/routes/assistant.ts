@@ -15,11 +15,11 @@
  *  - Connected accounts stay open between answers (../assistant/warm-sources.ts).
  */
 import { onShutdown, type Context } from "@netlify/server";
-import api from "../../functions/api";
-import { askContext } from "../../../lib/ask-context";
-import { listConnectors } from "../../../lib/connectors";
-import { answerSourcesWith, useAnswerSources } from "../../lib/connectors/answer-sources";
-import { primeTravelKeys } from "../../lib/travel-key";
+import api from "#netlify/functions/api";
+import { askContext } from "#lib/ask-context";
+import { listConnectors } from "#lib/connectors";
+import { answerSourcesWith, useAnswerSources } from "#netlify/lib/connectors/answer-sources";
+import { primeTravelKeys } from "#netlify/lib/travel-key";
 import { runHost } from "../assistant/host";
 import { createRuns, RunUnchecked } from "../assistant/runs";
 import { blobRunStore, probeBlobs } from "../assistant/store";

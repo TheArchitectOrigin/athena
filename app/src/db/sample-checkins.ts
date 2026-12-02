@@ -16,10 +16,10 @@
  * the server's would (lib/checkin-share.ts joinSharedCheckins).
  */
 
-import { DEFAULT_CHECKIN_SETTINGS, ownMirror, PRESET_QUESTIONS, type Checkin, type CheckinKind, type CheckinQuestion, type CheckinSet, type CheckinSettings, type CheckinSettingsView, type CheckinSummary, type CheckinTrends, type CheckinValue, type DeeperReply, type ScaleValue } from "../../../lib/checkin-types";
-import { askable, joinSharedCheckins, removeSetFrom, readSharedCheckins, type SharedCheckins } from "../../../lib/checkin-share";
-import { journalSection, swapJournalSection } from "../../../lib/checkin-journal";
-import { trendsOf } from "../../../lib/checkin-trends";
+import { DEFAULT_CHECKIN_SETTINGS, ownMirror, PRESET_QUESTIONS, type Checkin, type CheckinKind, type CheckinQuestion, type CheckinSet, type CheckinSettings, type CheckinSettingsView, type CheckinSummary, type CheckinTrends, type CheckinValue, type DeeperReply, type ScaleValue } from "#lib/checkin-types";
+import { askable, joinSharedCheckins, removeSetFrom, readSharedCheckins, type SharedCheckins } from "#lib/checkin-share";
+import { journalSection, swapJournalSection } from "#lib/checkin-journal";
+import { trendsOf } from "#lib/checkin-trends";
 import { pickPlan } from "../components/checkin-rules";
 import { localToday } from "../lib/time";
 

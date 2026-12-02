@@ -6,8 +6,8 @@ import { ApiError, getToken, isSampleMode, request } from "./api";
 import { createAssistant, listTeam } from "./team";
 import { sampleAssignments } from "./sample-assignments";
 import { teamFull } from "../team/assign-words";
-import { MAX_ASSISTANTS, type TeamAssistant } from "../../../lib/team-types";
-import type { Assignment, Checkpoint, DocumentFile, KeptAssistant, Lineup, StageAnswer, Suggestions } from "../../../lib/assignment-types";
+import { MAX_ASSISTANTS, type TeamAssistant } from "#lib/team-types";
+import type { Assignment, Checkpoint, DocumentFile, KeptAssistant, Lineup, StageAnswer, Suggestions } from "#lib/assignment-types";
 
 export type { Assignment, Lineup };
 

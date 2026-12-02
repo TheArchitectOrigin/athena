@@ -1,5 +1,5 @@
 // Slack: its MCP server, read through the tools the owner switches on, and a chat service for handles and drafts.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { slackChat, slackDrafts } from "./chat";
 
 export default defineSource({

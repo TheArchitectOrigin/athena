@@ -8,7 +8,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { blankRanges } from "../../../lib/templates";
+import { blankRanges } from "#lib/templates";
 
 const key = new PluginKey("template-blanks");
 

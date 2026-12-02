@@ -5,11 +5,11 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import * as F from "./fixtures/life-recorded";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { readOctopusTariffs } from "../../../sources/octopus/adapter";
-import { octopusAddress } from "../../../sources/octopus/meters";
-import { homeDays } from "../../../lib/money";
-import { houseEnergy, homeMonths } from "../../../lib/house";
-import { priceDay } from "../../../lib/tariff";
+import { readOctopusTariffs } from "#sources/octopus/adapter";
+import { octopusAddress } from "#sources/octopus/meters";
+import { homeDays } from "#lib/money";
+import { houseEnergy, homeMonths } from "#lib/house";
+import { priceDay } from "#lib/tariff";
 
 beforeEach(() => {
   lifeRetryWaits.ms = [1, 1];

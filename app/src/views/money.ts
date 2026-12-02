@@ -19,9 +19,9 @@ import { brandLogo } from "../components/brand-logo";
 import { showToast } from "../components/toast";
 import { CATEGORY_WORDS, loadMoney, loadRegular, loadSpending, markRegular, money, removeSpending, type ManualPayment, type Money, type MoneyMonth, type RegularPayment, type RegularPayments } from "../db/life";
 import { openSpendingSheet } from "../components/spending-sheet";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { ViewId } from "../components/nav";
-import { exactMoney } from "../../../lib/recurring";
+import { exactMoney } from "#lib/recurring";
 import { pageHead } from "../components/page-head";
 
 const monthName = (m: string, year = false) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });

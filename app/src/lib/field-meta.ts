@@ -4,7 +4,7 @@
  */
 
 import type { IconName } from "../components/icons";
-import { FIELD_TYPE_INFO, customKindId, isCustomKind, type CustomField, type FieldKind, type FieldType } from "../../../lib/custom-field-rules";
+import { FIELD_TYPE_INFO, customKindId, isCustomKind, type CustomField, type FieldKind, type FieldType } from "#lib/custom-field-rules";
 import { kindById } from "../db/custom-kinds";
 import { kindIcon } from "./entity-icon";
 

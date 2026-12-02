@@ -1,8 +1,8 @@
 // Open Library: covers by ISBN or title, a book's details, and the art and metadata contracts on made-up answers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { artContract } from "../../lib/capabilities/art.test-kit";
-import { metadataContract } from "../../lib/capabilities/metadata.test-kit";
+import { artContract } from "#lib/capabilities/art.test-kit";
+import { metadataContract } from "#lib/capabilities/metadata.test-kit";
 import { art, coverOf, metadata, openLibraryMeta } from "./lookups";
 import manifest from "./manifest";
 

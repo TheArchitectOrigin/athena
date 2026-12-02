@@ -18,12 +18,12 @@
  * Only the artist's name is sent: a performer, not one of the owner's
  * contacts (docs: security/outside-services). Never throws.
  */
-import { ArtFetchError, lookupKit, lookups } from "../../lib/art";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
+import { ArtFetchError, lookupKit, lookups } from "#lib/art";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { getConnectorWithSecrets, listConnectors } from "#lib/connectors";
 import type { GenreLookup } from "./sources";
-import { artistKey } from "../../lib/genre-mix";
-import { due, loadGenreBook, saveGenres, type ArtistGenres, type GenreBook } from "../../lib/music-genre-store";
+import { artistKey } from "#lib/genre-mix";
+import { due, loadGenreBook, saveGenres, type ArtistGenres, type GenreBook } from "#lib/music-genre-store";
 
 /** Artists looked up per run. */
 const ARTISTS_PER_RUN = 12;
@@ -52,7 +52,7 @@ function liveSources(): GenreSources {
   let opened: Promise<{ from: string; ask: (name: string) => Promise<string[] | null> } | null> | null = null;
   const open = () =>
     (opened ??= (async () => {
-      const { SOURCE_SERVERS } = await import("../../sources/server");
+      const { SOURCE_SERVERS } = await import("#sources/server");
       const lookups = new Map<string, GenreLookup>(SOURCE_SERVERS.flatMap((s) => (s.genres ? [[s.id, s.genres] as [string, GenreLookup]] : [])));
       const found = (await listConnectors()).find((c) => lookups.has(c.provider) && c.status === "connected");
       if (!found) return null;

@@ -30,15 +30,15 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
   const sharp = (await import("sharp")).default;
   const { BlobsServer } = await import("@netlify/blobs/server");
   const { getStore } = await import("@netlify/blobs");
-  const api = (await import("../../functions/api")).default;
-  const { qRaw, syncContentLinks } = await import("../../../lib/db");
-  const { sealText, blindIndex } = await import("../../../lib/data-box");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw, syncContentLinks } = await import("#lib/db");
+  const { sealText, blindIndex } = await import("#lib/data-box");
   const blindIndexOf = (norm: string) => blindIndex("other", `addr:${norm}`)!;
-  const { formatAthenaLink, formatWebLink } = await import("../../../lib/links");
-  const { createApiKey } = await import("../../../lib/api-keys");
-  const P = await import("../../../lib/link-previews");
-  const M = await import("../../../lib/static-map");
-  const { pageDeps } = await import("../../../lib/saved-fetch");
+  const { formatAthenaLink, formatWebLink } = await import("#lib/links");
+  const { createApiKey } = await import("#lib/api-keys");
+  const P = await import("#lib/link-previews");
+  const M = await import("#lib/static-map");
+  const { pageDeps } = await import("#lib/saved-fetch");
 
   // ----- A local site: an article, its picture and favicon, a failing page, and a switch to break it. -----
   const wide = await sharp({ create: { width: 1600, height: 900, channels: 3, background: "#3a6ea5" } }).png().toBuffer();
@@ -60,8 +60,8 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
   pageDeps.assertPublic = async () => undefined;
   pageDeps.upgrade = (u) => u;
   // The preview key is the https form of the address; the local server only speaks http, so read it as http.
-  P.previewDeps.fetchHtml = async (u) => (await import("../../../lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
-  P.previewDeps.fetchImage = async (u, max) => (await import("../../../lib/saved-fetch")).fetchPageImage(u.replace(/^https:/, "http:"), max);
+  P.previewDeps.fetchHtml = async (u) => (await import("#lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
+  P.previewDeps.fetchImage = async (u, max) => (await import("#lib/saved-fetch")).fetchPageImage(u.replace(/^https:/, "http:"), max);
 
   // A local Blobs server, as Netlify runs it.
   const dir = mkdtempSync(join(tmpdir(), "athena-blobs-"));
@@ -192,7 +192,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     r = await preview("https://youtu.be/dQw4w9WgXcQ?si=share");
     assert.equal(r.body.url, "https://youtu.be/dQw4w9WgXcQ");
     assert.equal(r.body.embed.embedUrl, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
-    P.previewDeps.fetchHtml = async (u) => (await import("../../../lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
+    P.previewDeps.fetchHtml = async (u) => (await import("#lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
 
     // ----- The rate limit: reads count, kept previews don't. -----
     const bucket = createHash("sha256").update(`link-preview-rate\u0000${TOKEN}`).digest("hex").slice(0, 32);
@@ -261,7 +261,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     assert.deepEqual([res.status, (await res.json()).error], [400, "That isn't a Google Maps or Apple Maps link."]);
 
     // ----- A Place with only a typed address: looked up once (Nominatim, stubbed), cached, then drawn. -----
-    const V = await import("../../../lib/places-visits");
+    const V = await import("#lib/places-visits");
     const lookups: URL[] = [];
     V.lookupDeps.gapMs = 0;
     V.lookupDeps.fetch = async (input) => {
@@ -270,7 +270,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
       const q = u.searchParams.get("q") ?? "";
       return new Response(JSON.stringify(/Nowhere/.test(q) ? [] : [{ lat: "51.5194", lon: "-0.1270" }]), { headers: { "content-type": "application/json" } });
     };
-    const { sealer } = await import("../../../lib/db");
+    const { sealer } = await import("#lib/db");
     const s = await sealer();
     const [typed] = await qRaw<{ id: string }>(`INSERT INTO places (name, address) VALUES ('The museum', $1) RETURNING id`, [s.text("Great Russell St, London WC1B 3DG")]);
     const [lost] = await qRaw<{ id: string }>(`INSERT INTO places (name, address) VALUES ('Lost', $1) RETURNING id`, [s.text("1 Nowhere Lane, Atlantis")]);
@@ -278,7 +278,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     res = await call(`/places/${typed.id}/map`);
     assert.equal(res.headers.get("x-map-state"), "ready");
     assert.equal(lookups.length, 1);
-    assert.equal(lookups[0].origin + lookups[0].pathname, (await import("../../../sources/nominatim/api")).NOMINATIM_SEARCH_URL);
+    assert.equal(lookups[0].origin + lookups[0].pathname, (await import("#sources/nominatim/api")).NOMINATIM_SEARCH_URL);
     assert.equal(lookups[0].searchParams.get("q"), "Great Russell St, London WC1B 3DG", "only the address is sent");
     assert.ok(!lookups[0].toString().includes("museum"), "never the place's name");
     res = await call(`/places/${typed.id}/map?theme=dark`);
@@ -313,7 +313,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     P.previewDeps.fetchHtml = async () => ({ html: "<title>Notion – Sign in</title>", url: "https://www.notion.so/login" });
     r = await preview("https://www.notion.so/team/Other-4567");
     assert.equal(r.body.title, "Notion – Sign in");
-    P.previewDeps.fetchHtml = async (u) => (await import("../../../lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
+    P.previewDeps.fetchHtml = async (u) => (await import("#lib/saved-fetch")).fetchPageHtml(u.replace(/^https:/, "http:"));
 
     // ----- Content-link sync: an edge for a link whatever its mode; a web card is not an edge. -----
     const [note] = await qRaw<{ id: string }>(`INSERT INTO notes (title, body) VALUES ('Saturday', '') RETURNING id`);

@@ -3,16 +3,16 @@
 // archive one). Every write goes through callDocumentsWrite (netlify/lib/connectors/mcp-client.ts), which refuses
 // anything notionWriteProblem (./rules.ts) doesn't allow: only the three tools, only under the chosen parent, only
 // pages Athena made. No adapter: Notion is reached only through MCP.
-import type { DocumentsContext, DocumentsSource } from "../../lib/capabilities/documents.server";
+import type { DocumentsContext, DocumentsSource } from "#lib/capabilities/documents.server";
 import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "./tools";
 import { notionCreated, notionId, notionLink, notionWriteProblem, REMOVED_PAGE_TITLE } from "./rules";
-import { AthenaInputError } from "../../lib/db";
-import { defineServer } from "../../netlify/lib/sources";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { AthenaInputError } from "#lib/db";
+import { defineServer } from "#netlify/lib/sources";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 import manifest from "./manifest";
 
 /** The MCP client, loaded on first use: it reads the source registry, which lists this file. */
-const client = () => import("../../netlify/lib/connectors/mcp-client");
+const client = () => import("#netlify/lib/connectors/mcp-client");
 
 async function callNotionWrite(...args: Parameters<Awaited<ReturnType<typeof client>>["callDocumentsWrite"]>) {
   return (await client()).callDocumentsWrite(...args);

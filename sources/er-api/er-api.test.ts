@@ -1,5 +1,5 @@
 // ExchangeRate-API against the exchange rates contract kit (lib/capabilities/fx.test-kit.ts), on made-up answers.
-import { fxContract } from "../../lib/capabilities/fx.test-kit";
+import { fxContract } from "#lib/capabilities/fx.test-kit";
 import manifest from "./manifest";
 import { FX } from "./server";
 

@@ -15,8 +15,8 @@ import { ApiError, getToken, isSampleMode, request } from "./api";
 import { refreshNotes } from "./data";
 import { memoryChanged } from "./memory";
 import { recordsChanged } from "./records";
-import type { SavedFiled, SavedItem, SavedKind } from "../../../lib/saved-rules";
-import type { ActionInfo, ActionParam } from "../../../lib/saved-action-rules";
+import type { SavedFiled, SavedItem, SavedKind } from "#lib/saved-rules";
+import type { ActionInfo, ActionParam } from "#lib/saved-action-rules";
 
 export type { ActionInfo, ActionParam, SavedFiled, SavedItem, SavedKind };
 

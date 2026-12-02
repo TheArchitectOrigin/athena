@@ -4,8 +4,8 @@
  * skills that lost their accounts. Sample mode has three made-up accounts and keeps its ticks in memory.
  */
 import { fetchConnectors, isSampleMode, request } from "./api";
-import { orderAccounts, type AccountRow } from "../../../lib/shared-limits";
-import { isCustomServer } from "../../../lib/connector-presets";
+import { orderAccounts, type AccountRow } from "#lib/shared-limits";
+import { isCustomServer } from "#lib/connector-presets";
 
 export type { AccountRow };
 

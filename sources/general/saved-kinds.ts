@@ -3,8 +3,8 @@
 //   { host: "example.com", path: /^\/books\//, type: "book" },
 // `fact` reads the path's first group as an IMDb id or an ISBN. An address that needs more is read by a function
 // below. Fields: lib/sources/types.ts SavedKindRule. The first line that matches wins.
-import type { Detected } from "../../lib/saved-kinds";
-import type { SavedKindRule } from "../../lib/sources/types";
+import type { Detected } from "#lib/saved-kinds";
+import type { SavedKindRule } from "#lib/sources/types";
 
 /** A map's place, named from a Google Maps place path or an Apple Maps search. */
 function mapPlace(url: URL): Detected {

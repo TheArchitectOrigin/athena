@@ -1,6 +1,6 @@
 // Run: npx tsx --test sources/google-routes/google-routes.test.ts
 // Google Maps routes against the transit.route contract kit (lib/capabilities/transit.test-kit.ts), on made-up answers.
-import { routeContract } from "../../lib/capabilities/transit.test-kit";
+import { routeContract } from "#lib/capabilities/transit.test-kit";
 import { googleRoute } from "./api";
 import manifest from "./manifest";
 

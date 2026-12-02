@@ -2,8 +2,8 @@
 // Home Connect through the appliances contract kit (lib/capabilities/appliances.test-kit.ts), with fetch stubbed and
 // made-up appliances. The adapter's own tests are in ./adapter.test.ts.
 import { afterEach } from "node:test";
-import type { ConnectorSecrets } from "../../lib/connectors";
-import { appliancesContract } from "../../lib/capabilities/appliances.test-kit";
+import type { ConnectorSecrets } from "#lib/connectors";
+import { appliancesContract } from "#lib/capabilities/appliances.test-kit";
 import { homeConnectAppliances } from "./adapter";
 import manifest from "./manifest";
 

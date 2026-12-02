@@ -105,14 +105,14 @@ function stub(state: { seen: Seen[]; ics: string; etag: number }) {
 test("calendar parity: pick calendars on Google, read across them, and answer an iCloud invite", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const realFetch = globalThis.fetch;
   const { handleConnectorRoutes } = await import("./routes");
-  const C = await import("../../../lib/connectors");
-  const { qRaw, getEvent } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { qRaw, getEvent } = await import("#lib/db");
   const { openConnector, listAllowedTools, callTool } = await import("./mcp-client");
   const { glance } = await import("./precheck");
   const { AthenaWriter } = await import("./runner");
-  const { onlyPartstatChanged } = await import("../../../sources/_shared/apple/rsvp");
-  const { presetFor } = await import("../../../lib/connector-presets");
-  const { rsvpScopeOf } = await import("../../../lib/capabilities/calendar");
+  const { onlyPartstatChanged } = await import("#sources/_shared/apple/rsvp");
+  const { presetFor } = await import("#lib/connector-presets");
+  const { rsvpScopeOf } = await import("#lib/capabilities/calendar");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -206,7 +206,7 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
     assert.deepEqual([dinner.calendar_event_id, dinner.rsvp, dinner.rsvp_account?.provider, dinner.rsvp_account?.can_send], [INVITE_ID, "none", "icloud-calendar", false]);
 
     // ---- the app's answer route, switch off: only in Athena, no PUT ----
-    const route = (await import("../../functions/api")).default;
+    const route = (await import("#netlify/functions/api")).default;
     const answer = async (a: string) => {
       const res = await route(new Request(`https://athena.test/api/events/${saved.id}/rsvp`, { method: "POST", headers: { authorization: "Bearer test", "content-type": "application/json" }, body: JSON.stringify({ answer: a }) }), {} as never);
       assert.equal(res.status, 200);

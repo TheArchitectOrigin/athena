@@ -14,7 +14,7 @@ import { showToast } from "./toast";
 import { answerEvent, OfflineError } from "../db/records";
 import { turnOnAnswering } from "../lib/rsvp-switch";
 import type { AthenaEvent, Rsvp } from "../types";
-import { calendarName } from "../../../lib/capabilities/calendar";
+import { calendarName } from "#lib/capabilities/calendar";
 
 type Answer = Exclude<Rsvp, "none">;
 

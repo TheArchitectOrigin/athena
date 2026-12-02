@@ -2,10 +2,10 @@
 // Last.fm, with fetch stubbed and recorded replies (shapes as ws.audioscrobbler.com returned them, trimmed).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { lastfmAdapter, lastfmUser, openLastfm } from "./adapter";
 
 type Reply = { status?: number; body: unknown };
@@ -136,8 +136,8 @@ test("top_artists: plays per artist", async () => {
 });
 
 test("a Life log run reads it: allowed tools listed and called, and precheck doesn't skip it", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
-  const { glance } = await import("../../netlify/lib/connectors/precheck");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
+  const { glance } = await import("#netlify/lib/connectors/precheck");
   routes = [method("user.getinfo", INFO), method("user.getrecenttracks", (url: URL) => PAGE(Number(url.searchParams.get("page"))))];
   const c = { ...connector(), allowed_tools: ["list_scrobbles", "top_artists"] } as Connector;
   const open = { connector: c, direct: await openLastfm(c, secrets, "UTC"), close: async () => undefined };

@@ -17,9 +17,9 @@
  * whose record doesn't say so changed nothing, and is safe to run again.
  * One that did gets what it had changed by then and a word to check.
  */
-import type { TextEvent, TextSink } from "../../../lib/ask-stream";
-import type { Change } from "../../../lib/assistant";
-import { streamError, type Step, type StepSink, type StepStreamEvent } from "../../../lib/steps";
+import type { TextEvent, TextSink } from "#lib/ask-stream";
+import type { Change } from "#lib/assistant";
+import { streamError, type Step, type StepSink, type StepStreamEvent } from "#lib/steps";
 import type { RunWork } from "./host";
 
 /**

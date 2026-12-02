@@ -60,7 +60,7 @@ const { openHealthLogSheet } = await import("./health-log-sheet");
 const { openDayEntrySheet } = await import("./day-entry-sheet");
 const { openMeterReadingSheet } = await import("./meter-reading-sheet");
 const { localToday } = await import("../lib/time");
-const { addDays } = await import("../../../lib/dates");
+const { addDays } = await import("#lib/dates");
 
 const settle = () => new Promise((r) => setTimeout(r, 5));
 /** The sheet open now, and its inputs by aria-label. */

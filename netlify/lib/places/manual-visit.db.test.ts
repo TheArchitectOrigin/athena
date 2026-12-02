@@ -19,14 +19,14 @@ if (url) {
 const DAY = "2025-03-14";
 
 test("Places by hand: a visit to a saved Place or a typed address, on the day and the Place, and removed again", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const P = await import("../../../lib/places-visits");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const P = await import("#lib/places-visits");
 
   // This test's own day and Places, from any earlier run.
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'location' AND day = $1::date`, [DAY]);
   await qRaw(`DELETE FROM places WHERE name IN ('Manual Test Café', 'Corner Bakery Test', 'No Address Test')`);
-  const { blindIndex } = await import("../../../lib/data-box");
+  const { blindIndex } = await import("#lib/data-box");
   const keys = ["1 Manual Test Lane, Testtown", "4 Bakery Test Row, Testquay", "Nowhere At All"].map((a) => blindIndex("other", `addr:${P.addressKey(a)}`));
   await qRaw(`DELETE FROM location_cache WHERE key = ANY($1::text[])`, [keys]);
 
@@ -142,14 +142,14 @@ const MERGE_DAY = "2025-03-15";
 const MERGE_DAY_CHECKIN = "2025-03-16";
 
 test("Places by hand: a visit that overlaps a Timeline visit or a check-in there is that stop, and taking it out leaves the other", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const P = await import("../../../lib/places-visits");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const P = await import("#lib/places-visits");
 
   // This test's own days and Places, from any earlier run.
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'location' AND day = ANY($1::date[])`, [[MERGE_DAY, MERGE_DAY_CHECKIN]]);
   await qRaw(`DELETE FROM places WHERE name IN ('Merge Test Deli', 'Merge Test Timeline Spot', 'Merge Test Bar')`);
-  const { blindIndex } = await import("../../../lib/data-box");
+  const { blindIndex } = await import("#lib/data-box");
   await qRaw(`DELETE FROM location_cache WHERE key = $1`, [blindIndex("other", `addr:${P.addressKey("7 Merge Test Lane, Testmouth")}`)]);
 
   P.lookupDeps.gapMs = 5;

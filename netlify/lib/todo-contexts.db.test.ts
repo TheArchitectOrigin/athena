@@ -19,7 +19,7 @@ if (url) {
 test("To-do contexts: seeded, set by the owner, set by Athena only when clear, corrected, removed and restored", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = (await import("../functions/api")).default;
   const { AthenaWriter } = await import("./connectors/runner");
-  const { qRaw } = await import("../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM suggestions WHERE op = 'commitment'`);
   await qRaw(`DELETE FROM commitments`);
   await qRaw(`DELETE FROM todo_context_hints`);
@@ -150,7 +150,7 @@ test("To-do contexts: seeded, set by the owner, set by Athena only when clear, c
   assert.equal(r.status, 400, "every live one, once");
 
   // ---- Ask's change_todo sets, changes and clears them by name; Undo puts back only what it touched ----
-  const { runRecordTool, applyRecordUndo } = await import("../../lib/assistant-records");
+  const { runRecordTool, applyRecordUndo } = await import("#lib/assistant-records");
   let receipt: any = null;
   const askCtx = { record: (change: unknown) => ((receipt = change), JSON.stringify(change)), now: new Date(), tz: "Europe/London", capture: false };
   c = await todo(meetings, { external_id: "m4", title: "Look into the venue options", quote: "Look into venues." });

@@ -1,6 +1,6 @@
 // OpenStreetMap: a maps app for "Open map" and "Directions" (./directions.ts). No account, and Athena never contacts
 // it for these.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { DIRECTIONS } from "./directions";
 
 export default defineSource({

@@ -22,7 +22,7 @@
  * way to it. Errors in the owner's words come back as 400s from
  * AthenaInputError, which api.ts maps like every other route.
  */
-import { AthenaInputError, archiveEntity, deleteEntityForever, unarchiveEntity } from "../../lib/db";
+import { AthenaInputError, archiveEntity, deleteEntityForever, unarchiveEntity } from "#lib/db";
 import {
   createCustomRecord,
   createKind,
@@ -35,7 +35,7 @@ import {
   reorderKinds,
   updateCustomRecord,
   updateKind,
-} from "../../lib/custom-kinds";
+} from "#lib/custom-kinds";
 
 type Reply = (data: unknown, status?: number) => Response;
 

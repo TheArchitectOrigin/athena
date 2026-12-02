@@ -15,12 +15,12 @@
  *    /api/saved/:id/actions/:action { params } runs one; POST
  *    /api/saved/:id/actions/undo { undo? } reverses it (a filed item comes back).
  */
-import { AthenaInputError } from "../../../lib/db";
+import { AthenaInputError } from "#lib/db";
 import { bytesUpTo } from "../body-limit";
-import { DataBoxError } from "../../../lib/data-box";
-import { MAX_SAVED_IMAGE_BYTES, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "../../../lib/saved-rules";
-import { actionsFor, runSavedAction, SavedActionError, savedLinks, undoSavedAction } from "../../../lib/saved-actions";
-import { takeSaveSlot, deleteSaved, getSaved, isSavedId, listSaved, readSavedImage, refetchItem, saveItem, SavedImageError, updateSaved, type SaveRequest } from "../../../lib/saved";
+import { DataBoxError } from "#lib/data-box";
+import { MAX_SAVED_IMAGE_BYTES, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "#lib/saved-rules";
+import { actionsFor, runSavedAction, SavedActionError, savedLinks, undoSavedAction } from "#lib/saved-actions";
+import { takeSaveSlot, deleteSaved, getSaved, isSavedId, listSaved, readSavedImage, refetchItem, saveItem, SavedImageError, updateSaved, type SaveRequest } from "#lib/saved";
 
 type Json = (data: unknown, status?: number) => Response;
 

@@ -12,10 +12,10 @@
  * so that's the time the window and the owner's local date use. The rating
  * on a game is the owner's rating after it; Chess.com doesn't give the change.
  */
-import type { Connector } from "../../lib/connectors";
+import type { Connector } from "#lib/connectors";
 import { CHESSCOM_HOSTS } from "./manifest";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import { chessSummary, chessTool, chessUsername, clockText, type ChessGame, type ChessResult } from "../_shared/chess/chess";
 import {
   LifeApiError,
@@ -31,7 +31,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 export const CHESSCOM_API_URL = "https://api.chess.com/pub";
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/;

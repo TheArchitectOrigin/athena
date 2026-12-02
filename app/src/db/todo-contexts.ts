@@ -11,7 +11,7 @@
 import { ApiError, isSampleMode, request } from "./api";
 import { getMeta, setMeta } from "./idb";
 import { OfflineError } from "./records";
-import { CONTEXT_LIMITS, STARTER_CONTEXTS, cleanContextName, contextsOf, type ContextKind, type TodoContext } from "../../../lib/todo-context";
+import { CONTEXT_LIMITS, STARTER_CONTEXTS, cleanContextName, contextsOf, type ContextKind, type TodoContext } from "#lib/todo-context";
 import type { ConnectionState } from "../types";
 
 export type { ContextKind, TodoContext };
