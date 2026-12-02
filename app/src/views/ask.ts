@@ -2091,7 +2091,7 @@ export function renderAsk(ctx: AskContext): { el: HTMLElement; destroy: () => vo
                 talk = null;
                 paintTail();
               },
-              openSetup: () => (location.hash = "#/settings/voice"),
+              openSetup: () => (location.hash = "#/settings/services"),
               speaking: (on) => {
                 el.querySelector(".msg[data-speaking]")?.removeAttribute("data-speaking");
                 if (on && spoken) nodes.get(spoken)?.setAttribute("data-speaking", "");

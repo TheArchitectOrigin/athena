@@ -23,6 +23,8 @@ import type {} from "../../lib/capabilities/transactions.server";
 import type {} from "../../lib/capabilities/energy.server";
 import type {} from "../../lib/capabilities/appliances.server";
 import type {} from "../../lib/capabilities/chat.server";
+import type {} from "../../lib/capabilities/voice.server";
+import type { SettingOption, SettingsServer } from "./source-settings";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */
 export interface CapabilityImplementations {}
@@ -43,6 +45,10 @@ export interface SourceServer {
   importer?: ImportServer;
   /** Artists' genres from its own catalogue, for Music's genre radar (netlify/lib/music-genres.ts). */
   genres?: GenreLookup;
+  /** What it does with the settings the owner sets on its page (the manifest's `settings`): ./source-settings.ts. */
+  settings?: SettingsServer;
+  /** For a source with nothing to set up: whether this deploy can reach it (AI Gateway is on). Missing: always. */
+  available?: () => boolean;
 }
 
 /**
@@ -57,6 +63,8 @@ type ServerInput<M> = {
   adapter?: DirectAdapter;
   importer?: ImportServer;
   genres?: GenreLookup;
+  settings?: SettingsServer;
+  available?: () => boolean;
 } & ([RequiredCaps<M>] extends [never]
   ? { capabilities?: { [id: string]: never } }
   : { capabilities: { [K in RequiredCaps<M>]: CapabilityImplementations[K] } });
@@ -71,4 +79,4 @@ export function capabilityOf<K extends keyof CapabilityImplementations>(server: 
 }
 
 /** Re-exported for capability files that only need the id type. */
-export type { CapabilityId };
+export type { CapabilityId, SettingOption };

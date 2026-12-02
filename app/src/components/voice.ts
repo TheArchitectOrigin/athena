@@ -1,9 +1,9 @@
 /**
  * Voice input: a mic button, and the recording bar it turns into. Used by the
  * note editor's toolbar (dictation, inserted at the cursor) and Ask's
- * composer (a spoken question). Speech goes to /api/voice/transcribe
- * (ElevenLabs Scribe with the owner's key when it's connected, otherwise
- * Gemini through the AI Gateway); only the text comes back, and the
+ * composer (a spoken question). Speech goes to /api/voice/transcribe, which
+ * hands it to the source picked for listening in Settings → Services (and its
+ * backup if that fails); only the text comes back, and the
  * recording is dropped as soon as it has been used. Ask's two-way Talk is
  * talk/session.ts, not this.
  *

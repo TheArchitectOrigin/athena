@@ -14,6 +14,8 @@
  *  - dues, notifications: what it can tell the owner (lib/proactive/).
  *  - receipts, embeds, savedKinds: the receipt emails it sends, the players its links have, and what its links are
  *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
+ *  - settings: what the owner sets on its page in Settings (a key, a voice). Athena draws the form; values are
+ *    stored per source and secrets sealed (netlify/lib/source-settings.ts).
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -28,6 +30,7 @@ import type { ParcelsCapability } from "../capabilities/parcels";
 import type { ReceiptParser } from "../receipts-kit";
 import type { Embed, EmbedKind } from "../embeds";
 import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
+import type { VoiceListenMeta, VoiceSpeakMeta } from "../capabilities/voice";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -60,14 +63,18 @@ export const CAPABILITY_IDS = [
   "appliances",
   "weather",
   "parcels",
+  // Services (lib/source-settings.ts SERVICES): the owner picks which source does each one, in Settings → Services.
+  "voice.speak",
+  "voice.listen",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
 /**
  * How a connection reaches its source. "public": no account to add; Athena uses it as it is, with nothing to sign in
- * to (Open-Meteo's forecasts, a parcel carrier's tracking links).
+ * to (Open-Meteo's forecasts, a parcel carrier's tracking links). "settings": no account either; Athena calls it with
+ * what the owner set on its page in Settings (ElevenLabs' key).
  */
-export type SourceRoute = "direct" | "mcp" | "import" | "email" | "public";
+export type SourceRoute = "direct" | "mcp" | "import" | "email" | "public" | "settings";
 
 export interface SourceConnection {
   /** Stable within the source: "oauth", "key", "mcp", "file". */
@@ -112,6 +119,8 @@ export interface CapabilityMeta {
   chat: ChatMeta;
   "chat.drafts": ChatDraftsMeta;
   parcels: ParcelsCapability;
+  "voice.speak": VoiceSpeakMeta;
+  "voice.listen": VoiceListenMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 
@@ -259,6 +268,33 @@ export interface SavedKindRule {
   read?: (url: URL) => Detected | null;
 }
 
+/**
+ * One thing the owner sets on a source's page in Settings. Athena draws it with its own controls; the source's server
+ * half reads it through readSourceSettings (netlify/lib/source-settings.ts). A secret is sealed on the server and
+ * never sent back to the app, which only learns whether it's set.
+ */
+export type SourceSetting =
+  | (SettingBase & { kind: "secret"; placeholder?: string; /** How a good one looks, so a wrong paste is caught before it's sent. */ shape?: { test: RegExp; hint: string } })
+  | (SettingBase & {
+      kind: "select";
+      default?: string;
+      /** Fixed choices, or "server": the source's server half lists them from the saved settings (a voice list). */
+      options: ReadonlyArray<{ value: string; label: string }> | "server";
+    })
+  | (SettingBase & { kind: "toggle"; default?: boolean })
+  | (SettingBase & { kind: "text"; default?: string; placeholder?: string; /** Longest it may be. Defaults to 200. */ max?: number })
+  | (SettingBase & { kind: "number"; default?: number; min?: number; max?: number; step?: number; unit?: string });
+
+interface SettingBase {
+  /** Stable within the source, [a-z_]: "api_key". */
+  id: string;
+  label: string;
+  /** One line under the control. */
+  help?: string;
+  /** Needed before the source can be used. Secrets are, unless they say otherwise. */
+  required?: boolean;
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
@@ -322,6 +358,8 @@ export interface SourceManifest extends ConnectorPreset {
   embeds?: EmbedRule[];
   /** What its links are when saved. */
   savedKinds?: SavedKindRule[];
+  /** What the owner sets on its page in Settings. A source can also draw its own page (sources/<id>/panel.ts). */
+  settings?: readonly SourceSetting[];
 }
 
 /**

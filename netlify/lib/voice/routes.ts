@@ -1,51 +1,29 @@
 /**
- * REST routes for the owner's ElevenLabs connection and for Talk, mounted by
- * netlify/functions/api.ts behind the same bearer token as the rest of /api/*.
+ * Talk and dictation, through whichever sources the owner picked for listening and speaking in Settings → Services
+ * (netlify/lib/source-settings.ts useService). Mounted by netlify/functions/api.ts behind the same bearer token as
+ * the rest of /api/*.
  *
- *   GET    /api/elevenlabs           status (never the key); ?usage=1 adds the plan's credits
- *   PUT    /api/elevenlabs           { api_key } check it with ElevenLabs, then store it sealed
- *   PATCH  /api/elevenlabs           { voice_id } the voice Athena speaks in; { gemini_backup } on or off
- *   DELETE /api/elevenlabs           forget the key
- *   GET    /api/elevenlabs/voices    the voices the account can use
- *   POST   /api/talk/listen          → { url } a Scribe Realtime socket with a single-use token
- *   POST   /api/talk/speak           { text, voice_id? } → streamed 16-bit PCM (X-Sample-Rate)
+ *   POST /api/talk/listen   → { url, sample_rate } a socket to stream the microphone to, from a source that listens live
+ *   POST /api/talk/speak    { text, voice_id?, source? } → streamed 16-bit PCM (X-Sample-Rate)
  *
- * A Talk session speaks over one WebSocket instead (POST /api/talk/ticket, then
- * GET /api/talk/session; netlify/server/talk/session.ts); /api/talk/speak is
- * what the app falls back to when that socket isn't open.
+ * A Talk session speaks over one WebSocket instead (POST /api/talk/ticket, then GET /api/talk/session;
+ * netlify/server/talk/session.ts); /api/talk/speak is what the app falls back to when that socket isn't open, and
+ * what a source's page uses to play a voice (`source` names it).
  *
- * /api/talk/* enters through the Netlify Server (netlify/server/routes/talk.ts),
- * which rate-limits it in code:
- * every call spends the owner's ElevenLabs credits. The rest is
- * configuration, called a few times a session.
+ * /api/talk/* enters through the Netlify Server (netlify/server/routes/talk.ts), which rate-limits it in code: every
+ * call can spend the owner's credits with the source.
  *
- * transcribeDictation() is how /api/voice/transcribe picks a provider:
- * ElevenLabs when it's connected, Gemini through AI Gateway otherwise (and if
- * ElevenLabs fails, so dictation keeps working, unless the Gemini backup is off).
+ * transcribeDictation() is /api/voice/transcribe's: the listening source, then its backup if it fails.
  */
 import { AthenaInputError } from "../../../lib/db";
-import {
-  defaultVoice,
-  ElevenLabsError,
-  fetchUsage,
-  LISTEN_SAMPLE_RATE,
-  listenUrl,
-  listVoices,
-  MODEL_LABELS,
-  singleUseToken,
-  speak,
-  SPEECH_SAMPLE_RATE,
-  transcribeRecording,
-} from "../../../lib/elevenlabs";
-import { removeVoiceConnection, saveVoiceKey, setGeminiBackup, setVoice, setVoiceKeyStatus, voiceCredentials, voiceStatus } from "../../../lib/voice-settings";
-import { secretBoxConfigured } from "../../../lib/secret-box";
-import { transcribe as transcribeWithGemini, VoiceError } from "../../../lib/voice";
+import { VoiceError } from "../../../lib/capabilities/voice";
+import { useService } from "../source-settings";
 
 type Json = (data: unknown, status?: number) => Response;
 
-export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 /** A reply is one or two sentences; this is generous and stops a pasted essay. */
 export const MAX_TEXT = 2000;
+const SOURCE_ID = /^[a-z0-9-]{2,40}$/;
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -58,113 +36,12 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 }
 
 function failure(json: Json, error: unknown): Response {
-  if (error instanceof ElevenLabsError) return json({ error: error.message, reason: error.problem }, error.status);
+  if (error instanceof VoiceError) return json({ error: error.message, reason: error.problem }, error.status);
   throw error;
 }
 
-export const NOT_CONNECTED = { error: "Connect ElevenLabs in Settings → Voice to use Talk.", reason: "not_connected" } as const;
-const notConnected = (json: Json) => json(NOT_CONNECTED, 503);
-
-/** A key ElevenLabs refuses is marked, so Connectors can say so until it's replaced. */
-async function noteRefusal(error: unknown) {
-  if (error instanceof ElevenLabsError && error.problem === "bad_key") await setVoiceKeyStatus("key_rejected");
-}
-
-async function status(withUsage: boolean) {
-  const base = await voiceStatus();
-  const out: Record<string, unknown> = { ...base, models: MODEL_LABELS };
-  if (withUsage && base.connected) {
-    const creds = await voiceCredentials();
-    if (creds) {
-      try {
-        out.usage = await fetchUsage(creds.key);
-        if (base.status === "key_rejected") {
-          // It works again (a hiccup, or ElevenLabs restored it).
-          await setVoiceKeyStatus("connected");
-          out.status = "connected";
-        }
-      } catch (error) {
-        await noteRefusal(error);
-        if (error instanceof ElevenLabsError && error.problem === "bad_key") out.status = "key_rejected";
-        out.usage = null;
-        out.usage_problem = error instanceof ElevenLabsError ? error.problem : "failed";
-      }
-    }
-  }
-  return out;
-}
-
-// ---------- /api/elevenlabs ----------
-
-export async function handleElevenLabsRoutes(req: Request, url: URL, segments: string[], json: Json): Promise<Response | null> {
-  const [, , sub] = segments;
-  if (sub === "voices" && segments.length === 3) {
-    if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
-    const creds = await voiceCredentials();
-    if (!creds) return notConnected(json);
-    try {
-      const voices = await listVoices(creds.key);
-      return json({ voices, selected: creds.voice?.id ?? null });
-    } catch (error) {
-      await noteRefusal(error);
-      return failure(json, error);
-    }
-  }
-  if (segments.length !== 2) return null;
-
-  if (req.method === "GET") return json(await status(url.searchParams.get("usage") === "1"));
-
-  if (req.method === "PUT") {
-    if (!secretBoxConfigured()) return json({ error: "Set CONNECTOR_ENCRYPTION_KEY on the server before adding a key (see the README).", reason: "setup" }, 503);
-    const b = await body(req);
-    const key = typeof b.api_key === "string" ? b.api_key.trim() : "";
-    if (!key || key.length < 20 || key.length > 200 || /\s/.test(key)) {
-      return json({ error: "That doesn't look like an ElevenLabs API key. Copy the whole key from ElevenLabs and paste it again.", reason: "format" }, 400);
-    }
-    try {
-      // The key has to list voices (to pick one) and start a Talk session; both are free to check.
-      const voices = await listVoices(key);
-      await singleUseToken(key, "realtime_scribe");
-      const keep = (await voiceStatus()).voice;
-      const voice = (keep && voices.find((v) => v.id === keep.id)) || defaultVoice(voices);
-      await saveVoiceKey(key, voice ? { id: voice.id, name: voice.name } : null);
-      return json({ ...(await status(true)), voices });
-    } catch (error) {
-      if (error instanceof ElevenLabsError && error.problem === "bad_key") {
-        return json({ error: "ElevenLabs didn't accept that key. Check you copied all of it, or make a new one.", reason: "bad_key" }, 424);
-      }
-      return failure(json, error);
-    }
-  }
-
-  if (req.method === "PATCH") {
-    const b = await body(req);
-    if (typeof b.gemini_backup === "boolean" && b.voice_id === undefined) {
-      if (!(await voiceCredentials())) return notConnected(json);
-      await setGeminiBackup(b.gemini_backup);
-      return json(await status(false));
-    }
-    const id = typeof b.voice_id === "string" ? b.voice_id.trim() : "";
-    if (!VOICE_ID.test(id)) throw new AthenaInputError("Pick a voice from the list");
-    const creds = await voiceCredentials();
-    if (!creds) return notConnected(json);
-    try {
-      const voice = (await listVoices(creds.key)).find((v) => v.id === id);
-      if (!voice) throw new AthenaInputError("That voice isn't in your ElevenLabs account any more", 404);
-      await setVoice({ id: voice.id, name: voice.name });
-      return json(await status(false));
-    } catch (error) {
-      await noteRefusal(error);
-      return failure(json, error);
-    }
-  }
-
-  if (req.method === "DELETE") {
-    await removeVoiceConnection();
-    return json(await status(false));
-  }
-  return json({ error: "Method not allowed" }, 405);
-}
+export const NOT_CONNECTED = { error: "Set up a voice for Talk in Settings → Services first.", reason: "not_connected" } as const;
+const NO_LIVE = { error: "Talk needs a source that listens as you speak. Pick one for Listening in Settings → Services.", reason: "not_connected" } as const;
 
 // ---------- /api/talk ----------
 
@@ -172,16 +49,14 @@ export async function handleTalkRoutes(req: Request, segments: string[], json: J
   const [, , action] = segments;
   if (segments.length !== 3 || (action !== "listen" && action !== "speak")) return null;
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const creds = await voiceCredentials();
-  if (!creds) return notConnected(json);
 
   if (action === "listen") {
+    const [first] = await useService("voice.listen", { need: (_, impl) => !!impl.live });
+    if (!first) return json(NO_LIVE, 503);
     try {
-      const token = await singleUseToken(creds.key, "realtime_scribe");
-      if (creds.status === "key_rejected") await setVoiceKeyStatus("connected");
-      return json({ url: listenUrl(token), sample_rate: LISTEN_SAMPLE_RATE });
+      const { url, sampleRate } = await first.impl.live!(first.settings);
+      return json({ url, sample_rate: sampleRate });
     } catch (error) {
-      await noteRefusal(error);
       return failure(json, error);
     }
   }
@@ -189,43 +64,40 @@ export async function handleTalkRoutes(req: Request, segments: string[], json: J
   const b = await body(req);
   const text = typeof b.text === "string" ? b.text.trim().slice(0, MAX_TEXT) : "";
   if (!text) throw new AthenaInputError("Missing 'text'");
-  const override = typeof b.voice_id === "string" && VOICE_ID.test(b.voice_id) ? b.voice_id : null;
-  const voiceId = override ?? creds.voice?.id;
-  if (!voiceId) return json({ error: "Pick a voice for Athena in Settings → Voice first.", reason: "voice" }, 422);
+  const only = typeof b.source === "string" && SOURCE_ID.test(b.source) ? b.source : undefined;
+  const [first] = await useService("voice.speak", { only });
+  if (!first) return json(NOT_CONNECTED, 503);
+  const { impl, settings } = first;
+  const override = typeof b.voice_id === "string" && impl.voiceShape.test(b.voice_id) ? b.voice_id : null;
+  const voice = override ?? impl.voice(settings);
+  if (!voice) return json({ error: `Pick a voice for Athena on ${first.manifest.label}'s page in Settings → Services first.`, reason: "voice" }, 422);
   try {
-    const stream = await speak(creds.key, voiceId, text, req.signal);
+    const stream = await impl.speak(settings, voice, text, req.signal);
     return new Response(stream, {
       status: 200,
-      headers: { ...headers, "Content-Type": "audio/pcm", "X-Sample-Rate": String(SPEECH_SAMPLE_RATE), "Cache-Control": "no-store" },
+      headers: { ...headers, "Content-Type": "audio/pcm", "X-Sample-Rate": String(impl.sampleRate), "Cache-Control": "no-store" },
     });
   } catch (error) {
-    await noteRefusal(error);
     return failure(json, error);
   }
 }
 
 // ---------- dictation ----------
 
-/**
- * One recording to text: ElevenLabs Scribe v2 with the owner's key when it's
- * connected, otherwise (or if ElevenLabs can't right now) Gemini through AI
- * Gateway, as before.
- */
+/** One recording to text: the listening source the owner picked, then its backup if that one can't right now. */
 export async function transcribeDictation(audio: ArrayBuffer, mimeType: string): Promise<string> {
-  const creds = await voiceCredentials().catch(() => null);
-  if (creds) {
-    // Tried even when last marked rejected: a one-off refusal shouldn't move dictation off ElevenLabs for good.
+  const sources = await useService("voice.listen");
+  if (!sources.length) throw new VoiceError("Voice isn't available on this site. Set up a source for Listening in Settings → Services.", 503, "not_connected");
+  for (const [i, { manifest, impl, settings }] of sources.entries()) {
     try {
-      const text = await transcribeRecording(creds.key, audio, mimeType);
-      if (creds.status === "key_rejected") await setVoiceKeyStatus("connected").catch(() => undefined);
-      return text;
+      return await impl.transcribe(settings, audio, mimeType);
     } catch (error) {
-      await noteRefusal(error).catch(() => undefined);
-      if (!(error instanceof ElevenLabsError)) throw error;
-      // With the backup off, the audio stays with ElevenLabs: say so rather than send it to Gemini.
-      if (!creds.geminiBackup) throw new VoiceError("ElevenLabs couldn't write that down just now. Try again in a moment.", 502);
-      console.warn(`Athena voice: ElevenLabs couldn't transcribe (${error.problem}); using Gemini instead`);
+      if (!(error instanceof VoiceError)) throw error;
+      const next = sources[i + 1];
+      // With no backup, the audio stays with this source: its own words say what went wrong.
+      if (!next) throw error;
+      console.warn(`Athena voice: ${manifest.label} couldn't transcribe (${error.problem}); using ${next.manifest.label} instead`);
     }
   }
-  return transcribeWithGemini(audio, mimeType);
+  throw new VoiceError("Couldn't transcribe that recording", 502);
 }

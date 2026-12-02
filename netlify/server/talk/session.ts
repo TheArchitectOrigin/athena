@@ -3,27 +3,30 @@
  * ../routes/talk.ts). The app sends small JSON messages; Athena's voice goes
  * back as binary frames of 16-bit PCM between a "start" and an "end".
  *
- *   app → server   { type: "warm" }                       thinking has started: make sure ElevenLabs is open
+ *   app → server   { type: "warm" }                       thinking has started: make sure the speaking source is open
  *                  { type: "speak", id, text, voice_id? }  say this
  *                  { type: "stop" }                        barge-in: stop the current speech
  *   server → app   { type: "ready", sample_rate }
  *                  { type: "start", id, sample_rate, ms, warm, kept }, binary frames…, { type: "end", id }
  *                  { type: "error", id, error, reason, status }
  *
- * The session keeps one ElevenLabs dialogue socket open across turns: opened
- * with the session, a line per reply (lib/elevenlabs.ts warmSpeech, reuse),
- * `keep_alive` every 15 s while idle (ElevenLabs closes after 20 quiet
- * seconds, Netlify after 60). After 5 idle minutes it is closed and reopened
- * on demand: on "warm", or by the reply itself. A barge-in hangs it up (the
- * socket has no cancel) and opens the next at once.
+ * Athena speaks with the source picked for speaking in Settings → Services
+ * (lib/capabilities/voice.server.ts). When that source can keep a connection
+ * open (`warm`, ElevenLabs' dialogue socket), the session keeps one across
+ * turns: opened with the session, a line per reply, `keep_alive` every 15 s
+ * while idle (ElevenLabs closes after 20 quiet seconds, Netlify after 60).
+ * After 5 idle minutes it is closed and reopened on demand: on "warm", or by
+ * the reply itself. A barge-in hangs it up (the socket has no cancel) and
+ * opens the next at once. A source without one speaks each line on its own.
  *
  * If a line on the kept socket fails before any sound, or only ends because
  * the audio stopped, the session goes back to what POST /api/talk/speak
  * does, a socket per line opened ahead, for the rest of the session. The key
  * stays here.
  */
-import { ElevenLabsError, speak as speakOnce, SPEECH_SAMPLE_RATE, warmSpeech, type WarmSpeech } from "../../../lib/elevenlabs";
-import { MAX_TEXT, VOICE_ID } from "../../lib/voice/routes";
+import { VoiceError } from "../../../lib/capabilities/voice";
+import type { WarmSpeech } from "../../../lib/capabilities/voice.server";
+import { MAX_TEXT } from "../../lib/voice/routes";
 
 /** What the session needs from a WebSocket: the server's own, or a stand-in in tests. */
 export interface TalkSocket {
@@ -33,17 +36,23 @@ export interface TalkSocket {
 }
 
 export interface TalkSessionDeps {
-  key: string;
   voiceId: string | null;
+  /** How a voice id the app asks for looks. */
+  voiceShape?: RegExp;
+  /** The speaking source's PCM rate. */
+  sampleRate?: number;
   /** Counts one spoken reply against the talk limit; false when over it. */
   allow: () => boolean;
-  /** ElevenLabs refused the key. */
+  /** The source refused the key. */
   refused?: () => unknown;
-  open?: typeof warmSpeech;
-  /** One line on its own socket: the fallback when the kept socket fails. */
-  speakOnce?: typeof speakOnce;
+  /** A connection kept across lines, when the source has one. */
+  open?: (voiceId: string, opts: { reuse?: boolean }) => WarmSpeech;
+  /** One line on its own: the fallback when the kept connection fails, and every line for a source without one. */
+  speakOnce: (voiceId: string, text: string, signal?: AbortSignal) => Promise<ReadableStream<Uint8Array>>;
   now?: () => number;
 }
+
+const ANY_VOICE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** How often an idle ElevenLabs socket is told to stay open (its inactivity timer is 20 s). */
 export const KEEP_ALIVE_MS = 15_000;
@@ -65,12 +74,30 @@ export function closeTalkSessions(): void {
 
 export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): void {
   const now = deps.now ?? Date.now;
-  const openSpeech = deps.open ?? warmSpeech;
-  const fallback = deps.speakOnce ?? speakOnce;
+  const fallback = deps.speakOnce;
+  const SAMPLE_RATE = deps.sampleRate ?? 24_000;
+  // A source with nothing to keep open: each line on its own, through the same path.
+  const openSpeech =
+    deps.open ??
+    ((voiceId: string): WarmSpeech => {
+      let busy = false;
+      return {
+        get usable() {
+          return !busy;
+        },
+        endedBy: null,
+        say: async (text, signal) => {
+          busy = true;
+          return fallback(voiceId, text, signal);
+        },
+        keepAlive: () => undefined,
+        close: () => undefined,
+      };
+    });
   let held: { speech: WarmSpeech; voiceId: string; used: number; beat: ReturnType<typeof setInterval> } | null = null;
   let current: { id: string; abort: AbortController; speech?: WarmSpeech } | null = null;
   /** Set when the kept socket let a reply down: from then on, a socket per line. */
-  let perLine = false;
+  let perLine = !deps.open;
   let closed = false;
   open.add(socket);
 
@@ -91,13 +118,13 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
     held = null;
   }
 
-  /** Have a socket to ElevenLabs open for `voiceId` (the session's voice by default), unless one already is. */
+  /** Have a connection to the speaking source open for `voiceId` (the session's voice by default), unless one already is. */
   function hold(voiceId = deps.voiceId) {
     if (closed || !voiceId) return;
     if (held && held.voiceId === voiceId && (held.speech.usable || current?.speech === held.speech)) return;
     drop();
     const mine = (held = {
-      speech: openSpeech(deps.key, voiceId, { reuse: !perLine }),
+      speech: openSpeech(voiceId, { reuse: !perLine }),
       voiceId,
       used: now(),
       beat: setInterval(() => {
@@ -144,15 +171,15 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
       try {
         stream = await speech.say(text, mine.abort.signal);
       } catch (error) {
-        const transient = error instanceof ElevenLabsError && (error.problem === "failed" || error.problem === "busy" || error.problem === "unreachable");
+        const transient = error instanceof VoiceError && (error.problem === "failed" || error.problem === "busy" || error.problem === "unreachable");
         if (!live() || !kept || !transient) throw error;
-        console.warn("Athena voice: the kept ElevenLabs socket failed before any audio; using a socket per line for this session");
+        console.warn("Athena voice: the kept speaking socket failed before any audio; using a socket per line for this session");
         perLine = true;
         drop();
-        stream = await fallback(deps.key, voiceId, text, mine.abort.signal);
+        stream = await fallback(voiceId, text, mine.abort.signal);
       }
       if (!live()) return void stream.cancel().catch(() => undefined);
-      tell({ type: "start", id, sample_rate: SPEECH_SAMPLE_RATE, ms: now() - began, warm, kept: !perLine });
+      tell({ type: "start", id, sample_rate: SAMPLE_RATE, ms: now() - began, warm, kept: !perLine });
       const reader = stream.getReader();
       for (;;) {
         const { value, done } = await reader.read();
@@ -163,7 +190,7 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
       tell({ type: "end", id });
       if (!perLine && speech.endedBy === "gap") {
         // No end-of-turn message came: every reply would wait out the gap. Not worth it.
-        console.warn("Athena voice: ElevenLabs sent no end-of-turn message; using a socket per line for this session");
+        console.warn("Athena voice: the speaking source sent no end-of-turn message; using a socket per line for this session");
         perLine = true;
         drop();
       }
@@ -172,8 +199,8 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
       hold();
     } catch (error) {
       if (!live()) return;
-      if (!(error instanceof ElevenLabsError)) console.error("Athena voice: a Talk session couldn't speak:", error instanceof Error ? error.message : error);
-      const e = error instanceof ElevenLabsError ? error : new ElevenLabsError("failed");
+      if (!(error instanceof VoiceError)) console.error("Athena voice: a Talk session couldn't speak:", error instanceof Error ? error.message : error);
+      const e = error instanceof VoiceError ? error : new VoiceError("Athena couldn't speak just now. Try again in a moment.", 502);
       if (e.problem === "bad_key") void Promise.resolve(deps.refused?.()).catch(() => undefined);
       tell({ type: "error", id, error: e.message, reason: e.problem, status: e.status });
     } finally {
@@ -201,8 +228,8 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
     if (!id) return;
     if (!text) return tell({ type: "error", id, error: "Missing 'text'", reason: "failed", status: 400 });
     if (!deps.allow()) return tell({ type: "error", id, error: "Too many requests", reason: "busy", status: 429 });
-    const voiceId = typeof m.voice_id === "string" && VOICE_ID.test(m.voice_id) ? m.voice_id : deps.voiceId;
-    if (!voiceId) return tell({ type: "error", id, error: "Pick a voice for Athena in Settings → Voice first.", reason: "voice", status: 422 });
+    const voiceId = typeof m.voice_id === "string" && (deps.voiceShape ?? ANY_VOICE).test(m.voice_id) ? m.voice_id : deps.voiceId;
+    if (!voiceId) return tell({ type: "error", id, error: "Pick a voice for Athena in Settings → Services first.", reason: "voice", status: 422 });
     void speak(id, text, voiceId);
   });
 
@@ -214,6 +241,6 @@ export function attachTalkSession(socket: TalkSocket, deps: TalkSessionDeps): vo
     drop();
   });
 
-  tell({ type: "ready", sample_rate: SPEECH_SAMPLE_RATE });
+  tell({ type: "ready", sample_rate: SAMPLE_RATE });
   hold();
 }

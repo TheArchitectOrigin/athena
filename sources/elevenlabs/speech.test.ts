@@ -1,6 +1,6 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { ElevenLabsError, speak, useSpeechSocket, warmSpeech, type SpeechSocketEvents } from "./elevenlabs";
+import { ElevenLabsError, speak, useSpeechSocket, warmSpeech, type SpeechSocketEvents } from "./api";
 
 /** A stand-in for ElevenLabs' dialogue socket: records what's sent, lets the test play its side. */
 function fakeEleven() {

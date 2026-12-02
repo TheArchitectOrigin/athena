@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { sourceFolders, renderArt, renderIndex, renderMarks, renderServer, renderSheets } from "../../scripts/sources-index";
+import { sourceFolders, renderArt, renderIndex, renderMarks, renderPanels, renderServer, renderSheets } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
@@ -21,13 +21,14 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-test("sources/index.ts, server.ts, marks.ts, sheets.ts and art.ts match the folders (npm run sources:index)", () => {
+test("sources/index.ts, server.ts, marks.ts, sheets.ts, art.ts and panels.ts match the folders (npm run sources:index)", () => {
   const folders = sourceFolders();
   assert.equal(readFileSync(join(ROOT, "sources/index.ts"), "utf8"), renderIndex(folders));
   assert.equal(readFileSync(join(ROOT, "sources/server.ts"), "utf8"), renderServer(folders));
   assert.equal(readFileSync(join(ROOT, "sources/marks.ts"), "utf8"), renderMarks(folders));
   assert.equal(readFileSync(join(ROOT, "sources/sheets.ts"), "utf8"), renderSheets(folders));
   assert.equal(readFileSync(join(ROOT, "sources/art.ts"), "utf8"), renderArt(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/panels.ts"), "utf8"), renderPanels(folders));
 });
 
 test("every manifest fits storage, the directory and its own connections", () => {
@@ -57,7 +58,8 @@ test("every import has a file connection, a card or an account, and one format; 
   const formats = new Set<string>();
   for (const m of SOURCE_MANIFESTS) {
     const files = m.connections.filter((c) => c.via === "import");
-    const open = m.connections.filter((c) => c.via === "public");
+    // Set up on its page in Settings (a key) is like public here: no account to add, nothing signed in to.
+    const open = m.connections.filter((c) => c.via === "public" || c.via === "settings");
     assert.ok(open.every((c) => c.auth === "none") && (!open.length || m.account === false), `${m.id}: a public connection signs in with nothing, and its source has no account`);
     if (m.account === false && open.length) {
       assert.equal(open.length, m.connections.length, `${m.id}: a public source has only public connections`);
@@ -92,12 +94,12 @@ test("the app never imports a source's server code, and manifests import nothing
   }
 });
 
-test("server code never imports a drawn mark or an import sheet: they're the app's", () => {
-  const appOnly = /(?:from\s+|import\()\s*["'][^"']*sources\/(?:marks|sheets|[^"'/]+\/(?:mark|file-mark|sheet))["']/;
+test("server code never imports a drawn mark, an import sheet or a settings panel: they're the app's", () => {
+  const appOnly = /(?:from\s+|import\()\s*["'][^"']*sources\/(?:marks|sheets|panels|[^"'/]+\/(?:mark|file-mark|sheet|panel))["']/;
   for (const dir of ["lib", "netlify"])
     for (const f of files(join(ROOT, dir)).filter((p) => !p.endsWith(".test.ts"))) assert.doesNotMatch(readFileSync(f, "utf8"), appOnly, `${relative(ROOT, f)} imports app-only source code`);
-  for (const f of files(join(ROOT, "sources")).filter((p) => !/\/(mark|file-mark|marks|sheet|sheets)\.ts$|\.test\.ts$/.test(p)))
-    assert.doesNotMatch(readFileSync(f, "utf8"), /(?:from\s+|import\()\s*["']\.{1,2}\/(?:[^"']*\/)?(?:marks?|file-mark|sheets?)["']/, `${relative(ROOT, f)} imports app-only source code`);
+  for (const f of files(join(ROOT, "sources")).filter((p) => !/\/(mark|file-mark|marks|sheet|sheets|panel|panels)\.ts$|\.test\.ts$/.test(p)))
+    assert.doesNotMatch(readFileSync(f, "utf8"), /(?:from\s+|import\()\s*["']\.{1,2}\/(?:[^"']*\/)?(?:marks?|file-mark|sheets?|panels?)["']/, `${relative(ROOT, f)} imports app-only source code`);
 });
 
 test("no source imports another source's folder: what two share is in sources/_shared/", () => {

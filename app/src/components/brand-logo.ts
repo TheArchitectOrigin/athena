@@ -17,13 +17,11 @@ import { SOURCE_MARKS } from "../../../sources/marks";
 
 /**
  * Marks not yet in a source's folder. Every other mark is sources/<id>/mark.ts. Slack's moves to sources/slack/ with
- * the chat channel work; ElevenLabs is the voice connection, not a source.
+ * the chat channel work.
  */
 const OWN_MARKS: Record<string, string> = {
   // slack.com/media-kit (checked 9 Nov 2026)
   slack: `<svg viewBox="0 0 54 54" aria-hidden="true"><path fill="#36c5f0" d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386"/><path fill="#2eb67d" d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387"/><path fill="#ecb22e" d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386"/><path fill="#e01e5a" d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.25m14.336-.001v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.25a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387"/></svg>`,
-  // elevenlabs.io/brand (checked 9 Nov 2026)
-  elevenlabs: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.6" y="4.5" width="2" height="15" rx="0.4" fill="currentColor"/><rect x="13.4" y="4.5" width="2" height="15" rx="0.4" fill="currentColor"/></svg>`,
 };
 
 const MARKS: Record<string, string> = { ...SOURCE_MARKS, ...OWN_MARKS };

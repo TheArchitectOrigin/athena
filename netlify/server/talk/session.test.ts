@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ElevenLabsError, type WarmSpeech } from "../../../lib/elevenlabs";
+import { ElevenLabsError } from "../../../sources/elevenlabs/api";
+import type { WarmSpeech } from "../../../lib/capabilities/voice.server";
 import { attachTalkSession, closeTalkSessions, IDLE_MAX_MS, KEEP_ALIVE_MS, type TalkSessionDeps, type TalkSocket } from "./session";
 import { issueTicket, redeemTicket, ticketHolder, TICKET_TTL_MS } from "./ticket";
 
@@ -34,7 +35,7 @@ function fakeSocket() {
 function fakeSpeech() {
   type Rec = { voiceId: string; reuse: boolean; texts: string[]; closed: boolean; dead: boolean; aborted: boolean; beats: number; push: (b: number[]) => void; end: (by?: "turn" | "gap") => void; fail: (e: ElevenLabsError) => void };
   const opened: Rec[] = [];
-  const open: NonNullable<TalkSessionDeps["open"]> = (_key, voiceId, opts) => {
+  const open: NonNullable<TalkSessionDeps["open"]> = (voiceId, opts) => {
     let turn: { controller: ReadableStreamDefaultController<Uint8Array>; stream: ReadableStream<Uint8Array>; resolve: (s: ReadableStream<Uint8Array>) => void; reject: (e: unknown) => void; started: boolean } | null = null;
     let endedBy: "turn" | "gap" | null = null;
     const rec: Rec = {
@@ -93,7 +94,7 @@ function fakeSpeech() {
 function session(over: Partial<TalkSessionDeps> = {}) {
   const s = fakeSocket();
   const el = fakeSpeech();
-  attachTalkSession(s.socket, { key: "k", voiceId: "voice0001", allow: () => true, open: el.open, ...over });
+  attachTalkSession(s.socket, { voiceId: "voice0001", allow: () => true, open: el.open, speakOnce: async () => new ReadableStream<Uint8Array>(), ...over });
   return { ...s, el };
 }
 const settle = async () => {
@@ -238,7 +239,7 @@ test("a new reply replaces the one in progress", async () => {
 test("if the kept socket fails before any sound, the reply is said the old way and the session stays on a socket per line", async () => {
   const once: string[] = [];
   const s = session({
-    speakOnce: async (_k, _v, text) => {
+    speakOnce: async (_v, text) => {
       once.push(text);
       return new ReadableStream<Uint8Array>({
         start(c) {
@@ -325,4 +326,29 @@ test("closing the socket hangs up ElevenLabs, and shutdown closes every session 
   assert.equal(b.sent.length, sentBefore);
   closeTalkSessions();
   assert.equal(a.closes.length, 1, "a closed session isn't closed twice");
+});
+
+test("a speaking source with nothing to keep open says each line on its own", async () => {
+  const s = fakeSocket();
+  const said: string[] = [];
+  attachTalkSession(s.socket, {
+    voiceId: "voice0001",
+    sampleRate: 16_000,
+    allow: () => true,
+    speakOnce: async (_v, text) => {
+      said.push(text);
+      return new ReadableStream<Uint8Array>({ start: (c) => (c.enqueue(new Uint8Array([1, 2])), c.close()) });
+    },
+  });
+  assert.deepEqual(s.json()[0], { type: "ready", sample_rate: 16_000 });
+  s.say({ type: "speak", id: "1", text: "One." });
+  await tick();
+  await tick();
+  s.say({ type: "speak", id: "2", text: "Two." });
+  await tick();
+  await tick();
+  assert.deepEqual(said, ["One.", "Two."]);
+  assert.deepEqual(s.json().filter((m) => m.type === "end").map((m) => m.id), ["1", "2"]);
+  assert.equal(s.audio().length, 2);
+  s.socket.close();
 });

@@ -52,10 +52,11 @@
  * /api/voice/* is served by this same handler, but enters through
  * netlify/functions/voice.ts so those paths can carry a per-IP rate limit
  * (every call spends AI Gateway credits) without limiting sync. /api/talk/*
- * (Talk's listening tokens and speech, spending the owner's ElevenLabs
- * credits) enters through the Netlify Server (netlify/server/), which
- * rate-limits it in code and calls this handler; /api/elevenlabs is the
- * connection itself (netlify/lib/voice/routes.ts).
+ * (Talk's listening tokens and speech, spending the owner's credits with the
+ * voice sources) enters through the Netlify Server (netlify/server/), which
+ * rate-limits it in code and calls this handler. /api/services and
+ * /api/sources/:id/settings are which source does each service and what each
+ * is set up with (netlify/lib/source-settings.ts).
  *
  * Content is encrypted at rest (docs: security/encryption): lib/db.ts seals and opens
  * it, so responses carry plaintext over HTTPS as before. GET /api/encryption
@@ -89,8 +90,9 @@ import { handleSpendRoutes } from "../lib/spend-routes";
 import { BudgetReached, BudgetUnchecked, replyIfBudget, spendScope, takeRunAnyway, withSpendScope } from "../../lib/spend";
 import { handleTravelRoutes } from "../lib/travel-day-routes";
 import { handleCarRoutes } from "../lib/car-routes";
-import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "../../lib/voice";
-import { handleElevenLabsRoutes, handleTalkRoutes, transcribeDictation } from "../lib/voice/routes";
+import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "../../lib/capabilities/voice";
+import { handleTalkRoutes, transcribeDictation } from "../lib/voice/routes";
+import { handleSourceSettingsRoutes } from "../lib/source-settings";
 import { applyUndo, runCapture, runPlanTool } from "../../lib/assistant";
 import { goPlan, undoPlan } from "../../lib/ask-plans";
 import { logChanges, undoActivity } from "../../lib/ask-activity";
@@ -2268,8 +2270,8 @@ export default async (req: Request, _context: Context) => {
     if (first === "voice" && second === "transcribe" && segments.length === 3) {
       return await withSpendScope({ area: "ask", job: "voice" }, () => handleVoiceTranscribe(req));
     }
-    if (first === "elevenlabs") {
-      const handled = await handleElevenLabsRoutes(req, url, segments, (data, status) => json(req, data, status));
+    if (first === "services" || (first === "sources" && segments[2] === "settings")) {
+      const handled = await handleSourceSettingsRoutes(req, url, segments, (data, status) => json(req, data, status));
       if (handled) return handled;
     }
     if (first === "talk") {

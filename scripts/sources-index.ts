@@ -3,6 +3,8 @@
  * lookup, for lib/art.ts), and for the app only
  * sources/marks.ts (every drawn mark) and sources/sheets.ts (every import sheet), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
  * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS).
+ * sources/marks.ts (every drawn mark), sources/sheets.ts (every import sheet) and sources/panels.ts (every settings
+ * page a source draws itself), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -96,6 +98,21 @@ export function renderCsp(toml: string, frames: readonly string[]): string {
   return toml.replace(/frame-src [^;"]*/, `frame-src 'self' blob: ${frames.join(" ")}`);
 }
 
+export function renderPanels(folders: string[]): string {
+  const withPanel = folders.filter((f) => existsSync(join(root, f, "panel.ts")));
+  return [
+    "// Written by `npm run sources:index` from the folders in sources/: every source's own page in Settings → Services",
+    "// (sources/<id>/panel.ts), each loaded when it's opened. App only (lib/sources/sources.test.ts). Don't edit by hand.",
+    "",
+    'import type { SourcePanel } from "../app/src/components/source-settings";',
+    "",
+    "type Panel = () => Promise<{ default: SourcePanel }>;",
+    "",
+    `export const SOURCE_PANELS: Readonly<Record<string, Panel>> = { ${withPanel.map((f) => `${ident(f) === f ? f : JSON.stringify(f)}: () => import("./${f}/panel")`).join(", ")} };`,
+    "",
+  ].join("\n");
+}
+
 if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
   const folders = sourceFolders();
   const files: Array<[string, string]> = [
@@ -104,6 +121,7 @@ if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
     [join(root, "marks.ts"), renderMarks(folders)],
     [join(root, "sheets.ts"), renderSheets(folders)],
     [join(root, "art.ts"), renderArt(folders)],
+    [join(root, "panels.ts"), renderPanels(folders)],
   ];
   const check = process.argv.includes("--check");
   // The frames come from the manifests, so the index is written before they're read.

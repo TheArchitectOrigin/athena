@@ -83,7 +83,8 @@ test("settings sections and sign-in returns", () => {
 test("old: #/connectors lands in Settings", () => {
   assert.deepEqual(parseRoute("#/connectors"), r("settings", "accounts"));
   assert.deepEqual(parseRoute("#/connectors?connected=trakt"), r("settings", "accounts", "trakt"));
-  assert.deepEqual(parseRoute("#/connectors?open=elevenlabs"), r("settings", "voice"));
+  assert.deepEqual(parseRoute("#/connectors?open=elevenlabs"), r("settings", "services/elevenlabs"));
+  assert.deepEqual(parseRoute("#/settings/services/elevenlabs"), r("settings", "services/elevenlabs"));
 });
 
 test("old: #/reminders (and pushes that link there) opens Reminders in Settings", () => {
