@@ -3,9 +3,8 @@
  * Download all: NetflixViewingHistory.csv, one per profile, columns Title and
  * Date), turned into Life log days.
  *
- * Shared by the app and the server, so it has no Node or DOM imports and no
- * value imports at all (lib/youtube-takeout.ts imports this for its keepers).
- * The app parses the file on the device and sends only title parts (show,
+ * Shared by the app and the server, so it has no Node or DOM imports. The app
+ * parses the file on the device and sends only title parts (show,
  * season, episode, or a film's title) per day; the server folds those days
  * into the Life log's day notes (sources/netflix/history.ts).
  *
@@ -23,11 +22,11 @@
  * into the Netflix line, keeping its episode numbers, rating and link, so
  * each title is listed once.
  * A run that rewrites the day keeps the lines (`keepNetflix`, through
- * keepImported).
+ * keepImported in lib/keep-imported.ts).
  */
-import { SOURCE_MANIFESTS } from "../sources/index";
-
-export type DateOrder = "dmy" | "mdy" | "ymd";
+import { parseCsv, readDate, splitDate, type DateOrder } from "../../lib/csv";
+import { titleKey } from "../../lib/title-key";
+import { linkService } from "../../lib/capabilities/library-registry";
 
 /** One row of the file, read. */
 export interface Viewing {
@@ -78,89 +77,15 @@ export class NetflixError extends Error {
 
 export const WATCHED_HEADING = "## Watched";
 
-// ---------- CSV ----------
-
-/** RFC 4180: quoted fields, doubled quotes, line breaks inside quotes, CRLF, a BOM. */
-export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const s = text.replace(/^﻿/, "");
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (quoted) {
-      if (c === '"') {
-        if (s[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else quoted = false;
-      } else field += c;
-      continue;
-    }
-    if (c === '"' && field === "") quoted = true;
-    else if (c === ",") {
-      row.push(field);
-      field = "";
-    } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && s[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else field += c;
-  }
-  if (field !== "" || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((f) => f.trim() !== ""));
-}
-
 /** Control characters out, spaces tidied, and "·" (the note's separator) kept out of titles. */
 const clean = (s: string, max: number) =>
   s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim().slice(0, max);
 
 // ---------- Dates ----------
 
-interface RawDate {
-  a: number;
-  b: number;
-  y: number;
-  /** Year first (2024/03/14, 2024. 3. 14.). */
-  ymd: boolean;
-  /** Dots or dashes: always day first when the year is last. */
-  dayFirst: boolean;
-}
-
-function splitDate(raw: string): RawDate | null {
-  const s = raw.trim().replace(/\.$/, "");
-  let m = /^(\d{4})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})$/.exec(s);
-  if (m) return { y: Number(m[1]), a: Number(m[3]), b: Number(m[2]), ymd: true, dayFirst: true };
-  m = /^(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*[/.-]\s*(\d{2}|\d{4})$/.exec(s);
-  if (!m) return null;
-  const y = m[4].length === 2 ? 2000 + Number(m[4]) : Number(m[4]);
-  return { a: Number(m[1]), b: Number(m[3]), y, ymd: false, dayFirst: m[2] !== "/" };
-}
-
-function isoDay(y: number, mo: number, d: number): string | null {
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d || y < 2000) return null;
-  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-}
-
 /** Netflix writes month first for these countries (en-US "3/14/24"); everyone else day first. */
 export function localeOrder(locale: string | undefined): "dmy" | "mdy" {
   return /^(en-(US|PH|CA)|en|es-US|fil)$/i.test((locale ?? "").trim()) ? "mdy" : "dmy";
-}
-
-/** One date, read in the given order; null when it isn't a real date. */
-export function readDate(raw: string, order: DateOrder): string | null {
-  const d = splitDate(raw);
-  if (!d) return null;
-  if (d.ymd) return isoDay(d.y, d.b, d.a);
-  if (d.dayFirst || order !== "mdy") return isoDay(d.y, d.b, d.a);
-  return isoDay(d.y, d.a, d.b);
 }
 
 /**
@@ -330,18 +255,6 @@ export function batchNetflixDays(days: NetflixDay[], maxDays = 60, maxItems = 15
 
 // ---------- Matching ----------
 
-/** A title for matching: case, accents, punctuation, "&" and a leading "The" ignored. */
-export function titleKey(title: string): string {
-  return title
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/&/g, " and ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^the /, "");
-}
-
 /** A short, stable hash for an episode (FNV-1a), so a note can say which episodes it has without listing them. */
 export function episodeHash(show: string, season: string, episode: string): string {
   let h = 0x811c9dc5;
@@ -374,7 +287,7 @@ export interface WatchLine {
 
 const escapeMd = (s: string) => s.replace(/([\\[\]*_`<>])/g, "\\$1");
 const unescapeMd = (s: string) => s.replace(/\\(.)/g, "$1");
-const SEARCH = "https://www.netflix.com/search?q=";
+const SEARCH_LINK = "https://www.netflix.com/search?q=";
 
 const lineKey = (w: Pick<WatchLine, "title" | "season">) => (w.season === undefined ? `f|${titleKey(w.title)}` : `s|${titleKey(w.title)}|${w.season}`);
 
@@ -387,7 +300,7 @@ function line(w: WatchLine): string {
   const what = w.season === undefined ? "Film" : w.eps.length === 1 && w.name ? escapeMd(w.name) : `${w.eps.length} ${w.eps.length === 1 ? "episode" : "episodes"}`;
   const frag = w.season === undefined ? "" : `#e=${w.eps.join(".")}`;
   const tail = [what, w.rating, w.link].filter(Boolean).join(" · ");
-  return `- [${escapeMd(label)}](${SEARCH}${encodeURIComponent(w.title).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}${frag}) · ${tail}`;
+  return `- [${escapeMd(label)}](${SEARCH_LINK}${encodeURIComponent(w.title).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}${frag}) · ${tail}`;
 }
 
 const LINE = /^- \[((?:\\.|[^\]\\])*)\]\(https:\/\/www\.netflix\.com\/search\?q=([^)#\s]*)(?:#e=([0-9a-z.]*))?\) · ((?:\\.|[^·])*?)(?: · (.+?))?\s*$/;
@@ -464,9 +377,6 @@ function rangeOf(runLine: string): string | undefined {
   return m[2] && m[2] !== m[1] ? `E${Number(m[1])}–E${Number(m[2])}` : `E${Number(m[1])}`;
 }
 
-/** The service a link is on, by the hosts its manifest's library links name ("trakt.tv" is Trakt's). */
-const serviceOf = (host: string) => SOURCE_MANIFESTS.find((m) => m.capabilities.library?.links?.hosts.includes(host))?.label;
-
 /** The run line's link (not Netflix's), as "[Trakt](…)". */
 function linkOf(runLine: string): string | undefined {
   for (const m of runLine.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
@@ -477,7 +387,7 @@ function linkOf(runLine: string): string | undefined {
       continue;
     }
     if (host.endsWith("netflix.com")) continue;
-    return `[${serviceOf(host) ?? host}](${m[1]})`;
+    return `[${linkService(host) ?? host}](${m[1]})`;
   }
   return undefined;
 }

@@ -1,10 +1,10 @@
-// Goodreads' library export (My Books → Import and export → Export library), read on the device (lib/goodreads-csv.ts),
+// Goodreads' library export (My Books → Import and export → Export library), read on the device (./csv.ts),
 // for one of the owner's Goodreads accounts. A finished book is a read entry on the day it was finished, a to-read one
 // saved on the day it was added; every book goes into Watch & read with its stars.
 import { ImportInputError, readDays, type Importer } from "../../lib/capabilities/importer";
 import type { WatchReadInput } from "../../lib/capabilities/library";
 import { goodreadsEntries, goodreadsUrl } from "./entries";
-import { groupBooksByDay, parseLibrary, type DayBook, type LibraryDay } from "../../lib/goodreads-csv";
+import { groupBooksByDay, parseLibrary, type DayBook, type LibraryDay } from "./csv";
 
 const fail = (m: string) => new ImportInputError(m);
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");

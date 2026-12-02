@@ -28,7 +28,7 @@
 import { getOwnerTimeZone, qRaw } from "../../../lib/db";
 import { DataBoxError } from "../../../lib/data-box";
 import { addDays, isValidDate, zonedToday } from "../../../lib/dates";
-import { dayTitle } from "../../../lib/youtube-takeout";
+import { dayTitle } from "../../../lib/day-title";
 import { clearManualHealthDay, MANUAL_HEALTH, readSourceDay, replaceManualHealthDay, CAN_SEND, connectedSources, healthDays, healthSeries, HealthInputError, loadHealthPrefs, readHealthDayNoting, saveHealthDay, saveHealthPrefs, SERIES, type SeriesField } from "../../../lib/health";
 
 type Json = (data: unknown, status?: number) => Response;

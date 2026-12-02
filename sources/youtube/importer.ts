@@ -1,9 +1,9 @@
 // YouTube's watch history from Google Takeout (YouTube doesn't share it through its API), read on the device in the
-// owner's zone (lib/youtube-takeout.ts), for one of the owner's YouTube accounts. One entry per video a day with its
+// owner's zone (./takeout.ts), for one of the owner's YouTube accounts. One entry per video a day with its
 // plays as count, `<day>:<video id>`; YouTube Music plays are listened, under youtube_music.
 import { ImportInputError, readDays, type Importer } from "../../lib/capabilities/importer";
 import { youtubeEntries } from "./entries";
-import { groupByDay, parseWatchHistory, type DayVideo, type TakeoutDay } from "../../lib/youtube-takeout";
+import { groupByDay, parseWatchHistory, type DayVideo, type TakeoutDay } from "./takeout";
 
 const fail = (m: string) => new ImportInputError(m);
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "");

@@ -4,7 +4,7 @@
 import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
 import { iplayerEntries } from "./entries";
 import { NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type Programme, type WatchDay } from "../../lib/iplayer-export";
-import { titleKey } from "../../lib/netflix-csv";
+import { titleKey } from "../../lib/title-key";
 
 const fail = (m: string) => new ImportInputError(m);
 const PROGRAMME_KEY = /^(p[0-9a-z]{7}|[bmpw][0-9a-z]{7})$/;

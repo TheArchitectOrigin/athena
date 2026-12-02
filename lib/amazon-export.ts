@@ -2,7 +2,7 @@
  * An Amazon data export (Account → Data and privacy → Request your data):
  * a zip of folders of CSVs, sometimes with more zips inside. Pure, so the
  * app (sources/amazon/sheet.ts) and the tests share it, like
- * lib/youtube-takeout.ts.
+ * sources/youtube/takeout.ts.
  *
  * Files are found by their columns, never their paths: Amazon names them
  * differently by account, country and year (Retail.OrderHistory.1.csv,
@@ -32,7 +32,7 @@
  * awaits every few thousand rows, so the app can yield to the page.
  */
 import { zonedParts, isValidDate } from "./dates";
-import { parseCsv, readDate, type DateOrder } from "./netflix-csv";
+import { parseCsv, readDate, type DateOrder } from "./csv";
 
 // ---------- Shapes ----------
 

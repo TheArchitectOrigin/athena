@@ -1,6 +1,6 @@
 /**
  * The Places section of a Life log day, in words: shared by the server
- * (lib/places-visits.ts), the Life log keepers (lib/youtube-takeout.ts) and
+ * (lib/places-visits.ts), the Life log keepers (lib/keep-imported.ts) and
  * the app. Pure: no database, no network.
  *
  *   ## Places
@@ -164,7 +164,7 @@ export function withPlacesSection(body: string, lines: string[] | null): string 
 }
 
 /**
- * The Places import's part of keepImported (lib/youtube-takeout.ts): when a
+ * The Places import's part of keepImported (lib/keep-imported.ts): when a
  * Life log run rewrites a day, the Places section from the note it replaces
  * goes back in, in place of any the run wrote.
  */

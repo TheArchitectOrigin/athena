@@ -6,7 +6,7 @@
  *
  * Same shape as the Goodreads and YouTube imports (whose styles it shares):
  * steps to get the file, a picker, what's in it, progress, done. The file is
- * read here, on the device (lib/netflix-csv.ts), and only title parts and
+ * read here, on the device (./csv.ts), and only title parts and
  * days go to the server. Every request is safe to repeat, so stopping,
  * losing the connection, importing the same file again or another profile's
  * file never adds anything twice.
@@ -27,11 +27,11 @@ import {
   groupViewsByDay,
   NetflixError,
   parseViewingActivity,
-  type DateOrder,
   type NetflixDay,
   type NetflixParse,
   type Viewing,
-} from "../../lib/netflix-csv";
+} from "./csv";
+import type { DateOrder } from "../../lib/csv";
 import type { Connector } from "../../app/src/types";
 import "../../app/src/styles/youtube-import.css";
 import "../../app/src/styles/goodreads-import.css";

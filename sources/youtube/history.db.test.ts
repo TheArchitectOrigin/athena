@@ -19,7 +19,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
   const C = await import("../../lib/connectors");
   const { qRaw, q, archiveEntity } = await import("../../lib/db");
-  const T = await import("../../lib/youtube-takeout");
+  const T = await import("./takeout");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -64,7 +64,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   assert.equal((await api("POST", `/import/youtube?account=${yt.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
-  const parsed = T.parseWatchHistory(readFileSync(new URL("../../lib/fixtures/takeout-watch-history.json", import.meta.url), "utf8"));
+  const parsed = T.parseWatchHistory(readFileSync(new URL("./fixtures/takeout-watch-history.json", import.meta.url), "utf8"));
   const days = T.groupByDay(parsed.watches, "Europe/London");
   assert.deepEqual(days.map((d) => d.day), ["2026-01-15", "2026-07-03", "2026-07-04"]);
 

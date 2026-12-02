@@ -7,7 +7,7 @@
  *  - YouTube (Takeout): `<day>:<video id>`, one entry per video a day, with
  *    its plays as count. YouTube Music plays are listened, source
  *    youtube_music.
- *  - Netflix: `<day>:<episode hash>` per episode (netflix-csv episodeHash),
+ *  - Netflix: `<day>:<episode hash>` per episode (sources/netflix/csv.ts episodeHash),
  *    `<day>:film:<title key>` per film.
  *  - Goodreads: `book:<id>` for a finished book, `want:<id>` for to-read.
  *    One entry per book, on the day it was finished or added.
@@ -27,7 +27,7 @@
  *    PID, else a hash of programme and episode), watched.
  */
 import type { EntryInput } from "./days";
-import { titleKey } from "./netflix-csv";
+import { titleKey } from "./title-key";
 import type { HabitDay, HabitMark } from "./loop-csv";
 import { HABIT_GROUP, HABIT_KIND, habitEntry as contractHabit, habitKey, SKIPPED_COUNT } from "./capabilities/habits";
 import type { MediaDay, MediaSource } from "./amazon-export";

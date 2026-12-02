@@ -42,7 +42,7 @@ import { blindIndex, currentKeyId, dataKeyConfigured, DataKeyMissing, openStrict
 import { addDays, isValidDate, zonedToInstant, zonedToday } from "./dates";
 import { randomUUID } from "node:crypto";
 import { AthenaInputError, getOwnerTimeZone, getRecord, q, qRaw, sealer, tx, upsertPlace } from "./db";
-import { dayTitle } from "./youtube-takeout";
+import { dayTitle } from "./day-title";
 import { adoptHealthDay, HOLDER_SOURCE } from "./health";
 import { localDay, MIN_VISIT_MINUTES, type TimelineVisit } from "./places-timeline";
 import { weatherFor, weatherLine, type DayWeather } from "./weather";

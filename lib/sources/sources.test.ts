@@ -186,12 +186,12 @@ test("provider ids named outside sources/ are only the ones ALLOWED lists", () =
   assert.deepEqual(gone, [], "no longer named there: take it out of ALLOWED");
 });
 
-test("the CSP's connect-src is 'self', blob: and the sockets the app opens itself, from the manifests", () => {
+test("the CSP's connect-src is 'self', blob:, core's browser hosts and the sockets the app opens itself, from the manifests", () => {
   const live = { hosts: ["stt.example.com"], capabilities: { "voice.listen": { model: "Example", live: true as const } } };
   const quiet = { hosts: ["api.example.com"], capabilities: { "voice.listen": { model: "Example" }, "map.tiles": { about: "Example" } } };
   assert.deepEqual(liveSockets([live, quiet, live]), ["wss://stt.example.com"], "only a live source's hosts, once each");
   const toml = 'Content-Security-Policy = "default-src \'self\'; connect-src \'self\' blob: wss://old.example.com; frame-src \'self\'"';
-  assert.match(renderCsp(toml, [], ["wss://stt.example.com"]), /connect-src 'self' blob: wss:\/\/stt\.example\.com;/);
+  assert.match(renderCsp(toml, [], ["wss://stt.example.com"], ["https://api.example.com"]), /connect-src 'self' blob: https:\/\/api\.example\.com wss:\/\/stt\.example\.com;/);
   assert.match(renderCsp(toml, []), /wss:\/\/old\.example\.com/, "left alone when no sockets are given");
   for (const s of liveSockets(SOURCE_MANIFESTS)) assert.match(s, /^wss:\/\/[a-z0-9.-]+$/);
 });

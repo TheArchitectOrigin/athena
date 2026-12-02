@@ -7,7 +7,7 @@ import { goodreadsEntries } from "../sources/goodreads/entries";
 import { netflixEntries } from "../sources/netflix/entries";
 import { youtubeEntries } from "../sources/youtube/entries";
 import { lineFromTitle, parseLifeLogNote, readNoteLine, sourceOf } from "./days-convert";
-import { episodeHash } from "./netflix-csv";
+import { episodeHash } from "../sources/netflix/csv";
 import { eventEnd } from "./db";
 
 test("readEntry: checks every field and keeps only what's real", () => {

@@ -57,7 +57,7 @@ test("every mark is for a preset, is hidden from screen readers, and says where 
     assert.match(m.svg, /aria-hidden="true"/, `${m.id}: not aria-hidden`);
     // Drawn inline: nothing fetched, nothing that could leak which services the owner uses.
     assert.doesNotMatch(m.svg, /https?:|href|<image|<script|<style/i, `${m.id}: must be self-contained`);
-    assert.match(m.above, /^ {2}\/\/ .+\(checked \d{1,2} Nov 2026\)$/, `${m.id}: no source comment`);
+    assert.match(m.above, /^ {2}\/\/ .+\(checked \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}\)$/, `${m.id}: no source comment`);
   }
 });
 

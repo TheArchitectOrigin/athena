@@ -21,7 +21,7 @@
  * exact name isn't in either, so "Factors" and "Habits" are both read.
  * Several values in one cell are split on "|".
  */
-import { parseCsv } from "./netflix-csv";
+import { parseCsv } from "./csv";
 import { habitKey, habitName, ImportFileError, isoDay } from "./loop-csv";
 import { dayMood, moodStats, type MoodDay } from "./daylio-csv";
 

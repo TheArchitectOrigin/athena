@@ -226,6 +226,10 @@ export interface SourceAppMeta {
   noMark?: true;
   /** Directory groups it also shows under, besides its category ("food", "habits"). */
   alsoIn?: string[];
+  /** A source with no account that's set up on a page of Athena's own: its card in Add an account opens `href` and says `line`. */
+  setup?: { href: string; line: string };
+  /** Apps with no API of their own that write to it: searching for one finds its card, which says so. */
+  via?: string[];
   /** Terms the owner accepts by connecting, said at the foot of the add form. */
   terms?: string;
   /** What it can set a Team trigger off with; `order` is its place in setup's list. */

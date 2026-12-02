@@ -33,7 +33,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
   const { answerSourcesWith } = await import("../connectors/answer-sources");
   const { recall } = await import("../../../lib/memory");
   const D = await import("../../../lib/days");
-  const { episodeHash } = await import("../../../lib/netflix-csv");
+  const { episodeHash } = await import("../../../sources/netflix/csv");
 
   for (const t of ["day_files", "day_entries", "days", "custom_values", "reading_items", "collected_items", "collections", "connectors", "location_todo", "location_cache", "place_geo"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM notes`);

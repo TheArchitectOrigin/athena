@@ -25,7 +25,8 @@
  * (a trailer, autoplay) are left out.
  */
 import { DEFAULT_TZ, zonedParts } from "./dates";
-import { readDate, titleKey, type DateOrder } from "./netflix-csv";
+import { readDate, type DateOrder } from "./csv";
+import { titleKey } from "./title-key";
 import { norm, tidy } from "./amazon-export";
 import { Columns, cellOf, eachCsvRow, headerOf, withUnit } from "./apple-music-export";
 

@@ -184,7 +184,7 @@ test("batches: orders by count, media by whole days", async () => {
 });
 
 test("csvInSteps reads like parseCsv, across slice edges", async () => {
-  const { parseCsv } = await import("./netflix-csv");
+  const { parseCsv } = await import("./csv");
   const { csvInSteps } = await import("./amazon-export");
   const text = '﻿a,b\r\n"x, ""y""",2\n"multi\nline",3\n\nlast,\n"q"tail,1\n,,\nend';
   for (const slice of [1, 2, 3, 7, 1000]) assert.deepEqual(await csvInSteps(text, async () => undefined, slice), parseCsv(text));

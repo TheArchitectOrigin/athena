@@ -1,4 +1,4 @@
-// Run: npx tsx --test lib/netflix-csv.test.ts
+// Run: npx tsx --test sources/netflix/csv.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -12,12 +12,12 @@ import {
   NetflixError,
   NETFLIX_TITLE,
   parseViewingActivity,
-  readDate,
   readWatched,
   seasonShort,
   splitTitle,
-} from "./netflix-csv";
-import { keepImported } from "./youtube-takeout";
+} from "./csv";
+import { readDate } from "../../lib/csv";
+import { keepImported } from "../../lib/keep-imported";
 
 const csv = (rows: Array<[string, string]>) => ["Title,Date", ...rows.map(([t, d]) => `"${t.replace(/"/g, '""')}","${d}"`)].join("\r\n");
 

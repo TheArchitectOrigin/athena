@@ -7,7 +7,7 @@ import { importerContract } from "../../lib/capabilities/importer.test-kit";
 import manifest from "./manifest";
 import { goodreadsImporter } from "./importer";
 
-const text = readFileSync(join(import.meta.dirname, "../../lib/fixtures/goodreads-library.csv"), "utf8");
+const text = readFileSync(join(import.meta.dirname, "fixtures/goodreads-library.csv"), "utf8");
 
 test("Goodreads' library: finished books on their day, every book into Watch & read with its stars", async () => {
   const { records } = await importerContract({ manifest, importer: goodreadsImporter, files: [{ name: "goodreads_library_export.csv", text }], ctx: { tz: "Europe/London", today: "2026-11-30" } });

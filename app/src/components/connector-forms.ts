@@ -29,7 +29,7 @@ import { checkConnector, createConnector, deleteConnector, findConnectorAddress,
 import { addressFields } from "./address-fields";
 import { connectionGets, connectionSignIn, connectionTitle, errorText, serviceLabel } from "../lib/connectors-ui";
 import { sourceOf } from "./account-panels";
-import { fileAccount } from "../../../lib/sources/types";
+import { fileAccount, type SourceManifest } from "../../../lib/sources/types";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, RECIPES, directApi, ownClientName, presetFor, regionsLine, regionTier, type ConnectorPreset, type OAuthGrant, type OAuthTokenAuth } from "../../../lib/connector-presets";
 import { clientGuide, keyGuide, keyShape, serverPages, setupBlock } from "./setup-steps";
 import { closeThen, openConnected, type ConnectedContext } from "./account-connected";
@@ -332,12 +332,11 @@ export function openAddAccount(state: ConnectorsState, done: () => void, opts: A
   showDirectory(sheet, body, state, done, opts, opts.recipe ?? null);
 }
 
-/** Directory groups for food and mind until CONNECTOR_CATEGORIES has them; the Apple Health card shows in these and Health. */
+/** Directory groups for food and mind until CONNECTOR_CATEGORIES has them; a source's `app.alsoIn` puts it in these too. */
 const MIND_GROUPS = [
   { id: "food", label: "Food and drink" },
   { id: "habits", label: "Habits and mind" },
 ];
-const APPLE_GROUPS = ["health", "food", "habits"];
 
 /** Recipes a service feeds, other than Custom (which every service feeds). */
 const feeds = (p: ConnectorPreset, recipe: RecipeId) => p.id !== "custom" && p.recipes.includes(recipe);
@@ -366,7 +365,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     presets: CONNECTOR_PRESETS.filter((p) => p.category === c.id && (!recipe || feeds(p, recipe)) && (!recipe || !opts.category || p.category === opts.category)).sort(order),
   })).filter((g) => g.presets.length);
   // Food and drink, and Habits and mind (connectors-research-2, "Where new areas live"): Apple Health and Oura feed both, so
-  // each shows here as well as under Health (Oura's manifest: `app.alsoIn`). If CONNECTOR_CATEGORIES gains these ids, that category is used instead.
+  // each shows here as well as under Health (its manifest's `app.alsoIn`). If CONNECTOR_CATEGORIES gains these ids, that category is used instead.
   const alsoIn = (group: string) => CONNECTOR_PRESETS.filter((p) => sourceOf(p.id)?.app?.alsoIn?.includes(group));
   if (!opts.category && (!recipe || recipe === "life-log")) {
     const at = groups.findIndex((g) => g.id === "health") + 1 || groups.length;
@@ -414,30 +413,20 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     return el;
   }
 
-  /**
-   * Health: Apple Health comes from the iPhone Shortcut, not an account. Food
-   * and mind apps with no API of their own write to it, so searching for one
-   * finds this card and says so (connectors-research-2).
-   */
-  const VIA_HEALTH = ["MyFitnessPal", "Cronometer", "MacroFactor", "Lose It!", "Yazio", "Headspace", "Calm"];
-  const appleWords = (words: string[]) => !words.length || words.every((w) => foldText(`Apple Health iPhone Shortcut sleep steps food drink calories coffee caffeine water alcohol mindful meditation State of Mind health ${VIA_HEALTH.join(" ")}`).includes(w));
-  function appleHealthCard(words: string[], group = "health"): HTMLElement[] {
-    if (!APPLE_GROUPS.includes(group) || (recipe && recipe !== "life-log") || !appleWords(words)) return [];
-    const via = words.length ? VIA_HEALTH.find((a) => words.some((w) => foldText(a).includes(w))) : undefined;
-    const tagline = via ? `${via} comes in through Apple Health` : group === "food" ? "Calories, water, coffee and drinks" : group === "habits" ? "Mindful minutes and State of Mind" : "Sleep, steps, food and mindful minutes";
+  /** A source with no account: its card, which opens its sheet or the page it's set up on. */
+  function noAccountCard(m: SourceManifest, words: string[], tagline: string, line: string | undefined, open: () => void): HTMLElement {
+    const icon = (icons as unknown as Record<string, (() => SVGElement) | undefined>)[m.icon] ?? icons.pin;
     const el = h(
       "button",
       { class: "dir__card", type: "button" },
-      h("span", { class: "logo logo--md logo--custom", "aria-hidden": "true" }, icons.heart()),
-      h("span", { class: "dir__body" }, h("span", { class: "dir__name" }, ...marked("Apple Health", words)), h("span", { class: "dir__tagline" }, ...marked(tagline, words)), h("span", { class: "dir__meta" }, "Set up from your iPhone")),
+      h("span", { class: "logo logo--md logo--custom", "aria-hidden": "true" }, icon()),
+      h("span", { class: "dir__body" }, h("span", { class: "dir__name" }, ...marked(m.label, words)), h("span", { class: "dir__tagline" }, ...marked(tagline, words)), line ? h("span", { class: "dir__meta" }, line) : null),
       h("span", { class: "dir__chev" }, icons.chevronRight())
     );
-    el.addEventListener("click", () => {
-      sheet.close();
-      location.hash = "#/settings/iphone?tab=health";
-    });
-    return [el];
+    el.addEventListener("click", open);
+    return el;
   }
+  const inGroup = (m: SourceManifest, groupId: string) => m.category === groupId || !!m.app?.alsoIn?.includes(groupId);
 
   /**
    * A source with no account whose file is read by its own sheet (Google Maps Timeline, in Places and travel): a card in
@@ -446,16 +435,8 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
   const sheetSources = (groupId: string, groupLabel: string, words: string[]) =>
     SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w)));
   function sheetCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
-    return sheetSources(groupId, groupLabel, words).map((m) => {
-      const icon = (icons as unknown as Record<string, (() => SVGElement) | undefined>)[m.icon] ?? icons.pin;
-      const el = h(
-        "button",
-        { class: "dir__card", type: "button" },
-        h("span", { class: "logo logo--md logo--custom", "aria-hidden": "true" }, icon()),
-        h("span", { class: "dir__body" }, h("span", { class: "dir__name" }, ...marked(m.label, words)), h("span", { class: "dir__tagline" }, ...marked(m.tagline, words))),
-        h("span", { class: "dir__chev" }, icons.chevronRight())
-      );
-      el.addEventListener("click", () => {
+    return sheetSources(groupId, groupLabel, words).map((m) =>
+      noAccountCard(m, words, m.tagline, undefined, () => {
         // Wait for this sheet's history step to go before the import sheet opens.
         let opened = false;
         const go = () => {
@@ -467,8 +448,30 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
         window.addEventListener("popstate", go);
         setTimeout(go, 400);
         sheet.close();
+      })
+    );
+  }
+
+  /**
+   * A source with no account set up on a page of Athena's own (Apple Health, from the iPhone Shortcut): a card in its
+   * groups that opens the page. Apps that write to it are found too, and its card says they come in through it.
+   */
+  const setupSources = (groupId: string, groupLabel: string, words: string[]) =>
+    SOURCE_MANIFESTS.filter(
+      (m) =>
+        m.account === false &&
+        m.app?.setup &&
+        inGroup(m, groupId) &&
+        (!recipe || m.recipes.includes(recipe)) &&
+        words.every((w) => foldText(`${m.label} ${m.tagline} ${groupLabel} ${(m.aliases ?? []).join(" ")} ${(m.app?.via ?? []).join(" ")}`).includes(w))
+    );
+  function setupCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
+    return setupSources(groupId, groupLabel, words).map((m) => {
+      const via = words.length ? m.app?.via?.find((a) => words.some((w) => foldText(a).includes(w))) : undefined;
+      return noAccountCard(m, words, via ? `${via} comes in through ${m.label}` : m.tagline, m.app!.setup!.line, () => {
+        sheet.close();
+        location.hash = m.app!.setup!.href;
       });
-      return el;
     });
   }
 
@@ -518,16 +521,16 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const shown = groups
       // A group listed twice gets its file cards once.
       .map((g, i) => ({ ...g, presets: g.presets.filter((p) => (!away || tier(p) !== 2) && words.every((w) => foldText(`${p.label} ${p.tagline} ${g.label} ${(p.aliases ?? []).join(" ")}`).includes(w))), files: groups.findIndex((x) => x.id === g.id) === i ? fileCards(g.id, g.label, words, away) : [] }))
-      .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length || sheetSources(g.id, g.label, words).length);
+      .filter((g) => g.presets.length || g.files.length || setupSources(g.id, g.label, words).length || sheetSources(g.id, g.label, words).length);
     first = shown.find((g) => g.presets.length)?.presets[0] ?? null;
     sections.clear();
-    // Apple Health and Oura can sit in more than one group: each counts once.
-    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...(appleHealthCard(words, g.id).length ? ["apple_health"] : []), ...sheetSources(g.id, g.label, words).map((m) => m.id)])).size + shown.reduce((n, g) => n + g.files.length, 0);
+    // A source can sit in more than one group (Oura, Apple Health): each counts once.
+    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...setupSources(g.id, g.label, words).map((m) => m.id), ...sheetSources(g.id, g.label, words).map((m) => m.id)])).size + shown.reduce((n, g) => n + g.files.length, 0);
     status.textContent = words.length ? (total ? `${total} ${plural(total, "service", "services")}` : "No services") : "";
     list.replaceChildren(
       ...(shown.length
         ? shown.map((g) => {
-            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.filter((p) => tier(p) !== 2).map((p) => card(p, words)), ...sheetCards(g.id, g.label, words), ...appleHealthCard(words, g.id), ...g.files.filter((f) => !f.hasAttribute("data-away")), ...g.presets.filter((p) => tier(p) === 2).map((p) => card(p, words)), ...g.files.filter((f) => f.hasAttribute("data-away"))));
+            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.filter((p) => tier(p) !== 2).map((p) => card(p, words)), ...sheetCards(g.id, g.label, words), ...setupCards(g.id, g.label, words), ...g.files.filter((f) => !f.hasAttribute("data-away")), ...g.presets.filter((p) => tier(p) === 2).map((p) => card(p, words)), ...g.files.filter((f) => f.hasAttribute("data-away"))));
             sections.set(g.id, s);
             return s;
           })
@@ -543,7 +546,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     );
     for (const [id, chip] of chips) {
       const sh = shown.find((g) => g.id === id);
-      const n = sh ? sh.presets.length + sh.files.length + appleHealthCard(words, id).length + sheetSources(id, sh.label, words).length : 0;
+      const n = sh ? sh.presets.length + sh.files.length + setupSources(id, sh.label, words).length + sheetSources(id, sh.label, words).length : 0;
       chip.disabled = !n;
       chip.querySelector(".chip__count")!.textContent = String(n);
     }

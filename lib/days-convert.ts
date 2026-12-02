@@ -26,9 +26,9 @@ import { cleanUrl, CONVERTED, matchKey, writeEntries, type EntryInput } from "./
 
 export { CONVERTED };
 import type { DayEntryKind } from "./day-types";
-import { BOOKS_TITLE, readImportedBooks } from "./goodreads-csv";
-import { NETFLIX_TITLE, readWatched } from "./netflix-csv";
-import { IMPORT_TITLE, readImported } from "./youtube-takeout";
+import { BOOKS_TITLE, readImportedBooks } from "../sources/goodreads/csv";
+import { NETFLIX_TITLE, readWatched } from "../sources/netflix/csv";
+import { IMPORT_TITLE, readImported } from "../sources/youtube/takeout";
 import { stars } from "./capabilities/library";
 import { SOURCE_MANIFESTS } from "../sources/index";
 
