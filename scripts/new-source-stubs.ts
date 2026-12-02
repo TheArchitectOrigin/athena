@@ -51,11 +51,11 @@ export interface Contracts {
   /** Capabilities with an implementation to write, and the file that declares it (lib/capabilities/<x>.server.ts). */
   implemented: Map<string, string>;
   /** A value of the capability's implementation type. */
-  capability(cap: string, indent: string): string;
+  capability(cap: string, indent: string, prefer?: string[]): string;
   /** What the manifest says about the capability (CapabilityMeta), or `{}` for a capability that's only a tag. */
   meta(cap: string, indent: string): string;
   /** A direct adapter, a settings server and an import server: the other parts of a server module. */
-  part(name: "DirectAdapter" | "SettingsServer" | "ImportServer" | "Importer", indent: string): string;
+  part(name: "DirectAdapter" | "SettingsServer" | "ImportServer" | "Importer", indent: string, force?: string[]): string;
   /** The kit call's arguments, or null when the capability has no kit. */
   fixtures(cap: string, names: FixtureNames, indent: string): string | null;
 }
@@ -112,12 +112,12 @@ export function loadContracts(root: string): Contracts {
   const write = new Writer(checker);
   return {
     implemented,
-    capability: (cap, indent) => write.value(implTypes.get(cap)!, indent, cap, 0),
+    capability: (cap, indent, prefer = []) => write.value(implTypes.get(cap)!, indent, cap, 0, [], prefer),
     meta: (cap, indent) => {
       const t = propType(metasType, cap);
       return t ? write.value(t, indent, cap, 0) : "{}";
     },
-    part: (name, indent) => write.value(propType(partsType, name)!, indent, name, 0),
+    part: (name, indent, force = []) => write.value(propType(partsType, name)!, indent, name, 0, force),
     fixtures(cap, names, indent) {
       const kit = KITS[cap];
       if (!kit) return null;
@@ -183,7 +183,7 @@ class Writer {
   }
 
   /** A value of `t` for a server module: methods that throw, fields with placeholders. */
-  value(t: ts.Type, indent: string, path: string, depth: number): string {
+  value(t: ts.Type, indent: string, path: string, depth: number, force: readonly string[] = [], prefer: readonly string[] = []): string {
     const sigs = t.getCallSignatures();
     if (sigs.length) {
       const sig = sigs[0];
@@ -191,12 +191,14 @@ class Writer {
     }
     const prim = this.primitive(t, path.split(".").pop() ?? "");
     if (prim !== null) return prim;
-    // A union of shapes (an AI maker's own models or a gateway): the first, with the rest named in a comment.
-    const shape = t.isUnion() ? t.types.find((x) => x.getProperties().length) : t;
+    // A union of shapes (an hourly check or an import): the one with a preferred field, else the first.
+    const shapes = t.isUnion() ? t.types.filter((x) => x.getProperties().length) : [t];
+    const shape = shapes.find((x) => this.required(x).some((p) => prefer.includes(p.name))) ?? shapes[0];
     if (!shape || !shape.getProperties().length || depth > 3 || shape.getSymbol()?.name === "Map" || shape.getSymbol()?.name === "Set") return `${TODO} /* ${this.short(t)} */`;
     const inner = `${indent}  `;
-    const lines = this.required(shape).map((p) => `${inner}${key(p.name)}: ${this.value(this.checker.getTypeOfSymbol(p), inner, `${path}.${p.name}`, depth + 1)},`);
-    const opt = this.optional(shape);
+    const props = [...this.required(shape), ...shape.getProperties().filter((p) => force.includes(p.name))];
+    const lines = props.map((p) => `${inner}${key(p.name)}: ${this.value(this.checker.getNonNullableType(this.checker.getTypeOfSymbol(p)), inner, `${path}.${p.name}`, depth + 1)},`);
+    const opt = this.optional(shape).filter((n) => !force.includes(n));
     if (opt.length) lines.push(`${inner}// Optional: ${opt.join(", ")}.`);
     return `{\n${lines.join("\n")}\n${indent}}`;
   }
@@ -220,7 +222,10 @@ class Writer {
     if (!t.getProperties().length && t.getStringIndexType()) return `{} /* ${TODO}: ${this.short(t)} */`;
     if (depth > 3 || !t.getProperties().length || t.isUnion()) return `${TODO} /* ${this.short(t)} */`;
     const inner = `${indent}  `;
-    const lines = this.required(t).map((p) => `${inner}${key(p.name)}: ${this.fixture(this.checker.getTypeOfSymbol(p), inner, p.name, ctx, depth + 1)},`);
+    const lines = this.required(t).map((p) => {
+      const v = this.fixture(this.checker.getTypeOfSymbol(p), inner, p.name, ctx, depth + 1);
+      return `${inner}${v === p.name ? v : `${key(p.name)}: ${v}`},`;
+    });
     const opt = this.optional(t);
     if (opt.length) lines.push(`${inner}// Optional: ${opt.join(", ")}.`);
     return `{\n${lines.join("\n")}\n${indent}}`;

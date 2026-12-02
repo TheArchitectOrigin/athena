@@ -72,10 +72,15 @@ function orderFor(o: NewSource, existing: readonly SourceManifest[]): number {
   return alike.length ? Math.max(...alike.map((m) => m.order)) + 10 : base;
 }
 
-function iconFor(category: ConnectorCategory, existing: readonly SourceManifest[]): string {
-  const counts = new Map<string, number>();
-  for (const m of existing) if (m.category === category) counts.set(m.icon, (counts.get(m.icon) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "sparkle";
+/** The icon most sources giving the same thing use, else the one most of its category use. */
+function iconFor(o: NewSource, existing: readonly SourceManifest[]): string {
+  const commonest = (ms: readonly SourceManifest[]) => {
+    const counts = new Map<string, number>();
+    for (const m of ms) counts.set(m.icon, (counts.get(m.icon) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  const alike = o.capabilities.length ? existing.filter((m) => o.capabilities.every((c) => c in m.capabilities)) : [];
+  return commonest(alike) ?? commonest(existing.filter((m) => m.category === o.category)) ?? "sparkle";
 }
 
 function manifestBody(o: NewSource, contracts: Contracts): string {
@@ -146,7 +151,7 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
     fill("manifest.tmpl", {
       ...base,
       define: o.connect === "file" ? "defineFileSource" : "defineSource",
-      icon: iconFor(o.category, existing),
+      icon: iconFor(o, existing),
       category: o.category,
       order: String(orderFor(o, existing)).replace(/(\d)(\d{3})$/, "$1_$2"),
       body: manifestBody(o, contracts),
@@ -164,15 +169,15 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
   if (direct) {
     imports.push('import { adapter } from "./adapter";');
     parts.push("adapter");
-    const adapter = contracts.part("DirectAdapter", "");
+    const adapter = contracts.part("DirectAdapter", "", o.connect === "oauth" ? ["authorizationUrl", "exchangeCode"] : []);
     files.push([
       "adapter.ts",
       fill("adapter.tmpl", {
         ...base,
-        how: o.connect === "oauth" ? "OAuth, with the owner's own client" : "with the owner's API key",
+        how: o.connect === "oauth" ? "with OAuth, through the owner's own client," : "with the owner's API key",
         host: o.hosts[0],
         example: o.connect === "oauth" ? "monzo" : "raindrop",
-        adapter: adapter.replace(/\n {2}\/\/ Optional: /, `\n  // ${o.connect === "oauth" ? "Signing in needs authorizationUrl and exchangeCode. " : ""}Optional: `),
+        adapter,
         todo: usesTodo(adapter) ? TODO_LINE : "",
       }).replace('import manifest from "./manifest";\n', 'import manifest from "./manifest";\n\nfunction notBuilt(what: string): never {\n  throw new Error(`${manifest.label}: ${what} isn\'t built yet`);\n}\n'),
     ]);
@@ -193,7 +198,7 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
     imports.push('import type { CapabilityImplementations } from "../../netlify/lib/sources";');
     for (const file of new Set(implemented.map((c) => contracts.implemented.get(c)!))) imports.push(`import type {} from "../../${file.replace(/\.ts$/, "")}";`);
     for (const c of implemented) {
-      let stub = contracts.capability(c, "");
+      let stub = contracts.capability(c, "", o.connect === "file" ? ["importer"] : ["recent"]);
       if (o.connect === "file") stub = stub.replace(/importer: \{[^]*?\n {2}\},/, "importer,");
       stubs.push(`export const ${camel(c)}: CapabilityImplementations[${JSON.stringify(c)}] = ${stub};`);
     }
@@ -235,15 +240,17 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
   if (direct) {
     names.add("manifest");
     testImports.add('import { adapter } from "./adapter";');
-    calls.push(`test(${JSON.stringify(`${o.label}: the adapter takes its own accounts`)}, () => {\n  assert.equal(adapter.handles({ provider: manifest.id, auth_type: manifest.auth, oauth: undefined }), true);\n});`);
+    calls.push(`test(${JSON.stringify(`${o.label}: the adapter takes its own accounts`)}, () => {\n  assert.equal(adapter.handles({ provider: manifest.id, auth_type: manifest.auth, oauth: {} }), true);\n});`);
   }
   if (!calls.length) calls.push(`test.todo(${JSON.stringify(`${o.label}: test what it gives, on made-up answers`)});`);
   const needsTest = calls.some((c) => /^test(\.todo)?\(/m.test(c));
+  const local = (i: string) => i.includes('"./');
   const head = [
     ...(needsTest ? ['import { test } from "node:test";'] : []),
     ...(calls.some((c) => c.includes("assert.")) ? ['import assert from "node:assert/strict";'] : []),
-    ...[...testImports].sort(),
+    ...[...testImports].filter((i) => !local(i)).sort(),
     ...(names.has("manifest") || calls.some((c) => /\bmanifest\b/.test(c)) ? ['import manifest from "./manifest";'] : []),
+    ...[...testImports].filter(local).sort(),
   ];
   const fromServer = [...names].filter((n) => n !== "manifest" && n !== "server");
   if (names.has("server") || fromServer.length) head.push(`import ${[names.has("server") ? "server" : "", fromServer.length ? `{ ${fromServer.join(", ")} }` : ""].filter(Boolean).join(", ")} from "./server";`);

@@ -1,5 +1,5 @@
-// {{label}}'s import sheet, made by `npm run new:source`: how to get the file, what it holds and what Athena keeps.
-// The sheet itself is app/src/components/backfill-import.ts; see sources/loop/sheet.ts for a finished one. App only.
+// The import sheet for {{label}}, made by `npm run new:source`: how to get the file, what it holds and what
+// Athena keeps. The sheet is app/src/components/backfill-import.ts; sources/loop/sheet.ts is a finished one. App only.
 import { openBackfillImport, type BackfillSpec } from "../../app/src/components/backfill-import";
 
 const spec: BackfillSpec = {
@@ -11,7 +11,7 @@ const spec: BackfillSpec = {
   steps: [{ title: "Export from {{label}}", sub: "Say where the export is in {{label}}, step by step." }],
   privacy: "Athena reads the file on this device and sends only what goes on your days.",
   unit: ["item", "items"],
-  wrong: "That isn't {{label}}'s export.",
+  wrong: "That isn't an export from {{label}}.",
   empty: "There's nothing in that export yet.",
   read: async () => {
     throw new Error("{{label}}: the sheet's read isn't built yet");
