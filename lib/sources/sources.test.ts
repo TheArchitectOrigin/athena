@@ -117,7 +117,7 @@ test("no source imports another source's folder: what two share is in sources/_s
 });
 
 /** Ids that are also everyday words ("make", "close"), so a literal of one is rarely the source. */
-const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop"];
+const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop", "general"];
 
 /**
  * Provider ids written as string literals in product code outside sources/ (and the region packs): each one that
@@ -140,7 +140,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/editor/link-data.ts", "apple-music", "sample mode's link previews"],
   ["app/src/editor/link-data.ts", "spotify", "sample mode's link previews"],
   ["app/src/editor/link-data.ts", "youtube", "sample mode's link previews"],
-  ["app/src/editor/link-render.ts", "apple-music", "an embed's button and colour, beside other embed providers"],
   ["app/src/views/ask.ts", "google-docs", "sample mode's drafts and send-to cards"],
   ["app/src/views/ask.ts", "notion", "sample mode's drafts and send-to cards"],
   ["app/src/views/money.ts", "dropbox", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
@@ -158,9 +157,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/views/money.ts", "whoop", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "youtube", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["lib/drafts.ts", "gmail", "a draft saved before its provider was recorded is Gmail's"],
-  ["lib/embeds.ts", "apple-music", "an embed provider (beside Vimeo and Loom), not an account"],
-  ["lib/embeds.ts", "spotify", "an embed provider (beside Vimeo and Loom), not an account"],
-  ["lib/embeds.ts", "youtube", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/flow-draft.ts", "gmail", "an example account in the flow-drafting prompt"],
   ["lib/places-visits.ts", "swarm", "the check-in rows in sealed location storage are named for Swarm, and the merge reads its check-in shape"],
   ["lib/recurring.ts", "netflix", "merchant names in an example of the merchant key, not accounts"],

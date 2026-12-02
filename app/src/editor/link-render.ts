@@ -18,7 +18,7 @@ import { icons, type IconName } from "../components/icons";
 import { shortDate } from "../lib/format";
 import { linkDisplayLabel } from "../lib/markdown-text";
 import { MENTION_KIND_LABEL } from "../../../lib/mentions";
-import { PROVIDER_NAMES, embedFor, type Embed, type EmbedProvider } from "../../../lib/embeds";
+import { PROVIDER_NAMES, embedFor, embedRule, type Embed, type EmbedProvider } from "../../../lib/embeds";
 import { openMapUrl as mapAppFor } from "../lib/map-app";
 import type { LinkKind } from "../../../lib/links";
 import { MODE_LABEL, bareUrl, hostOf, type LinkMode, type LinkTarget } from "./link-model";
@@ -46,18 +46,14 @@ export const KIND_ICON: Record<ThingKind, IconName> = {
 
 export const kindLabel = (k: ThingKind): string => (k === "web" ? "Link" : MENTION_KIND_LABEL[k]);
 
-/** What tapping an embed's still does, and the colour of the letter standing in for the provider's icon. */
-const PROVIDER_UI: Record<EmbedProvider, { action: "Play" | "Listen" | "Open map" | "Open file" | "Open site"; mark: string }> = {
-  youtube: { action: "Play", mark: "#e5322d" },
-  vimeo: { action: "Play", mark: "#1ab7ea" },
-  loom: { action: "Play", mark: "#625df5" },
-  spotify: { action: "Listen", mark: "#1db954" },
-  "apple-music": { action: "Listen", mark: "#fa2d48" },
-  "google-maps": { action: "Open map", mark: "#34a853" },
-  "apple-maps": { action: "Open map", mark: "#3a8bf5" },
-  figma: { action: "Open file", mark: "#a259ff" },
-  framer: { action: "Open site", mark: "#0055ff" },
-};
+type EmbedAction = "Play" | "Listen" | "Open map" | "Open file" | "Open site";
+const ACTION: Record<Embed["kind"], EmbedAction> = { video: "Play", audio: "Listen", map: "Open map", canvas: "Open file" };
+
+/** What tapping an embed's still does, and the colour of the letter standing in for the provider's icon (its source's embed line). */
+function providerUi(provider: EmbedProvider): { action: EmbedAction; mark: string } {
+  const rule = embedRule(provider);
+  return { action: rule?.site ? "Open site" : ACTION[rule?.kind ?? "video"], mark: rule?.mark ?? "var(--rl-mark-default)" };
+}
 
 /**
  * The iframe's sandbox: players need scripts and their own origin; nothing else. A player's own links ("Watch on
@@ -66,7 +62,7 @@ const PROVIDER_UI: Record<EmbedProvider, { action: "Play" | "Listen" | "Open map
  */
 export const EMBED_SANDBOX = "allow-scripts allow-same-origin allow-popups allow-presentation";
 const SITE_SANDBOX = "allow-scripts allow-same-origin allow-presentation";
-export const embedSandbox = (provider: EmbedProvider): string => (provider === "framer" ? SITE_SANDBOX : EMBED_SANDBOX);
+export const embedSandbox = (provider: EmbedProvider): string => (embedRule(provider)?.site ? SITE_SANDBOX : EMBED_SANDBOX);
 
 export interface Thing {
   target: LinkTarget;
@@ -183,7 +179,7 @@ const pic = (src: string, cls: string, alt = "") => h("img", { class: cls, src, 
 
 /** A site's favicon, or a letter standing in for it (the provider's colour for players). */
 export function favicon(t: Thing, cls = "rl-fav"): HTMLElement {
-  const ui = t.embed ? PROVIDER_UI[t.embed.provider] : null;
+  const ui = t.embed ? providerUi(t.embed.provider) : null;
   if (t.favicon && !ui) return h("span", { class: `${cls} rl-fav--img`, "aria-hidden": "true" }, pic(t.favicon, "rl-fav__img"));
   const letter = (t.embed ? PROVIDER_NAMES[t.embed.provider] : t.site)[0]?.toUpperCase() ?? "·";
   return h("span", { class: cls, style: `--mark:${ui?.mark ?? "var(--rl-mark-default)"}`, "aria-hidden": "true" }, letter);
@@ -480,7 +476,7 @@ function embed(t: Thing, state: LinkState, onPlay?: (el: HTMLElement, byKeyboard
   const e = t.embed;
   if (!e) return webCard(t, state);
   const name = PROVIDER_NAMES[e.provider];
-  const ui = PROVIDER_UI[e.provider];
+  const ui = providerUi(e.provider);
   const shape = e.kind;
   if (state === "loading") {
     return root(

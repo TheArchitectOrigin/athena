@@ -2,6 +2,7 @@
  * Writes sources/index.ts (every manifest), sources/server.ts (every server module), sources/art.ts (every art
  * lookup, for lib/art.ts), and for the app only
  * sources/marks.ts (every drawn mark) and sources/sheets.ts (every import sheet), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
+ * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS).
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -90,6 +91,11 @@ export function renderSheets(folders: string[]): string {
   ].join("\n");
 }
 
+/** netlify.toml with its CSP's frame-src set to 'self', blob: and every embed line's frames. */
+export function renderCsp(toml: string, frames: readonly string[]): string {
+  return toml.replace(/frame-src [^;"]*/, `frame-src 'self' blob: ${frames.join(" ")}`);
+}
+
 if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
   const folders = sourceFolders();
   const files: Array<[string, string]> = [
@@ -99,7 +105,13 @@ if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
     [join(root, "sheets.ts"), renderSheets(folders)],
     [join(root, "art.ts"), renderArt(folders)],
   ];
-  if (process.argv.includes("--check")) {
+  const check = process.argv.includes("--check");
+  // The frames come from the manifests, so the index is written before they're read.
+  if (!check) for (const [p, text] of files) writeFileSync(p, text);
+  const { EMBED_FRAME_HOSTS } = await import("../lib/embeds");
+  const toml = join(root, "..", "netlify.toml");
+  files.push([toml, renderCsp(readFileSync(toml, "utf8"), EMBED_FRAME_HOSTS)]);
+  if (check) {
     const stale = files.filter(([p, text]) => !existsSync(p) || readFileSync(p, "utf8") !== text).map(([p]) => p);
     if (stale.length) {
       console.error(`Out of date: ${stale.join(", ")}. Run npm run sources:index.`);

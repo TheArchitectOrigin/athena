@@ -10,6 +10,7 @@ import atlassian from "./atlassian/manifest";
 import attio from "./attio/manifest";
 import bearable from "./bearable/manifest";
 import bluesky from "./bluesky/manifest";
+import bolt from "./bolt/manifest";
 import box from "./box/manifest";
 import buildkite from "./buildkite/manifest";
 import calendly from "./calendly/manifest";
@@ -33,6 +34,7 @@ import fedex from "./fedex/manifest";
 import fellow from "./fellow/manifest";
 import fireflies from "./fireflies/manifest";
 import front from "./front/manifest";
+import general from "./general/manifest";
 import github from "./github/manifest";
 import gitlab from "./gitlab/manifest";
 import gmail from "./gmail/manifest";
@@ -102,6 +104,7 @@ import todoist from "./todoist/manifest";
 import trakt from "./trakt/manifest";
 import trello from "./trello/manifest";
 import tripit from "./tripit/manifest";
+import uber from "./uber/manifest";
 import ups from "./ups/manifest";
 import whoop from "./whoop/manifest";
 import withings from "./withings/manifest";
@@ -109,7 +112,7 @@ import youtube from "./youtube/manifest";
 import zapier from "./zapier/manifest";
 import zoom from "./zoom/manifest";
 
-export const SOURCE_MANIFESTS: readonly SourceManifest[] = [activepieces, airtable, amazon, amazon_logistics, apple_music, asana, atlassian, attio, bearable, bluesky, box, buildkite, calendly, chesscom, circleback, clickup, close, coda, datadog, daylio, dhl, dpd, dropbox, dvla, dvsa_mot, eventbrite, evri, fastmail, fathom, fedex, fellow, fireflies, front, github, gitlab, gmail, goodreads, google_calendar, google_docs, google_routes, gorgias, granola, habitify, helpscout, home_connect, hubspot, icloud_calendar, icloud_contacts, inpost, intercom, iplayer, jellyfin, krisp, lastfm, letterboxd, lichess, linear, listenbrainz, loop, make, mastodon, miro, missive, monday, monzo, national_rail, neon, netflix, netlify, notion, octopus, open_meteo, opensky, otter, oura, outlook_calendar, outlook_mail, overcast, parcelforce, plex, polar, posthog, raindrop, readai, readwise, readwise_reader, reddit, royal_mail, sentry, slack, spotify, starling, steam, strava, supabase, swarm, tfl, tldv, todoist, trakt, trello, tripit, ups, whoop, withings, youtube, zapier, zoom];
+export const SOURCE_MANIFESTS: readonly SourceManifest[] = [activepieces, airtable, amazon, amazon_logistics, apple_music, asana, atlassian, attio, bearable, bluesky, bolt, box, buildkite, calendly, chesscom, circleback, clickup, close, coda, datadog, daylio, dhl, dpd, dropbox, dvla, dvsa_mot, eventbrite, evri, fastmail, fathom, fedex, fellow, fireflies, front, general, github, gitlab, gmail, goodreads, google_calendar, google_docs, google_routes, gorgias, granola, habitify, helpscout, home_connect, hubspot, icloud_calendar, icloud_contacts, inpost, intercom, iplayer, jellyfin, krisp, lastfm, letterboxd, lichess, linear, listenbrainz, loop, make, mastodon, miro, missive, monday, monzo, national_rail, neon, netflix, netlify, notion, octopus, open_meteo, opensky, otter, oura, outlook_calendar, outlook_mail, overcast, parcelforce, plex, polar, posthog, raindrop, readai, readwise, readwise_reader, reddit, royal_mail, sentry, slack, spotify, starling, steam, strava, supabase, swarm, tfl, tldv, todoist, trakt, trello, tripit, uber, ups, whoop, withings, youtube, zapier, zoom];
 
 /** Every source's id. */
-export type SourceId = "activepieces" | "airtable" | "amazon" | "amazon-logistics" | "apple-music" | "asana" | "atlassian" | "attio" | "bearable" | "bluesky" | "box" | "buildkite" | "calendly" | "chesscom" | "circleback" | "clickup" | "close" | "coda" | "datadog" | "daylio" | "dhl" | "dpd" | "dropbox" | "dvla" | "dvsa-mot" | "eventbrite" | "evri" | "fastmail" | "fathom" | "fedex" | "fellow" | "fireflies" | "front" | "github" | "gitlab" | "gmail" | "goodreads" | "google-calendar" | "google-docs" | "google-routes" | "gorgias" | "granola" | "habitify" | "helpscout" | "home-connect" | "hubspot" | "icloud-calendar" | "icloud-contacts" | "inpost" | "intercom" | "iplayer" | "jellyfin" | "krisp" | "lastfm" | "letterboxd" | "lichess" | "linear" | "listenbrainz" | "loop" | "make" | "mastodon" | "miro" | "missive" | "monday" | "monzo" | "national-rail" | "neon" | "netflix" | "netlify" | "notion" | "octopus" | "open-meteo" | "opensky" | "otter" | "oura" | "outlook-calendar" | "outlook-mail" | "overcast" | "parcelforce" | "plex" | "polar" | "posthog" | "raindrop" | "readai" | "readwise" | "readwise-reader" | "reddit" | "royal-mail" | "sentry" | "slack" | "spotify" | "starling" | "steam" | "strava" | "supabase" | "swarm" | "tfl" | "tldv" | "todoist" | "trakt" | "trello" | "tripit" | "ups" | "whoop" | "withings" | "youtube" | "zapier" | "zoom";
+export type SourceId = "activepieces" | "airtable" | "amazon" | "amazon-logistics" | "apple-music" | "asana" | "atlassian" | "attio" | "bearable" | "bluesky" | "bolt" | "box" | "buildkite" | "calendly" | "chesscom" | "circleback" | "clickup" | "close" | "coda" | "datadog" | "daylio" | "dhl" | "dpd" | "dropbox" | "dvla" | "dvsa-mot" | "eventbrite" | "evri" | "fastmail" | "fathom" | "fedex" | "fellow" | "fireflies" | "front" | "general" | "github" | "gitlab" | "gmail" | "goodreads" | "google-calendar" | "google-docs" | "google-routes" | "gorgias" | "granola" | "habitify" | "helpscout" | "home-connect" | "hubspot" | "icloud-calendar" | "icloud-contacts" | "inpost" | "intercom" | "iplayer" | "jellyfin" | "krisp" | "lastfm" | "letterboxd" | "lichess" | "linear" | "listenbrainz" | "loop" | "make" | "mastodon" | "miro" | "missive" | "monday" | "monzo" | "national-rail" | "neon" | "netflix" | "netlify" | "notion" | "octopus" | "open-meteo" | "opensky" | "otter" | "oura" | "outlook-calendar" | "outlook-mail" | "overcast" | "parcelforce" | "plex" | "polar" | "posthog" | "raindrop" | "readai" | "readwise" | "readwise-reader" | "reddit" | "royal-mail" | "sentry" | "slack" | "spotify" | "starling" | "steam" | "strava" | "supabase" | "swarm" | "tfl" | "tldv" | "todoist" | "trakt" | "trello" | "tripit" | "uber" | "ups" | "whoop" | "withings" | "youtube" | "zapier" | "zoom";
