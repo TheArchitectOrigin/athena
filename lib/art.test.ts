@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { ART_SIZES, ArtFetchError, artDeps, artUrlAllowed, MAX_SOURCE_BYTES, prepareArt, safeFetch, sniffImage, sourceKey, tmdbAuth } from "./art";
+import { ART_SIZES, ArtFetchError, artDeps, artUrlAllowed, MAX_SOURCE_BYTES, prepareArt, safeFetch, sniffImage, sourceKey } from "./art";
 import { letterboxdFilm, letterboxdPagePoster, letterboxdPoster as rssPoster } from "../sources/letterboxd/art";
 import { spotifyPath } from "../sources/spotify/art";
 import { steamHeader } from "../sources/steam/art";
@@ -171,11 +171,6 @@ test("source keys dedupe: the same cover, title or ISBN is one source", () => {
   assert.equal(sourceKey({ own: { url: "https://plex.example.net/x", key: "plex:m1:123", headers: { "X-Plex-Token": "t" } } }), "own:plex:m1:123", "no token in the key");
 });
 
-test("TMDB: a v3 key goes as a parameter, a v4 token as a bearer header", () => {
-  assert.deepEqual(tmdbAuth("0123456789abcdef0123456789abcdef"), { params: { api_key: "0123456789abcdef0123456789abcdef" }, headers: {} });
-  assert.deepEqual(tmdbAuth("eyJhbGciOiJIUzI1NiJ9.x.y"), { params: {}, headers: { Authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.x.y" } });
-});
-
 test("day entries: hints from what the entry says, never for posts or saves", async () => {
   const { dayEntryHints, ART_KINDS } = await import("./art");
   assert.deepEqual(dayEntryHints({ id: "1", kind: "watched", source: "letterboxd", title: "Past Lives" }, { image: "https://a.ltrbxd.com/p.jpg", year: 2023 }), [
@@ -233,19 +228,8 @@ test("the finder: art for entries that can have it, written back through the sto
   assert.deepEqual(await fillDayArt(broken), { looked: 0, eligible: 0, found: 0 });
 });
 
-test("Deezer: the album that is this one, by the same artist; editions and \"The\" aside; never the blank cover", async () => {
-  const { deezerCoverOf, albumHint, sourceKey, dayEntryHints } = await import("./art");
-  const A = (artist: string, title: string, id: string) => ({ artist: { name: artist }, title, cover_xl: `https://cdn-images.dzcdn.net/images/cover/${id}/1000x1000-000000-80-0-0.jpg` });
-  const carrie = [A("Sufjan Stevens", "Carrie & Lowell Live", "live"), A("Sufjan Stevens", "Carrie & Lowell (10th Anniversary Edition)", "tenth")];
-  assert.match(deezerCoverOf(carrie, "Sufjan Stevens", "Carrie & Lowell")!, /\/tenth\//, "the edition over the live album");
-  assert.match(deezerCoverOf([A("Bicep", "Isles (Deluxe)", "deluxe"), A("Bicep", "Isles", "plain")], "Bicep", "Isles")!, /\/plain\//, "the exact title first");
-  assert.match(deezerCoverOf([A("The xx", "xx", "xx")], "xx", "XX")!, /\/xx\//);
-  assert.equal(deezerCoverOf([A("Bicep Tribute Band", "Isles", "nope")], "Bicep", "Isles"), null, "another artist's album never");
-  assert.equal(deezerCoverOf([A("Bicep", "Something Else", "nope")], "Bicep", "Isles"), null);
-  assert.equal(deezerCoverOf([{ artist: { name: "Bicep" }, title: "Isles", cover_xl: "https://cdn-images.dzcdn.net/images/cover//1000x1000-000000-80-0-0.jpg" }], "Bicep", "Isles"), null, "Deezer's blank cover");
-  // No title: the artist's first album, as Deezer ranks them.
-  assert.match(deezerCoverOf([A("Someone", "Theirs", "x"), A("Burial", "Untrue", "untrue"), A("Burial", "Rival Dealer", "rd")], "Burial")!, /\/untrue\//);
-
+test("albums by name: which entries ask, and their keys", async () => {
+  const { albumHint, sourceKey, dayEntryHints } = await import("./art");
   // Which entries ask: an album, a track's album (Apple Music), an artist's best-known album; never a podcast.
   assert.deepEqual(albumHint({ source: "spotify_history", title: "Isles", subtitle: "Bicep" }), { album: { artist: "Bicep", title: "Isles" } });
   assert.deepEqual(albumHint({ source: "apple_music", title: "Glue", subtitle: "Bicep" }), { album: { artist: "Bicep", title: "Glue", track: true } });

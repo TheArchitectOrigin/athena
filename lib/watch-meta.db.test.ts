@@ -43,6 +43,7 @@ test("a sync adds the playlist and the year; the lookups' answer is written seal
   const { listReading, upsertReadingItem } = await import("./memory");
   const { syncWatchRead } = await import("./watch-read-sync");
   const { enrichRows } = await import("../netlify/lib/watch-enrich");
+  const { tmdbMeta } = await import("../sources/themoviedb/lookups");
   await qRaw(`DELETE FROM reading_items`);
 
   const video = { kind: "video" as const, title: "How to board a loft", maker: "Homebuilding", status: "queued" as const, url: "https://www.youtube.com/watch?v=aaaaaaaaaaa", external_id: "video:aaaaaaaaaaa", source: "youtube" as const };
@@ -63,9 +64,8 @@ test("a sync adds the playlist and the year; the lookups' answer is written seal
     sources: {
       youtubeSaves: async () => [],
       youtubeVideos: async () => [{ id: "aaaaaaaaaaa", snippet: { publishedAt: "2024-03-01T00:00:00Z", categoryId: "26" }, contentDetails: { duration: "PT14M" } }],
-      tmdb: async () => ({ genres: [{ name: "Science Fiction" }], runtime: 155, release_date: "2021-09-15" }),
+      about: async (q) => (q.kind === "book" ? null : tmdbMeta({ genres: [{ name: "Science Fiction" }], runtime: 155, release_date: "2021-09-15" })),
       trakt: async () => undefined,
-      openLibrary: async () => [],
     },
     write: async (id, meta) => void (await q(`UPDATE reading_items SET meta = $2::jsonb WHERE id = $1`, [id, s.json(meta)])),
   });

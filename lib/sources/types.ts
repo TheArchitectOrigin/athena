@@ -14,6 +14,7 @@
  *  - dues, notifications: what it can tell the owner (lib/proactive/).
  *  - receipts, embeds, savedKinds: the receipt emails it sends, the players its links have, and what its links are
  *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
+ *  - directions: for a maps app, the link that opens a spot in it (lib/embeds.ts mapAppUrl).
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -25,8 +26,11 @@ import type { HabitsMeta } from "../capabilities/habits";
 import type { ImporterMeta } from "../capabilities/importer";
 import type { ChatDraftsMeta, ChatMeta } from "../capabilities/chat";
 import type { ParcelsCapability } from "../capabilities/parcels";
+import type { ArtMeta } from "../capabilities/art";
+import type { MetadataMeta } from "../capabilities/metadata";
+import type { GenresMeta } from "../capabilities/genres";
 import type { ReceiptParser } from "../receipts-kit";
-import type { Embed, EmbedKind } from "../embeds";
+import type { Embed, EmbedKind, MapPlatform } from "../embeds";
 import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
 
 /** Every kind of data or action a source can provide. */
@@ -60,6 +64,9 @@ export const CAPABILITY_IDS = [
   "appliances",
   "weather",
   "parcels",
+  "art",
+  "metadata",
+  "genres",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -112,6 +119,9 @@ export interface CapabilityMeta {
   chat: ChatMeta;
   "chat.drafts": ChatDraftsMeta;
   parcels: ParcelsCapability;
+  art: ArtMeta;
+  metadata: MetadataMeta;
+  genres: GenresMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 
@@ -245,6 +255,27 @@ export interface EmbedRule {
   read?: (u: URL, host: string) => Omit<Embed, "provider"> | null;
 }
 
+/** A spot to open in a maps app: coordinates, a place's name or address, or both. Checked before a rule sees it. */
+export interface MapSpot {
+  at?: { lat: number; lng: number };
+  query?: string;
+}
+
+/**
+ * A maps app the owner can pick for "Open map" and directions (Settings → Maps and artwork; lib/embeds.ts mapAppUrl).
+ * One line: its id, its name, and the link that opens a spot in it.
+ */
+export interface DirectionsRule {
+  /** Stable: kept on the device as the owner's pick ("apple"). */
+  app: string;
+  /** "Apple Maps". */
+  name: string;
+  /** The devices it's the choice on before the owner picks. One rule covers each platform. */
+  defaultOn?: MapPlatform[];
+  /** The link to a spot, for this kind of device. */
+  link(spot: MapSpot, platform: MapPlatform): string;
+}
+
 /**
  * What a saved link is from its address alone (lib/saved-kinds.ts). One line: the host (after www., m. or mobile.;
  * a RegExp for several), the path, and the type. `fact` reads the path's first group as an IMDb id or an ISBN; when
@@ -322,6 +353,8 @@ export interface SourceManifest extends ConnectorPreset {
   embeds?: EmbedRule[];
   /** What its links are when saved. */
   savedKinds?: SavedKindRule[];
+  /** A maps app's link to a spot, for "Open map" and directions. */
+  directions?: DirectionsRule[];
 }
 
 /**
