@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
+import { sourceFolders, renderIndex, renderMarks, renderServer } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
@@ -21,10 +21,11 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-test("sources/index.ts and sources/server.ts match the folders (npm run sources:index)", () => {
+test("sources/index.ts, server.ts and marks.ts match the folders (npm run sources:index)", () => {
   const folders = sourceFolders();
   assert.equal(readFileSync(join(ROOT, "sources/index.ts"), "utf8"), renderIndex(folders));
   assert.equal(readFileSync(join(ROOT, "sources/server.ts"), "utf8"), renderServer(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/marks.ts"), "utf8"), renderMarks(folders));
 });
 
 test("every manifest fits storage, the directory and its own connections", () => {
@@ -83,6 +84,18 @@ test("the app never imports a source's server code, and manifests import nothing
   }
 });
 
+test("server code never imports a drawn mark, so the SVGs stay out of server bundles", () => {
+  for (const dir of ["lib", "netlify"])
+    for (const f of files(join(ROOT, dir)).filter((p) => !p.endsWith(".test.ts"))) {
+      const text = readFileSync(f, "utf8");
+      assert.doesNotMatch(text, /from\s+["'][^"']*sources\/(?:marks|[^"'/]+\/mark)["']/, `${relative(ROOT, f)} imports a mark`);
+    }
+  for (const f of files(join(ROOT, "sources")).filter((p) => !/\/mark\.ts$|\/marks\.ts$|\.test\.ts$/.test(p))) {
+    const text = readFileSync(f, "utf8");
+    assert.doesNotMatch(text, /from\s+["']\.{1,2}\/(?:[^"']*\/)?marks?["']/, `${relative(ROOT, f)} imports a mark`);
+  }
+});
+
 test("no source imports another source's folder: what two share is in sources/_shared/", () => {
   const SOURCES = join(ROOT, "sources");
   for (const f of files(SOURCES)) {
@@ -116,15 +129,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/components/backfill-import.ts", "tfl", "a file format with its own import sheet spec (BackfillFormat)"],
   ["app/src/components/backfill-marks.ts", "amazon", "a file format with its own import sheet (FileImportFormat)"],
   ["app/src/components/backfill-marks.ts", "iplayer", "a file format with its own import sheet (FileImportFormat)"],
-  ["app/src/components/brand-logo.ts", "google-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/apple.ts", "icloud-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/apple.ts", "icloud-contacts", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/documents.ts", "google-docs", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/live-travel.ts", "google-routes", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/live-travel.ts", "national-rail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/microsoft.ts", "outlook-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/microsoft.ts", "outlook-mail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/reading-social.ts", "readwise-reader", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
   ["app/src/components/connector-settings.ts", "gmail", "sample mode's email-rules account"],
   ["app/src/components/download-import.ts", "iplayer", "the download-file sheets' formats"],
   ["app/src/components/draft-settings.ts", "slack", "Slack is a draft channel (DraftChannel)"],

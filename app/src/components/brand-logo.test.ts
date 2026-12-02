@@ -2,7 +2,7 @@
 // Every connector shows its own mark or, where none can be drawn faithfully, its category icon.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONNECTOR_PRESETS } from "../../../lib/connector-presets";
@@ -10,16 +10,24 @@ import { ICON_FALLBACK, hasMark } from "./brand-logo";
 import { icons } from "./icons";
 
 const here = dirname(fileURLToPath(import.meta.url));
-/** Every mark as written: its id, its SVG, and the comment line above it. */
+const sources = join(here, "..", "..", "..", "sources");
+/** Every mark as written, in brand-logo.ts and sources/<id>/mark.ts: its id, its SVG, and the comment line above it. */
 function written(): Array<{ file: string; id: string; svg: string; above: string }> {
-  const files = [join(here, "brand-logo.ts"), ...readdirSync(join(here, "brand-marks")).map((f) => join(here, "brand-marks", f))];
-  return files.flatMap((file) => {
-    const lines = readFileSync(file, "utf8").split("\n");
-    return lines.flatMap((line, i) => {
-      const m = /^ {2}"?([a-z0-9-]+)"?: `(<svg[^`]*)`,$/.exec(line);
-      return m ? [{ file, id: m[1], svg: m[2], above: lines[i - 1] ?? "" }] : [];
-    });
+  const own = readFileSync(join(here, "brand-logo.ts"), "utf8").split("\n").flatMap((line, i, lines) => {
+    const m = /^ {2}"?([a-z0-9-]+)"?: `(<svg[^`]*)`,$/.exec(line);
+    return m ? [{ file: "brand-logo.ts", id: m[1], svg: m[2], above: lines[i - 1] ?? "" }] : [];
   });
+  const folders = readdirSync(sources).filter((id) => existsSync(join(sources, id, "mark.ts")));
+  return [
+    ...own,
+    ...folders.map((id) => {
+      const file = join(sources, id, "mark.ts");
+      const [above, line] = readFileSync(file, "utf8").split("\n");
+      const m = /^export default `(<svg[^`]*)`;$/.exec(line);
+      assert.ok(m, `${file}: one line, export default \`<svg …>\`;`);
+      return { file, id, svg: m[1], above: `  ${above}` };
+    }),
+  ];
 }
 
 test("every preset has a mark or an explicit fallback, never both", () => {
