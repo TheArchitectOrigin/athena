@@ -58,8 +58,10 @@ export interface AiMaker {
   protocol: AiProtocol;
   /** "chat" only. */
   dialect?: ChatDialect;
-  /** false: no agreement needed before data goes to it (Anthropic, whose handling Athena already relies on; your own server). */
+  /** false: no agreement needed before data goes to it (Anthropic, whose handling Athena already relies on). */
   agreement?: false;
+  /** It runs on a server at an address the owner gives, which may be anyone's: the agreement speaks of that server, not a company. */
+  ownServer?: true;
   /** A line the agreement adds, when the maker passes requests on to others. */
   passesOn?: string;
   /** It runs web lookups itself; otherwise they're handed to Claude (lib/llm/web.ts). */

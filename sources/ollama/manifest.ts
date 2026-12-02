@@ -21,8 +21,9 @@ export default defineSource({
       maker: {
         company: "Ollama",
         protocol: "chat",
-        // The owner's own server: nothing goes to a company, so no agreement is asked for.
-        agreement: false,
+        // The address can be anyone's server, so the agreement is asked for, in words about that server.
+        ownServer: true,
+        passesOn: "Nothing goes to a company unless your server passes it on.",
         free: true,
       },
     },

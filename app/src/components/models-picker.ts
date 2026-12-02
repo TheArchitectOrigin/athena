@@ -21,6 +21,7 @@ import { listKey, type ListKeyState } from "./models-keys";
 import { agreeTo, ConsentNeeded, modelsNow, tryModel, type ModelsResponse } from "../db/models";
 import { aOrAn, byCompany, changersWords, changesPictures, factsPhrase, companyOf, resells, defaultFor, facts, followWords, modelName, offeredFor, pickRole, savedWords, searchModels, seconds, targetLabel, testRole, untested, withdrawnWords, type Resolved, type Target } from "./models-words";
 import { needsConsent, providerIds, refKey, sameRef, type CatalogueModel, type ModelRef, type ProviderId } from "../../../lib/model-types";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
 
 export interface PickerOptions {
   target: Target;
@@ -289,7 +290,7 @@ export function openModelPicker(opts: PickerOptions): void {
     if (m && untested(m)) notes.push(h("p", { class: "mp-note mp-note--untested" }, icons.flag(), h("span", {}, h("strong", {}, "Not tested with Athena. "), "It's on the gateway's list, but Athena has no notes on it.", toolsUnknown ? " If it can't use Athena's tools, Ask can't look things up or make changes with it." : "", " Try it before you use it.")));
     else if (toolsUnknown) notes.push(h("p", { class: "mp-note" }, icons.maybe(), h("span", {}, "If it can't use Athena's tools, Ask can't look things up or make changes with it.")));
     if (m && role === "image" && !changesPictures(m)) notes.push(h("p", { class: "mp-note" }, icons.maybe(), h("span", {}, `It can make a picture, but changing one you add needs ${aOrAn(changersWords())} model.`)));
-    if (m && !consented(m.ref.provider)) notes.push(h("p", { class: "mp-note" }, icons.shield(), h("span", {}, `The first time you pick ${aOrAn(companyOf(m.ref.provider))} model, Athena asks before sending anything to ${companyOf(m.ref.provider)}.`)));
+    if (m && !consented(m.ref.provider)) notes.push(h("p", { class: "mp-note" }, icons.shield(), h("span", {}, `The first time you pick ${aOrAn(companyOf(m.ref.provider))} model, Athena asks before sending anything to ${makerOf(m.ref.provider)?.ownServer ? "your server" : companyOf(m.ref.provider)}.`)));
     if (m && !state!.configured[m.ref.provider]) notes.push(h("p", { class: "mp-note mp-note--warn" }, icons.maybe(), h("span", {}, `${companyOf(m.ref.provider)} isn't set up on this site, so this model can't run yet. Pick another one.`)));
     const sub = m ? (resells(m.ref.provider) ? `${maker(m)} on ${companyOf(m.ref.provider)}` : companyOf(m.ref.provider)) : null;
     const parts: Array<HTMLElement | null> = [

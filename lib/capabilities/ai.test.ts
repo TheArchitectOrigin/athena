@@ -37,6 +37,11 @@ test("a maker declared only in a test is one: its name, its ids, and the agreeme
   assert.equal(tokenCost("kestrel-ai", "kestrel-1", { input_tokens: 1_000_000, output_tokens: 1_000_000 }).price, 2.5, "at its own prices");
 });
 
+test("Ollama asks for the agreement too: its address can be anyone's server", () => {
+  assert.equal(needsConsent("ollama"), true);
+  assert.equal(makerOf("ollama")?.ownServer, true, "the agreement speaks of the server, not a company");
+});
+
 test("it appears on AI models with its notes, beside the gateway's models", async () => {
   const c = await getCatalogue();
   const k = c.models.find((m) => m.ref.provider === "kestrel-ai" && m.ref.model === "kestrel-1");
