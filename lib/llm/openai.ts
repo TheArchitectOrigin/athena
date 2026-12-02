@@ -1,13 +1,13 @@
 /**
- * OpenAI's chat completions, which OpenAI, Meta (Llama API's compatible endpoint) and OpenRouter all speak, behind
- * Anthropic's message shape. Requests and replies are JSON; a stream is server-sent events.
+ * Chat completions, which many makers and servers speak (each maker's dialect is in its manifest), behind Anthropic's
+ * message shape. Requests and replies are JSON; a stream is server-sent events.
  */
 import type { Anthropic } from "../ai";
-import type { ProviderId } from "../model-types";
+import type { ChatDialect } from "../capabilities/ai";
 import type { Adapter, Round, RoundBlock, RoundEvent } from "./round";
 import {
   type Params,
-  credentials,
+  type Target,
   documentText,
   effortOf,
   idOut,
@@ -25,12 +25,10 @@ import {
   webResultText,
   type PlainTool,
 } from "./shared";
-import { ProviderUnavailable } from "./errors";
 
 /** Sampling fields older models took; the SDK's types no longer list them, but a caller may still send them. */
 const loose = (p: Params) => p as Params & { temperature?: number; top_p?: number; top_k?: number };
 
-type Compat = Extract<ProviderId, "openai" | "meta" | "openrouter">;
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } } | { type: "file"; file: { filename: string; file_data: string } };
 type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type ChatMessage =
@@ -41,8 +39,8 @@ type ChatMessage =
 
 /** The model's own name, without the provider in front ("openai/gpt-5.2" on OpenRouter). */
 const bare = (model: string) => model.replace(/^[\w.-]+\//, "");
-/** OpenAI's reasoning models: they take reasoning_effort and max_completion_tokens, and refuse a temperature. */
-const reasons = (model: string) => /^(o\d|gpt-5)/i.test(bare(model));
+/** A model the dialect says reasons: it takes the effort, and refuses a temperature. */
+const reasons = (dialect: ChatDialect, model: string) => !!dialect.reasons?.test(bare(model));
 
 function userPart(b: Anthropic.ContentBlockParam): Part | null {
   if (b.type === "text") return { type: "text", text: b.text };
@@ -135,12 +133,12 @@ function toolChoice(choice: Params["tool_choice"]): { tool_choice?: unknown; par
   return {};
 }
 
-export function chatBody(provider: Compat, params: Params, tools: PlainTool[], stream: boolean): Record<string, unknown> {
+export function chatBody(dialect: ChatDialect, params: Params, tools: PlainTool[], stream: boolean): Record<string, unknown> {
   const model = params.model;
   const effort = effortOf(params);
-  const reasoning = provider === "openai" && reasons(model);
+  const reasoning = reasons(dialect, model);
   const body: Record<string, unknown> = { model, messages: chatMessages(params) };
-  body[provider === "openai" ? "max_completion_tokens" : "max_tokens"] = params.max_tokens;
+  body[dialect.maxTokens ?? "max_tokens"] = params.max_tokens;
   if (!reasoning) {
     if (loose(params).temperature !== undefined) body.temperature = loose(params).temperature;
     if (loose(params).top_p !== undefined) body.top_p = loose(params).top_p;
@@ -150,9 +148,9 @@ export function chatBody(provider: Compat, params: Params, tools: PlainTool[], s
     body.tools = tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.schema } }));
     Object.assign(body, toolChoice(params.tool_choice));
   }
-  // Effort, where there's a word for it. Meta has none.
-  if (effort && reasoning) body.reasoning_effort = effort;
-  if (effort && provider === "openrouter") body.reasoning = { effort };
+  // Effort, where the dialect has a word for it.
+  if (effort && reasoning && dialect.effort === "reasoning_effort") body.reasoning_effort = effort;
+  if (effort && dialect.effort === "reasoning") body.reasoning = { effort };
   if (stream) {
     body.stream = true;
     body.stream_options = { include_usage: true };
@@ -201,23 +199,23 @@ export function chatRound(json: unknown): Round {
   return { content, stop: stopReason(choice?.finish_reason, content.filter((b) => b.type === "tool_use").length, !!refusal), usage: chatUsage(j?.usage) };
 }
 
-export function openAiAdapter(provider: Compat): Adapter {
-  const target = () => {
-    const c = credentials(provider);
-    if (!c) throw new ProviderUnavailable(provider);
-    return { url: `${c.base}/chat/completions`, headers: { authorization: `Bearer ${c.key}` } };
+/** Chat completions in a maker's dialect, at the address and with the key `endpoint` gives for each call. */
+export function openAiAdapter(endpoint: Target, dialect: ChatDialect = {}): Adapter {
+  const target = async () => {
+    const c = await endpoint();
+    return { url: `${c.base}/chat/completions`, headers: (c.key ? { authorization: `Bearer ${c.key}` } : {}) as Record<string, string> };
   };
   return {
     async send(params, signal) {
-      const t = target();
+      const t = await target();
       const tools = plainTools(params.tools);
-      const res = await post(t.url, t.headers, chatBody(provider, params, tools, false), signal, schemaRewrite(tools));
+      const res = await post(t.url, t.headers, chatBody(dialect, params, tools, false), signal, schemaRewrite(tools));
       return chatRound(await readJson(res));
     },
     async stream(params, signal, on) {
-      const t = target();
+      const t = await target();
       const tools = plainTools(params.tools);
-      const res = await post(t.url, { ...t.headers, accept: "text/event-stream" }, chatBody(provider, params, tools, true), signal, schemaRewrite(tools));
+      const res = await post(t.url, { ...t.headers, accept: "text/event-stream" }, chatBody(dialect, params, tools, true), signal, schemaRewrite(tools));
       if (!res.body) return chatRound(await readJson(res));
       return readChatStream(res.body, on);
     },

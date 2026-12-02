@@ -7,6 +7,7 @@
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { companyOf } from "./models-words";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
 import type { ProviderId } from "../../../lib/model-types";
 
 export function agreementBody(provider: ProviderId, model: string, on: { agree: () => Promise<void>; cancel: () => void }): HTMLElement {
@@ -31,7 +32,8 @@ export function agreementBody(provider: ProviderId, model: string, on: { agree: 
   no.addEventListener("click", on.cancel);
 
   const item = (icon: keyof typeof icons, text: string | HTMLElement) => h("li", { class: "ma-item" }, h("span", { class: "ma-item__icon", "aria-hidden": "true" }, icons[icon]()), typeof text === "string" ? h("span", {}, text) : text);
-  const via = provider === "openrouter" ? h("p", { class: "ma-p" }, "OpenRouter passes each request on to the company that runs the model, so that company gets it too.") : null;
+  const passesOn = makerOf(provider)?.passesOn;
+  const via = passesOn ? h("p", { class: "ma-p" }, passesOn) : null;
 
   return h(
     "div",

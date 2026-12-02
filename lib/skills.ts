@@ -99,14 +99,14 @@ export class SkillFormatError extends Error {
 
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const XML_TAG = /<\/?[a-z][^>]*>/i;
-const RESERVED = ["anthropic", "claude"];
+const RESERVED = /anthropic|claude/;
 
 /** Why a name won't do, or null when it's fine. Claude's rules. */
 export function nameProblem(name: string): string | null {
   if (!name) return "A skill needs a name.";
   if (name.length > SKILL_LIMITS.name) return `The name is over ${SKILL_LIMITS.name} characters.`;
   if (!NAME_RE.test(name)) return "The name can only have lowercase letters, numbers and hyphens, like weekly-review.";
-  if (RESERVED.some((w) => name.includes(w))) return "The name can't contain “anthropic” or “claude”.";
+  if (RESERVED.test(name)) return "The name can't contain “anthropic” or “claude”.";
   return null;
 }
 

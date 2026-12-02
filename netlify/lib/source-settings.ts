@@ -195,6 +195,20 @@ export async function readSourceSettings<const M extends SourceManifest>(m: M): 
   return { values: opened.values as ValuesOf<M>, state: opened.state, ready: settingsComplete(m.settings, setFields(m, s)) };
 }
 
+/**
+ * Several sources' settings opened at once, with whether each has everything it asks for (this deploy's reach aside).
+ * A source with nothing saved gets its defaults. For a capability's driver that tries sources itself (AI models).
+ */
+export async function openSourceSettings(ms: readonly SourceManifest[]): Promise<Map<string, { settings: OpenSettings; complete: boolean }>> {
+  const rows = await loadRows(ms);
+  const out = new Map<string, { settings: OpenSettings; complete: boolean }>();
+  for (const m of ms) {
+    const s = rows.get(settingsRow(storageKeyOf(m.id)));
+    out.set(m.id, { settings: await openStored(m, s), complete: settingsComplete(m.settings, setFields(m, s)) });
+  }
+  return out;
+}
+
 /** Whether each source is ready to use: everything it asks for is set, and this deploy can reach it. */
 async function readiness(ms: readonly SourceManifest[]): Promise<{ ready: Set<string>; rows: Map<string, Stored> }> {
   const rows = await loadRows(ms);

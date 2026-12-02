@@ -1,114 +1,43 @@
 /**
- * The models the owner can choose from: Netlify AI
- * Gateway's public list, joined with Athena's own notes on the models it
- * knows.
- *
- * The list is `api.netlify.com/api/v1/ai-gateway/providers` (no key, nothing
- * of the owner's is sent). It's kept for a day in memory and in the `settings`
- * row `ai_gateway_models`, and when it can't be read Athena uses the last copy
- * it has, else the snapshot committed beside this file.
+ * The models the owner can choose from: what the AI sources set up offer now (lib/capabilities/ai.server.ts
+ * modelList: Netlify AI Gateway's public list, a maker's own models once its key is set, a server's own), joined with
+ * Athena's notes on the models it knows, which each maker's manifest carries (lib/capabilities/ai.ts).
  *
  * Only the newest version of each model family is offered (familyOf,
- * shownModels). Dated snapshots and aliases are hidden, and on OpenRouter
- * only a short list of well-known makers is offered. A hidden model the
- * owner already chose stays valid: `listed` reads the whole list, not the
- * shown part.
+ * shownModels). Dated snapshots and aliases are hidden, and where a maker's
+ * ids name another maker in front (its `makers`), only its short list of
+ * well-known makers is offered. A hidden model the owner already chose stays
+ * valid: `listed` reads the whole list, not the shown part.
  *
- * A family whose newest version is itself old is hidden by name (HIDDEN,
- * each with its reason).
+ * A family whose newest version is itself old is hidden by name (the maker's
+ * `hidden`, each with its reason).
  *
- * Notes are written by hand, one per exact model id. A model with no notes
- * gets a plain name from its id (plainName: "Gemini 3.8 Flash") and "unknown"
- * abilities, with no blurb, speed or cost: the app says "Not tested with
- * Athena" rather than guessing, and a newer model never borrows an older
- * one's notes. Nothing is recommended.
- * The one ability read from an id is the providers' own naming for picture
- * models (`gpt-image-*`, Gemini's `*-image` and Nano Banana).
+ * A model with no notes gets a plain name from its id (plainName: gemini-3.8-flash
+ * is Gemini 3.8 Flash) and its maker's `unlisted` abilities or unknown ones, with no
+ * blurb, speed or cost: the app says "Not tested with Athena" rather than
+ * guessing, and a newer model never borrows an older one's notes. Nothing is
+ * recommended. The one ability read from an id is a maker's own naming for
+ * picture models (its `pictures.ids`).
  */
-import snapshot from "./model-catalogue-snapshot.json";
-import { PROVIDERS, refKey, sameRef, type CatalogueModel, type ModelAbilities, type ModelRef } from "./model-types";
+import { makerOf, makers, noteOf } from "./capabilities/ai-registry";
+import { modelList, type ModelList } from "./capabilities/ai.server";
+import { refKey, sameRef, type CatalogueModel, type ModelAbilities, type ModelRef } from "./model-types";
 
-interface Note {
-  name: string;
-  blurb: string | null;
-  speed: CatalogueModel["speed"];
-  cost: CatalogueModel["cost"];
-  tools: boolean;
-  vision: boolean;
-  images?: boolean;
-}
+/** The AI sources' lists as Athena reads them: model ids per maker. */
+export type GatewayList = ModelList;
 
-/** The gateway's list as Athena keeps it: model ids per provider. */
-export interface GatewayList {
-  fetched_at: string;
-  providers: Partial<Record<string, { models: string[] }>>;
-}
-
-const GATEWAY_URL = "https://api.netlify.com/api/v1/ai-gateway/providers";
-const DAY_MS = 24 * 60 * 60 * 1000;
-const ROW = "ai_gateway_models";
-
-// Cost is relative, from list prices per million input tokens (pictures: per picture) in Nov 2026:
-// 1 under $0.50, 2 $0.50 to under $2, 3 $2 to under $5, 4 $5 and up. Null where Athena has no price.
-const claude = (name: string, speed: Note["speed"], cost: Note["cost"], blurb: string | null = null): Note => ({ name, blurb, speed, cost, tools: true, vision: true });
-
-const NOTES: Record<string, Note> = {
-  "anthropic/claude-fable-5-2": claude("Claude Fable 5.2", null, null, "Anthropic's most capable model."),
-  "anthropic/claude-fable-5-1": claude("Claude Fable 5.1", null, null),
-  "anthropic/claude-fable-5": claude("Claude Fable 5", null, null),
-  "anthropic/claude-opus-5-5": claude("Claude Opus 5.5", "slow", 4, "Slower and costs more. For hard questions and long plans."),
-  "anthropic/claude-opus-5": claude("Claude Opus 5", "slow", 4),
-  "anthropic/claude-opus-4-8": claude("Claude Opus 4.8", "slow", 4),
-  "anthropic/claude-opus-4-7": claude("Claude Opus 4.7", "slow", 4),
-  "anthropic/claude-opus-4-6": claude("Claude Opus 4.6", "slow", 4),
-  "anthropic/claude-opus-4-5": claude("Claude Opus 4.5", "slow", 4),
-  "anthropic/claude-opus-4-5-20251101": claude("Claude Opus 4.5", "slow", 4),
-  "anthropic/claude-sonnet-5-5": claude("Claude Sonnet 5.5", "balanced", 3, "Athena's usual. Good with tools, and quick enough to chat."),
-  "anthropic/claude-sonnet-5": claude("Claude Sonnet 5", "balanced", 3),
-  "anthropic/claude-sonnet-4-6": claude("Claude Sonnet 4.6", "balanced", 3),
-  "anthropic/claude-sonnet-4-5": claude("Claude Sonnet 4.5", "balanced", 3),
-  "anthropic/claude-sonnet-4-5-20250929": claude("Claude Sonnet 4.5", "balanced", 3),
-  "anthropic/claude-haiku-5-5": claude("Claude Haiku 5.5", "quick", 2, "Quick and cheap. Good for summaries and small checks."),
-  "anthropic/claude-haiku-4-5": claude("Claude Haiku 4.5", "quick", 2),
-  "anthropic/claude-haiku-4-5-20251001": claude("Claude Haiku 4.5", "quick", 2),
-
-  "openai/gpt-5.2": { name: "GPT-5.2", blurb: "OpenAI's main model. Good with tools and photos.", speed: "balanced", cost: 2, tools: true, vision: true },
-  "openai/gpt-5.2-2025-12-11": { name: "GPT-5.2", blurb: null, speed: "balanced", cost: 2, tools: true, vision: true },
-  "openai/gpt-5.1": { name: "GPT-5.1", blurb: null, speed: "balanced", cost: 2, tools: true, vision: true },
-  "openai/gpt-5": { name: "GPT-5", blurb: null, speed: "balanced", cost: 2, tools: true, vision: true },
-  "openai/gpt-5-mini": { name: "GPT-5 mini", blurb: null, speed: "quick", cost: 1, tools: true, vision: true },
-  "openai/gpt-5-nano": { name: "GPT-5 nano", blurb: null, speed: "quick", cost: 1, tools: true, vision: true },
-  "openai/gpt-4.1": { name: "GPT-4.1", blurb: null, speed: "balanced", cost: 3, tools: true, vision: true },
-  "openai/gpt-4.1-mini": { name: "GPT-4.1 mini", blurb: null, speed: "quick", cost: 1, tools: true, vision: true },
-  "openai/gpt-4o": { name: "GPT-4o", blurb: null, speed: "balanced", cost: 3, tools: true, vision: true },
-  "openai/gpt-4o-mini": { name: "GPT-4o mini", blurb: null, speed: "quick", cost: 1, tools: true, vision: true },
-  "openai/gpt-image-1.5": { name: "GPT Image 1.5", blurb: "Makes pictures. Can't change one you already have.", speed: "slow", cost: 3, tools: false, vision: false, images: true },
-
-  "gemini/gemini-3.1-pro-preview": { name: "Gemini 3.1 Pro", blurb: "Slower, and good with long documents.", speed: "slow", cost: 3, tools: true, vision: true },
-  "gemini/gemini-3-flash-preview": { name: "Gemini 3 Flash", blurb: "Quick and cheap, and sees photos.", speed: "quick", cost: 2, tools: true, vision: true },
-  "gemini/gemini-3-pro-image": { name: "Nano Banana Pro", blurb: "Makes and changes pictures. Best when a picture needs words in it.", speed: "slow", cost: 3, tools: false, vision: true, images: true },
-  "gemini/gemini-2.5-flash-image": { name: "Nano Banana", blurb: "Quick pictures, and quick changes to your photos.", speed: "quick", cost: 2, tools: false, vision: true, images: true },
-
-  "openrouter/deepseek/deepseek-v3.2": { name: "DeepSeek V3.2", blurb: "Cheap, and good at writing. Reads text only, not photos.", speed: "balanced", cost: 1, tools: true, vision: false },
-  "openrouter/moonshotai/kimi-k2.5": { name: "Kimi K2.5", blurb: "Good with tools for the price, and sees photos.", speed: "balanced", cost: 2, tools: true, vision: true },
-  "openrouter/qwen/qwen3-235b-a22b-2507": { name: "Qwen3 235B", blurb: null, speed: "balanced", cost: 1, tools: true, vision: false },
-  "openrouter/gryphe/mythomax-l2-13b": { name: "MythoMax 13B", blurb: "Writes stories. Can't use Athena's tools.", speed: "quick", cost: 1, tools: false, vision: false },
-  "openrouter/meta-llama/llama-4-maverick": { name: "Llama 4 Maverick", blurb: null, speed: "quick", cost: 1, tools: true, vision: true },
-};
-
-/** The providers' own names for picture models: OpenAI's gpt-image, Gemini's -image models and Nano Banana. */
+/** Is this model one of its maker's picture models, by the maker's own naming? */
 function picturesByName(ref: ModelRef): boolean {
-  if (ref.provider === "openai") return /^gpt-image-/.test(ref.model);
-  if (ref.provider === "gemini") return /-image(-|$)/.test(ref.model) || /nano-banana/.test(ref.model);
-  return false;
+  return !!makerOf(ref.provider)?.pictures?.ids.test(ref.model);
 }
 
-/** What Athena knows a model can do, from its notes alone (no network). */
+/** What Athena knows a model can do, from its maker's notes alone (no network). */
 export function abilitiesOf(ref: ModelRef): ModelAbilities {
-  const n = NOTES[refKey(ref)];
-  const web = ref.provider === "anthropic" ? "native" : "handoff";
-  if (n) return { tools: n.tools, vision: n.vision, images: n.images === true, web };
-  if (ref.provider === "anthropic") return { tools: true, vision: true, images: false, web };
+  const maker = makerOf(ref.provider);
+  const n = noteOf(ref);
+  const web = maker?.web ?? "handoff";
+  if (n) return { tools: n.tools ?? true, vision: n.vision ?? true, images: n.images === true, web };
+  if (maker?.unlisted) return { ...maker.unlisted, images: false, web };
   return { tools: "unknown", vision: "unknown", images: picturesByName(ref), web };
 }
 
@@ -144,7 +73,7 @@ function plainWord(w: string): string {
  */
 export function plainName(ref: ModelRef): string {
   let id = ref.model.replace(/^~/, "");
-  if (ref.provider === "openrouter" && id.includes("/")) id = id.slice(id.indexOf("/") + 1);
+  if (makerOf(ref.provider)?.makers && id.includes("/")) id = id.slice(id.indexOf("/") + 1);
   const [base, variant] = id.split(":");
   const full = /-((?:19|20)\d\d)-?(\d\d)-?(\d\d)$/.exec(base);
   const body = full ? base.slice(0, full.index) : base;
@@ -158,8 +87,8 @@ export function plainName(ref: ModelRef): string {
     }
     if (!UNSAID.has(tok)) words.push(tok);
   }
-  // Mistral's date-named releases whose number Athena knows (DATED): mistral-small-2603 is Mistral Small 4.
-  const known = DATED[refKey(ref)];
+  // Mistral's date-named releases whose number the maker knows (its `dated`): mistral-small-2603 is Mistral Small 4.
+  const known = datedOf(ref);
   if (known && /^\d{4}$/.test(words[words.length - 1] ?? "")) words.splice(words.length - 1, 1);
   if (known) {
     const size = words.findIndex((w) => SIZE.test(w));
@@ -176,7 +105,7 @@ export function plainName(ref: ModelRef): string {
 
 /** One catalogue entry for a model the gateway lists. Notes only from this exact id; nothing is recommended. */
 export function describe(ref: ModelRef): CatalogueModel {
-  const n = NOTES[refKey(ref)];
+  const n = noteOf(ref);
   return {
     ref,
     name: n?.name ?? plainName(ref),
@@ -193,13 +122,13 @@ export function describe(ref: ModelRef): CatalogueModel {
 
 /** One model id read as a family and a version: "claude-sonnet-4-5" is family claude-sonnet, version 4.5. */
 export interface Family {
-  /** Provider, maker and the id's words without version, size, date or preview: "anthropic:claude-sonnet". */
+  /** Provider, maker and the id's words without version, size, date or preview: claude-sonnet with its maker in front. */
   key: string;
   /** [4, 5]. Empty when the id has no number. */
   version: number[];
   /** A date in the id (YYYYMMDD, YYYY-MM-DD, or Mistral's and DeepSeek's four digits), digits only. */
   date: string | null;
-  /** Named only by its date ("mistral-small-2603"): ranked by date, above the numbered ones, unless DATED knows its number. */
+  /** Named only by its date ("mistral-small-2603"): ranked by date, above the numbered ones, unless its maker's `dated` knows its number. */
   dateOnly: boolean;
 }
 
@@ -208,65 +137,26 @@ const NOISE = new Set(["instruct", "it", "chat", "preview", "exp", "experimental
 /** Sizes: 27b, 2.4t, a22b (active parameters), 8x22b. A size is the same model, so it doesn't split a family. */
 const SIZE = /^(a?\d+(\.\d+)?[bt]|\d+x\d+b)$/;
 /** An alias for whatever is newest: hidden, since the version it points at is listed itself. */
-const ALIAS = /(^~|(^|[-/])latest$|^openrouter\/)/;
+const ALIAS = /(^~|(^|[-/])latest$)/;
 /** OpenRouter's routing variants ("model:free"). */
 const VARIANT = /:/;
 /** Safety classifiers: they label text, they don't answer. */
 const NOT_FOR_CHAT = /(^|-)(guard|safeguard|content-safety)(-|$)/;
 
-/**
- * OpenRouter's makers Athena offers, each with the lines it offers (null: all of them). Well-known
- * makers only: DeepSeek, Qwen, Mistral, Moonshot's Kimi, Google's Gemma, Cohere, Meta's Llama, xAI's Grok, Z.ai's
- * GLM, MiniMax and OpenAI's open-weight gpt-oss: large labs whose models are widely used with tools. Gemini, GPT
- * and Meta's Muse are offered through their own providers, so not again here.
- */
-export const OPENROUTER_MAKERS: Readonly<Record<string, RegExp | null>> = {
-  deepseek: null,
-  qwen: null,
-  mistralai: null,
-  moonshotai: null,
-  google: /^gemma-/,
-  cohere: null,
-  "meta-llama": null,
-  "x-ai": null,
-  "z-ai": null,
-  minimax: null,
-  openai: /^gpt-oss-/,
-};
+/** Families hidden by name, by refKey, each with why: every maker's `hidden`. */
+export function hiddenModels(): Readonly<Record<string, string>> {
+  return Object.fromEntries(makers().flatMap((m) => Object.entries(m.capabilities.ai!.maker!.hidden ?? {}).map(([id, why]) => [`${m.id}/${id}`, why])));
+}
 
-/**
- * Families whose newest version is itself old, hidden by name. The gateway gives no release dates,
- * so each is one the snapshot itself shows a newer model for. Still runs if already chosen: `listed` reads every id.
- */
-export const HIDDEN: Readonly<Record<string, string>> = {
-  "openrouter/mistralai/mistral-nemo": "An older Mistral line; Mistral Small 4 and Ministral 14B are listed.",
-  "openrouter/mistralai/mixtral-8x22b-instruct": "An older Mistral line; Mistral Large 4 and Medium 3.5 are listed.",
-  "openrouter/z-ai/glm-4.5-air": "GLM 5.3 and GLM 5.3 Flash are listed.",
-  "openrouter/qwen/qwen3-next-80b-a3b-instruct": "A Qwen3 trial; Qwen3.8 and Qwen3.6 are listed.",
-  "openrouter/qwen/qwen3-235b-a22b-thinking-2507": "Qwen3 from July 2025 (the 2507 in its id); Qwen3.8 is listed.",
-  "openrouter/deepseek/deepseek-r1-0528": "DeepSeek R1 from May 2025 (the 0528 in its id); DeepSeek V4 Pro is listed.",
-  "openrouter/moonshotai/kimi-k2-thinking": "Kimi K2's thinking build; Kimi K3 and K2.6 are listed.",
-  // Alone in their line and old by their ids or age, hidden although nothing newer in the line is listed.
-  "openai/o3": "OpenAI's o3 reasoning model; GPT-5.5 and GPT-5.5 Pro succeed it.",
-  "openrouter/mistralai/mistral-saba": "An early regional Mistral model; Mistral Small 4 and Large 4 are listed.",
-  "openrouter/mistralai/codestral-2508": "Codestral from August 2025 (the 2508 in its id).",
-  "openrouter/mistralai/voxtral-small-24b-2507": "Voxtral Small from July 2025 (the 2507 in its id).",
-};
-
-/** Mistral's ids named by date, and the release number each one is. */
-const DATED: Readonly<Record<string, number[]>> = {
-  "openrouter/mistralai/mistral-large-2407": [2],
-  "openrouter/mistralai/mistral-large-2512": [3],
-  "openrouter/mistralai/mistral-small-24b-instruct-2501": [3],
-  "openrouter/mistralai/mistral-small-2603": [4],
-};
+/** The release number of an id named by date, when its maker knows it. */
+const datedOf = (ref: ModelRef): number[] | undefined => makerOf(ref.provider)?.dated?.[ref.model];
 
 /** A model id as a family and version. Null for an alias or a routing variant, which are never a family's own model. */
 export function familyOf(ref: ModelRef): Family | null {
   if (ALIAS.test(ref.model) || VARIANT.test(ref.model) || ref.model === "chat-latest") return null;
   let maker = "";
   let rest = ref.model;
-  if (ref.provider === "openrouter") {
+  if (makerOf(ref.provider)?.makers) {
     const slash = rest.indexOf("/");
     if (slash <= 0) return null;
     maker = rest.slice(0, slash);
@@ -302,7 +192,7 @@ export function familyOf(ref: ModelRef): Family | null {
     }
     if (tok) words.push(tok);
   }
-  const known = DATED[refKey(ref)];
+  const known = datedOf(ref);
   return {
     key: `${ref.provider}:${maker ? maker + "/" : ""}${words.join("-")}`,
     version: known ?? version ?? [],
@@ -337,13 +227,14 @@ interface Ranked {
 /** Every listed model that could be shown, by family, newest first. Aliases, snapshots, and makers not offered left out. */
 function families(list: GatewayList): Map<string, Ranked[]> {
   const out = new Map<string, Ranked[]>();
-  for (const provider of PROVIDERS) {
+  const hidden = hiddenModels();
+  for (const provider of makers().map((m) => m.id)) {
     const ids = list.providers[provider]?.models;
     if (!Array.isArray(ids)) continue;
     const all = new Set(ids);
     for (const model of all) {
       const ref = { provider, model };
-      if (!offered(ref) || Object.hasOwn(HIDDEN, refKey(ref))) continue;
+      if (!offered(ref) || Object.hasOwn(hidden, refKey(ref))) continue;
       const family = familyOf(ref);
       if (!family) continue;
       // A dated snapshot of an id that's listed without its date.
@@ -357,14 +248,15 @@ function families(list: GatewayList): Map<string, Ranked[]> {
   return out;
 }
 
-/** OpenRouter: a maker Athena offers, and a line it offers. Safety classifiers aren't offered anywhere. */
+/** Where ids name a maker in front: a maker Athena offers, and a line it offers. Safety classifiers aren't offered anywhere. */
 function offered(ref: ModelRef): boolean {
-  if (ref.provider !== "openrouter") return !NOT_FOR_CHAT.test(ref.model);
+  const offers = makerOf(ref.provider)?.makers;
+  if (!offers) return !NOT_FOR_CHAT.test(ref.model);
   const slash = ref.model.indexOf("/");
   const maker = ref.model.slice(0, slash);
   const line = ref.model.slice(slash + 1);
-  if (slash <= 0 || !Object.hasOwn(OPENROUTER_MAKERS, maker)) return false;
-  const only = OPENROUTER_MAKERS[maker];
+  if (slash <= 0 || !Object.hasOwn(offers, maker)) return false;
+  const only = offers[maker];
   return (!only || only.test(line)) && !NOT_FOR_CHAT.test(line);
 }
 
@@ -403,7 +295,8 @@ export function onList(ref: ModelRef, list: GatewayList): boolean {
 export function joinCatalogue(list: GatewayList, include: ModelRef[] = []): CatalogueModel[] {
   const refs = shownModels(list);
   for (const ref of include) if (onList(ref, list) && !refs.some((r) => sameRef(r, ref))) refs.push(ref);
-  const order = (m: CatalogueModel) => PROVIDERS.indexOf(m.ref.provider);
+  const ids = makers().map((m) => m.id);
+  const order = (m: CatalogueModel) => ids.indexOf(m.ref.provider);
   const fam = new Map(refs.map((r) => [refKey(r), familyOf(r)]));
   return refs
     .map(describe)
@@ -414,90 +307,18 @@ export function joinCatalogue(list: GatewayList, include: ModelRef[] = []): Cata
     });
 }
 
-/** The list as the gateway gives it, checked: a providers object with arrays of model ids. Null for anything else. */
-export function readGatewayList(raw: unknown, fetchedAt: string): GatewayList | null {
-  const providers = (raw as { providers?: unknown } | null)?.providers;
-  if (!providers || typeof providers !== "object") return null;
-  const out: GatewayList["providers"] = {};
-  for (const p of PROVIDERS) {
-    const models = (providers as Record<string, { models?: unknown }>)[p]?.models;
-    if (Array.isArray(models)) out[p] = { models: models.filter((m): m is string => typeof m === "string" && m.length > 0 && m.length <= 200) };
-  }
-  return Object.keys(out).length ? { fetched_at: fetchedAt, providers: out } : null;
-}
-
-export const SNAPSHOT: GatewayList = snapshot as GatewayList;
-
-let memory: GatewayList | null = null;
-
-/** For tests: forget the copy held in memory, or hold this one. */
-export function forgetCatalogue(list: GatewayList | null = null): void {
-  memory = list;
-}
-
 export interface Catalogue {
   models: CatalogueModel[];
   updated_at: string;
-  /** Where the list came from: fresh from the gateway, a copy from the last day (or an older one when the gateway can't be read), or the snapshot. */
-  source: "gateway" | "kept" | "snapshot";
-}
-
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-
-async function readKept(): Promise<GatewayList | null> {
-  try {
-    const { qRaw } = await import("./db");
-    const [row] = await qRaw<{ value: GatewayList }>(`SELECT value FROM settings WHERE key = $1`, [ROW]);
-    return row?.value ? readGatewayList(row.value, row.value.fetched_at) : null;
-  } catch {
-    return null;
-  }
-}
-
-async function keep(list: GatewayList): Promise<void> {
-  try {
-    const { qRaw } = await import("./db");
-    await qRaw(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [ROW, JSON.stringify(list)]);
-  } catch {
-    // Not kept: the next request reads the gateway again.
-  }
-}
-
-const fresh = (l: GatewayList, now: number): boolean => now - Date.parse(l.fetched_at) < DAY_MS;
-
-/** The gateway's list, at most a day old where it can be read. */
-export async function gatewayList(opts: { fetch?: Fetch; now?: Date } = {}): Promise<{ list: GatewayList; source: Catalogue["source"] }> {
-  const now = (opts.now ?? new Date()).getTime();
-  if (memory && fresh(memory, now)) return { list: memory, source: "kept" };
-  const kept = await readKept();
-  if (kept && fresh(kept, now)) {
-    memory = kept;
-    return { list: kept, source: "kept" };
-  }
-  try {
-    const res = await (opts.fetch ?? fetch)(GATEWAY_URL, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5_000) });
-    if (!res.ok) throw new Error(`gateway list: ${res.status}`);
-    const list = readGatewayList(await res.json(), new Date(now).toISOString());
-    if (!list) throw new Error("gateway list: unexpected shape");
-    memory = list;
-    await keep(list);
-    return { list, source: "gateway" };
-  } catch (error) {
-    console.warn("Athena models: couldn't read the gateway's list", (error as Error).message?.slice(0, 120));
-    // An older copy is still newer than the snapshot.
-    if (kept && Date.parse(kept.fetched_at) > Date.parse(SNAPSHOT.fetched_at)) return { list: kept, source: "kept" };
-    return { list: SNAPSHOT, source: "snapshot" };
-  }
 }
 
 /** The catalogue; `include` adds models the owner chose that are listed but not shown (see joinCatalogue). */
-export async function getCatalogue(opts: { fetch?: Fetch; now?: Date; include?: ModelRef[] } = {}): Promise<Catalogue> {
-  const { list, source } = await gatewayList(opts);
-  return { models: joinCatalogue(list, opts.include), updated_at: list.fetched_at, source };
+export async function getCatalogue(opts: { include?: ModelRef[] } = {}): Promise<Catalogue> {
+  const { list, fetched_at } = await modelList();
+  return { models: joinCatalogue(list, opts.include), updated_at: fetched_at };
 }
 
-/** Is this model on the gateway's list? */
-export async function listed(ref: ModelRef, opts: { fetch?: Fetch; now?: Date } = {}): Promise<boolean> {
-  const { list } = await gatewayList(opts);
-  return onList(ref, list);
+/** Is this model on an AI source's list now? */
+export async function listed(ref: ModelRef): Promise<boolean> {
+  return onList(ref, (await modelList()).list);
 }

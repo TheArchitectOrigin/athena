@@ -1,7 +1,7 @@
 /**
  * The Notes navigator's numbers and its tag tree (components/notes-nav.ts):
  * how many notes a folder holds itself and with what's inside it, and tags
- * as a tree, where "ai/openai" sits under "ai" the way Obsidian nests them.
+ * as a tree, where "ai/agents" sits under "ai" the way Obsidian nests them.
  *
  * Pure: notes and folders in, plain objects out.
  */
@@ -27,9 +27,9 @@ export function folderCounts(folders: NoteFolder[], notes: Countable[]): Map<str
 }
 
 export interface TagNode {
-  /** The whole tag: "ai/openai". */
+  /** The whole tag: "ai/agents". */
   path: string;
-  /** Its last part: "openai". */
+  /** Its last part: "agents". */
   name: string;
   /** Notes with this tag or one under it. */
   count: number;
@@ -38,7 +38,7 @@ export interface TagNode {
 
 const collator = () => collatorFor({ numeric: true, sensitivity: "base" });
 
-/** "ai/openai" → ["ai", "openai"]; spaces round each part trimmed, empty parts dropped. */
+/** "ai/agents" → ["ai", "agents"]; spaces round each part trimmed, empty parts dropped. */
 export const tagParts = (tag: string): string[] =>
   tag
     .split("/")
@@ -83,7 +83,7 @@ export function tagTree(notes: Countable[], order: "name" | "count" = "name"): T
   return roots;
 }
 
-/** Whether a note has this tag, or one under it ("ai" matches "ai/openai"). Case doesn't matter. */
+/** Whether a note has this tag, or one under it ("ai" matches "ai/agents"). Case doesn't matter. */
 export function hasTag(note: Countable, tag: string): boolean {
   const want = tagParts(tag).join("/").toLowerCase();
   return note.tags.some((t) => {
@@ -123,7 +123,7 @@ function dedupe(tags: string[]): string[] {
 
 /**
  * A note's tags with `from`, and every tag under it, renamed to sit under `to`
- * ("ai" to "ml" makes "ai/openai" "ml/openai"). A tag the note already has
+ * ("ai" to "ml" makes "ai/agents" "ml/agents"). A tag the note already has
  * is merged rather than doubled. Null when nothing changes.
  */
 export function renameTagIn(tags: string[], from: string, to: string): string[] | null {
@@ -157,7 +157,7 @@ export function removeTagIn(tags: string[], tag: string): string[] | null {
 /** How a tag's colour is keyed: lower case, parts trimmed, as lib/tag-colours.ts keys it. */
 export const tagColourKey = (tag: string): string => norm(tag.replace(/^#/, ""));
 
-/** A tag's own colour, else the nearest tag above it with one ("ai/openai" takes "ai"'s), else null. */
+/** A tag's own colour, else the nearest tag above it with one ("ai/agents" takes "ai"'s), else null. */
 export function colourFor(map: Record<string, string>, tag: string): string | null {
   const parts = tagColourKey(tag).split("/");
   for (let i = parts.length; i > 0; i--) {

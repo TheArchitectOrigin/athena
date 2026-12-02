@@ -20,9 +20,13 @@ import { openModelPicker, nameOf } from "./models-picker";
 import { agreedWords, companyOf, JOB_WORDS, listWords, pickRole, notePieces, rowNote, savedWords, shownRef, takeBackEffects, TIERS, whyWords, targetLabel, type Resolved, type RowNote, type Target } from "./models-words";
 import { assistantModels, ConsentNeeded, loadModels, onModelsChange, saveModels, takeBack, type ModelsResponse } from "../db/models";
 import { listTeam } from "../db/team";
-import { DEFAULT_MODELS, JOBS, PROVIDERS, needsConsent, type JobId, type ModelRef, type ProviderId } from "../../../lib/model-types";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
+import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, type JobId, type ModelRef, type ProviderId } from "../../../lib/model-types";
 
 const ADVANCED_KEY = "athena.models.advanced";
+
+/** What the default models are known as: Claude. */
+const defaultFamily = (): string => makerOf(DEFAULT_MODELS.think.provider)?.families?.[0] ?? companyOf(DEFAULT_MODELS.think.provider);
 
 const remembered = (): boolean => {
   try {
@@ -42,7 +46,7 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
     "section",
     { class: "settings__section settings__section--models", "aria-labelledby": "settings-models" },
     h("div", { class: "src-head" }, h(opts.page ? "h1" : "h2", { class: "settings__heading", id: "settings-models" }, icons.sparkle(), "AI models")),
-    h("p", { class: "settings__lede" }, "Which model does each job. Athena uses Claude unless you pick another."),
+    h("p", { class: "settings__lede" }, `Which model does each job. Athena uses ${defaultFamily()} unless you pick another.`),
     body,
     live
   );
@@ -142,7 +146,7 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
   }
 
   // ---------- agreements ----------
-  async function confirmTakeBack(p: Exclude<ProviderId, "anthropic">, m: ModelsResponse, from: HTMLElement) {
+  async function confirmTakeBack(p: ProviderId, m: ModelsResponse, from: HTMLElement) {
     const co = companyOf(p);
     from.setAttribute("aria-busy", "true");
     const team = await listTeam().catch(() => []);
@@ -177,9 +181,9 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
   }
 
   function agreements(m: ModelsResponse): HTMLElement {
-    const agreed = PROVIDERS.filter((p): p is Exclude<ProviderId, "anthropic"> => needsConsent(p) && !!m.settings.consent?.[p]);
+    const agreed = providerIds().filter((p) => needsConsent(p) && !!m.settings.consent?.[p]);
     if (!agreed.length)
-      return h("div", { class: "card ms-agree ms-agree--none" }, h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons.shield()), h("p", { class: "ms-agree__none" }, "Only Anthropic gets your data. The first time you pick another company's model, Athena asks you first."));
+      return h("div", { class: "card ms-agree ms-agree--none" }, h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons.shield()), h("p", { class: "ms-agree__none" }, `Only ${companyOf(DEFAULT_MODELS.think.provider)} gets your data. The first time you pick another company's model, Athena asks you first.`));
     return h(
       "ul",
       { class: "card card--flush list ms-agree", "aria-label": "Agreements" },

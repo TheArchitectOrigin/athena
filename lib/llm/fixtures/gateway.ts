@@ -3,8 +3,8 @@
  * JSON and server-sent event shapes (fixtures/ holds one recorded-style reply of each). A script decides each turn
  * from the request the provider was sent. Nothing here reaches a network.
  */
-import { Anthropic } from "../ai";
-import type { ProviderId } from "../model-types";
+import { Anthropic } from "../../ai";
+import type { ProviderId } from "../../model-types";
 
 export type Provider = Exclude<ProviderId, "anthropic">;
 export const PROVIDERS: Provider[] = ["openai", "meta", "openrouter", "gemini"];

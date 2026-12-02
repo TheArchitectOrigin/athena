@@ -6,7 +6,6 @@
  * server_tool_use and result blocks of each lookup.
  */
 import { Anthropic, gatewayDenied } from "../ai";
-import type { ProviderId } from "../model-types";
 import type { Adapter, Round, RoundBlock, RoundEvent } from "./round";
 import { type Message, type Params, type StreamEvent, hasMedia, refusedMedia, serverTools, toolsUnsupported, usage, withoutMedia, newId } from "./shared";
 import { SeenLinks, handOffFetch, handOffSearch, type ModelClientLike } from "./web";
@@ -37,7 +36,8 @@ function addUsage(a: Anthropic.Usage, b: Anthropic.Usage): Anthropic.Usage {
 
 export class ProviderMessages {
   constructor(
-    private provider: Exclude<ProviderId, "anthropic">,
+    /** The maker's source id, for the log and message ids. */
+    private provider: string,
     private adapter: Adapter,
     /** Claude, for the web lookups. */
     private claude: () => ModelClientLike,

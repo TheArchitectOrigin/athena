@@ -143,6 +143,7 @@ import { tonightCard, type WatchPick } from "./watch-tonight";
 import { MAKE_IMAGE_TOOL_NAME, PICTURE_SETTING, PICTURES_OFF_TEXT, PictureError, changesPictures, makeImage, makeImageTool, parseMakeImage, type MadePicture } from "./images";
 import { resolveImageModel } from "./models";
 import { modelLabel } from "./model-label";
+import { makerOf } from "./capabilities/ai-registry";
 import { randomUUID } from "node:crypto";
 import type { ModelRef, ResolvedModel } from "./model-types";
 import { workSources } from "./capabilities/work";
@@ -1584,10 +1585,10 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
       const everyday = await resolveTierModel("everyday").catch(() => null);
       if (everyday && everyday.ref.provider === think.ref.provider) think = everyday;
     }
-    // Tool search (Claude only, and not on the quick path): Athena's less-used tools and every account's are sent with
-    // defer_loading, and load when the model searches for them. One the provider refuses is remembered, and every tool
-    // is loaded as before.
-    let searchOn = !quick && think.ref.provider === "anthropic" && !wasRefused(TOOL_SEARCH.name);
+    // Tool search (a maker that runs it on its own side, and not on the quick path): Athena's less-used tools and every
+    // account's are sent with defer_loading, and load when the model searches for them. One the maker refuses is
+    // remembered, and every tool is loaded as before.
+    let searchOn = !quick && !!makerOf(think.ref.provider)?.toolSearch && !wasRefused(TOOL_SEARCH.name);
     const fixed = [
       ...ATHENA_TOOLS,
       ...readToolsFor({ money }),
@@ -2013,7 +2014,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
             const back = !replied && !fellBack ? fallbackRef(think, "think", error) : null;
             if (back) {
               [tried, think, model, fellBack] = [think.ref, { ref: back, from: "default" }, back.model, true];
-              if (back.provider !== "anthropic") searchOn = false;
+              if (!makerOf(back.provider)?.toolSearch) searchOn = false;
               continue;
             }
             // The provider won't take tool search (the gateway may not offer it): every tool is loaded instead, and it isn't offered again.

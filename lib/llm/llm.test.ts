@@ -13,7 +13,7 @@ import { forgetSignatures, geminiBody, geminiRound, readGeminiStream } from "./g
 import { parseArgs, plainTools } from "./shared";
 import { REFUSAL_WAITS_MS } from "./client";
 import { SeenLinks } from "./web";
-import { PROVIDERS, callsAndResults, fakeClaude, fakeGateway, injectGateway, keyFor, removeGateway, type Provider } from "./testing";
+import { PROVIDERS, callsAndResults, fakeClaude, fakeGateway, injectGateway, keyFor, removeGateway, type Provider } from "./fixtures/gateway";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const body = (s: string) => new Response(s).body!;

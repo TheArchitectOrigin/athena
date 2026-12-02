@@ -15,12 +15,12 @@
  *
  * Credentials are the gateway's own injected variables (GEMINI_API_KEY and
  * GOOGLE_GEMINI_BASE_URL), or the owner's own GEMINI_API_KEY with Google's
- * address when they set one (lib/llm/shared.ts). Audio and transcripts pass
+ * address when they set one (./env.ts). Audio and transcripts pass
  * straight through: nothing here stores or logs either.
  */
 
 import type { TokenUsage } from "../../lib/model-prices";
-import { credentials } from "../../lib/llm/shared";
+import { credentials } from "./env";
 import { checkBudget, recordUsage } from "../../lib/spend";
 import { VoiceError } from "../../lib/capabilities/voice";
 
@@ -60,12 +60,12 @@ export function voiceUsage(u: GeminiResponse["usageMetadata"]): TokenUsage {
   return { input_tokens: Math.max(0, (u?.promptTokenCount ?? 0) - audio), audio_input_tokens: audio, output_tokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0) };
 }
 
-/** Whether this deploy can reach Gemini: the gateway's injected key and address, or your own GEMINI_API_KEY (lib/llm/shared.ts). */
+/** Whether this deploy can reach Gemini: the gateway's injected key and address, or your own GEMINI_API_KEY (./env.ts). */
 export const geminiReachable = (): boolean => !!credentials("gemini");
 
 /** Transcribe one recording. Resolves to "" when there was no speech. */
 export async function transcribe(audio: ArrayBuffer, mimeType: string, words?: string): Promise<string> {
-  // The gateway's injected key and address, or your own GEMINI_API_KEY with Google's address (lib/llm/shared.ts).
+  // The gateway's injected key and address, or your own GEMINI_API_KEY with Google's address (./env.ts).
   const c = credentials("gemini");
   if (!c) throw new VoiceError("Voice isn't available on this deploy (no AI Gateway, and no GEMINI_API_KEY)", 503, "not_connected");
   const { key, base } = c;

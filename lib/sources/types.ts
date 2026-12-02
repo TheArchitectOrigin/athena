@@ -31,6 +31,7 @@ import type { ReceiptParser } from "../receipts-kit";
 import type { Embed, EmbedKind } from "../embeds";
 import type { Detected, SavedFacts, SavedThing } from "../saved-kinds";
 import type { VoiceListenMeta, VoiceSpeakMeta } from "../capabilities/voice";
+import type { AiMeta } from "../capabilities/ai";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -66,6 +67,8 @@ export const CAPABILITY_IDS = [
   // Services (lib/source-settings.ts SERVICES): the owner picks which source does each one, in Settings → Services.
   "voice.speak",
   "voice.listen",
+  // AI models (lib/capabilities/ai.ts): a maker's own models, or a gateway to other makers'. Read on AI models.
+  "ai",
 ] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -121,6 +124,7 @@ export interface CapabilityMeta {
   parcels: ParcelsCapability;
   "voice.speak": VoiceSpeakMeta;
   "voice.listen": VoiceListenMeta;
+  ai: AiMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 

@@ -3,13 +3,13 @@
  * makes a picture, or changes one from the conversation, and it's kept as a file like a photo the owner added
  * (lib/files.ts saveFile), linked to the conversation, so it can go on a note.
  *
- * - Gemini image models through `generateContent`: a prompt makes one; a prompt with pictures changes them.
- * - OpenAI `gpt-image-*` through `/v1/images/generations`: making only. Its edit endpoint takes multipart
- *   uploads and the gateway refuses multipart, so changing a picture needs a Gemini model. Asked to, it says so.
+ * A maker's manifest says which of its models make pictures and how (lib/capabilities/ai.ts `pictures`):
+ * - through `generateContent` ("generate"): a prompt makes one; a prompt with pictures changes them.
+ * - through `/v1/images/generations` ("images"): making only. Its edit endpoint takes multipart uploads and the
+ *   gateway refuses multipart, so changing a picture needs a "generate" model. Asked to, it says so.
  *
- * Each call uses the gateway's injected variables (GEMINI_API_KEY with GOOGLE_GEMINI_BASE_URL, OPENAI_API_KEY with
- * OPENAI_BASE_URL), or the owner's own key with the provider's own address (lib/llm/shared.ts credentials), with a
- * JSON body. One picture per call, at most MAX_FROM pictures in,
+ * Each call goes where the model's AI source sends it (lib/capabilities/ai.server.ts endpointFor: the owner's own key,
+ * or the gateway's injected variables), with a JSON body. One picture per call, at most MAX_FROM pictures in,
  * the prompt capped, and the result kept under the file store's 4 MB. Neither the prompt nor the provider's
  * reply is logged: only the status.
  *
@@ -21,7 +21,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import sharp from "sharp";
 import { AthenaInputError, q, sealer } from "./db";
 import { MAX_FILE_BYTES, MAX_THUMB_BYTES, deleteFilesForGood, getFileMeta, isUuid, readFile, saveFile, type FileMeta } from "./files";
-import { credentials } from "./llm/shared";
+import { makerOf } from "./capabilities/ai-registry";
+import { endpointFor } from "./capabilities/ai.server";
 import { companyOf, modelLabel } from "./model-label";
 import type { ModelRef } from "./model-types";
 import { CANT_CHANGE, PICTURE_SETTING, PICTURES_OFF_TEXT } from "./picture-words";
@@ -47,8 +48,8 @@ export const IMAGE_TIMEOUT_MS = 90_000;
 export const SHAPES = ["square", "portrait", "landscape"] as const;
 export type Shape = (typeof SHAPES)[number];
 
-const GEMINI_RATIO: Record<Shape, string> = { square: "1:1", portrait: "3:4", landscape: "4:3" };
-const OPENAI_SIZE: Record<Shape, string> = { square: "1024x1024", portrait: "1024x1536", landscape: "1536x1024" };
+const GENERATE_RATIO: Record<Shape, string> = { square: "1:1", portrait: "3:4", landscape: "4:3" };
+const IMAGES_SIZE: Record<Shape, string> = { square: "1024x1024", portrait: "1024x1536", landscape: "1536x1024" };
 
 // ---------- Errors, in the owner's words ----------
 
@@ -96,13 +97,13 @@ export interface MadeImage {
   ref: ModelRef;
 }
 
-/** Can this model make pictures here, as far as the code knows? Gemini's image models and OpenAI's gpt-image. */
+/** Can this model make pictures here, as far as the code knows? Its maker's picture models (`pictures.ids`). */
 export function makesPictures(ref: ModelRef): boolean {
-  return (ref.provider === "gemini" && /image/i.test(ref.model)) || (ref.provider === "openai" && /^gpt-image/i.test(ref.model));
+  return !!makerOf(ref.provider)?.pictures?.ids.test(ref.model);
 }
 
-/** Can it change a picture (pictures in)? Only through generateContent. */
-export const changesPictures = (ref: ModelRef): boolean => ref.provider === "gemini";
+/** Can it change a picture (pictures in)? Only a maker whose pictures say so (through generateContent). */
+export const changesPictures = (ref: ModelRef): boolean => !!makerOf(ref.provider)?.pictures?.changes;
 
 /** Make a picture (or change `from`), keep it as a file in the conversation, and say which model made it. */
 export async function makeImage(input: MakeImageInput): Promise<MadeImage> {
@@ -111,7 +112,7 @@ export async function makeImage(input: MakeImageInput): Promise<MadeImage> {
   const from = [...new Set(input.from ?? [])];
   if (from.length > MAX_FROM) throw new PictureError(`I can change up to ${MAX_FROM} pictures at once.`, 400, "failed");
   if (from.length && !changesPictures(input.ref)) throw new PictureError(CANT_CHANGE, 400, "cant_change");
-  if (!makesPictures(input.ref) && input.ref.provider !== "gemini") throw new PictureError(`${modelLabel(input.ref)} doesn't make pictures. Choose a picture model in Settings, AI models.`, 400, "unsupported");
+  if (!makesPictures(input.ref) && !changesPictures(input.ref)) throw new PictureError(`${modelLabel(input.ref)} doesn't make pictures. Choose a picture model in Settings, AI models.`, 400, "unsupported");
   const shape: Shape = input.shape && SHAPES.includes(input.shape) ? input.shape : "square";
   const timeout = Math.max(5_000, Math.min(IMAGE_TIMEOUT_MS, (input.deadline ?? Infinity) - Date.now() - 5_000));
 
@@ -134,7 +135,9 @@ export async function makeImage(input: MakeImageInput): Promise<MadeImage> {
 
 /** One provider call, and what came back fitted for the file store. Exported for tests (the request as it's sent). */
 export async function fetchPicture(ref: ModelRef, prompt: string, sources: Array<{ type: string; data: string }>, shape: Shape, timeout = IMAGE_TIMEOUT_MS): Promise<Fitted> {
-  const out = ref.provider === "gemini" ? await gemini(ref, prompt, sources, shape, timeout) : await openai(ref, prompt, shape, timeout);
+  const via = makerOf(ref.provider)?.pictures?.via;
+  if (!via) throw new PictureError(`${modelLabel(ref)} doesn't make pictures. Choose a picture model in Settings, AI models.`, 400, "unsupported");
+  const out = via === "generate" ? await generate(ref, prompt, sources, shape, timeout) : await images(ref, prompt, shape, timeout);
   return fitForFiles(out);
 }
 
@@ -176,13 +179,18 @@ interface GeminiResponse {
   promptFeedback?: { blockReason?: string };
 }
 
-async function gemini(ref: ModelRef, prompt: string, sources: Array<{ type: string; data: string }>, shape: Shape, timeout: number): Promise<Raw> {
-  const c = credentials("gemini");
-  if (!c) throw unavailable(ref);
-  const { key, base } = c;
-  const res = await call(ref, `${base.replace(/\/$/, "")}/v1beta/models/${encodeURIComponent(ref.model)}:generateContent`, { "x-goog-api-key": key }, {
+/** The address and key for this model now, or the owner's words for why there are none. */
+async function target(ref: ModelRef): Promise<{ base: string; key?: string }> {
+  const e = await endpointFor(ref).catch(() => null);
+  if (!e?.base) throw unavailable(ref);
+  return { base: e.base, key: e.key };
+}
+
+async function generate(ref: ModelRef, prompt: string, sources: Array<{ type: string; data: string }>, shape: Shape, timeout: number): Promise<Raw> {
+  const { key, base } = await target(ref);
+  const res = await call(ref, `${base.replace(/\/$/, "")}/v1beta/models/${encodeURIComponent(ref.model)}:generateContent`, key ? { "x-goog-api-key": key } : {}, {
     contents: [{ role: "user", parts: [...sources.map((s) => ({ inline_data: { mime_type: s.type, data: s.data } })), { text: prompt }] }],
-    generationConfig: { responseModalities: ["IMAGE", "TEXT"], candidateCount: PICTURES_PER_CALL, imageConfig: { aspectRatio: GEMINI_RATIO[shape] } },
+    generationConfig: { responseModalities: ["IMAGE", "TEXT"], candidateCount: PICTURES_PER_CALL, imageConfig: { aspectRatio: GENERATE_RATIO[shape] } },
   }, timeout);
   const json = (await res.json().catch(() => ({}))) as GeminiResponse;
   if (json.promptFeedback?.blockReason) throw refused(ref);
@@ -197,13 +205,11 @@ async function gemini(ref: ModelRef, prompt: string, sources: Array<{ type: stri
   return { bytes: Buffer.from(data, "base64") };
 }
 
-async function openai(ref: ModelRef, prompt: string, shape: Shape, timeout: number): Promise<Raw> {
-  const c = credentials("openai");
-  if (!c) throw unavailable(ref);
-  const { key, base } = c;
+async function images(ref: ModelRef, prompt: string, shape: Shape, timeout: number): Promise<Raw> {
+  const { key, base } = await target(ref);
   const root = base.replace(/\/$/, "");
   const url = `${/\/v1$/.test(root) ? root : `${root}/v1`}/images/generations`;
-  const res = await call(ref, url, { Authorization: `Bearer ${key}` }, { model: ref.model, prompt, n: PICTURES_PER_CALL, size: OPENAI_SIZE[shape] }, timeout);
+  const res = await call(ref, url, key ? { Authorization: `Bearer ${key}` } : {}, { model: ref.model, prompt, n: PICTURES_PER_CALL, size: IMAGES_SIZE[shape] }, timeout);
   const json = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }> };
   const data = json.data?.[0]?.b64_json;
   if (!data) throw new PictureError(`${modelLabel(ref)} didn't send a picture back. Try asking again.`, 502, "failed");

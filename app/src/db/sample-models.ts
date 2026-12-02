@@ -6,7 +6,7 @@
  * puts each choice on that provider (the owner's and each assistant's) back to
  * the default, and Try it waits a believable moment.
  */
-import { DEFAULT_MODELS, JOBS, PROVIDERS, needsConsent, refKey, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel } from "../../../lib/model-types";
+import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, refKey, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel } from "../../../lib/model-types";
 
 /** GET /api/models, as the contract shapes it. */
 export interface ModelsResponse {
@@ -76,7 +76,7 @@ const NOTES: Record<string, Notes> = {
 // The gateway's list (well-known makers only on OpenRouter). Ids only: the gateway gives no names. The catalogue shows
 // only the newest version in each family; an older one stays valid, and is
 // listed, while it's chosen.
-const GATEWAY: Record<ProviderId, string[]> = {
+const GATEWAY: Partial<Record<ProviderId, string[]>> = {
   anthropic: ["claude-opus-5-5", "claude-opus-4-8", "claude-sonnet-5-5", "claude-sonnet-4-6", "claude-haiku-5-5", "claude-haiku-4-5"],
   openai: ["gpt-5.5", "gpt-5.4", "gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.5-nano", "gpt-5.4-nano", "gpt-5.5-pro", "gpt-5.4-pro", "gpt-image-2", "gpt-image-1.5"],
   gemini: ["gemini-4-pro-preview", "gemini-3.5-pro", "gemini-3.1-pro", "gemini-3.5-flash", "gemini-3.1-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash-image", "gemini-3-pro-image"],
@@ -101,8 +101,8 @@ const FAILS = /minimax-m2\.1|gemma-3-27b/;
 
 /** Every model on the gateway's list, with Athena's notes: what a choice is checked and timed against. */
 function allModels(): CatalogueModel[] {
-  return PROVIDERS.flatMap((provider) =>
-    GATEWAY[provider].map((model): CatalogueModel => {
+  return providerIds().flatMap((provider) =>
+    (GATEWAY[provider] ?? []).map((model): CatalogueModel => {
       const ref = { provider, model };
       const n = NOTES[refKey(ref)];
       const preview = PREVIEW.test(model);
@@ -130,7 +130,7 @@ const state: { settings: ModelSettings; assistants: Map<string, AssistantModels>
   catalogue: null,
 };
 
-const CONFIGURED: Record<ProviderId, boolean> = { anthropic: true, openai: true, gemini: true, meta: true, openrouter: true };
+const CONFIGURED: Record<ProviderId, boolean> = { ...Object.fromEntries(providerIds().map((p) => [p, false])), anthropic: true, openai: true, gemini: true, meta: true, openrouter: true };
 
 /** Every model the owner or an assistant has chosen. */
 function chosen(): ModelRef[] {
@@ -298,3 +298,6 @@ export async function sampleSaveAssistantModels(id: string, models: AssistantMod
   state.assistants.set(id, clone(models));
   return clone(models);
 }
+
+/** The model a staged sample reply fell back from (components/ask-picture.ts), and the one Moss thinks with (views/ask.ts). */
+export const SAMPLE_GEMINI: ModelRef = { provider: "gemini", model: "gemini-3.5-flash" };

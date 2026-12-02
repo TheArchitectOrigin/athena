@@ -15,15 +15,16 @@
 import { Anthropic, createMessage } from "./ai";
 import { AthenaInputError, qRaw } from "./db";
 import { clientFor } from "./llm";
-import { abilitiesOf, gatewayList, listed, newerVersion, onList, type GatewayList } from "./model-catalogue";
+import { abilitiesOf, listed, newerVersion, onList, type GatewayList } from "./model-catalogue";
+import { modelList } from "./capabilities/ai.server";
 import {
   DEFAULT_MODELS,
   JOBS,
-  PROVIDER_NAMES,
-  PROVIDERS,
   isModelRef,
   needsConsent,
   parseRefKey,
+  providerIds,
+  providerName,
   sameRef,
   type AssistantModels,
   type JobId,
@@ -43,9 +44,10 @@ function env(name: string): string | undefined {
   return (globalThis as { Netlify?: { env: { get(k: string): string | undefined } } }).Netlify?.env.get(name) ?? process.env[name];
 }
 
+/** A deploy's old override names a model of the default maker's (it predates other makers). */
 function fromEnv(name: string, fallback: ModelRef): ResolvedModel {
   const id = env(name);
-  return id ? { ref: { provider: "anthropic", model: id }, from: "env" } : { ref: fallback, from: "default" };
+  return id ? { ref: { provider: DEFAULT_MODELS.think.provider, model: id }, from: "env" } : { ref: fallback, from: "default" };
 }
 
 /** A choice that can't be kept. `code` and `provider` go to the app (409 consent_needed, else 400). */
@@ -78,7 +80,7 @@ export function cleanSettings(raw: unknown): ModelSettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const consent: Consent = {};
   const c = r.consent && typeof r.consent === "object" ? (r.consent as Record<string, unknown>) : {};
-  for (const p of PROVIDERS) if (needsConsent(p) && typeof c[p] === "string" && !Number.isNaN(Date.parse(c[p] as string))) consent[p] = c[p] as string;
+  for (const p of providerIds()) if (needsConsent(p) && typeof c[p] === "string" && !Number.isNaN(Date.parse(c[p] as string))) consent[p] = c[p] as string;
   const ok = (v: unknown) => {
     const ref = readRef(v);
     return ref && agreed(consent, ref) ? ref : undefined;
@@ -121,15 +123,15 @@ async function storeModelSettings(s: ModelSettings): Promise<void> {
 export type ChoiceRole = "think" | "image" | Tier | JobId;
 
 /**
- * May this model take this role? The owner has agreed to its provider, the gateway lists it, and it can do the work:
+ * May this model take this role? The owner has agreed to its maker, an AI source lists it, and it can do the work:
  * thinking needs tools (refused only when Athena knows it has none), pictures need a picture model, and background work
  * needs words, not a picture model. Throws ModelChoiceError.
  */
 export async function checkChoice(role: ChoiceRole, ref: ModelRef, consent: Consent): Promise<void> {
   if (!agreed(consent, ref)) {
-    throw new ModelChoiceError(`Athena needs your OK before it sends anything to ${PROVIDER_NAMES[ref.provider]}.`, "consent_needed", ref.provider);
+    throw new ModelChoiceError(`Athena needs your OK before it sends anything to ${providerName(ref.provider)}.`, "consent_needed", ref.provider);
   }
-  if (!(await listed(ref))) throw new ModelChoiceError("Netlify AI Gateway doesn't offer that model.", "unknown_model", ref.provider);
+  if (!(await listed(ref))) throw new ModelChoiceError("None of your AI sources offers that model.", "unknown_model", ref.provider);
   const can = abilitiesOf(ref);
   if (role === "image") {
     if (!can.images) throw new ModelChoiceError("That model doesn't make pictures.", "no_pictures", ref.provider);
@@ -185,11 +187,14 @@ export async function updateModelSettings(patch: unknown): Promise<ModelSettings
   return next;
 }
 
-/** The owner agrees to send to a provider (POST /api/models/consent). Kept the first time; agreeing again changes nothing. */
+/** Which makers take an agreement, for an error that lists them. */
+const agreeable = () => `provider: one of ${providerIds().filter(needsConsent).join(", ")}`;
+
+/** The owner agrees to send to a maker (POST /api/models/consent). Kept the first time; agreeing again changes nothing. */
 export async function grantConsent(provider: unknown): Promise<ModelSettings> {
-  if (typeof provider !== "string" || !(PROVIDERS as readonly string[]).includes(provider)) throw new ModelChoiceError("provider: one of openai, gemini, meta or openrouter", "bad_input");
+  if (typeof provider !== "string" || !providerIds().includes(provider)) throw new ModelChoiceError(agreeable(), "bad_input");
   const p = provider as ProviderId;
-  if (!needsConsent(p)) throw new ModelChoiceError("Anthropic needs no agreement", "bad_input");
+  if (!needsConsent(p)) throw new ModelChoiceError(`${providerName(p)} needs no agreement`, "bad_input");
   const s = await loadModelSettings();
   if (s.consent?.[p]) return s;
   const next = { ...s, consent: { ...s.consent, [p]: new Date().toISOString() } };
@@ -202,10 +207,8 @@ export async function grantConsent(provider: unknown): Promise<ModelSettings> {
  * and each assistant's, goes back to its default.
  */
 export async function revokeConsent(provider: unknown): Promise<ModelSettings> {
-  if (typeof provider !== "string" || !(PROVIDERS as readonly string[]).includes(provider) || !needsConsent(provider as ProviderId)) {
-    throw new ModelChoiceError("provider: one of openai, gemini, meta or openrouter", "bad_input");
-  }
-  const p = provider as Exclude<ProviderId, "anthropic">;
+  if (typeof provider !== "string" || !providerIds().includes(provider) || !needsConsent(provider)) throw new ModelChoiceError(agreeable(), "bad_input");
+  const p: ProviderId = provider;
   const [row] = await qRaw<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [ROW]);
   // Read with the agreement still in place, so the choices on it are seen and dropped below.
   const s = cleanSettings(row?.value);
@@ -354,9 +357,9 @@ async function assistantsWithModels(consent: Consent): Promise<Array<{ id: strin
 }
 
 /**
- * A resolved model with what the gateway's list says about it: `newer` when its family has a newer version, and
- * `withdrawn` when the list no longer has it, with `ref` set to what runs instead (fallbackTarget; pictures have none).
- * `trustGaps` is false when the list is the committed snapshot, which can't say a model has gone.
+ * A resolved model with what the AI sources' lists say about it: `newer` when its family has a newer version, and
+ * `withdrawn` when no list has it now, with `ref` set to what runs instead (fallbackTarget; pictures have none).
+ * `trustGaps` is false when a list is a committed snapshot, or a source couldn't be read, so a gap can't say a model has gone.
  */
 export function annotate(r: ResolvedModel, role: ChoiceRole, list: GatewayList, trustGaps = true, envName?: string): ResolvedModel {
   const newer = newerVersion(r.ref, list);
@@ -371,8 +374,8 @@ export function annotate(r: ResolvedModel, role: ChoiceRole, list: GatewayList, 
 /** What each role, and each assistant with its own models, runs on now (GET /api/models), from one read of the settings. */
 export async function effectiveModels(s?: ModelSettings): Promise<EffectiveModels> {
   const settings = s ?? (await loadModelSettings());
-  const [{ list, source }, own] = await Promise.all([gatewayList(), assistantsWithModels(settings.consent ?? {})]);
-  const mark = (r: ResolvedModel, role: ChoiceRole) => annotate(r, role, list, source !== "snapshot");
+  const [{ list, trustGaps }, own] = await Promise.all([modelList(), assistantsWithModels(settings.consent ?? {})]);
+  const mark = (r: ResolvedModel, role: ChoiceRole) => annotate(r, role, list, trustGaps);
   const image = imageFrom(settings);
   const assistants: EffectiveModels["assistants"] = {};
   for (const { id, models } of own) {
@@ -427,7 +430,7 @@ export function defaultFor(role: "think" | Tier | JobId): ModelRef {
 export function fallbackTarget(role: "think" | Tier | JobId, failed: ModelRef, envName?: string): ModelRef | null {
   const name = role === "think" ? (envName ?? "ATHENA_ANSWER_MODEL") : role === "everyday" || role === "careful" ? undefined : JOBS[role].env;
   const id = name ? env(name) : undefined;
-  const deploy: ModelRef | null = id ? { provider: "anthropic", model: id } : null;
+  const deploy: ModelRef | null = id ? { provider: DEFAULT_MODELS.think.provider, model: id } : null;
   if (deploy && !sameRef(deploy, failed)) return deploy;
   const code = defaultFor(role);
   return sameRef(code, failed) ? null : code;
