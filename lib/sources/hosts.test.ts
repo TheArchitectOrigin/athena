@@ -11,6 +11,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { SOURCE_MANIFESTS } from "../../sources/index";
+import { CORE_CONNECT } from "../../scripts/sources-index";
+import { LATEST_RELEASE_API } from "../../app/src/lib/version";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 
@@ -171,6 +173,13 @@ test("core code calls only hosts a manifest declares, or ones CORE_ALLOWED lists
   assert.deepEqual(extra, [], "a source's host goes in its manifest's `hosts`; anything else goes in CORE_ALLOWED with why");
   const gone = [...allowed].filter((k) => !found.has(k) && !MOVING.has(k.split(" ")[0]));
   assert.deepEqual(gone, [], "no longer called there: take it out of CORE_ALLOWED");
+});
+
+test("the app may call the hosts core calls from the browser: Check for updates' among them, each on CORE_ALLOWED", () => {
+  const csp = /connect-src ([^;"]*)/.exec(readFileSync(join(ROOT, "netlify.toml"), "utf8"))?.[1].split(" ") ?? [];
+  assert.ok(csp.includes(`https://${new URL(LATEST_RELEASE_API).host}`), "the update check's host is in connect-src (npm run sources:index)");
+  const allowed = new Set(CORE_ALLOWED.map(([, h]) => h));
+  for (const [host] of CORE_CONNECT) assert.ok(allowed.has(host), `${host}: on CORE_CONNECT, so CORE_ALLOWED says which file calls it`);
 });
 
 test("the link and call rules read literals as they should", () => {

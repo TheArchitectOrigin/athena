@@ -17,9 +17,9 @@
  *    tools (lib/ask-tools.ts);
  *  - each connected account, live, through the read tools the owner allowed
  *    for it (Granola's meetings and transcripts, Gmail's threads, Calendar,
- *    Slack…). That goes through SourcesPort, so lib/ stays free of the MCP
- *    client: netlify/lib/connectors/answer-sources.ts is the real one, and
- *    tests pass their own;
+ *    a chat app's messages…). That goes through SourcesPort, so lib/ stays
+ *    free of the MCP client: netlify/lib/connectors/answer-sources.ts is the
+ *    real one, and tests pass their own;
  *  - the web, through Anthropic's server web search tool, while "Let Ask
  *    search the web" is on (lib/profile.ts loadAskWeb; on by default): three
  *    searches at most, only for what the owner's data can't answer, and
@@ -248,7 +248,7 @@ export interface SourceAccount {
 
 export interface OpenSources {
   accounts: SourceAccount[];
-  /** Accounts that couldn't be opened, as the owner would name them: "Slack (needs signing in)". */
+  /** Accounts that couldn't be opened, as the owner would name them: "Work chat (needs signing in)". */
   skipped: string[];
   close(): Promise<void>;
 }

@@ -4,7 +4,8 @@
  * sheet) and sources/panels.ts (every settings page a source draws itself), from the folders in sources/. Checked in:
  * Netlify's function bundler can't expand a glob, so both sides read these files.
  * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS),
- * and its connect-src from the sockets the app opens itself (liveSockets below).
+ * and its connect-src from the hosts core calls from the browser (CORE_CONNECT) and the sockets the app opens itself
+ * (liveSockets below).
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -105,10 +106,21 @@ export function liveSockets(manifests: ReadonlyArray<Pick<SourceManifest, "hosts
   return [...new Set(live.flatMap((m) => m.hosts.map((h) => `wss://${h}`)))].sort();
 }
 
-/** netlify.toml with its CSP's frame-src set to 'self', blob: and every embed line's frames, and connect-src to 'self', blob: and the live sockets. */
-export function renderCsp(toml: string, frames: readonly string[], sockets?: readonly string[]): string {
+/**
+ * Hosts Athena's own code calls from the browser, not a source's, with why. Each is also on CORE_ALLOWED
+ * (lib/sources/hosts.test.ts). Everything else the app needs goes through Athena's server.
+ */
+export const CORE_CONNECT: ReadonlyArray<[host: string, reason: string]> = [
+  ["api.github.com", "Check for updates: Athena's latest release, from GitHub's public API (app/src/lib/version.ts)"],
+];
+
+/**
+ * netlify.toml with its CSP's frame-src set to 'self', blob: and every embed line's frames, and connect-src to 'self',
+ * blob:, the hosts core calls from the browser and the live sockets.
+ */
+export function renderCsp(toml: string, frames: readonly string[], sockets?: readonly string[], core: readonly string[] = CORE_CONNECT.map(([h]) => `https://${h}`)): string {
   const framed = toml.replace(/frame-src [^;"]*/, `frame-src 'self' blob: ${frames.join(" ")}`);
-  return sockets ? framed.replace(/connect-src [^;"]*/, ["connect-src 'self' blob:", ...sockets].join(" ")) : framed;
+  return sockets ? framed.replace(/connect-src [^;"]*/, ["connect-src 'self' blob:", ...core, ...sockets].join(" ")) : framed;
 }
 
 export function renderPanels(folders: string[]): string {
