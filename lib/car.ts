@@ -180,7 +180,7 @@ export interface CarCard {
   colour: string | null;
   year: number | null;
   fuel: string | null;
-  /** The register's word for the inspection ("MOT"). */
+  /** The register's word for the inspection ("MOT"), else "inspection". */
   inspection_word: string;
   inspection: DueLine;
   tax: DueLine;
@@ -232,7 +232,7 @@ export function carCard(v: CarVehicle, today: string, label = vehicleLabel(v), r
     colour: m.colour,
     year: m.year,
     fuel: m.fuel,
-    inspection_word: inspectionFrom?.dues.inspection?.label ?? "Inspection",
+    inspection_word: inspectionFrom?.dues.inspection?.label ?? "inspection",
     inspection: line("inspection"),
     tax: line("tax"),
     unit,

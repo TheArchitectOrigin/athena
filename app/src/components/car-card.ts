@@ -51,7 +51,7 @@ export function carCardView(c: CarCard, today: string, opts: { onRefresh?: () =>
   const about = [c.colour ? title(c.colour) : null, c.year ? String(c.year) : null, c.fuel ? title(c.fuel) : null].filter(Boolean).join(" · ");
   const mot = motLine(c, today);
   const tax = taxLine(c, today);
-  const lines: HTMLElement[] = [line(c.inspection_word, mot.text, mot.tone)];
+  const lines: HTMLElement[] = [line(c.inspection_word.charAt(0).toUpperCase() + c.inspection_word.slice(1), mot.text, mot.tone)];
   if (tax) lines.push(line("Tax", tax.text, tax.tone));
   else if (c.offer.tax) lines.push(line("Tax", h("a", { class: "acct-link", href: SOURCES }, `Add a ${c.offer.tax} key for the tax date`)));
   if (c.last_test) {

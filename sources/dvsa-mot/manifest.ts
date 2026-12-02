@@ -1,4 +1,4 @@
-// DVSA's MOT History: each MOT test, its mileage and advisories, from a client the owner registers (lib/car-sync.ts). A GB vehicle register (lib/capabilities/vehicle.ts): ./api.ts
+// DVSA's MOT History: each MOT test, its mileage and advisories, from a client the owner registers (lib/car-sync.ts). A GB vehicle register (lib/capabilities/vehicle.ts): ./api.ts.
 import { defineSource } from "../../lib/sources/types";
 import { UK_PLATE } from "../_shared/uk-car/plate";
 
