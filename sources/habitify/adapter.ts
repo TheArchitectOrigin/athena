@@ -17,12 +17,12 @@
  * (lib/day-types.ts): title = the habit, count 1 done or 0 not, note
  * "skipped" or "3 of 5 glasses".
  */
-import { HABITIFY_API_URL } from "../../../lib/presets/life";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { zonedParts } from "../../../lib/dates";
-import { ToolInputError, arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, inWindow, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
+import { HABITIFY_API_URL } from "../../lib/presets/life";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { zonedParts } from "../../lib/dates";
+import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, inWindow, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["api.habitify.me"];
 const BAD_KEY = "Habitify didn't accept that API key. Copy it again from Habitify → Settings → API key, and paste it under Edit.";

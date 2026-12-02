@@ -17,7 +17,7 @@ import type { Connector } from "../../lib/connectors";
 import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "../../lib/presets/life-b";
 import { arg, clean } from "../../netlify/lib/connectors/google-api";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { chessUsername } from "../../netlify/lib/connectors/lichess-direct";
+import { chessUsername } from "../lichess/adapter";
 import {
   CURSOR_PROP,
   LifeApiError,

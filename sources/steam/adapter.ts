@@ -16,10 +16,10 @@
  * The key travels in the query string, as Steam requires: request URLs are
  * never logged.
  */
-import { STEAM_HOSTS } from "../../../lib/presets/api-b";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { STEAM_HOSTS } from "../../lib/presets/api-b";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -38,7 +38,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const STEAM_API_URL = "https://api.steampowered.com";
 

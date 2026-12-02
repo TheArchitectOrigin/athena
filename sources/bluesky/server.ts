@@ -1,7 +1,7 @@
-// Bluesky's adapter (netlify/lib/connectors/bluesky-direct.ts).
+// Bluesky's adapter (sources/bluesky/adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { blueskyAdapter } from "../../netlify/lib/connectors/bluesky-direct";
+import { blueskyAdapter } from "./adapter";
 import { blueskyRecent } from "../../netlify/lib/connectors/activity-recent";
 import manifest from "./manifest";
 

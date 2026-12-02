@@ -12,8 +12,8 @@
  * Ids are checked against document_exports, Athena's own list.
  * Tokens, document text and request addresses are never logged.
  */
-import { getConnectorWithSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { AthenaInputError } from "../../../lib/db";
+import { getConnectorWithSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
+import { AthenaInputError } from "../../lib/db";
 import {
   ATHENA_FOLDER,
   DOC_MIME,
@@ -24,9 +24,9 @@ import {
   googleDocsRequestProblem,
   markdownToDocsRequests,
   type GoogleDocsRequest,
-} from "../../../lib/documents-rules";
-import { GoogleSession, GoogleTokenError, authorizationUrl, exchangeCode } from "./google-api";
-import type { DirectAdapter } from "./direct";
+} from "../../lib/documents-rules";
+import { GoogleSession, GoogleTokenError, authorizationUrl, exchangeCode } from "../../netlify/lib/connectors/google-api";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 

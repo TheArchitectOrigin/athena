@@ -8,21 +8,21 @@
  * for JMAP only: calendars and contacts (CalDAV, CardDAV) need an app
  * password, and aren't read here.
  *
- * The tools keep Gmail's names, arguments and JSON fields (fastmail-mail.ts),
+ * The tools keep Gmail's names, arguments and JSON fields (./mail.ts),
  * so collections, precheck and Ask treat a Fastmail account as a Gmail one.
  * Read-only by construction: `call` below refuses any method outside
  * READ_METHODS before it's sent. The one exception, for an account with
  * "Let Athena save drafts" on, is a new draft in the Drafts folder
  * (isDraftCreate); nothing can send, move, flag or delete.
  */
-import { FASTMAIL_SESSION_URL, fastmailDirect } from "../../../lib/presets/fastmail";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canDraft } from "../../../lib/connector-presets";
-import { ToolInputError } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { LifeApiError, lifeAccountProblem, lifeFailure, lifeRetryWaits } from "./lifelog-b-http";
-import { FASTMAIL_MAIL_TOOLS, NO_DRAFTS, READ_METHODS, isDraftCreate, fastmailPreview, fastmailRuleLabels, mailboxes, type FastmailContext, type JmapCall, type JmapReply } from "./fastmail-mail";
-import { mailGuard, skippedCount } from "./mail-guard";
+import { FASTMAIL_SESSION_URL, fastmailDirect } from "../../lib/presets/fastmail";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { canDraft } from "../../lib/connector-presets";
+import { ToolInputError } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { LifeApiError, lifeAccountProblem, lifeFailure, lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import { FASTMAIL_MAIL_TOOLS, NO_DRAFTS, READ_METHODS, isDraftCreate, fastmailPreview, fastmailRuleLabels, mailboxes, type FastmailContext, type JmapCall, type JmapReply } from "./mail";
+import { mailGuard, skippedCount } from "../../netlify/lib/connectors/mail-guard";
 
 /**
  * Only Fastmail's own hosts are ever sent the token: fastmail.com and names

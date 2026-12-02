@@ -1,14 +1,14 @@
-// Run: npx tsx --test netlify/lib/connectors/tripit-direct.test.ts
+// Run: npx tsx --test sources/tripit/adapter.test.ts
 // TripIt, with fetch stubbed: the OAuth 1.0 signature against the spec's own example, the sign-in handshake,
 // trips and their bookings read from replies in TripIt's shapes (fixtures/tripit.ts), and refusals.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits } from "./lifelog-b-http";
-import { beginTripItSignIn, exchangeTripItToken, oauth1Header, openTripIt, tripitAdapter } from "./tripit-direct";
-import * as T from "./fixtures/tripit";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import { beginTripItSignIn, exchangeTripItToken, oauth1Header, openTripIt, tripitAdapter } from "./adapter";
+import * as T from "../../netlify/lib/connectors/fixtures/tripit";
 
 type Reply = { status?: number; body?: unknown; raw?: string };
 const realFetch = globalThis.fetch;

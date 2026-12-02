@@ -1,7 +1,7 @@
-// Chess.com's adapter (netlify/lib/connectors/chesscom-direct.ts).
+// Chess.com's adapter (sources/chesscom/adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { chesscomAdapter } from "../../netlify/lib/connectors/chesscom-direct";
+import { chesscomAdapter } from "./adapter";
 import { chesscomRecent } from "../../netlify/lib/connectors/activity-recent";
 import manifest from "./manifest";
 

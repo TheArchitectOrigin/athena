@@ -4,7 +4,7 @@
  * server, the app and the tests.
  *
  * The tools are Gmail's names and shapes, which every mail source answers with (google-gmail.ts, microsoft-mail.ts,
- * fastmail-mail.ts), written down here:
+ * sources/fastmail/mail.ts), written down here:
  *
  *  - search_threads { query, pageSize, pageToken, view, includeTrash } → MailSearchOut
  *  - get_thread { threadId, messageFormat } → MailThreadOut

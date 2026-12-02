@@ -9,8 +9,8 @@ import * as F from "./fixtures/life-b-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
 import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "../../../sources/listenbrainz/adapter";
-import { openRaindrop, raindropAdapter } from "./raindrop-direct";
-import { eventbriteAdapter, openEventbrite } from "./eventbrite-direct";
+import { openRaindrop, raindropAdapter } from "../../../sources/raindrop/adapter";
+import { eventbriteAdapter, openEventbrite } from "../../../sources/eventbrite/adapter";
 import { eventbriteRows, lastfmStream, raindropRows } from "./backfill-tools";
 import type { BackfillPage } from "./backfill";
 

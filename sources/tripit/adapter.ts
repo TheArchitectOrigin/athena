@@ -10,17 +10,17 @@
  * After that, GETs only: /get/profile proves the sign-in, /list/trip reads
  * trips with their flights, stays, trains and car hire.
  *
- * Nothing is ever written to TripIt. tripit-trips.ts copies what's read
+ * Nothing is ever written to TripIt. ./trips.ts copies what's read
  * into Athena's Trips (lib/trips.ts saveBooking) at the start of a run.
  * Tokens, signatures and response bodies are never logged.
  */
 import { createHmac, randomBytes } from "node:crypto";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { isValidTimeZone } from "../../../lib/dates";
-import { TRIPIT_API_URL } from "../../../lib/presets/media-travel";
-import { arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { LifeApiError, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, type LifeTool } from "./lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { isValidTimeZone } from "../../lib/dates";
+import { TRIPIT_API_URL } from "../../lib/presets/media-travel";
+import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { LifeApiError, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const TRIPIT_OAUTH_URL = "https://api.tripit.com/oauth";
 export const TRIPIT_AUTHORIZE_URL = "https://www.tripit.com/oauth/authorize";

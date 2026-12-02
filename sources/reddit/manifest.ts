@@ -1,4 +1,4 @@
-// Reddit: the owner's own posts, comments, saves and upvotes, signed in with their own Reddit app (netlify/lib/connectors/reddit-direct.ts).
+// Reddit: the owner's own posts, comments, saves and upvotes, signed in with their own Reddit app (sources/reddit/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { REDDIT_API_URL, REDDIT_SCOPE } from "../../lib/presets/api-b";
 

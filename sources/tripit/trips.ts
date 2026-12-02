@@ -16,11 +16,11 @@
  * reference is the one filled in. A booking or trip the owner archived is
  * left alone (saveBooking skips it). Nothing is written to TripIt.
  */
-import { getConnectorWithSecrets, updateConnectorSecrets } from "../../../lib/connectors";
-import { q } from "../../../lib/db";
-import { saveBooking } from "../../../lib/trips";
-import { callTool, type OpenConnector } from "./mcp-client";
-import type { TripItBooking } from "./tripit-direct";
+import { getConnectorWithSecrets, updateConnectorSecrets } from "../../lib/connectors";
+import { q } from "../../lib/db";
+import { saveBooking } from "../../lib/trips";
+import { callTool, type OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import type { TripItBooking } from "./adapter";
 
 /** Past trips are read back this far, so a late change to a trip just taken still lands. */
 export const PAST_DAYS = 30;

@@ -3,7 +3,7 @@
  * guardMail checks every mail source's replies against them, whatever the
  * route (mcp-client.ts callTool). An opened account carries them too
  * (MailGuard), so Athena's own adapters (google-gmail.ts, microsoft-mail.ts,
- * fastmail-mail.ts) can put them in the search and count what they keep out.
+ * sources/fastmail/mail.ts) can put them in the search and count what they keep out.
  */
 import type { Connector } from "../../../lib/connectors";
 import { FILTERED_NOTE, REFUSED_NOTE, hasRules, keepsMessage, reachesOwner, threadKept, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "../../../lib/mail-rules";

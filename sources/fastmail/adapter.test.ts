@@ -2,11 +2,11 @@
 // becomes a JMAP filter, and the tools give Gmail-shaped threads with the owner's rules applied.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Connector } from "../../../lib/connectors";
-import { NO_RULES } from "../../../lib/mail-rules";
-import { openFastmail } from "./fastmail-direct";
-import { LifeApiError } from "./lifelog-b-http";
-import { fastmailAdapter } from "./fastmail-direct";
+import type { Connector } from "../../lib/connectors";
+import { NO_RULES } from "../../lib/mail-rules";
+import { openFastmail } from "./adapter";
+import { LifeApiError } from "../../netlify/lib/connectors/lifelog-b-http";
+import { fastmailAdapter } from "./adapter";
 
 const NOW = new Date("2026-11-12T12:00:00Z");
 const BOXES = [
@@ -188,7 +188,7 @@ test("the owner's rules: in the filter Fastmail runs, checked again on what come
 });
 
 test("drafts: off unless switched on; on, one new email in Drafts and nothing else; a reply joins its conversation; a read-only token says what to do", async () => {
-  const { isDraftCreate } = await import("./fastmail-mail");
+  const { isDraftCreate } = await import("./mail");
   const drafting = (f: ReturnType<typeof fastmail>) => openFastmail({ ...connector(), scope: "drafts" } as Connector, { token: "t" }, { fetch: f.fetchImpl, now: () => NOW });
   // Off: the tool isn't offered, and isn't run.
   const off = await open(fastmail());

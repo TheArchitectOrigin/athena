@@ -1,4 +1,4 @@
-// Habitify: each day's habits, with the owner's API key (netlify/lib/connectors/habitify-direct.ts).
+// Habitify: each day's habits, with the owner's API key (sources/habitify/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { HABITIFY_API_URL } from "../../lib/presets/life";
 

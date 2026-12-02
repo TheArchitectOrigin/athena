@@ -1,6 +1,6 @@
 /**
- * What the Reddit, Spotify, Last.fm and Steam adapters share (reddit-direct.ts,
- * sources/spotify/adapter.ts, sources/lastfm/adapter.ts, steam-direct.ts): GETs with retries and
+ * What the Reddit, Spotify, Last.fm and Steam adapters share (sources/reddit/adapter.ts,
+ * sources/spotify/adapter.ts, sources/lastfm/adapter.ts, sources/steam/adapter.ts): GETs with retries and
  * plain-English failures, OAuth tokens renewed and saved back sealed, the
  * `after`/`before` window every tool takes, local dates in the owner's time
  * zone, and paging cursors.

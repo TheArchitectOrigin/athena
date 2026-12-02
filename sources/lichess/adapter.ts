@@ -8,15 +8,15 @@
  * profile is there) and /api/games/user/<name> (NDJSON, newest first, by the
  * time each game started). GETs only.
  *
- * Also here, shared with chesscom-direct.ts: a game's result from the
+ * Also here, shared with sources/chesscom/adapter.ts: a game's result from the
  * owner's side, and the window's one line for the Life log
  * ("Chess: 4 games, 3 wins, rating 1520").
  */
-import type { Connector } from "../../../lib/connectors";
-import { AthenaInputError } from "../../../lib/db";
-import { LICHESS_HOSTS } from "../../../lib/presets/media-travel";
-import { arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import type { Connector } from "../../lib/connectors";
+import { AthenaInputError } from "../../lib/db";
+import { LICHESS_HOSTS } from "../../lib/presets/media-travel";
+import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -35,7 +35,7 @@ import {
   withItems,
   type LifeService,
   type LifeTool,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const LICHESS_API_URL = "https://lichess.org";
 const REQUEST_TIMEOUT_MS = 30_000;

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bareRedditLink, itemKinds, withoutNsfw } from "./answer-sources";
 import { media } from "../../../sources/trakt/adapter";
-import { redditItem } from "./reddit-direct";
+import { redditItem } from "../../../sources/reddit/adapter";
 
 const json = (v: unknown) => JSON.stringify(v);
 const kinds = (provider: string, v: unknown) => Object.fromEntries(Object.entries(itemKinds(provider, typeof v === "string" ? v : json(v))).map(([url, i]) => [url, i.kind]));

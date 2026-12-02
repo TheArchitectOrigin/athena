@@ -1,4 +1,4 @@
-// Raindrop.io: links the owner saves, read with a test token from their own Raindrop app (netlify/lib/connectors/raindrop-direct.ts).
+// Raindrop.io: links the owner saves, read with a test token from their own Raindrop app (sources/raindrop/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { RAINDROP_API_URL } from "../../lib/presets/life-b";
 

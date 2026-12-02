@@ -1,11 +1,11 @@
-// Google Docs: its adapter (netlify/lib/connectors/google-docs.ts) for sign-in and status, and `documents`: a new doc
+// Google Docs: its adapter (sources/google-docs/adapter.ts) for sign-in and status, and `documents`: a new doc
 // in the Athena folder of the owner's Drive, rewritten when the note is sent again, moved to Drive's trash on Undo.
 // Every request passes googleDocsRequestProblem (lib/documents-rules.ts) first, which refuses any file Athena didn't
 // make; the token is drive.file only, so Google shows Athena nothing else anyway.
 import type { DocumentsSource } from "../../lib/capabilities/documents.server";
 import { ATHENA_FOLDER } from "../../lib/documents-rules";
 import { defineServer } from "../../netlify/lib/sources";
-import { createDoc, googleDocsAdapter, openDocsAccount, replaceDoc, trashDoc } from "../../netlify/lib/connectors/google-docs";
+import { createDoc, googleDocsAdapter, openDocsAccount, replaceDoc, trashDoc } from "./adapter";
 import manifest from "./manifest";
 
 export const googleDocsDocuments: DocumentsSource = {

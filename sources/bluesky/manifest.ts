@@ -1,4 +1,4 @@
-// Bluesky: the owner's public posts and replies, from Bluesky's public AppView; no sign-in (netlify/lib/connectors/bluesky-direct.ts).
+// Bluesky: the owner's public posts and replies, from Bluesky's public AppView; no sign-in (sources/bluesky/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

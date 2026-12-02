@@ -13,10 +13,10 @@
  * the community's name. Other people's usernames are never returned. Every
  * request sends a descriptive User-Agent, as Reddit's API rules require.
  */
-import { REDDIT_API_URL, REDDIT_SCOPE } from "../../../lib/presets/api-b";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { arg, clean, clip, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { REDDIT_API_URL, REDDIT_SCOPE } from "../../lib/presets/api-b";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { arg, clean, clip, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -37,7 +37,7 @@ import {
   type GetOptions,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const REDDIT_AUTHORIZE_URL = "https://www.reddit.com/api/v1/authorize";
 export const REDDIT_TOKEN_URL = "https://www.reddit.com/api/v1/access_token";

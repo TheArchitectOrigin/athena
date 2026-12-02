@@ -2,11 +2,11 @@
 // Reddit over its OAuth API, with fetch stubbed and recorded replies (shapes as reddit.com returned them, trimmed).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { openReddit, redditAdapter, redditAuthorizationUrl, REDDIT_USER_AGENT } from "./reddit-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { openReddit, redditAdapter, redditAuthorizationUrl, REDDIT_USER_AGENT } from "./adapter";
 
 type Reply = { status?: number; body: unknown };
 const realFetch = globalThis.fetch;
@@ -165,7 +165,7 @@ test("Reddit's network block (a live HTML 403) is a passing error, not a sign-in
 });
 
 test("a Life log run reads it through the collection path", async () => {
-  const { listAllowedTools, callTool } = await import("./mcp-client");
+  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
   routes = [at("/api/v1/me", ME), at("/user/jordan_h/comments", { data: { after: null, children: [] } })];
   const c = { ...connector, allowed_tools: ["my_posts", "my_comments", "my_saved", "my_upvoted"] } as Connector;
   const open = { connector: c, direct: await openReddit(c, secrets(), "UTC"), close: async () => undefined };

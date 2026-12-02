@@ -85,7 +85,7 @@ const BSKY = "public.api.bsky.app";
 const MASTO = "mastodon.social";
 
 test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a quiet second run ends at precheck", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mastodonNet } = await import("./mastodon-direct");
+  const { mastodonNet } = await import("../../../sources/mastodon/adapter");
   const lookup = mastodonNet.lookup;
   mastodonNet.lookup = async () => [{ address: "151.101.1.1", family: 4 }];
   const seen = { calls: 0, system: "", tools: [] as string[], descriptions: {} as Record<string, string>, results: {} as Record<string, Obj> };

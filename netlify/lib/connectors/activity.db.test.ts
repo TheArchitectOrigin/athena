@@ -66,7 +66,7 @@ function standIn(seen: { tools: string[]; system: string; context: string; resul
 }
 
 test("Your activity: two hourly runs, the evening run, Load history again and Ask: each thing once, never Claude for the data", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mastodonNet } = await import("./mastodon-direct");
+  const { mastodonNet } = await import("../../../sources/mastodon/adapter");
   const lookup = mastodonNet.lookup;
   mastodonNet.lookup = async () => [{ address: "151.101.1.1", family: 4 }];
   F.installFetch();

@@ -14,11 +14,11 @@
  * Refusals: a bad token is a 401 with error_tag AUTH_INVALID_TOKEN
  * (recorded 7 Nov 2026), which the account shows as needs_auth.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { addDays, zonedToInstant } from "../../../lib/dates";
-import { ToolInputError, arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { addDays, zonedToInstant } from "../../lib/dates";
+import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const TODOIST_API_URL = "https://api.todoist.com/api/v1";
 const HOSTS = ["api.todoist.com"];

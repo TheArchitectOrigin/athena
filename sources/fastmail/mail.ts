@@ -1,5 +1,5 @@
 /**
- * Fastmail's mail tools for fastmail-direct.ts, over JMAP (RFC 8620, 8621).
+ * Fastmail's mail tools for ./adapter.ts, over JMAP (RFC 8620, 8621).
  * The same names, arguments and JSON fields as Athena's Gmail tools
  * (google-gmail.ts), so precheck.ts, the email digest recipe and Ask read a
  * Fastmail account exactly as they read Gmail:
@@ -14,12 +14,12 @@
  *
  * The only methods sent are Mailbox/get, Email/query, Email/get and
  * Thread/get, plus, for an account with drafts on, create_draft's one new
- * email in Drafts (isDraftCreate). fastmail-direct.ts refuses any other,
+ * email in Drafts (isDraftCreate). ./adapter.ts refuses any other,
  * so nothing here can send, move, flag or delete.
  */
-import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "./google-api";
-import { stripQuoted } from "./google-gmail";
-import type { DirectToolInfo } from "./direct";
+import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "../../netlify/lib/connectors/google-api";
+import { stripQuoted } from "../../netlify/lib/connectors/google-gmail";
+import type { DirectToolInfo } from "../../netlify/lib/connectors/direct";
 import {
   FILTERED_NOTE,
   REFUSED_NOTE,
@@ -33,9 +33,9 @@ import {
   type MailPreview,
   type MailRules,
   type RuleMessage,
-} from "../../../lib/mail-rules";
-import { activeRules, type MailGuard } from "./mail-guard";
-import { MailQueryError, parseMailQuery, type MailQuery } from "../../../lib/capabilities/mail";
+} from "../../lib/mail-rules";
+import { activeRules, type MailGuard } from "../../netlify/lib/connectors/mail-guard";
+import { MailQueryError, parseMailQuery, type MailQuery } from "../../lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
 const THREAD_BODY_BUDGET = 16_000;
@@ -585,7 +585,7 @@ const PLAIN_EMAIL = /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[^\s@<>,;:"()[\
  * `create`, every new email in one mailbox with the $draft keyword. No
  * update, no destroy, so nothing already there can be moved, changed or
  * deleted; and the request never names JMAP's submission capability, so
- * nothing can be sent. fastmail-direct.ts refuses any other write.
+ * nothing can be sent. ./adapter.ts refuses any other write.
  */
 export function isDraftCreate(call: JmapCall): boolean {
   const [name, args] = call;
@@ -656,7 +656,7 @@ const createDraft: FastmailTool = {
   },
 };
 
-/** Fastmail's tools; create_draft is offered only to an account with drafts on (fastmail-direct.ts). */
+/** Fastmail's tools; create_draft is offered only to an account with drafts on (./adapter.ts). */
 export const FASTMAIL_MAIL_TOOLS: FastmailTool[] = [searchThreads, getThread, getMessage, listLabels, createDraft];
 
 // ---------- The settings page: folders to pick, and a count-only preview ----------
