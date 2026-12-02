@@ -209,7 +209,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/writing-style.ts", "slack", "Slack is a message channel with its own writing style"],
   ["netlify/functions/api.ts", "slack", "the Slack identity in the people lookup's query"],
   ["netlify/functions/mcp.ts", "slack", "the Slack identity kind in the MCP tool's enum"],
-  ["netlify/lib/connectors/mcp-client.ts", "notion", "callNotionWrite checks the account is Notion's before notionWriteProblem allows its page tools"],
   ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
   ["netlify/lib/days/amazon-import.ts", "amazon", "Amazon's order import writes its own entries"],
   ["netlify/lib/music-genres.ts", "spotify", "where a genre came from, stored in Music's genre cache"],

@@ -1,11 +1,11 @@
 // Notion's `documents`: a new page under the page the owner picked ("Let Athena create pages"), rewritten when the note
 // is sent again, and on Undo moved under Athena's own "Removed by Athena" page (Notion's MCP server has no way to
-// archive one). Every write goes through callNotionWrite (netlify/lib/connectors/mcp-client.ts), which refuses
-// anything notionWriteProblem (lib/documents-rules.ts) doesn't allow: only the three tools, only under the chosen
-// parent, only pages Athena made. No adapter: Notion is reached only through MCP.
+// archive one). Every write goes through callDocumentsWrite (netlify/lib/connectors/mcp-client.ts), which refuses
+// anything notionWriteProblem (./rules.ts) doesn't allow: only the three tools, only under the chosen parent, only
+// pages Athena made. No adapter: Notion is reached only through MCP.
 import type { DocumentsContext, DocumentsSource } from "../../lib/capabilities/documents.server";
 import { NOTION_CREATE_TOOL, NOTION_MOVE_TOOL, NOTION_UPDATE_TOOL } from "./tools";
-import { notionCreated, notionId, notionLink, REMOVED_PAGE_TITLE } from "../../lib/documents-rules";
+import { notionCreated, notionId, notionLink, notionWriteProblem, REMOVED_PAGE_TITLE } from "./rules";
 import { AthenaInputError } from "../../lib/db";
 import { defineServer } from "../../netlify/lib/sources";
 import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
@@ -14,8 +14,8 @@ import manifest from "./manifest";
 /** The MCP client, loaded on first use: it reads the source registry, which lists this file. */
 const client = () => import("../../netlify/lib/connectors/mcp-client");
 
-async function callNotionWrite(...args: Parameters<Awaited<ReturnType<typeof client>>["callNotionWrite"]>) {
-  return (await client()).callNotionWrite(...args);
+async function callNotionWrite(...args: Parameters<Awaited<ReturnType<typeof client>>["callDocumentsWrite"]>) {
+  return (await client()).callDocumentsWrite(...args);
 }
 
 async function withNotion<T>(ctx: Pick<DocumentsContext, "connectorId" | "io">, fn: (open: OpenConnector) => Promise<T>): Promise<T> {
@@ -113,6 +113,7 @@ export const notionDocuments: DocumentsSource = {
       return parseNotionSearch(r.text);
     }),
   parentId: (value) => notionId(value),
+  writeProblem: notionWriteProblem,
 };
 
 export default defineServer(manifest, { capabilities: { documents: notionDocuments } });

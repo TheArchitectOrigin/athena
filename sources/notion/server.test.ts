@@ -1,5 +1,5 @@
 // Notion's `documents` on the contract kit (lib/capabilities/documents.test-kit.ts): a fake MCP client behind the real
-// callNotionWrite, so notionWriteProblem's refusals run for real.
+// callDocumentsWrite, so notionWriteProblem's refusals run for real.
 import { documentsContract, type DocumentsWorld } from "../../lib/capabilities/documents.test-kit";
 import manifest from "./manifest";
 import { notionDocuments } from "./server";

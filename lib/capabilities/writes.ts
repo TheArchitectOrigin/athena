@@ -35,7 +35,7 @@ export interface WriteCapability {
   directOnly: boolean;
   /**
    * Written by callTool, behind the switch below. False for documents: those writes go through their own port
-   * (netlify/lib/connectors/documents-port.ts: callNotionWrite and Google Docs' request gate), never callTool.
+   * (netlify/lib/connectors/documents-port.ts: callDocumentsWrite and Google Docs' request gate), never callTool.
    */
   viaCallTool: boolean;
   /** The owner's switch, as the account page names it. */
@@ -83,7 +83,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     allowMeans: "Allow adds or moves the event as soon as you ask. Undo puts it back.",
   },
   documents: {
-    // Notion's tools (documents-rules.ts notionWriteProblem checks each request); Google Docs writes through its
+    // The tools a source declares (Notion's: sources/notion/rules.ts checks each request); Google Docs writes through its
     // own request gate (googleDocsRequestProblem) and has no tools.
     tools: DOCUMENTS_WRITE_TOOLS,
     directOnly: false,

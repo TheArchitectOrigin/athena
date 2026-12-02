@@ -5,7 +5,7 @@
  * The driver owns the record of what Athena made (document_exports): which account, which note, the ids, the folder
  * row, and the rule that only those ids may change. A source only reaches the service, and must refuse any change to
  * an id that isn't in `owned`, before anything leaves Athena: each implementation keeps its own gate
- * (googleDocsRequestProblem, notionWriteProblem in lib/documents-rules.ts).
+ * (googleDocsRequestProblem in lib/documents-rules.ts; a source that writes through MCP, its `writeProblem`).
  */
 import type { Connector, ConnectorSecrets } from "../connectors";
 import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
@@ -13,7 +13,7 @@ import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
 /** How a source reaches the service: the real ones by default; a test passes fakes. */
 export interface DocumentsIo {
   fetch: typeof fetch;
-  /** Open an MCP account (callTool and callNotionWrite still run on what it returns). */
+  /** Open an MCP account (callTool and callDocumentsWrite still run on what it returns). */
   open(connectorId: string): Promise<OpenConnector>;
   /** A direct account's stored sign-in, for a source that calls the service's own API. Null when it's gone. */
   account(connectorId: string): Promise<{ connector: Connector; secrets: ConnectorSecrets } | null>;
@@ -40,6 +40,13 @@ export interface MadeFolder {
   url?: string;
 }
 
+/** What a write through MCP is checked against: the parent the owner picked, what Athena made, and its own container. */
+export interface DocumentsWriteRules {
+  parentId: string | null;
+  own: ReadonlySet<string>;
+  removedId?: string | null;
+}
+
 export interface DocumentsSource {
   /** Make a doc or page from Markdown. A folder it needed and made comes back too. */
   create(ctx: DocumentsContext, input: { title: string; markdown: string }): Promise<{ id: string; url: string; folder?: MadeFolder }>;
@@ -51,6 +58,11 @@ export interface DocumentsSource {
   parents?(ctx: Pick<DocumentsContext, "connectorId" | "io">, query: string): Promise<Array<{ id: string; title: string; url: string }>>;
   /** needsParent only: the parent's id as the source writes it, or null when the value isn't one of its ids. */
   parentId?(value: string): string | null;
+  /**
+   * A source that writes with MCP tools (its manifest's `writeTools`): null when this call is one Athena may make,
+   * else why not. callDocumentsWrite (mcp-client.ts) runs it before anything leaves Athena; without it, no write goes.
+   */
+  writeProblem?(tool: string, args: unknown, rules: DocumentsWriteRules): string | null;
 }
 
 declare module "../../netlify/lib/sources" {
