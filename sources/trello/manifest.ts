@@ -22,6 +22,7 @@ export default defineSource({
   order: 110,
   regions: "*",
   hosts: [],
+  privateHosts: ["trello.com"],
   url: "https://mcp.trello.com/v1",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

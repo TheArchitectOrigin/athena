@@ -408,6 +408,11 @@ export interface SourceManifest extends ConnectorPreset {
   settings?: readonly SourceSetting[];
   /** A maps app's links to a spot, for "Open map" and "Directions". */
   directions?: DirectionsRule[];
+  /**
+   * Hosts whose links usually point at the owner's own documents, chats or calls: sharing to the team flags them
+   * (lib/team-share.ts findPersonal). Subdomains count.
+   */
+  privateHosts?: string[];
   /** Airports and airlines for live flight times (lib/capabilities/airports.ts). */
   airports?: AirportsMeta;
 }

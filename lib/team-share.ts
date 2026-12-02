@@ -55,6 +55,7 @@ import {
   type TeamTriggerInput,
 } from "./team-types";
 import { locale as ownerLocale } from "./region";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 export const SHARE_FORMAT = 1;
 export const ASSISTANT_FILE = "assistant.json";
@@ -536,8 +537,12 @@ const GENERIC = new Set(["home", "work", "office", "gym", "school", "the office"
 const EXAMPLE_DOMAIN = /(^|\.)(example\.(com|org|net)|example|invalid|localhost)$/i;
 /** Ofcom's drama numbers: 07700 900000 to 07700 900999. */
 const DRAMA_PHONE = /^(?:44|0)?7700900\d{3}$/;
-/** Hosts whose links usually point at someone's own documents, chats or calls. */
-const PRIVATE_HOSTS = /(^|\.)(docs\.google\.com|drive\.google\.com|calendar\.google\.com|mail\.google\.com|meet\.google\.com|notion\.so|notion\.site|slack\.com|linear\.app|atlassian\.net|dropbox\.com|figma\.com|zoom\.us|teams\.microsoft\.com|sharepoint\.com|onedrive\.live\.com|outlook\.office\.com|outlook\.live\.com|netlify\.app|airtable\.com|trello\.com|miro\.com|loom\.com|calendly\.com)$/i;
+/**
+ * Hosts whose links usually point at someone's own documents, chats or calls: each source's `privateHosts`, and these
+ * for services with no source.
+ */
+const OTHER_PRIVATE_HOSTS = ["meet.google.com", "figma.com", "teams.microsoft.com", "sharepoint.com", "onedrive.live.com", "loom.com"];
+const PRIVATE_HOSTS = new RegExp(`(^|\\.)(${[...SOURCE_MANIFESTS.flatMap((m) => m.privateHosts ?? []), ...OTHER_PRIVATE_HOSTS].map((h) => h.replace(/\./g, "\\.")).join("|")})$`, "i");
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'");
 const digits = (s: string) => s.replace(/\D/g, "");

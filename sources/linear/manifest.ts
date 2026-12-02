@@ -11,6 +11,7 @@ export default defineSource({
   order: 30,
   regions: "*",
   hosts: [],
+  privateHosts: ["linear.app"],
   url: "https://mcp.linear.app/mcp",
   auth: "oauth",
   itemId: (url) => /\/issue\/([A-Z][A-Z0-9]*-\d+)/.exec(url.pathname)?.[1] ?? null,

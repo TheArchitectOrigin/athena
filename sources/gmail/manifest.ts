@@ -13,6 +13,7 @@ export default defineSource({
   order: 0,
   regions: "*",
   hosts: ["gmail.googleapis.com", "oauth2.googleapis.com"],
+  privateHosts: ["mail.google.com"],
   url: GOOGLE_API_URL.gmail,
   auth: "oauth",
   itemId: (url) => /#[^/]+\/([A-Za-z0-9_-]+)$/.exec(url.hash)?.[1] ?? null,

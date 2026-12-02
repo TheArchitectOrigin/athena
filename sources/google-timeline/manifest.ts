@@ -22,5 +22,4 @@ export default defineSource({
   readTools: [],
   recipes: [],
   help: "No sign-in. Export your Timeline from Google Maps on your phone and import the file on the Places page. Only the visits leave your device, and they're encrypted.",
-  app: { noMark: true },
 });

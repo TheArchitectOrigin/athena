@@ -13,6 +13,7 @@ export default defineSource({
   order: 470,
   regions: "*",
   hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
+  privateHosts: ["outlook.office.com", "outlook.live.com"],
   url: MICROSOFT_GRAPH_URL,
   auth: "oauth",
   itemId: (url) => linkParam(url, "ItemID"),

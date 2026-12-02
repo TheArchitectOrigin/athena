@@ -13,6 +13,7 @@ export default defineSource({
   order: 870,
   regions: "*",
   hosts: ["docs.googleapis.com", "www.googleapis.com", "oauth2.googleapis.com"],
+  privateHosts: ["docs.google.com", "drive.google.com"],
   aliases: ["google drive", "drive", "docs", "gdocs", "export", "share a note"],
   url: GOOGLE_DOCS_URL,
   auth: "oauth",

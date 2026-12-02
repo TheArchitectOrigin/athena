@@ -10,6 +10,7 @@ export default defineSource({
   order: 360,
   regions: "*",
   hosts: [],
+  privateHosts: ["airtable.com"],
   url: "https://mcp.airtable.com/mcp",
   auth: "oauth",
   altAuth: ["token"],

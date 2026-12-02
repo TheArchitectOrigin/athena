@@ -13,6 +13,7 @@ export default defineSource({
   order: 60,
   regions: "*",
   hosts: [],
+  privateHosts: ["notion.so", "notion.site"],
   url: "https://mcp.notion.com/mcp",
   auth: "oauth",
   // A notion.so or *.notion.site link, read through notion-fetch, so a private page gets its real title.

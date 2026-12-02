@@ -10,6 +10,7 @@ export default defineSource({
   order: 220,
   regions: "*",
   hosts: [],
+  privateHosts: ["zoom.us"],
   url: "https://mcp.zoom.us/mcp/zoom/streamable",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

@@ -17,6 +17,7 @@
  */
 import { qRaw, sealer } from "./db";
 import type { EventSource } from "./team-types";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 export const EVENT_DAYS = 7;
 const MAX_FACET = 200;
@@ -78,6 +79,9 @@ export function urlHost(url: string | null | undefined): string | undefined {
   }
 }
 
+/** Chat services (their sources provide `chat`): what's collected from them is a message. */
+const CHAT = new Set(SOURCE_MANIFESTS.filter((m) => m.connections.some((c) => (c.provides as readonly string[]).includes("chat"))).map((m) => m.id));
+
 /** What a collected item is, from its account's provider: a Linear note is an issue, a Gmail one an email. Pure. */
 export function collectedKind(provider: string | undefined, stored: "note" | "event" | "todo", noteType?: string): string {
   if (stored === "event") return "event";
@@ -86,7 +90,7 @@ export function collectedKind(provider: string | undefined, stored: "note" | "ev
   if (/calendar/.test(p)) return "event";
   if (/linear|jira|github|gitlab|asana|trello/.test(p)) return "issue";
   if (/gmail|outlook|mail|imap/.test(p)) return "email";
-  if (/slack|teams|discord/.test(p)) return "message";
+  if (CHAT.has(p) || /teams|discord/.test(p)) return "message";
   return noteType && noteType !== "note" ? noteType : "note";
 }
 

@@ -16,6 +16,13 @@ import { cleanTrigger } from "./team";
 import { allowableTools } from "./team-chat";
 import { newSeed } from "./team-seed";
 import { MAX_INSTRUCTIONS, MAX_NAME, MAX_TRIGGERS, type EventFilter, type TeamDraft, type TeamTriggerInput } from "./team-types";
+import { SOURCE_MANIFESTS } from "../sources/index";
+
+/** The sources a trigger can start from (their manifests' `app.trigger`), as examples of a connector: "gmail, google-calendar, …". */
+const TRIGGER_SOURCES = SOURCE_MANIFESTS.filter((m) => m.app?.trigger)
+  .sort((a, b) => a.app!.trigger!.order - b.app!.trigger!.order)
+  .map((m) => m.id)
+  .join(", ");
 
 const BUDGET_MS = 30_000;
 export const MAX_DRAFT_JOB = 60;
@@ -167,7 +174,7 @@ const DRAFT_TOOL = (tools: readonly string[]): Anthropic.Tool => ({
               type: "object",
               properties: {
                 source: { type: "string", enum: ["collected", "saved", "note"], description: "collected: an item from a connected account (a Linear issue, an email, a calendar event). saved: something saved in Athena (a link, a gift idea). note: a note with a tag." },
-                connector: { type: "string", description: "For collected: linear, github, gmail, outlook, google-calendar, slack, granola…" },
+                connector: { type: "string", description: `For collected: ${TRIGGER_SOURCES}…` },
                 kind: { type: "string", description: "The item's kind: issue, email, event, message, meeting, gift… From email (connector gmail): delivery (an order moved on), booking (made, changed or cancelled), appointment, deadline, renewal, alert, todo; email is any of those." },
                 savedAction: { type: "string", description: "For saved: saved or gift-idea." },
                 tag: { type: "string", description: "For note: the tag, without #." },

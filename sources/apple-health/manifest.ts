@@ -28,5 +28,4 @@ export default defineSource({
   readTools: [],
   recipes: [],
   help: "No sign-in. A Shortcut on your iPhone sends Athena yesterday's figures from Apple Health each morning. Set it up in Settings → From your iPhone.",
-  app: { noMark: true },
 });

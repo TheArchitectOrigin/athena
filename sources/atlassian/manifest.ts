@@ -23,6 +23,7 @@ export default defineSource({
   order: 70,
   regions: "*",
   hosts: [],
+  privateHosts: ["atlassian.net"],
   url: "https://mcp.atlassian.com/v2/mcp",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
