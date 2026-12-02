@@ -1806,3 +1806,143 @@ CREATE TABLE IF NOT EXISTS purchase_parcels (
 );
 CREATE INDEX IF NOT EXISTS purchase_parcels_purchase_idx ON purchase_parcels (purchase_id);
 CREATE INDEX IF NOT EXISTS purchase_parcels_tracking_idx ON purchase_parcels (tracking_bidx);
+
+-- Provenance (0109, lib/provenance.ts): which source made each row (its storage key; NULL when made by hand), the
+-- account it came through (NULL once that account is removed) and how it arrived. On every table that holds synced,
+-- imported or derived data, beside the table's own source/provider columns. assets.source_id (0099) and
+-- document_exports.connector_id (0103) were there already.
+ALTER TABLE notes
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT notes_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT notes_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT notes_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS notes_source_id_idx ON notes (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS notes_connector_id_idx ON notes (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE commitments
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT commitments_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT commitments_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT commitments_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS commitments_source_id_idx ON commitments (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS commitments_connector_id_idx ON commitments (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE events
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT events_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT events_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT events_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS events_source_id_idx ON events (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS events_connector_id_idx ON events (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE purchases
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT purchases_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT purchases_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT purchases_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS purchases_source_id_idx ON purchases (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS purchases_connector_id_idx ON purchases (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE facts
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT facts_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT facts_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT facts_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS facts_source_id_idx ON facts (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS facts_connector_id_idx ON facts (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE trips
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT trips_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT trips_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT trips_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS trips_source_id_idx ON trips (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS trips_connector_id_idx ON trips (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE trip_bookings
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT trip_bookings_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT trip_bookings_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT trip_bookings_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS trip_bookings_source_id_idx ON trip_bookings (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS trip_bookings_connector_id_idx ON trip_bookings (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE reading_items
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT reading_items_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT reading_items_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT reading_items_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS reading_items_source_id_idx ON reading_items (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS reading_items_connector_id_idx ON reading_items (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE tracker_points
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT tracker_points_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT tracker_points_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT tracker_points_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS tracker_points_source_id_idx ON tracker_points (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS tracker_points_connector_id_idx ON tracker_points (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE interactions
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT interactions_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT interactions_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT interactions_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS interactions_source_id_idx ON interactions (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS interactions_connector_id_idx ON interactions (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE suggestions
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT suggestions_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT suggestions_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT suggestions_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS suggestions_source_id_idx ON suggestions (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS suggestions_connector_id_idx ON suggestions (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE sensitive_blobs
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT sensitive_blobs_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT sensitive_blobs_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT sensitive_blobs_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS sensitive_blobs_source_id_idx ON sensitive_blobs (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS sensitive_blobs_connector_id_idx ON sensitive_blobs (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE collected_items
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT collected_items_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT collected_items_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT collected_items_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS collected_items_source_id_idx ON collected_items (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS collected_items_connector_id_idx ON collected_items (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE saved_items
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT saved_items_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT saved_items_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT saved_items_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS saved_items_source_id_idx ON saved_items (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS saved_items_connector_id_idx ON saved_items (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE day_entries
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT day_entries_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT day_entries_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT day_entries_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS day_entries_source_id_idx ON day_entries (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS day_entries_connector_id_idx ON day_entries (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE work_items
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT work_items_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT work_items_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT work_items_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS work_items_source_id_idx ON work_items (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS work_items_connector_id_idx ON work_items (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE assets
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT assets_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT assets_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS assets_source_id_idx ON assets (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS assets_connector_id_idx ON assets (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE document_exports
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT document_exports_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT document_exports_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS document_exports_source_id_idx ON document_exports (source_id) WHERE source_id IS NOT NULL;
+ALTER TABLE identities
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT identities_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT identities_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT identities_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS identities_source_id_idx ON identities (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS identities_connector_id_idx ON identities (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE metrics
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT metrics_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT metrics_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT metrics_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS metrics_source_id_idx ON metrics (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS metrics_connector_id_idx ON metrics (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE people
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT people_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT people_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT people_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS people_source_id_idx ON people (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS people_connector_id_idx ON people (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE organisations
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT organisations_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT organisations_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT organisations_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS organisations_source_id_idx ON organisations (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS organisations_connector_id_idx ON organisations (connector_id) WHERE connector_id IS NOT NULL;
+ALTER TABLE projects
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT projects_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT projects_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT projects_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS projects_source_id_idx ON projects (source_id) WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS projects_connector_id_idx ON projects (connector_id) WHERE connector_id IS NOT NULL;

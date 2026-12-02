@@ -26,6 +26,7 @@
  * Every create reports its ids so the app can offer Undo. Nothing here logs
  * an amount or a title.
  */
+import { provenanceFill, provenanceValues, type Provenance } from "#lib/provenance";
 import { AthenaInputError, archiveEntity, qRaw } from "#lib/db";
 import { dataKeyConfigured, openStrict, sealText } from "#lib/data-box";
 import { isValidDate, zonedToInstant } from "#lib/dates";
@@ -129,7 +130,8 @@ interface SealedDay {
 }
 
 /** One sealed finance row per order day: what each item cost. Returns the days it made new. */
-async function sealPrices(orders: AmazonOrder[]): Promise<{ sealed: number; created: string[] }> {
+/** provenance: how the export arrived (lib/provenance.ts). */
+async function sealPrices(orders: AmazonOrder[], provenance?: Provenance | null): Promise<{ sealed: number; created: string[] }> {
   const priced = orders.filter((o) => o.items.some((i) => i.price));
   if (!priced.length || !dataKeyConfigured()) return { sealed: 0, created: [] };
   const byDay = new Map<string, AmazonOrder[]>();
@@ -154,11 +156,11 @@ async function sealPrices(orders: AmazonOrder[]): Promise<{ sealed: number; crea
     }
     if (JSON.stringify(value) === before) continue;
     await qRaw(
-      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-       VALUES ('finance', $1, $2, $3::timestamptz, $4::date, 'amazon')
+      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+       VALUES ('finance', $1, $2, $3::timestamptz, $4::date, 'amazon', $5, $6, $7)
        ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at`,
-      [`Amazon orders · ${d}`, sealText(JSON.stringify(value)), zonedToInstant(d, "12:00", "UTC").toISOString(), d],
+       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+      [`Amazon orders · ${d}`, sealText(JSON.stringify(value)), zonedToInstant(d, "12:00", "UTC").toISOString(), d, ...provenanceValues(provenance)],
     );
     if (!prev) created.push(d);
     sealed++;

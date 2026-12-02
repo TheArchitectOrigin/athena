@@ -23,6 +23,7 @@
  * Labels say the day and what it is, never an amount or a place.
  */
 
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { openStrict, sealText } from "./data-box";
 import { zonedToInstant } from "./dates";
 import type { EntryInput, WriteContext, WriteResult } from "./days";
@@ -42,7 +43,8 @@ export interface ReceiptStore {
   writeEntries(items: Array<{ date: string; entry: EntryInput }>, ctx: WriteContext): Promise<WriteResult>;
   savePurchase(input: PurchaseInput): Promise<SavedPurchase>;
   readSealed(domain: SealedDomain, source: string, day: string): Promise<string | null>;
-  writeSealed(row: { domain: SealedDomain; source: string; day: string; label: string; ciphertext: string; recordedAt: string }): Promise<void>;
+  /** provenance: which source and account the receipt came from, and how (lib/provenance.ts). */
+  writeSealed(row: { domain: SealedDomain; source: string; day: string; label: string; ciphertext: string; recordedAt: string; provenance?: Provenance | null }): Promise<void>;
 }
 
 export interface ReceiptResult {
@@ -124,11 +126,11 @@ export async function dbStore(): Promise<ReceiptStore> {
     },
     writeSealed: async (row) => {
       await qRaw(
-        `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-         VALUES ($1, $2, $3, $4::timestamptz, $5::date, $6)
+        `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+         VALUES ($1, $2, $3, $4::timestamptz, $5::date, $6, $7, $8, $9)
          ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-         DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at`,
-        [row.domain, row.label, row.ciphertext, row.recordedAt, row.day, row.source],
+         DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+        [row.domain, row.label, row.ciphertext, row.recordedAt, row.day, row.source, ...provenanceValues(row.provenance)],
       );
     },
   };

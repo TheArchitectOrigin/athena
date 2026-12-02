@@ -8,6 +8,7 @@
  * the connector clients: netlify/lib/connectors/documents-port.ts lists them and their transports, and each checks
  * every request against documents-rules.ts. Tests pass their own transports, or their own source.
  */
+import { provenanceValues, type Provenance } from "./provenance";
 import { calloutsAsQuotes } from "./callouts";
 import { AthenaInputError, getNote, q, sealer } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
@@ -162,15 +163,19 @@ async function contextFor(account: { id: string; provider: string }, w: { io: Do
 }
 
 /** Record a folder a source made, so it's Athena's from now on. */
-async function keepFolder(account: { id: string; provider: string }, f: MadeFolder): Promise<void> {
+async function keepFolder(account: { id: string; provider: string }, f: MadeFolder, provenance?: Provenance | null): Promise<void> {
   const s = await sealer();
-  await q(`INSERT INTO document_exports (provider, connector_id, kind, external_id, url, title) VALUES ($1, $2, 'folder', $3, $4, $5) ON CONFLICT (connector_id, external_id) DO NOTHING`, [
-    account.provider,
-    account.id,
-    f.id,
-    f.url ?? "",
-    s.text(f.title),
-  ]);
+  await q(
+    `INSERT INTO document_exports (provider, connector_id, kind, external_id, url, title, source_id, via) VALUES ($1, $2, 'folder', $3, $4, $5, $6, $7)
+     ON CONFLICT (connector_id, external_id) DO NOTHING`,
+    [account.provider, account.id, f.id, f.url ?? "", s.text(f.title), ...exportOrigin(provenance)],
+  );
+}
+
+/** An export's source_id and via. Its connector_id is always the account it went to, never the provenance's. */
+function exportOrigin(provenance: Provenance | null | undefined): [string | null, string | null] {
+  const [sourceId, , via] = provenanceValues(provenance);
+  return [sourceId, via];
 }
 
 /** athena:// links mean nothing outside Athena: their labels stay, the links go. Callouts become quotes (lib/callouts.ts). */
@@ -186,7 +191,12 @@ export interface SendResult {
 }
 
 /** Send a note: a new doc or page, or an update of the one made from it last time (unless that was undone). */
-export async function sendNote(noteId: string, to: DocumentProvider, opts: { connectorId?: string } = {}): Promise<SendResult> {
+export async function sendNote(
+  noteId: string,
+  to: DocumentProvider,
+  /** provenance: how the send was asked for (lib/provenance.ts); written on the rows it adds. */
+  opts: { connectorId?: string; provenance?: Provenance | null } = {},
+): Promise<SendResult> {
   const note = await getNote(noteId);
   if (!note) throw new AthenaInputError("No such note");
   if (isEncryptedPlaceholder(note.title) || isEncryptedPlaceholder(note.body)) throw new AthenaInputError("That note can't be read right now, so it can't be sent");
@@ -209,13 +219,14 @@ export async function sendNote(noteId: string, to: DocumentProvider, opts: { con
   }
 
   const made = await source.create(ctx, { title, markdown });
-  if (made.folder) await keepFolder(account, made.folder);
+  if (made.folder) await keepFolder(account, made.folder, opts.provenance);
   const kind = documentsProvider(to)?.noun ?? "doc";
   const [row] = await q<DocumentExport>(
-    `INSERT INTO document_exports (note_id, provider, connector_id, kind, external_id, url, title) VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (connector_id, external_id) DO UPDATE SET note_id = EXCLUDED.note_id, url = EXCLUDED.url, title = EXCLUDED.title, undone_at = NULL, updated_at = now()
+    `INSERT INTO document_exports (note_id, provider, connector_id, kind, external_id, url, title, source_id, via) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (connector_id, external_id) DO UPDATE SET note_id = EXCLUDED.note_id, url = EXCLUDED.url, title = EXCLUDED.title, undone_at = NULL, updated_at = now(),
+       source_id = COALESCE(document_exports.source_id, EXCLUDED.source_id), via = COALESCE(document_exports.via, EXCLUDED.via)
      RETURNING ${COLS}`,
-    [noteId, to, account.id, kind, made.id, made.url, s.text(title)],
+    [noteId, to, account.id, kind, made.id, made.url, s.text(title), ...exportOrigin(opts.provenance)],
   );
   return { export: row, updated: false, account };
 }

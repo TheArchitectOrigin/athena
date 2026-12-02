@@ -14,6 +14,7 @@
  * any more is deleted. A smart meter's day wins over a typed one for the
  * same fuel (lib/money.ts readHomeDays).
  */
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { randomUUID } from "node:crypto";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { addDays } from "./dates";
@@ -34,20 +35,21 @@ export async function loadReadings(): Promise<MeterReading[]> {
   return (o.readings ?? []).sort((a, b) => b.date.localeCompare(a.date) || a.fuel.localeCompare(b.fuel));
 }
 
-async function saveReadings(readings: MeterReading[], tz: string): Promise<void> {
+/** provenance: how the readings arrived (lib/provenance.ts). */
+async function saveReadings(readings: MeterReading[], tz: string, provenance?: Provenance | null): Promise<void> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   await qRaw(
-    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-     VALUES ('home', 'Meter readings', $1, now(), $2::date, $3)
+    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+     VALUES ('home', 'Meter readings', $1, now(), $2::date, $3, $4, $5, $6)
      ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at`,
-    [sealText(JSON.stringify({ readings })), READINGS_DAY, READINGS_SOURCE],
+     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+    [sealText(JSON.stringify({ readings })), READINGS_DAY, READINGS_SOURCE, ...provenanceValues(provenance)],
   );
   // The worked-out days, rebuilt whole.
   const days = readingDays(readings);
   const keep = [...days.keys()];
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'home' AND source = $1 AND NOT (day = ANY($2::date[]))`, [MANUAL_SOURCE, keep]);
-  await saveHomeDays(MANUAL_SOURCE, days, { tz });
+  await saveHomeDays(MANUAL_SOURCE, days, { tz, provenance });
 }
 
 /** Check one reading as the app sends it. */

@@ -11,6 +11,7 @@
  *
  * Nothing here logs a value.
  */
+import { provenanceFill, provenanceValues, type Provenance } from "#lib/provenance";
 import { archiveEntity, getOwnerTimeZone, q, qRaw } from "#lib/db";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "#lib/data-box";
 import { zonedToday, zonedToInstant } from "#lib/dates";
@@ -169,7 +170,14 @@ async function fillPrivate(days: Array<{ day: string; mood?: Mood; journal?: str
 }
 
 /** Health figures from a file, sealed with the day's health under the source's storage key. */
-async function sealHealth(source: string, label: string, days: Array<{ day: string; value: Record<string, unknown> }>, tz: string): Promise<number> {
+/** provenance: which source the file came from, and how (lib/provenance.ts). */
+async function sealHealth(
+  source: string,
+  label: string,
+  days: Array<{ day: string; value: Record<string, unknown> }>,
+  tz: string,
+  provenance?: Provenance | null,
+): Promise<number> {
   if (!days.length) return 0;
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   let n = 0;
@@ -183,11 +191,11 @@ async function sealHealth(source: string, label: string, days: Array<{ day: stri
     }
     if (same) continue;
     await qRaw(
-      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-       VALUES ('health', $1, $2, $3::timestamptz, $4::date, $5)
+      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+       VALUES ('health', $1, $2, $3::timestamptz, $4::date, $5, $6, $7, $8)
        ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at`,
-      [`Health · ${d.day} · ${label}`, sealText(JSON.stringify(d.value)), zonedToInstant(d.day, "12:00", tz).toISOString(), d.day, source],
+       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+      [`Health · ${d.day} · ${label}`, sealText(JSON.stringify(d.value)), zonedToInstant(d.day, "12:00", tz).toISOString(), d.day, source, ...provenanceValues(provenance)],
     );
     n++;
   }

@@ -37,6 +37,7 @@
  * keepImported). Ask leaves it out unless the question is about places
  * (withoutPlaces, isPlacesQuestion).
  */
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { touchDays } from "./day-touch";
 import { blindIndex, currentKeyId, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { addDays, isValidDate, zonedToInstant, zonedToday } from "./dates";
@@ -234,13 +235,14 @@ async function readRows<T>(src: Src, from: string, to: string): Promise<Map<stri
   return out;
 }
 
-async function writeRow(src: Src, day: string, value: unknown, tz: string): Promise<void> {
+/** provenance: which source and account the day came from, and how (lib/provenance.ts). */
+async function writeRow(src: Src, day: string, value: unknown, tz: string, provenance?: Provenance | null): Promise<void> {
   await qRaw(
-    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-     VALUES ('location', $1, $2, $3::timestamptz, $4::date, $5)
+    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+     VALUES ('location', $1, $2, $3::timestamptz, $4::date, $5, $6, $7, $8)
      ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at`,
-    [label(day, src), sealText(JSON.stringify(value)), zonedToInstant(day, "12:00", tz).toISOString(), day, src],
+     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+    [label(day, src), sealText(JSON.stringify(value)), zonedToInstant(day, "12:00", tz).toISOString(), day, src, ...provenanceValues(provenance)],
   );
 }
 

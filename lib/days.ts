@@ -25,6 +25,7 @@
  * (folded_into), which takes its rating, link and episode numbers when it
  * has none. That's how Trakt's line for a Netflix episode joins it.
  */
+import { provenanceValues, type Provenance } from "./provenance";
 import { swapJournalSection } from "./checkin-journal";
 import { CALENDAR_SOURCES } from "./capabilities/calendar";
 import { randomUUID } from "node:crypto";
@@ -373,6 +374,8 @@ export interface WriteContext {
   runId?: string;
   /** A history backfill wrote it (netlify/lib/connectors/backfill.ts): a new row is marked so it never counts as new. */
   backfilled?: boolean;
+  /** Which source and account the entries came from, and how (lib/provenance.ts); written on the rows it adds. */
+  provenance?: Provenance | null;
 }
 
 /**
@@ -458,12 +461,13 @@ export async function writeEntries(items: Array<{ date: string; entry: EntryInpu
       const position = nextPosition.get(date) ?? 0;
       nextPosition.set(date, position + 1);
       const [row] = await qRaw<{ id: string }>(
-        `INSERT INTO day_entries (date, kind, source, external_id, ext_key, title, subtitle, url, grp, note, at, rating, count, minutes, position, folded_into, collection, run_id, backfilled, hours)
-         VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, $12, $13, $14, $15, $16, $17, $18::uuid, $19, $20)
+        `INSERT INTO day_entries (date, kind, source, external_id, ext_key, title, subtitle, url, grp, note, at, rating, count, minutes, position, folded_into, collection, run_id, backfilled, hours,
+                                  source_id, connector_id, via)
+         VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, $12, $13, $14, $15, $16, $17, $18::uuid, $19, $20, $21, $22, $23)
          ON CONFLICT (source, ext_key) DO NOTHING RETURNING id`,
         [date, entry.kind, entry.source, s.text(entry.external_id), keys[0], s.text(entry.title), s.maybe(entry.subtitle ?? null), s.maybe(entry.url ?? null), s.maybe(entry.group ?? null), s.maybe(entry.note ?? null),
           entry.at ?? null, entry.rating ?? null, entry.count ?? 1, entry.minutes ?? null, position, folded, ctx.collection ?? null, ctx.runId ?? null, ctx.backfilled ?? false,
-          entry.hours ? s.text(JSON.stringify(entry.hours)) : null],
+          entry.hours ? s.text(JSON.stringify(entry.hours)) : null, ...provenanceValues(ctx.provenance)],
       );
       if (!row) {
         result.unchanged++;

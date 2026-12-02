@@ -13,6 +13,7 @@
  * "athena-saved" blob store as `<id>/lg` (1600px) and `<id>/sm` (560px).
  * No key, no image: an upload is refused rather than stored readable.
  */
+import { provenanceValues, type Provenance } from "./provenance";
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { AthenaInputError, getOwnerTimeZone, q, qRaw, sealer } from "./db";
@@ -238,6 +239,8 @@ export async function readLink(url: string): Promise<ReadResult> {
 
 export interface SaveRequest extends SaveInput {
   image?: Uint8Array | null;
+  /** Which source and account it came from, and how (lib/provenance.ts); written when it's added. */
+  provenance?: Provenance | null;
   /** An image by address: fetched once through the guarded fetch (10 MB). If that fails, the address is saved as a link. */
   image_url?: unknown;
   source?: unknown;
@@ -318,8 +321,8 @@ export async function saveItem(input: SaveRequest, opts: { read?: typeof readLin
   const isLink = plan.kind === "link" && !!plan.url;
   let [row] = await q<Row>(
     `INSERT INTO saved_items (kind, client_id, url, url_bidx, title, site, author, published_on, excerpt, readable, words, quote, note, tags, source, source_url,
-       has_image, image_w, image_h, image_tone, image_kid, fetch_status, fetched_at, saved_at, saved_on, thing, facts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25::date, $26, $27)
+       has_image, image_w, image_h, image_tone, image_kid, fetch_status, fetched_at, saved_at, saved_on, thing, facts, source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25::date, $26, $27, $28, $29, $30)
      ON CONFLICT (client_id) DO NOTHING
      RETURNING ${COLS}`,
     [
@@ -351,6 +354,7 @@ export async function saveItem(input: SaveRequest, opts: { read?: typeof readLin
       savedOn,
       thing?.type ?? null,
       thing && Object.keys(thing.facts).length ? s.text(JSON.stringify(thing.facts)) : null,
+      ...provenanceValues(input.provenance),
     ],
   );
   if (!row) {
