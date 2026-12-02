@@ -113,8 +113,8 @@ test("list_trips: upcoming trips with each flight, stay and car, local times in 
     trip.bookings.map((b: Record<string, unknown>) => [b.kind, b.title, b.start_local, b.start_tz, b.end_local ?? null]),
     [
       ["flight", "TP 1351", "2026-11-20T07:10", "Europe/London", "2026-11-20T09:45"],
-      ["hotel", "Memmo Alfama", "2026-11-20T15:00", "Europe/Lisbon", "2026-11-23T11:00"],
-      ["car", "Hertz", "2026-11-21T09:00", "Europe/Lisbon", "2026-11-22T18:00"],
+      ["hotel", "Casa Azulejo Alfama", "2026-11-20T15:00", "Europe/Lisbon", "2026-11-23T11:00"],
+      ["car", "Swift Car Hire", "2026-11-21T09:00", "Europe/Lisbon", "2026-11-22T18:00"],
       ["flight", "TP 1358", "2026-11-23T18:30", "Europe/Lisbon", "2026-11-23T21:05"],
     ],
   );

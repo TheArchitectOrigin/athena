@@ -246,7 +246,7 @@ test("Eventbrite: orders with the event and venue expanded, refunds left out, ne
     date: "2026-10-24",
     time: "19:00",
     minutes: 240,
-    venue: "Natural History Museum",
+    venue: "Museum of Deep Time",
     town: "London",
     link: "https://www.eventbrite.co.uk/e/5001",
     start_utc: "2026-10-24T18:00:00Z",
@@ -283,12 +283,12 @@ test("Eventbrite: a bad token is the owner's to fix", async () => {
 
 test("Eventbrite backfill: an other entry per event on its day, the venue in the subtitle", () => {
   const { entries } = eventbriteRows([
-    { order_id: "5001", event: "Late night at the museum", date: "2026-10-24", time: "19:00", minutes: 240, venue: "Natural History Museum", town: "London", link: "https://www.eventbrite.co.uk/e/5001" },
+    { order_id: "5001", event: "Late night at the museum", date: "2026-10-24", time: "19:00", minutes: 240, venue: "Museum of Deep Time", town: "London", link: "https://www.eventbrite.co.uk/e/5001" },
     { order_id: "5003", event: "Talk: the history of maps", date: "2026-09-30", time: "18:30", venue: "Online" },
   ]);
   assert.deepEqual(entries[0], {
     date: "2026-10-24",
-    entry: { kind: "other", source: "eventbrite", external_id: "eventbrite:5001", title: "Late night at the museum", subtitle: "19:00 · Natural History Museum, London", url: "https://www.eventbrite.co.uk/e/5001", minutes: 240, group: "Events" },
+    entry: { kind: "other", source: "eventbrite", external_id: "eventbrite:5001", title: "Late night at the museum", subtitle: "19:00 · Museum of Deep Time, London", url: "https://www.eventbrite.co.uk/e/5001", minutes: 240, group: "Events" },
   });
   assert.equal(entries[1].entry.subtitle, "18:30 · Online");
 });

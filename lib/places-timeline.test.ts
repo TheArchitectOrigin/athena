@@ -24,7 +24,7 @@ test("phone export (iPhone): a bare array, placeID, geo: strings and numbers as 
   assert.equal(p.format, "phone");
   assert.equal(p.visits.length, 2);
   assert.deepEqual(p.visits[0], { start: "2026-11-04T08:12:00.000Z", end: "2026-11-04T12:30:00.000Z", lat: 51.5136, lng: -0.1366, place_id: "ChIJwork0000000000001", kind: "work" });
-  assert.equal(p.visits[1].place_id, "ChIJdishoom0000000001");
+  assert.equal(p.visits[1].place_id, "ChIJkesari0000000001");
 });
 
 test("Takeout's Semantic Location History: E7 coordinates, millisecond and ISO times, names, TYPE_HOME", () => {

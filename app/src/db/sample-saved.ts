@@ -124,7 +124,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: "s-gift", days: 2, time: "13:02", kind: "note", source: "shortcut",
-    quote: "Gift idea for Ana: the Ottolenghi cookbook, and a bottle of the good olive oil from Borough.",
+    quote: "Gift idea for Ana: the Sunday Larder cookbook, and a bottle of the good olive oil from Borough.",
   },
   {
     id: "s-shelf", days: 3, time: "11:48", kind: "image", source: "app",
@@ -151,7 +151,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: "s-hills", days: 8, time: "20:44", kind: "image", source: "share-target",
-    note: "Print for the spare room?", image: ["hills.webp", 1200, 900, "#c47a72"], source_url: "https://www.etsy.com/listing/1520",
+    note: "Print for the spare room?", image: ["hills.webp", 1200, 900, "#c47a72"], source_url: "https://printhouse.example/listing/1520",
   },
   {
     id: "5a3e5a7e-0000-4000-8000-00000000b001", days: 0, time: "01:05", kind: "link", source: "extension",
@@ -168,7 +168,7 @@ const SEEDS: Seed[] = [
   {
     id: "5a3e5a7e-0000-4000-8000-00000000b003", days: 2, time: "18:12", kind: "link", source: "shortcut",
     url: "https://maps.app.goo.gl/towpathcafe", title: "Towpath Café", site: "Google Maps", fetch_status: "failed",
-    note: "Breakfast by the canal, Sunday?", thing: "place", facts: { name: "Towpath Café", address: "42 De Beauvoir Crescent, London N1 5SB" },
+    note: "Breakfast by the canal, Sunday?", thing: "place", facts: { name: "Towpath Café", address: "42 Example Lane, London N1 9ZZ" },
   },
   {
     id: "s-beck", days: 12, time: "10:00", kind: "quote", source: "extension",

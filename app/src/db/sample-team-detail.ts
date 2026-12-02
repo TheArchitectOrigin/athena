@@ -20,7 +20,7 @@ export { sampleRunThreadId };
 export const sampleRunHistory = (assistantId: string): TeamRun[] => sampleRuns(assistantId);
 
 const STEPS: Record<string, string[]> = {
-  [SAMPLE_TEAM_IDS.moss]: ["Looking at your gift ideas", "Searching the web for Lego Technic prices", "Reading smyths.co.uk", "Reading johnlewis.com"],
+  [SAMPLE_TEAM_IDS.moss]: ["Looking at your gift ideas", "Searching the web for train set prices", "Reading toybox.example.com", "Reading hartleyandlane.example"],
   [SAMPLE_TEAM_IDS.dot]: ["Reading new Linear issues", "Checking your to-dos"],
   [SAMPLE_TEAM_IDS.wren]: ["Reading your week", "Writing it up"],
 };
@@ -58,16 +58,16 @@ const todo = (n: number, title: string): AssistantChange => ({
   undo: { op: "sample" },
 });
 
-/** What a few runs said in full, beyond their summary: Moss's Lego Ferrari and Dot's three issues, with Dot's plan. */
+/** What a few runs said in full, beyond their summary: Moss's wooden train set and Dot's three issues, with Dot's plan. */
 const REPLIES: Record<string, () => Partial<Extract<AskThread["messages"][number], { role: "assistant" }>>> = {
-  // Moss's Lego Technic Ferrari Daytona, this afternoon.
+  // Moss's wooden train set, this afternoon.
   "5a3e0000-0000-4000-8000-0000000e0201": () => ({
     reply: {
-      text: "Found the Lego Ferrari for £34 at Smyths, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there. I've put the price and the link on Rowan's gift idea.",
-      changes: [{ kind: "record", id: changeId(31), action: "updated", title: "Lego Technic Ferrari Daytona", detail: "£34 at Smyths", label: "Lego Technic Ferrari Daytona: £34 at Smyths", open: null, undo: { op: "sample" } }],
+      text: "Found the wooden train set for £34 at Toybox & Co, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there. I've put the price and the link on Rowan's gift idea.",
+      changes: [{ kind: "record", id: changeId(31), action: "updated", title: "Wooden train set", detail: "£34 at Toybox & Co", label: "Wooden train set: £34 at Toybox & Co", open: null, undo: { op: "sample" } }],
       choices: [],
     },
-    steps: ["Looked at your gift ideas", "Searched the web for Lego Technic Ferrari Daytona", "Read smyths.co.uk and johnlewis.com", "Put the price on the gift idea"],
+    steps: ["Looked at your gift ideas", "Searched the web for the wooden train set", "Read toybox.example.com and hartleyandlane.example", "Put the price on the gift idea"],
   }),
   // Dot's three issues this morning: two to-dos, and one left for your Go.
   "5a3e0000-0000-4000-8000-0000000e0204": () => ({

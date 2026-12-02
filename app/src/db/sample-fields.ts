@@ -84,9 +84,9 @@ export function sampleValues(): SampleValue[] {
     v("reading", reading(14), SAMPLE_FIELD_IDS.rating, 4.5),
     v("reading", reading(8), SAMPLE_FIELD_IDS.rating, 4),
     v("reading", reading(5), SAMPLE_FIELD_IDS.recommend, true),
-    v("place", SAMPLE_IDS.dishoom, SAMPLE_FIELD_IDS.goodFor, ["Dinner", "Groups"]),
-    v("place", SAMPLE_IDS.dishoom, SAMPLE_FIELD_IDS.booking, "https://www.dishoom.com/kings-cross"),
-    v("place", SAMPLE_IDS.dishoom, SAMPLE_FIELD_IDS.visited, addDays(localToday(), -18)),
+    v("place", SAMPLE_IDS.kesari, SAMPLE_FIELD_IDS.goodFor, ["Dinner", "Groups"]),
+    v("place", SAMPLE_IDS.kesari, SAMPLE_FIELD_IDS.booking, "https://kesarihouse.example/kings-cross"),
+    v("place", SAMPLE_IDS.kesari, SAMPLE_FIELD_IDS.visited, addDays(localToday(), -18)),
     v("organisation", SAMPLE_IDS.netlify, SAMPLE_FIELD_IDS.howWeMet, "Where Priya works. Her team runs the design system the onboarding work builds on."),
     ...sampleKindValues(),
   ];

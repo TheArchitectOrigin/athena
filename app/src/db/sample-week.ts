@@ -60,8 +60,8 @@ export function sampleWeekExtras(period: "week" | "month", from: string, to: str
     const d = (n: number) => clamp(addDays(from, n));
     return {
       interactions: [
-        interaction(d(3), "in_person", "Lunch at Dishoom. Mentoring, every two weeks from now on.", [priya], { how: "Lunch", where: "Dishoom" }),
-        interaction(d(17), "in_person", "Lunch at Dishoom again. Her first Northwind interview went well.", [priya], { how: "Lunch", where: "Dishoom" }),
+        interaction(d(3), "in_person", "Lunch at Kesari House. Mentoring, every two weeks from now on.", [priya], { how: "Lunch", where: "Kesari House" }),
+        interaction(d(17), "in_person", "Lunch at Kesari House again. Her first Northwind interview went well.", [priya], { how: "Lunch", where: "Kesari House" }),
         interaction(d(17), "in_person", "Coffee near his office. The round is close.", [marcus], { how: "Coffee" }),
         interaction(d(11), "in_person", "Sunday lunch at Mum's. Took the spare chairs back.", [mum], { how: "Lunch", where: "Mum's" }),
         interaction(d(8), "call", "Workshop dates, and whether the pricing memo is ready.", [{ id: SAMPLE_IDS.elena, name: "Dr. Elena Osei" }]),
@@ -71,20 +71,20 @@ export function sampleWeekExtras(period: "week" | "month", from: string, to: str
         done("Mentoring every two weeks, not weekly", d(3), "decision", { person: priya, notes: "Career framing rather than tactics." }),
       ],
       goalMoves: [...moved("Run", 20), ...moved("Read", 8), ...moved("Ship", 25)],
-      seenEvents: [{ id: "sample-wr-quiz", title: "Quiz night", date: d(24), people: [tom], place: "The Lyric" }],
+      seenEvents: [{ id: "sample-wr-quiz", title: "Quiz night", date: d(24), people: [tom], place: "The Wheelwright's Arms" }],
       knownPlaces: known,
     };
   }
 
   return {
     interactions: [
-      interaction(dayWith(days, "Dishoom", clamp(addDays(from, 2))), "in_person", "Lunch upstairs. She's weighing the Northwind offer and wants a second read of the contract.", [priya], { how: "Lunch", where: "Dishoom" }),
+      interaction(dayWith(days, "Kesari House", clamp(addDays(from, 2))), "in_person", "Lunch upstairs. She's weighing the Northwind offer and wants a second read of the contract.", [priya], { how: "Lunch", where: "Kesari House" }),
       interaction(clamp(addDays(from, 3)), "call", "His round closed. He wants a first designer by January and asked who I'd trust.", [marcus], { how: "Video call" }),
     ],
     commitments: [done("Send Priya the contract notes", clamp(addDays(from, 2)), "i_owe", { person: priya }), done("Renew the passport", clamp(addDays(from, 1)))],
     goalMoves: [...moved("Run", 8), ...moved("Ship", 12)],
     // Not logged as a catch-up: a calendar event with Tom at a place, which counts as seeing him.
-    seenEvents: [{ id: "sample-wr-barbican", title: "Gallery", date: dayWith(days, "Barbican", clamp(addDays(from, 4))), people: [tom], place: "Barbican Centre" }],
+    seenEvents: [{ id: "sample-wr-bastion", title: "Gallery", date: dayWith(days, "Bastion", clamp(addDays(from, 4))), people: [tom], place: "Bastion Arts Centre" }],
     knownPlaces: known,
   };
 }

@@ -256,7 +256,7 @@ function sampleProfile(): Fact[] {
     me(10, "Exercise routine", "Run Tuesday and Saturday mornings", 20, { source: "life-log", quote: "Runs logged on 7 of the last 8 Tuesdays and Saturdays, before 9", confidence: 0.8 }),
     me(11, "Books I like", "Halls of Tide, Rootwork, Ada and the Lamp", 40),
     me(12, "Films I like", "Second Harbour, Bramble 2", 40),
-    me(13, "Food I like", "Dishoom, Sichuan, a good roast", 40),
+    me(13, "Food I like", "Kesari House, Sichuan, a good roast", 40),
     me(14, "Don't like", "Horror films, coriander", 40),
     me(15, "Goals this year", "Run a half marathon\nRead 24 books\nLearn to cook five Sichuan dishes", 40),
     me(16, "Briefing length", "Short", 40),
@@ -321,20 +321,20 @@ export function sampleSuggestions(): Suggestion[] {
     }, 0.3),
     s(3, {
       op: "event",
-      summary: `Winter Tide at the Barbican, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
-      payload: { title: "Winter Tide at the Barbican", kind: "appointment", date: addDays(today, 12), time: "19:30" },
+      summary: `Winter Tide at the Bastion, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
+      payload: { title: "Winter Tide at the Bastion", kind: "appointment", date: addDays(today, 12), time: "19:30" },
       source: "email-digest-personal",
       source_ref: null,
-      source_quote: "Your tickets for Winter Tide, Barbican Theatre, 19:30. Doors open 18:45.",
+      source_quote: "Your tickets for Winter Tide, Bastion Theatre, 19:30. Doors open 18:45.",
       confidence: 0.78,
     }, 1),
     s(11, {
       op: "event",
-      summary: `Dishoom confirmed your table for 4 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
-      payload: { title: "Dinner at Dishoom, table for 4", kind: "appointment", date: addDays(today, 4), time: "19:30", location: "Dishoom King's Cross" },
+      summary: `Kesari House confirmed your table for 4 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
+      payload: { title: "Dinner at Kesari House, table for 4", kind: "appointment", date: addDays(today, 4), time: "19:30", location: "Kesari House King's Cross" },
       source: "email-digest-personal",
       source_ref: null,
-      source_quote: "Your table for 4 at Dishoom King's Cross is booked. We'll hold it for 15 minutes.",
+      source_quote: "Your table for 4 at Kesari House King's Cross is booked. We'll hold it for 15 minutes.",
       confidence: 0.86,
     }, 0.15),
     // One class booking, found in three emails (the booking, a reminder, the day before): one card, "Found 3 times".
@@ -368,13 +368,13 @@ export function sampleSuggestions(): Suggestion[] {
     // A delivery email for an order already in Purchases: its card says "Update status".
     s(16, {
       op: "purchase",
-      summary: "Out for delivery: KALLAX shelf unit and 1 more from IKEA",
-      payload: { retailer: "IKEA", order_number: "IK-1155-0287", items: ["KALLAX shelf unit", "Desk lamp"], status: "out_for_delivery", carrier: "DPD", tracking_number: "15501234567890", detail: "Arriving between 12:00 and 13:00" },
+      summary: "Out for delivery: Cube shelf unit and 1 more from Larkspur Home",
+      payload: { retailer: "Larkspur Home", order_number: "LH-1155-0287", items: ["Cube shelf unit", "Desk lamp"], status: "out_for_delivery", carrier: "DPD", tracking_number: "15501234567890", detail: "Arriving between 12:00 and 13:00" },
       source: "email-digest-personal",
       source_ref: null,
       source_quote: "Your parcel is out for delivery today. Your driver will be with you between 12:00 and 13:00.",
       confidence: 0.64,
-      email: { from: "DPD <notifications@parcels.example>", subject: "Your IKEA order is on its way", connector_id: null },
+      email: { from: "DPD <notifications@parcels.example>", subject: "Your Larkspur Home order is on its way", connector_id: null },
     }, 0.25),
     // One that isn't: "Add to Purchases".
     s(17, {
@@ -414,13 +414,13 @@ export function sampleAssets(): Asset[] {
     updated_at: daysAgo(30),
   });
   return [
-    a(1, "Car insurance", "insurance", 9, "Direct Line", "Get two quotes before auto-renewing."),
+    a(1, "Car insurance", "insurance", 9, "Kestrel Motor Insurance", "Get two quotes before auto-renewing."),
     a(2, "Netflix", "subscription", 4, "Netflix", "", [3]),
     a(3, "Passport", "passport", 26, "HM Passport Office", "Renewals take about three weeks."),
     // The sample car's two, kept in step by the car sync (lib/car-sync.ts sampleVehicle).
     { ...a(4, "Ford Focus MOT", "vehicle", 21, "DVSA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvsa_mot" },
     { ...a(8, "Ford Focus tax", "vehicle", 143, "DVLA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvla" },
-    a(5, "Boiler service", "home", 120, "British Gas"),
+    a(5, "Boiler service", "home", 120, "Warmwell Heating"),
     a(6, "Dishwasher warranty", "warranty", 300, "Bosch"),
     a(7, "Driving licence", "licence", 2400, "DVLA", "", [60, 14]),
   ];
@@ -466,11 +466,11 @@ export function sampleReading(): ReadingItem[] {
     r(9, { title: "Low Rev", kind: "music", author: "Lakehouse Radio", status: "reading" }, 8),
     r(10, { title: "Underway II", kind: "game", author: "Lamplight Games" }, 14),
     // Saved from YouTube: sets, how-tos and songs, the last filed under the artist's "Topic" channel.
-    r(16, { title: "How to board a loft", kind: "video", author: "Homebuilding & Renovating", url: "https://www.youtube.com/watch?v=sample-loft", meta: { year: 2024, minutes: 14, genres: ["How-to"], lists: ["Loft conversion"] } }, 1),
-    r(17, { title: "Juna Verbeek at Tomorrowland 2019", kind: "video", author: "Tomorrowland", url: "https://www.youtube.com/watch?v=sample-set", meta: { year: 2019, minutes: 61, genres: ["Electronic"], lists: ["Sets"], music: true } }, 3),
+    r(16, { title: "How to board a loft", kind: "video", author: "Loft & Lintel", url: "https://www.youtube.com/watch?v=sample-loft", meta: { year: 2024, minutes: 14, genres: ["How-to"], lists: ["Loft conversion"] } }, 1),
+    r(17, { title: "Juna Verbeek at Driftwood Festival 2019", kind: "video", author: "Driftwood Festival", url: "https://www.youtube.com/watch?v=sample-set", meta: { year: 2019, minutes: 61, genres: ["Electronic"], lists: ["Sets"], music: true } }, 3),
     r(18, { title: "The art of the small kitchen", kind: "video", author: "Tiny Rooms", url: "https://www.youtube.com/watch?v=sample-kitchen", meta: { year: 2023, minutes: 9, genres: ["Lifestyle"], lists: ["Loft conversion"] }, recommended_by: PRIYA.id, recommender: PRIYA }, 5),
     r(19, { title: "Overload", kind: "video", author: "Fault Line Choir - Topic", url: "https://www.youtube.com/watch?v=sample-overload", meta: { year: 2001, minutes: 4, genres: ["Rock"], music: true } }, 7),
-    r(25, { title: "Tandem live at Glastonbury 2022", kind: "video", author: "BBC Music", url: "https://www.youtube.com/watch?v=sample-tandem", meta: { year: 2022, minutes: 58, genres: ["Electronic"], lists: ["Sets"], music: true } }, 8),
+    r(25, { title: "Tandem live at Harrowfield Festival 2022", kind: "video", author: "BBC Music", url: "https://www.youtube.com/watch?v=sample-tandem", meta: { year: 2022, minutes: 58, genres: ["Electronic"], lists: ["Sets"], music: true } }, 8),
     r(26, { title: "Snow on Cable Street", kind: "video", author: "The Ferrymen", url: "https://www.youtube.com/watch?v=sample-snow", meta: { year: 1987, minutes: 5, genres: ["Rock"], lists: ["Christmas"], music: true } }, 320),
     r(27, { title: "Insulating a loft floor, start to finish", kind: "video", author: "Skill Builder", url: "https://www.youtube.com/watch?v=sample-insulate", meta: { year: 2023, minutes: 27, genres: ["How-to"], lists: ["Loft conversion"] } }, 2),
     r(28, { title: "How a Japanese joiner builds without nails", kind: "video", author: "Haru Ishida", url: "https://www.youtube.com/watch?v=sample-joinery", meta: { year: 2021, minutes: 18, genres: ["How-to"] } }, 12),

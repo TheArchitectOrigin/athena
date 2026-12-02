@@ -84,8 +84,8 @@ const mtx = (id: string, created: string, amount: number, category: string, merc
 
 /** 6 Nov 2026 in London (GMT): lunch, a supermarket, a Deliveroo, a pot move, a decline, a refund, and 00:30 on the 7th. */
 export const MONZO_TXNS = [
-  mtx("tx_001", "2026-11-06T12:40:11.000Z", -1800, "eating_out", "Dishoom"),
-  mtx("tx_002", "2026-11-06T17:55:00.000Z", -2400, "groceries", "Waitrose & Partners"),
+  mtx("tx_001", "2026-11-06T12:40:11.000Z", -1800, "eating_out", "Kesari House"),
+  mtx("tx_002", "2026-11-06T17:55:00.000Z", -2400, "groceries", "Fernbrook & Partners"),
   mtx("tx_003", "2026-11-06T20:15:00.000Z", -2150, "eating_out", "Deliveroo"),
   mtx("tx_004", "2026-11-06T09:00:00.000Z", -5000, "savings", null, { scheme: "uk_retail_pot", include_in_spending: false }),
   mtx("tx_005", "2026-11-06T10:00:00.000Z", -999, "shopping", "Gadget Shop", { decline_reason: "INSUFFICIENT_FUNDS" }),
@@ -123,7 +123,7 @@ const feed = (uid: string, time: string, minor: number, category: string, name: 
 /** 6 Nov 2026 London: coffee, a takeaway, a move to a Space, money in, a reversal. */
 export const STARLING_FEED = {
   feedItems: [
-    feed("f-001", "2026-11-06T08:10:00.000Z", 340, "EATING_OUT", "Pret A Manger"),
+    feed("f-001", "2026-11-06T08:10:00.000Z", 340, "EATING_OUT", "Daily Crumb"),
     feed("f-002", "2026-11-06T19:45:00.000Z", 2600, "TAKEAWAY", "Just Eat"),
     feed("f-003", "2026-11-06T09:00:00.000Z", 10000, "SAVING", "Rainy day", { source: "INTERNAL_TRANSFER", counterPartyType: "CATEGORY" }),
     feed("f-004", "2026-11-06T09:30:00.000Z", 250000, "INCOME", "Employer Ltd", { direction: "IN" }),

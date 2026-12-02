@@ -142,13 +142,13 @@ const SAVED = [
   { title: "A field guide to London's lidos", site: "citywalks.co.uk" },
 ];
 const PLACES: (Stop & { lat: number; lng: number; town: string; weight: number })[] = [
-  { id: "pl-dishoom", name: "Dishoom", kind: "food", lat: 51.5246, lng: -0.1266, town: "London", weight: 2 },
+  { id: "pl-kesari", name: "Kesari House", kind: "food", lat: 51.5246, lng: -0.1266, town: "London", weight: 2 },
   { id: "pl-heath", name: "Hampstead Heath", kind: "park", lat: 51.5608, lng: -0.1636, town: "London", weight: 3 },
-  { id: "pl-monmouth", name: "Monmouth Coffee", kind: "coffee", lat: 51.5145, lng: -0.1263, town: "London", weight: 3 },
-  { id: "pl-barbican", name: "Barbican Centre", kind: "culture", lat: 51.5202, lng: -0.0938, town: "London", weight: 1 },
+  { id: "pl-stoneground", name: "Stoneground Coffee", kind: "coffee", lat: 51.5145, lng: -0.1263, town: "London", weight: 3 },
+  { id: "pl-bastion", name: "Bastion Arts Centre", kind: "culture", lat: 51.5202, lng: -0.0938, town: "London", weight: 1 },
   { id: "pl-kings", name: "King's Cross", kind: "station", lat: 51.5308, lng: -0.1238, town: "London", weight: 2 },
   { id: "pl-broadway", name: "Broadway Market", kind: "shop", lat: 51.5363, lng: -0.0617, town: "London", weight: 1 },
-  { id: "pl-gym", name: "Third Space", kind: "gym", lat: 51.5175, lng: -0.1404, town: "London", weight: 2 },
+  { id: "pl-gym", name: "Ironworks Gym", kind: "gym", lat: 51.5175, lng: -0.1404, town: "London", weight: 2 },
 ];
 const HOME: Stop & { lat: number; lng: number; town: string } = { id: "pl-home", name: "Home", kind: "home", lat: 51.5465, lng: -0.1058, town: "London" };
 const WORK: Stop & { lat: number; lng: number; town: string } = { id: "pl-work", name: "Work", kind: "work", lat: 51.5226, lng: -0.1085, town: "London" };
@@ -195,7 +195,7 @@ function yearBefore(date: string, years = 1): string {
 }
 
 function shapeOf(date: string): Shape {
-  // A year ago today: lunch with Priya at Dishoom, and a line from the journal, so Home has a memory.
+  // A year ago today: lunch with Priya at Kesari House, and a line from the journal, so Home has a memory.
   if (date === yearBefore(today())) return "memory";
   const n = daysBetween(date, today());
   if (n === 0) return "today";
@@ -357,17 +357,17 @@ function makeDay(date: string): Day | null {
   const dom = Number(date.slice(8, 10));
   if (dow === 4 || shape === "busy") {
     day.entries.push({ id: `${date}-uber`, kind: "other", source: "uber", title: "Covent Garden → Home", subtitle: "21:40 · 22 min", at: at(date, 21, 40), minutes: 22, group: "Rides" });
-    day.entries.push({ id: `${date}-deliveroo`, kind: "other", source: "deliveroo", title: "Takeaway from Rosa's Thai", subtitle: "22:10 · Pad Thai and 2 more", at: at(date, 22, 10), group: "Takeaway" });
+    day.entries.push({ id: `${date}-deliveroo`, kind: "other", source: "deliveroo", title: "Takeaway from Lemongrass Lane", subtitle: "22:10 · Pad Thai and 2 more", at: at(date, 22, 10), group: "Takeaway" });
   } else if (dow === 5 && dom % 2 === 0) {
     day.entries.push({ id: `${date}-bolt`, kind: "other", source: "bolt", title: "Ride to Highbury Corner", subtitle: "23:39 · 19 min", at: at(date, 23, 39), minutes: 19, group: "Rides" });
   } else if (dow === 2 && dom % 2 === 1) {
-    day.entries.push({ id: `${date}-justeat`, kind: "other", source: "justeat", title: "Takeaway from Mamma Mia Pizzeria", subtitle: "20:02 · Margherita and 2 more", at: at(date, 20, 2), group: "Takeaway" });
+    day.entries.push({ id: `${date}-justeat`, kind: "other", source: "justeat", title: "Takeaway from Pizzeria Volpe", subtitle: "20:02 · Margherita and 2 more", at: at(date, 20, 2), group: "Takeaway" });
   }
   // From the connectors audit's sources: a saved link most weekdays, a Sunday album on
   // ListenBrainz and an evening out booked on Eventbrite now and then. Also fixed by the date.
   if (weekday(date) < 5 && dom % 3 === 0) day.entries.push({ id: `${date}-raindrop`, kind: "saved", source: "raindrop", title: "How to make sourdough at home", subtitle: "seriouseats.com", url: "https://www.seriouseats.com", note: "Recipes" });
   if (dow === 6) day.entries.push({ id: `${date}-lb`, kind: "listened", source: "listenbrainz", title: "Hidden Rooms II", subtitle: "Skögen", group: "Skögen", count: 9, at: at(date, 11, 5), url: "https://listenbrainz.org" });
-  if (dom === 12 || dom === 26) day.entries.push({ id: `${date}-eventbrite`, kind: "other", source: "eventbrite", title: dom === 12 ? "Late night at the museum" : "Talk: a short history of maps", subtitle: dom === 12 ? "19:00 · Natural History Museum, London" : "18:30 · Conway Hall, London", at: at(date, dom === 12 ? 19 : 18, dom === 12 ? 0 : 30), minutes: dom === 12 ? 180 : 90, group: "Events", url: "https://www.eventbrite.co.uk" });
+  if (dom === 12 || dom === 26) day.entries.push({ id: `${date}-eventbrite`, kind: "other", source: "eventbrite", title: dom === 12 ? "Late night at the museum" : "Talk: a short history of maps", subtitle: dom === 12 ? "19:00 · Museum of Deep Time, London" : "18:30 · Holloway Lecture Hall, London", at: at(date, dom === 12 ? 19 : 18, dom === 12 ? 0 : 30), minutes: dom === 12 ? 180 : 90, group: "Events", url: "https://www.eventbrite.co.uk" });
 
   // Places and weather
   if (!quiet || r() > 0.5) {
@@ -418,7 +418,7 @@ function makeDay(date: string): Day | null {
   if (shape === "busy") {
     day.mood = 4;
     day.journal = JOURNALS[0];
-    day.line = `A full ${DAY_NAMES[weekday(date)]}: a long run, lunch at Dishoom and the Northern Lines finale`;
+    day.line = `A full ${DAY_NAMES[weekday(date)]}: a long run, lunch at Kesari House and the Northern Lines finale`;
     day.line_by = "run";
   } else if (shape === "quiet") {
     day.mood = 3;
@@ -529,7 +529,7 @@ export function sampleRangeNow(from: string, to: string): DaysRange {
 /**
  * What the server would say about memories near `around`: a few firsts
  * placed relative to it (a first run over 5 km two years ago today, the
- * first visit to the Barbican a year ago this week, the first catch-up with
+ * first visit to the Bastion a year ago this week, the first catch-up with
  * Ana two years ago this week) and who and where on the same week a year ago.
  */
 export function sampleMemoryContextNow(around: string): MemoryContext {
@@ -537,7 +537,7 @@ export function sampleMemoryContextNow(around: string): MemoryContext {
   const twoYears = yearBefore(around, 2);
   const firsts: DayFirst[] = [
     { kind: "run", date: twoYears, name: "run", km: 5.4 },
-    { kind: "place", date: addDays(lastYear, -2), name: "Barbican Centre", since: 4 },
+    { kind: "place", date: addDays(lastYear, -2), name: "Bastion Arts Centre", since: 4 },
     { kind: "person", date: addDays(twoYears, 3), name: "Ana Ruiz", since: 11 },
   ];
   const days: MemoryDay[] = [];

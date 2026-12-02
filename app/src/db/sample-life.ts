@@ -284,7 +284,7 @@ interface Payment {
  * Subscriptions and bills, on their days, so Regular payments has something
  * real to find (lib/recurring.ts runs over these like it does on the server).
  * Netflix went up a month ago, the gym's payment this month hasn't come, a
- * weekly coffee at the same café stays out, and Disney+ stopped in the summer.
+ * weekly coffee at the same café stays out, and Starboard+ stopped in the summer.
  */
 function regularOn(date: string, today: string): Payment[] {
   const out: Payment[] = [];
@@ -294,22 +294,22 @@ function regularOn(date: string, today: string): Payment[] {
   if (dom === 14) out.push({ merchant: "SPOTIFY P1A2B3", category: "entertainment", amount: 1199 });
   if (dom === 3) out.push({ merchant: "NETFLIX.COM", category: "entertainment", amount: date >= addDays(today, -35) ? 1299 : 1099 });
   if (dom === 22) out.push({ merchant: "Apple.com/bill", category: "general", amount: 299 });
-  if (dom === 9) out.push({ merchant: "Patreon", category: "general", amount: 500 });
-  if (dom === 18) out.push({ merchant: "giffgaff", category: "bills", amount: 1000, kind: "debit" });
-  if (dom === 15) out.push({ merchant: "Hackney Council", category: "bills", amount: 16800, kind: "debit" });
+  if (dom === 9) out.push({ merchant: "Patronly", category: "general", amount: 500 });
+  if (dom === 18) out.push({ merchant: "Skylark Mobile", category: "bills", amount: 1000, kind: "debit" });
+  if (dom === 15) out.push({ merchant: "Marrowby Council", category: "bills", amount: 16800, kind: "debit" });
   // The gym: this month's payment hasn't come yet.
-  if (dom === 1 && date.slice(0, 7) !== today.slice(0, 7)) out.push({ merchant: "PureGym Ltd", category: "personal_care", amount: 2499, kind: "debit" });
+  if (dom === 1 && date.slice(0, 7) !== today.slice(0, 7)) out.push({ merchant: "Gymworks Ltd", category: "personal_care", amount: 2499, kind: "debit" });
   if (date.slice(5) === "11-20") out.push({ merchant: "AMAZON PRIME*2B3XY", category: "shopping", amount: 9500 });
-  if (dom === 7 && date < addDays(today, -110)) out.push({ merchant: "Disney Plus", category: "entertainment", amount: 799 });
+  if (dom === 7 && date < addDays(today, -110)) out.push({ merchant: "Starboard Plus", category: "entertainment", amount: 799 });
   // A veg box every Tuesday, the same price.
-  if (dow === 1) out.push({ merchant: "Riverford Organic", category: "groceries", amount: 2295 });
+  if (dow === 1) out.push({ merchant: "Hedgerow Veg Box", category: "groceries", amount: 2295 });
   // Saturday coffee at the same café: regular, but not a subscription.
-  if (dow === 5) out.push({ merchant: "Monmouth Coffee", category: "eating_out", amount: 340 });
+  if (dow === 5) out.push({ merchant: "Stoneground Coffee", category: "eating_out", amount: 340 });
   // The rest of the household: water, broadband, the TV licence, rent, home insurance.
-  if (dom === 5) out.push({ merchant: "Thames Water", category: "bills", amount: 4150, kind: "debit" });
-  if (dom === 11) out.push({ merchant: "Hyperoptic Ltd", category: "bills", amount: 3500, kind: "debit" });
+  if (dom === 5) out.push({ merchant: "Riverside Water", category: "bills", amount: 4150, kind: "debit" });
+  if (dom === 11) out.push({ merchant: "Northwind Broadband", category: "bills", amount: 3500, kind: "debit" });
   if (dom === 20) out.push({ merchant: "TV Licensing", category: "bills", amount: 1413, kind: "debit" });
-  if (dom === 28) out.push({ merchant: "Foxtons Lettings", category: "bills", amount: 185000, kind: "debit" });
+  if (dom === 28) out.push({ merchant: "Keystone Lettings", category: "bills", amount: 185000, kind: "debit" });
   if (dom === 12) out.push({ merchant: "Home Insurance DD", category: "bills", amount: 1462, kind: "debit" });
   // Octopus by direct debit, more in winter.
   if (dom === 1) out.push({ merchant: "Octopus Energy", category: "bills", amount: [10200, 9800, 9100, 8400, 7600, 7400, 7400, 7600, 8000, 8600, 9300, 9800][month - 1], kind: "debit" });
@@ -324,14 +324,14 @@ function paymentsOn(date: string): Payment[] {
   const out: Payment[] = [];
   const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   if (!weekend && r() < 0.8) out.push({ merchant: "TfL Travel Charge", category: "transport", amount: 280 + Math.round(r() * 3) * 140 });
-  if (!weekend && r() < 0.55) out.push({ merchant: pick(["Pret A Manger", "Leon", "Itsu", "Franco Manca"]), category: "eating_out", amount: 650 + Math.round(r() * 800) });
-  if (r() < 0.32) out.push({ merchant: pick(["Waitrose & Partners", "Sainsbury's", "Ocado", "Co-op"]), category: "groceries", amount: 1400 + Math.round(r() * 4800) });
+  if (!weekend && r() < 0.55) out.push({ merchant: pick(["Daily Crumb", "Greenleaf Kitchen", "Nori Bar", "Sourdough Pizza Co"]), category: "eating_out", amount: 650 + Math.round(r() * 800) });
+  if (r() < 0.32) out.push({ merchant: pick(["Fernbrook & Partners", "Halfpenny's", "Basketful", "Village Stores"]), category: "groceries", amount: 1400 + Math.round(r() * 4800) });
   if ((dow === 4 || dow === 5) && r() < 0.55) {
     const out2 = r() < 0.5;
-    out.push({ merchant: out2 ? pick(["Dishoom", "Padella", "Bao"]) : pick(["Deliveroo", "Just Eat"]), category: out2 ? "eating_out" : "takeaway", amount: 2000 + Math.round(r() * 3500) });
+    out.push({ merchant: out2 ? pick(["Kesari House", "Pasta Fresca", "Steam Bun Bar"]) : pick(["Deliveroo", "Just Eat"]), category: out2 ? "eating_out" : "takeaway", amount: 2000 + Math.round(r() * 3500) });
   }
-  if (r() < 0.12) out.push({ merchant: pick(["Amazon", "Uniqlo", "Daunt Books", "Muji"]), category: "shopping", amount: 1200 + Math.round(r() * 5000) });
-  if (weekend && r() < 0.35) out.push({ merchant: pick(["Barbican Centre", "Picturehouse", "The Lexington"]), category: "entertainment", amount: 1100 + Math.round(r() * 2500) });
+  if (r() < 0.12) out.push({ merchant: pick(["Amazon", "Plainweave", "Lantern Books", "Kanso Store"]), category: "shopping", amount: 1200 + Math.round(r() * 5000) });
+  if (weekend && r() < 0.35) out.push({ merchant: pick(["Bastion Arts Centre", "Reel House Cinema", "The Signal Box"]), category: "entertainment", amount: 1100 + Math.round(r() * 2500) });
   return [...out, ...regularOn(date, localToday()), ...sampleManual().filter((p) => p.date === date).map((p) => ({ merchant: p.merchant ?? "Other", category: p.category, amount: p.amount }))];
 }
 

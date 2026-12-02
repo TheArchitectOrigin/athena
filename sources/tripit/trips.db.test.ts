@@ -104,8 +104,8 @@ test("TripIt: sign in with the owner's app, and a run puts its trips in Trips, o
       lisbon.bookings.map((b) => [b.kind, b.title, b.start_date, b.start_place, b.end_city, b.seat]),
       [
         ["flight", "TP 1351", "2026-11-20", "LHR T2", "Lisbon", "22C"],
-        ["hotel", "Memmo Alfama", "2026-11-20", "Travessa das Merceeiras 27, Lisbon", "Lisbon", ""],
-        ["car", "Hertz", "2026-11-21", "Lisbon Airport", "Lisbon", ""],
+        ["hotel", "Casa Azulejo Alfama", "2026-11-20", "Rua do Exemplo 27, Lisbon", "Lisbon", ""],
+        ["car", "Swift Car Hire", "2026-11-21", "Lisbon Airport", "Lisbon", ""],
         ["flight", "TP 1358", "2026-11-23", "LIS", "London", ""],
       ],
     );
