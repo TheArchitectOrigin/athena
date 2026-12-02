@@ -14,6 +14,7 @@ export default defineSource({
   hosts: ["gmail.googleapis.com", "oauth2.googleapis.com"],
   url: GOOGLE_API_URL.gmail,
   auth: "oauth",
+  itemId: (url) => /#[^/]+\/([A-Za-z0-9_-]+)$/.exec(url.hash)?.[1] ?? null,
   connections: [
     { id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] },
     { id: "mcp", auth: "oauth", via: "mcp", oauthRoute: "mcp", provides: ["mail", "mail.drafts"] },

@@ -154,6 +154,20 @@ export interface SourceManifest extends ConnectorPreset {
   /** Read history on connect (netlify/lib/connectors/backfill.ts); the adapter has a `backfill`. */
   loadsHistory?: boolean;
   /**
+   * The pre-check's "what's new" listing for an account that isn't mail, calendar or the Life log
+   * (netlify/lib/connectors/precheck.ts): the tool, the argument that takes the last good run's time, and the rest.
+   */
+  newSince?: { tool: string; param: string; args?: Record<string, unknown> };
+  /** The id a collection files an item under, from the item's link (an email thread, an event, a meeting). */
+  itemId?: (url: URL) => string | null;
+  /** Links a tool's result points at without writing them out (Granola's meeting ids). */
+  resultLinks?: (text: string) => string[];
+  /**
+   * Link previews through a connected account (netlify/lib/rich-links/connector-previews.ts): the links it reads, the
+   * read tool that takes the link as `id`, and the preview from its answer.
+   */
+  linkPreview?: { tool: string; matches(url: URL): boolean; read(answer: string): { title: string; summary: string | null; site_name: string; author: null } | null };
+  /**
    * Panels on the account's page that only this source has (app/src/components/account-panels.ts SOURCE_PANELS):
    * "playlists", "watch-history". Panels for a capability come from `connections` and need no flag.
    */
@@ -204,3 +218,6 @@ export function connectionFor(
     cs.find((c) => c.auth === account.auth_type && c.oauthRoute === undefined);
   return pick(m.connections.filter((c) => c.via !== "import")) ?? pick(m.connections);
 }
+
+/** A link's query parameter, in its search or after the # (Outlook's item links put it there). */
+export const linkParam = (url: URL, name: string): string | null => url.searchParams.get(name) ?? new URLSearchParams(url.hash.replace(/^#[^?]*\?/, "")).get(name);

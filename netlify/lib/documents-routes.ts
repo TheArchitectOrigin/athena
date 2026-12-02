@@ -13,7 +13,7 @@
  *
  *   GET   /api/documents/accounts            { accounts }: where a note can be sent
  *   GET   /api/documents?note_id=            { exports }: where this note went
- *   POST  /api/documents                     { note_id, to: a documents provider ("google-docs", "notion"), connector_id? } → { export, updated, account }
+ *   POST  /api/documents                     { note_id, to: a provider id with `documents`, connector_id? } → { export, updated, account }
  *   POST  /api/documents/:id/undo            → export (trashes the doc, or moves the Notion page under Removed by Athena)
  *   GET   /api/documents/:provider/:account  { enabled, parent }: a provider that needs a parent page (Notion)
  *   PUT   /api/documents/:provider/:account  { parent: { id, title } | null } → { enabled, parent }

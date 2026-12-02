@@ -35,7 +35,7 @@ const VOICE_BUDGET_MS = 8_000;
 
 export type DraftChannel = MessageChannel;
 export const DRAFT_CHANNELS: readonly DraftChannel[] = DRAFT_CHANNEL_ORDER;
-/** A source drafts can be saved to (lib/capabilities/mail.ts DRAFT_SOURCES): "gmail", "outlook-mail", "fastmail". */
+/** A source drafts can be saved to (lib/capabilities/mail.ts DRAFT_SOURCES). */
 export type DraftProvider = string;
 
 /** What Athena needs from a mail account: the mail.drafts contract (lib/capabilities/mail.ts). */
@@ -108,7 +108,7 @@ export interface DraftRequest {
 }
 
 export interface DraftDeps {
-  /** Gmail and Outlook accounts. `gmail` is the old name for the same port. */
+  /** Mail accounts (mail.drafts). The field below is its old name. */
   mail?: MailPort;
   gmail?: MailPort;
   /** A Slack account: member lookups and the owner's own messages. */

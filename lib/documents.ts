@@ -17,7 +17,7 @@ import type { DocumentsContext, DocumentsIo, DocumentsSource, MadeFolder } from 
 
 export { isDocumentProvider } from "./capabilities/documents";
 
-/** A provider id that provides `documents` ("google-docs", "notion"). */
+/** A provider id whose manifest provides `documents`. */
 export type DocumentProvider = string;
 
 export interface DocumentExport {

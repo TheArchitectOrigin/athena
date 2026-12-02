@@ -1,5 +1,5 @@
 // Outlook mail: Microsoft Graph (sources/_shared/microsoft/adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource, linkParam } from "../../lib/sources/types";
 import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
 import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_DRAFT_SCOPE, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";
 
@@ -14,6 +14,7 @@ export default defineSource({
   hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
   url: MICROSOFT_GRAPH_URL,
   auth: "oauth",
+  itemId: (url) => linkParam(url, "ItemID"),
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["mail", "mail.drafts"] }],
   capabilities: {
     mail: { vocabulary: "folders", name: "Outlook", draftsUrl: "https://outlook.office.com/mail/drafts" } satisfies MailOptions,
