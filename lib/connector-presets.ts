@@ -229,16 +229,11 @@ export function oauthScope(c: { provider: string; scope: string }): string {
   return parts.join(" ");
 }
 
-export { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
+export { GOOGLE_API_URL, GOOGLE_MCP_URL, type GoogleProvider } from "../sources/_shared/google/api";
 
-/** Google's MCP servers, for an account switched to them (`oauth.google_route`). */
-export const GOOGLE_MCP_URL: Record<GoogleProvider, string> = {
-  gmail: "https://gmailmcp.googleapis.com/mcp/v1",
-  "google-calendar": "https://calendarmcp.googleapis.com/mcp/v1",
-};
-
+/** A Google source an account can switch between Google's API and its MCP server (GOOGLE_API_URL lists them). */
 export function isGoogleProvider(provider: string): provider is GoogleProvider {
-  return provider === "gmail" || provider === "google-calendar";
+  return Object.hasOwn(GOOGLE_API_URL, provider);
 }
 
 /**
