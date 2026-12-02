@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Anthropic, RateLimited, createMessage, gatewayDenied, rejectedTool, streamMessage } from "../ai";
-import { ProviderUnavailable, clientFor, providerConfigured } from "./index";
+import { ProviderUnavailable, clientFor, providersConfigured } from "./index";
+import { makerOf } from "../capabilities/ai-registry";
 import { chatRound, chatBody, readChatStream } from "./openai";
 import { forgetSignatures, geminiBody, geminiRound, readGeminiStream } from "./gemini";
 import { parseArgs, plainTools } from "./shared";
@@ -22,6 +23,8 @@ const ref = (provider: Provider) => ({ provider, model: MODEL[provider] });
 const tool = (name: string): Anthropic.Tool => ({ name, description: `The ${name} tool`, input_schema: { type: "object", properties: { q: { type: "string" } } } });
 const params = (provider: Provider, extra: Partial<Anthropic.MessageCreateParamsNonStreaming> = {}): Anthropic.MessageCreateParamsNonStreaming => ({ model: MODEL[provider], max_tokens: 500, system: "You are Athena.", messages: [{ role: "user", content: "When do I fly?" }], tools: [tool("search_athena"), tool("list_todos")], ...extra });
 const far = () => Date.now() + 120_000;
+/** A maker's chat dialect, from its manifest. */
+const dialect = (p: string) => makerOf(p)?.dialect ?? {};
 
 let savedAnthropic: Record<string, string | undefined> = {};
 before(() => {
@@ -110,7 +113,7 @@ test("the request: system, tools, tool choice, effort and media in each provider
       { role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: "iVBOR" } }, { type: "document", title: "Receipt", source: { type: "base64", media_type: "application/pdf", data: "JVBER" } }, { type: "text", text: "What's this?", cache_control: { type: "ephemeral" } }] },
     ],
   } as Partial<Anthropic.MessageCreateParamsNonStreaming>);
-  const o = chatBody("openai", p, plainTools(p.tools), false);
+  const o = chatBody(dialect("openai"), p, plainTools(p.tools), false);
   assert.equal(o.reasoning_effort, "medium");
   assert.equal(o.max_completion_tokens, 500);
   assert.deepEqual(o.tool_choice, { type: "function", function: { name: "answer" } });
@@ -120,10 +123,10 @@ test("the request: system, tools, tool choice, effort and media in each provider
   assert.deepEqual(parts.map((x) => x.type), ["image_url", "file", "text"]);
   assert.equal((parts[0].image_url as { url: string }).url, "data:image/png;base64,iVBOR");
   // Meta has no effort and takes max_tokens; OpenRouter says it its own way.
-  const m = chatBody("meta", { ...p, model: MODEL.meta }, [], false);
+  const m = chatBody(dialect("meta"), { ...p, model: MODEL.meta }, [], false);
   assert.equal(m.reasoning_effort, undefined);
   assert.equal(m.max_tokens, 500);
-  assert.deepEqual(chatBody("openrouter", { ...p, model: MODEL.openrouter }, [], false).reasoning, { effort: "medium" });
+  assert.deepEqual(chatBody(dialect("openrouter"), { ...p, model: MODEL.openrouter }, [], false).reasoning, { effort: "medium" });
   // Gemini: a level for 3, a budget for 2.5, pictures and PDFs inline, the choice as a mode.
   const g = geminiBody({ ...p, model: MODEL.gemini }, plainTools(p.tools));
   assert.deepEqual((g.generationConfig as Record<string, unknown>).thinkingConfig, { thinkingLevel: "high" });
@@ -135,7 +138,7 @@ test("the request: system, tools, tool choice, effort and media in each provider
 
 test("web search and web fetch are offered to another provider as plain tools", () => {
   const p = params("openai", { tools: [tool("answer"), { type: "web_search_20250305", name: "web_search", max_uses: 3 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: 2 } as Anthropic.ToolUnion] });
-  const tools = (chatBody("openai", p, plainTools(p.tools), false).tools as Array<{ function: { name: string; parameters: { required: string[] } } }>).map((t) => [t.function.name, t.function.parameters.required]);
+  const tools = (chatBody(dialect("openai"), p, plainTools(p.tools), false).tools as Array<{ function: { name: string; parameters: { required: string[] } } }>).map((t) => [t.function.name, t.function.parameters.required]);
   assert.deepEqual(tools, [["answer", undefined], ["web_search", ["query"]], ["web_fetch", ["url"]]]);
 });
 
@@ -374,7 +377,7 @@ test("web_search runs as one small Claude call, its result blocks come back as C
     assert.match(told, /1\. Renew your passport — https:\/\/www\.gov\.uk\/renew-adult-passport/);
     assert.match(told, /three weeks \(https:\/\/www\.gov\.uk\/renew-adult-passport\)\./);
     // The next turn, from Ask's own messages, tells it the same.
-    const again = chatBody("openai", { ...p, messages: [...p.messages, { role: "assistant", content: got.content }, { role: "user", content: "And for a child?" }] }, plainTools(p.tools), false);
+    const again = chatBody(dialect("openai"), { ...p, messages: [...p.messages, { role: "assistant", content: got.content }, { role: "user", content: "And for a child?" }] }, plainTools(p.tools), false);
     assert.equal((again.messages as Array<{ role: string; content: string }>).find((m) => m.role === "tool")!.content, told);
   } finally {
     gw.restore();
@@ -469,21 +472,21 @@ test("streamed, a web search shows as server_tool_use the moment it starts, then
 
 // ---------- configuration and secrets ----------
 
-test("providerConfigured follows the injected variables, read fresh; clientFor won't build one that isn't", () => {
-  for (const p of PROVIDERS) assert.equal(providerConfigured(p), true);
+test("a maker is reachable while the gateway's variables are there, read fresh; a client for one that isn't fails when called", async () => {
+  for (const p of PROVIDERS) assert.equal((await providersConfigured())[p], true);
   const key = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try {
-    assert.equal(providerConfigured("gemini"), false);
-    assert.throws(() => clientFor(ref("gemini")), (e: unknown) => e instanceof ProviderUnavailable && e.provider === "gemini");
+    assert.equal((await providersConfigured()).gemini, false);
+    await assert.rejects(clientFor(ref("gemini")).messages.create(params("gemini")), (e: unknown) => e instanceof ProviderUnavailable && e.provider === "gemini");
     // Your own key with no gateway works too.
     process.env.GOOGLE_API_KEY = "own";
-    assert.equal(providerConfigured("gemini"), true);
+    assert.equal((await providersConfigured()).gemini, true);
   } finally {
     process.env.GEMINI_API_KEY = key;
     delete process.env.GOOGLE_API_KEY;
   }
-  assert.equal(providerConfigured("anthropic"), false);
+  assert.equal((await providersConfigured()).anthropic, false);
 });
 
 test("a key rewritten while the process lives is the one the next call sends", async () => {

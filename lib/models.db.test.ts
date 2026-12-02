@@ -49,7 +49,7 @@ beforeEach(async () => {
   await qRaw(`DELETE FROM ask_threads`);
   await qRaw(`DELETE FROM settings WHERE key IN ('ai_models', 'ai_gateway_models')`);
   // The gateway's list: the snapshot, held as if just read, so nothing goes to the network.
-  const { forgetCatalogue, SNAPSHOT } = await import("./model-catalogue");
+  const { forgetGatewayList: forgetCatalogue, SNAPSHOT } = await import("../sources/netlify-ai/models");
   forgetCatalogue({ ...SNAPSHOT, fetched_at: new Date().toISOString() });
 });
 after(async () => {
@@ -340,7 +340,8 @@ test("used: a background job calls its model, and falls back once when it fails"
 test("a hidden choice stays valid and runs; effective offers the newer one and flags a withdrawn one", { skip }, async () => {
   const call = await routes();
   const { resolveThinkModel, jobMessage } = await import("./models");
-  const { forgetCatalogue, SNAPSHOT, shownModels } = await import("./model-catalogue");
+  const { shownModels } = await import("./model-catalogue");
+  const { forgetGatewayList: forgetCatalogue, SNAPSHOT } = await import("../sources/netlify-ai/models");
   const OLD_OPUS = { provider: "anthropic", model: "claude-opus-4-8" } as const;
   const SNAP_HAIKU = { provider: "anthropic", model: "claude-haiku-4-5-20251001" } as const;
   const OLD_SONNET = { provider: "anthropic", model: "claude-sonnet-4-6" } as const;

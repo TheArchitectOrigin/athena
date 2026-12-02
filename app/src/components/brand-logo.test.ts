@@ -40,8 +40,8 @@ test("every preset has a mark or an explicit fallback, never both", () => {
 
 test("a fallback names a real preset whose category icon exists", () => {
   for (const id of ICON_FALLBACK) {
-    const p = CONNECTOR_PRESETS.find((x) => x.id === id);
-    assert.ok(p, `${id} isn't a preset`);
+    const p = CONNECTOR_PRESETS.find((x) => x.id === id) ?? SOURCE_MANIFESTS.find((x) => x.id === id);
+    assert.ok(p, `${id} isn't a preset or a source`);
     assert.ok(p.icon in icons, `${id}: no icon "${p.icon}"`);
   }
 });
