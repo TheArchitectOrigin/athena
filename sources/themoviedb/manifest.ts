@@ -7,7 +7,7 @@ import type { ArtMeta } from "../../lib/capabilities/art";
 export default defineSource({
   id: "themoviedb",
   label: "TMDB",
-  tagline: "Film and show posters and details, with your key",
+  tagline: "Film and show posters and details, with your own key",
   icon: "film",
   category: "other",
   order: 31_200,
@@ -24,8 +24,8 @@ export default defineSource({
     keyGuide: {
       steps: [
         { title: "Make a free account at TMDB", open: "https://www.themoviedb.org/settings/api" },
-        { title: "Under Settings, then API, copy the API key." },
-        { title: "Paste it here.", fields: "key" },
+        { title: "Copy the API key under Settings, then API" },
+        { title: "Paste the key here", fields: "key" },
       ],
     },
   },

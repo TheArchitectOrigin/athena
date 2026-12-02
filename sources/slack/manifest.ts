@@ -5,7 +5,7 @@ import { slackChat, slackDrafts } from "./chat";
 export default defineSource({
   id: "slack",
   label: "Slack",
-  tagline: "Search channels and read threads",
+  tagline: "Channels and threads",
   icon: "inbox",
   category: "chat",
   order: 40,

@@ -7,7 +7,7 @@ import { isNotionUrl, notionPreview } from "./preview";
 export default defineSource({
   id: "notion",
   label: "Notion",
-  tagline: "Search and read pages and databases",
+  tagline: "Pages and databases",
   icon: "library",
   category: "docs",
   order: 60,

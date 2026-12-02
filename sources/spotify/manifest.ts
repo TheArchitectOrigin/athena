@@ -45,6 +45,6 @@ export default defineSource({
     },
   },
   help: "Make a Spotify app once, free. Your account needs Premium. At developer.spotify.com/dashboard choose Create app, name it Athena, paste the redirect URI above and tick Web API. Copy the Client ID, and the Client secret from Settings. Spotify keeps only your last 50 plays, so set your Life log to run every few hours.",
-  app: { clientGuide: { minutes: 2, steps: [{ title: "Make a Spotify app", sub: "Name it Athena, paste this as the redirect URI and tick Web API.", open: "https://developer.spotify.com/dashboard/create", copy: "redirect" }, { title: "Paste the Client ID and Client secret", sub: "Both are under the app's Settings.", fields: "both" }], heads_up: "Spotify only lets apps in for Premium accounts." } },
+  app: { clientGuide: { minutes: 2, steps: [{ title: "Make a Spotify app", sub: "Name it Athena, paste this as the redirect URI and tick Web API.", open: "https://developer.spotify.com/dashboard/create", copy: "redirect" }, { title: "Paste the client ID and secret", sub: "Both are under the app's Settings.", fields: "both" }], heads_up: "Spotify only lets apps in for Premium accounts." } },
   embeds: [{ provider: "spotify", name: "Spotify", kind: "audio", mark: "#1db954", frames: ["https://open.spotify.com"], read: spotify }],
 });

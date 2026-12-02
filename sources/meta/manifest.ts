@@ -6,7 +6,7 @@ import { models } from "./models";
 export default defineSource({
   id: "meta",
   label: "Meta",
-  tagline: "Meta's models, with your own key",
+  tagline: "Llama models, with your own key",
   icon: "sparkle",
   category: "other",
   order: 30_400,

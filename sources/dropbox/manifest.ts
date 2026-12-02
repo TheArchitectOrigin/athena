@@ -4,7 +4,7 @@ import { defineSource } from "../../lib/sources/types";
 export default defineSource({
   id: "dropbox",
   label: "Dropbox",
-  tagline: "Search and read your files",
+  tagline: "Your files",
   icon: "folder",
   category: "docs",
   order: 340,

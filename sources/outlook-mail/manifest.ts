@@ -7,7 +7,7 @@ import { MICROSOFT_CLIENT_GUIDE } from "../_shared/microsoft/setup";
 export default defineSource({
   id: "outlook-mail",
   label: "Outlook",
-  tagline: "Search and read your email",
+  tagline: "Your email",
   icon: "mail",
   category: "email-calendar",
   order: 470,

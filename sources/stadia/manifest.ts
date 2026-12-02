@@ -21,8 +21,8 @@ export default defineSource({
     keyGuide: {
       steps: [
         { title: "Make a free account at Stadia Maps", open: "https://client.stadiamaps.com/signup/" },
-        { title: "Create an API key and copy it." },
-        { title: "Paste it here.", fields: "key" },
+        { title: "Make an API key and copy it" },
+        { title: "Paste the key here", fields: "key" },
       ],
     },
   },

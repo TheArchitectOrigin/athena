@@ -21,8 +21,8 @@ export default defineSource({
     keyGuide: {
       steps: [
         { title: "Make a free account at MapTiler", open: "https://cloud.maptiler.com/auth/widget?next=https://cloud.maptiler.com/account/keys/&mode=signup" },
-        { title: "Copy the key on the API keys page." },
-        { title: "Paste it here.", fields: "key" },
+        { title: "Copy the key on the API keys page" },
+        { title: "Paste the key here", fields: "key" },
       ],
     },
   },

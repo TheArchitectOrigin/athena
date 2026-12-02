@@ -33,7 +33,7 @@ export default defineSource({
       id: "address",
       kind: "text",
       label: "Address",
-      help: "Where your Ollama server answers. Athena runs on Netlify, so the server has to be reachable from the internet, not just on your home network.",
+      help: "Where your Ollama server answers. Athena runs on Netlify, so the server has to be reachable from the internet, not only on your home network.",
       placeholder: "https://ollama.example.com",
       required: true,
     },

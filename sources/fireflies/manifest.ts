@@ -36,5 +36,5 @@ export default defineSource({
     "fireflies_fetch",
   ],
   recipes: ["calendar-meetings", "custom"],
-  help: "Signs in with your Fireflies account. Or paste an API key from Settings > Developer settings.",
+  help: "Signs in with your Fireflies account. Or paste an API key from Settings, then Developer settings.",
 });

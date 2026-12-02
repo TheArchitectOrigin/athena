@@ -45,5 +45,5 @@ export default defineSource({
   aliases: ["habits", "routines", "recurring tasks"],
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your routines",
-  help: "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist → Settings → Integrations → Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day.",
+  help: "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist's Settings, then Integrations, then Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day.",
 });

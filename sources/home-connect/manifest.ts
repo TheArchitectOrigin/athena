@@ -29,8 +29,8 @@ export default defineSource({
   readTools: ["appliances"],
   recipes: ["home", "custom"],
   saves: [
-    { title: "Each finished programme", sub: "On the day it ended: which appliance, which programme and how long." },
-    { title: "What each appliance is doing", sub: "On the House page, as of the last look." },
+    { title: "Each finished programme", sub: "On the day it ended: which appliance, which programme and how long" },
+    { title: "What each appliance is doing", sub: "On the House page, as of the last look" },
   ],
   savesTo: "Days and House",
   setup: {
@@ -39,7 +39,7 @@ export default defineSource({
       { title: "Sign in at developer.home-connect.com", sub: "Make a free developer account with the same email as your Home Connect app.", open: "https://developer.home-connect.com/" },
       { title: "Register an application", sub: "Under Applications, choose Register Application. Name it Athena, pick Authorization Code Grant Flow, and paste this address as the Redirect URI.", open: "https://developer.home-connect.com/applications/add", copyRedirect: true },
     ],
-    paste: { title: "Paste its Client ID and Client Secret here", sub: "From the application's page. Then sign in with your Home Connect account." },
+    paste: { title: "Paste the client ID and secret here", sub: "From the application's page. Then sign in with your Home Connect account." },
   },
   help: "Once Home reads it, Athena looks at your appliances every 15 minutes and never starts, stops or changes one: it asks Home Connect only for permission to see them. A programme's start and end are known to the nearest look. What your appliances do shows when you're home, so Athena encrypts it and shows it only to you: on Days, on the House page, and to Ask when you ask about an appliance.",
   app: { noMark: true },

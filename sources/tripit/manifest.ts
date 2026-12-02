@@ -39,7 +39,7 @@ export default defineSource({
     steps: [
       { title: "Make a TripIt app", sub: "Sign in with your TripIt account and create an app called Athena. Any website address works.", open: "https://www.tripit.com/developer" },
     ],
-    paste: { title: "Paste its API key and secret", sub: "TripIt shows both once the app is made." },
+    paste: { title: "Paste the API key and secret here", sub: "TripIt shows both once the app is made." },
     heads_up: "Athena copies your trips into Trips. It never changes anything in TripIt.",
   },
 });

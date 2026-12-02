@@ -8,7 +8,7 @@ export const PLEX_DIRECTORY_URL = "https://clients.plex.tv";
 export default defineSource({
   id: "plex",
   label: "Plex",
-  tagline: "What you watch on your Plex server",
+  tagline: "What you watch on your server",
   icon: "tv",
   category: "entertainment",
   order: 690,
@@ -35,7 +35,7 @@ export default defineSource({
       { title: "Get Info, then View XML", sub: "From the ⋯ menu. A page of code opens in a new tab." },
       { title: "Copy that page's address", sub: "All of it, from the address bar. Athena finds your key in it." },
     ],
-    paste: { title: "Paste it here" },
+    paste: { title: "Paste the address here" },
     heads_up: `${REACHABLE} In Plex, Settings, then Remote Access should say Fully accessible outside your network.`,
   },
   // keyShape: the whole View XML address works too: Athena takes the token out of it.

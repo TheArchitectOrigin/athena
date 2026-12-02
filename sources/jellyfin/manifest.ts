@@ -5,7 +5,7 @@ import { REACHABLE, WATCHED } from "../_shared/copy";
 export default defineSource({
   id: "jellyfin",
   label: "Jellyfin",
-  tagline: "What you watch on your Jellyfin server",
+  tagline: "What you watch on your server",
   icon: "tv",
   category: "entertainment",
   order: 700,
@@ -33,7 +33,7 @@ export default defineSource({
       { title: "Open your Jellyfin dashboard", sub: "Signed in as an administrator: Dashboard, then API Keys." },
       { title: "Make a key called Athena", sub: "Choose +, type Athena and copy the key it shows." },
     ],
-    paste: { title: "Paste it here" },
+    paste: { title: "Paste the key here" },
     heads_up: "Athena reads only what the server's administrator watches. Anyone else on your server stays private.",
   },
   app: { keyShape: { test: /^[a-f0-9]{32}$/i, hint: "Jellyfin keys are 32 letters and numbers." } },

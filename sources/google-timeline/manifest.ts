@@ -6,7 +6,7 @@ import { defineSource } from "../../lib/sources/types";
 export default defineSource({
   id: "google-timeline",
   label: "Google Maps Timeline",
-  tagline: "Import a file from your phone",
+  tagline: "Where you've been, from a file",
   icon: "pin",
   category: "travel",
   order: 755,

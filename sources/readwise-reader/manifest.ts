@@ -9,7 +9,7 @@ export const READWISE_MCP_SCOPE = "read";
 export default defineSource({
   id: "readwise-reader",
   label: "Readwise Reader",
-  tagline: "Search what you saved to read",
+  tagline: "What you saved to read",
   icon: "library",
   category: "entertainment",
   order: 660,

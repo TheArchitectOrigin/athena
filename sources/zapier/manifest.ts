@@ -6,7 +6,7 @@ import { defineSource } from "../../lib/sources/types";
 export default defineSource({
   id: "zapier",
   label: "Zapier",
-  tagline: "Read actions you set up in Zapier",
+  tagline: "The read actions you set up",
   icon: "loop",
   category: "automation",
   order: 440,

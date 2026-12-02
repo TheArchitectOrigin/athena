@@ -31,5 +31,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your sleep and workouts",
   help: `Make a Polar app once at admin.polaraccesslink.com. Athena reads your workouts and sleep, and counts your steps. ${SEALED}`,
-  app: { clientGuide: { minutes: 3, steps: [{ title: "Make a Polar app", sub: "Sign in with your Polar Flow account and choose Create client. Name it Athena and paste this as the callback URL.", open: "https://admin.polaraccesslink.com/", copy: "redirect" }, { title: "Paste the Client ID and Secret", sub: "Both are on the app's page once it's made.", fields: "both" }], heads_up: "Polar only shares workouts from the day you connect onwards." }, noMark: true },
+  app: { clientGuide: { minutes: 3, steps: [{ title: "Make a Polar app", sub: "Sign in with your Polar Flow account and choose Create client. Name it Athena and paste this as the callback URL.", open: "https://admin.polaraccesslink.com/", copy: "redirect" }, { title: "Paste the client ID and secret", sub: "Both are on the app's page once it's made.", fields: "both" }], heads_up: "Polar only shares workouts from the day you connect onwards." }, noMark: true },
 });

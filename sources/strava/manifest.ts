@@ -30,5 +30,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your workouts",
   help: `Make a Strava app once at strava.com/settings/api. You need a Strava subscription for that. Athena reads your activities, private ones too, and never posts. ${SEALED}`,
-  app: { clientGuide: { minutes: 2, steps: [{ title: "Make a Strava app", sub: "Name it Athena. Category and website can be anything. Paste this under Authorization Callback Domain.", open: "https://www.strava.com/settings/api", copy: "host" }, { title: "Paste the Client ID and Client Secret", sub: "Both are on the same page once the app is made.", fields: "both" }], heads_up: "Strava only lets you make an app if you have a Strava subscription." }, terms: "By connecting, you accept Strava's API terms for personal use." },
+  app: { clientGuide: { minutes: 2, steps: [{ title: "Make a Strava app", sub: "Name it Athena. Category and website can be anything. Paste this under Authorization Callback Domain.", open: "https://www.strava.com/settings/api", copy: "host" }, { title: "Paste the client ID and secret", sub: "Both are on the same page once the app is made.", fields: "both" }], heads_up: "Strava only lets you make an app if you have a Strava subscription." }, terms: "By connecting, you accept Strava's API terms for personal use." },
 });

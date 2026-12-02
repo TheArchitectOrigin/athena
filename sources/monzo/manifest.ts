@@ -35,7 +35,7 @@ export default defineSource({
       { title: "Sign in at developers.monzo.com", sub: "With the email on your Monzo account. Monzo sends a link to it.", open: "https://developers.monzo.com/" },
       { title: "Make a new OAuth client", sub: "Name it Athena, set Confidentiality to Confidential, and paste this redirect URL.", copyRedirect: true },
     ],
-    paste: { title: "Paste the client ID and secret", sub: "Then sign in. Monzo asks you to approve Athena in the Monzo app." },
+    paste: { title: "Paste the client ID and secret here", sub: "Then sign in. Monzo asks you to approve Athena in the Monzo app." },
     heads_up: "For your full history: approve Athena in the Monzo app, turn on Home (or add Monzo to it), then press Run now within 5 minutes. Monzo only shares older payments in those 5 minutes; after that it shares the last 90 days. Monzo also asks you to sign in again every 90 days, and Athena reminds you when it's time.",
   },
   help: MONEY_SEALED,

@@ -6,7 +6,7 @@ import { FASTMAIL_DRAFT_MARKER, FASTMAIL_SESSION_URL } from "./preset";
 export default defineSource({
   id: "fastmail",
   label: "Fastmail",
-  tagline: "Search and read your email",
+  tagline: "Your email",
   icon: "mail",
   category: "email-calendar",
   order: 490,

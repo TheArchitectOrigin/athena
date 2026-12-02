@@ -7,7 +7,7 @@ import { googleClientGuide } from "../_shared/google/setup";
 export default defineSource({
   id: "gmail",
   label: "Gmail",
-  tagline: "Search and read your email",
+  tagline: "Your email",
   icon: "mail",
   category: "email-calendar",
   order: 0,

@@ -63,12 +63,12 @@ export function chessUsername(raw: string, hosts: string[], prefix: RegExp, serv
     try {
       url = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
     } catch {
-      throw new AthenaInputError(`That isn't a ${service} username. Type just the name you sign in with.`);
+      throw new AthenaInputError(`That isn't a ${service} username. Type only the name you sign in with.`);
     }
-    if (!hosts.includes(url.hostname.toLowerCase())) throw new AthenaInputError(`That isn't a ${service} address. Type just your ${service} username.`);
+    if (!hosts.includes(url.hostname.toLowerCase())) throw new AthenaInputError(`That isn't a ${service} address. Type only your ${service} username.`);
     v = url.pathname.replace(prefix, "").split("/")[0] ?? "";
   }
-  if (!shape.test(v)) throw new AthenaInputError(`That isn't a ${service} username. Type just the name you sign in with.`);
+  if (!shape.test(v)) throw new AthenaInputError(`That isn't a ${service} username. Type only the name you sign in with.`);
   return v;
 }
 

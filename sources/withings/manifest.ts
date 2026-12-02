@@ -30,5 +30,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your sleep, weight and steps",
   help: `Make a Withings app once at developer.withings.com/dashboard. Athena reads your weight and body measures, daily activity and sleep. ${SEALED}`,
-  app: { clientGuide: { minutes: 3, steps: [{ title: "Make a Withings app", sub: "Choose Create an application, then Public API. Name it Athena and paste this as the callback URL.", open: "https://developer.withings.com/dashboard/", copy: "redirect" }, { title: "Paste the Client ID and Secret", fields: "both" }] }, noMark: true },
+  app: { clientGuide: { minutes: 3, steps: [{ title: "Make a Withings app", sub: "Choose Create an application, then Public API. Name it Athena and paste this as the callback URL.", open: "https://developer.withings.com/dashboard/", copy: "redirect" }, { title: "Paste the client ID and secret", fields: "both" }] }, noMark: true },
 });

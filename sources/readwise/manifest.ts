@@ -24,6 +24,6 @@ export default defineSource({
   // What reached Readwise since the last run, whichever day it was highlighted (a late Kindle sync counts).
   glance: { tools: ["list_highlights"], args: { by: "added", text: false } },
   activity: "how many highlights you made",
-  help: "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, never the highlights themselves.",
-  app: { keyGuide: { steps: [{ title: "Copy your access token", sub: "If the page shows none, choose Get Access Token.", open: "https://readwise.io/access_token" }], heads_up: "Your days name the books you highlighted, never the highlights. Ask can still search them for you." }, keyShape: { test: /^[A-Za-z0-9]{30,80}$/, hint: "A Readwise token is one long run of letters and numbers." } },
+  help: "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, not the highlights themselves.",
+  app: { keyGuide: { steps: [{ title: "Copy your access token", sub: "If the page shows none, choose Get Access Token.", open: "https://readwise.io/access_token" }], heads_up: "Your days name the books you highlighted, not the highlights. Ask can still search them for you." }, keyShape: { test: /^[A-Za-z0-9]{30,80}$/, hint: "A Readwise token is one long run of letters and numbers." } },
 });

@@ -33,5 +33,5 @@ export default defineSource({
     "list_branches",
   ],
   recipes: ["custom"],
-  help: "Signs in with your Supabase account. Pick the organization your project is in. Athena connects in Supabase's read-only mode.",
+  help: "Signs in with your Supabase account. Pick the organisation your project is in. Athena connects in Supabase's read-only mode.",
 });

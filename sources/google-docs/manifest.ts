@@ -7,7 +7,7 @@ import { googleClientGuide } from "../_shared/google/setup";
 export default defineSource({
   id: "google-docs",
   label: "Google Docs",
-  tagline: "Send notes to new docs",
+  tagline: "Notes you send, as new docs",
   icon: "note",
   category: "docs",
   order: 870,

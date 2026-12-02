@@ -33,5 +33,5 @@ export default defineSource({
   ],
   recipes: ["calendar-meetings", "custom"],
   ask: { tools: ["search_meetings", "get_meetings", "search_transcripts", "get_meeting_transcript", "list_meetings"], kind: "meeting" },
-  help: "Meeting notes and transcripts. Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs.",
+  help: "Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs.",
 });

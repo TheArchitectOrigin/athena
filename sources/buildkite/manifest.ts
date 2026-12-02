@@ -31,5 +31,5 @@ export default defineSource({
     "get_failed_executions",
   ],
   recipes: ["custom"],
-  help: "Signs in with your Buildkite account. Pick your organization when asked. Athena connects in read-only mode.",
+  help: "Signs in with your Buildkite account. Pick your organisation when asked. Athena connects in read-only mode.",
 });

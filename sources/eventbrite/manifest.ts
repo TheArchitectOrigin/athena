@@ -27,7 +27,7 @@ export default defineSource({
     minutes: 3,
     steps: [
       { title: "Open Eventbrite's API keys page", sub: "Sign in with the account you buy tickets with.", open: "https://www.eventbrite.com/platform/api-keys" },
-      { title: "Create an API key", sub: "Fill in the short form; any app name and website will do. Then open the key." },
+      { title: "Make an API key", sub: "Fill in the short form; any app name and website will do. Then open the key." },
     ],
     paste: { title: "Paste the private token here", sub: "Not the API key or client secret: the one labelled Private token." },
     heads_up: "Eventbrite's private token works for your whole account, so keep it to yourself. Athena only reads your ticket orders, and never buys, cancels or changes anything.",
@@ -36,5 +36,5 @@ export default defineSource({
   // Events that happened since: an order bought today for next month is not a day's activity.
   glance: { tools: ["list_orders"], args: { when: "past" } },
   activity: "the events you went to",
-  help: "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never reads the price, your address or anything about other guests.",
+  help: "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never keeps the price, your address or anything about other guests.",
 });
