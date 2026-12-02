@@ -9,7 +9,7 @@
  *
  * Pure: types and checks, no I/O.
  */
-import type { EntryInput } from "../days";
+import type { EntryInput } from "../day-types";
 
 export interface HabitsMeta {
   /** It can say a habit was skipped or missed (count 0), not only done. */

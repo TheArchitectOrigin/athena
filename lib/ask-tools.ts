@@ -46,7 +46,8 @@ import { workSources } from "./capabilities/work";
 import { dayOf, projectDetail } from "./work-stats";
 
 /** What a ref can point at. The first six are the answer's old kinds; goal, trip and purchase open their sheets; watch is a Watch & read title. */
-export type CiteKind = "note" | "person" | "todo" | "record" | "day" | "saved" | "goal" | "trip" | "purchase" | "recipe" | "watch" | "work";
+export type { CiteKind } from "./answer-text";
+import type { CiteKind } from "./answer-text";
 
 /** Registers a record a tool returned and gives back its ref ("trip:<id>"). */
 export type Cite = (kind: CiteKind, id: string, title: string, date?: string | null) => string;

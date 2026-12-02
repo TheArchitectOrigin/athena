@@ -112,7 +112,7 @@ export const NEUTRAL: RegionPack = {
     vehicleTax: "vehicle tax",
     localTax: "property tax",
     doctor: "doctor",
-    insurer: "Allianz",
+    insurer: "Northfield Insurance",
     office: "Passport office",
     vehicleAgency: "Vehicle registry",
     vehicleRenewals: "vehicle inspection and tax",

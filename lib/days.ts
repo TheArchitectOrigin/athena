@@ -75,23 +75,8 @@ export { touchDays } from "./day-touch";
 // ---------- Reading what a writer sends ----------
 
 /** One entry as a writer gives it: the run's athena_day_entry, an import, the conversion. */
-export interface EntryInput {
-  kind: DayEntryKind;
-  source: string;
-  /** The source's own id for the item, stable across runs. */
-  external_id: string;
-  title: string;
-  subtitle?: string;
-  at?: string;
-  url?: string;
-  rating?: number;
-  count?: number;
-  minutes?: number;
-  group?: string;
-  note?: string;
-  /** Plays per local hour, 0-23 (lib/day-hours.ts), for a listened entry whose source gives play times. */
-  hours?: number[];
-}
+export type { EntryInput } from "./day-types";
+import type { EntryInput } from "./day-types";
 
 export const MAX_ENTRIES_PER_WRITE = 500;
 /** The collection converted Life log notes' entries carry (lib/days-convert.ts): a source's own entry for the same thing takes over from them. */

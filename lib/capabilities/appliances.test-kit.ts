@@ -7,11 +7,12 @@
  * The kit uses the test file's own network stub (fixtures() and refused() set what it answers) and adds a guard:
  * a call to any host the manifest doesn't list fails the test.
  */
+import type { AppliancesImplementation } from "./appliances.server";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../connectors";
 import type { SourceManifest } from "../sources/types";
-import { applianceSnapshotProblem, appliancesCapabilityProblems, type ApplianceSnapshot, type AppliancesImplementation } from "./appliances";
+import { applianceSnapshotProblem, appliancesCapabilityProblems, type ApplianceSnapshot } from "./appliances";
 
 export interface AppliancesContractFixtures {
   manifest: Pick<SourceManifest, "id" | "hosts" | "connections" | "capabilities">;
