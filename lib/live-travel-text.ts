@@ -11,65 +11,32 @@
  *   card:     a chip, "12 min late" and "Platform 4"
  */
 
-import { zonedParts } from "./dates";
 import { bookingLine, bookingPush, bookingStart, type BookingLike } from "./trip-text";
-import { crsFor, stationName } from "./stations";
+import type { DeparturesCapability, LineStatus, TrainStatus } from "./capabilities/transit";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { storageKeyOf } from "./sources/types";
 
-/** Where a train is, from the departure board at the station it leaves from. */
-export interface TrainStatus {
-  /** The station it leaves from, and the one the booking is to (when known). */
-  from: string;
-  to: string | null;
-  /** "07:10", the booked time. */
-  scheduled: string;
-  /** "07:22" when the board expects it later; null when on time, cancelled or unknown. */
-  expected: string | null;
-  /** Minutes late (0 when on time). */
-  late: number;
-  state: "on_time" | "late" | "delayed" | "cancelled";
-  platform: string | null;
-  /** Where the booking goes: "Bristol Temple Meads". */
-  destination: string;
-  /** National Rail's reason for a delay or cancellation, when it gives one. */
-  reason: string | null;
-  /** When the board was read (ISO). */
-  checked_at: string;
-}
-
-/** A TfL line that isn't running normally. */
-export interface LineStatus {
-  id: string;
-  /** "Elizabeth line", "DLR". */
-  name: string;
-  /** TfL's severity: 10 is Good Service; lower is worse. */
-  severity: number;
-  /** TfL's words, as said: "part suspended", "minor delays". */
-  description: string;
-  reason: string | null;
-}
+export type { LineLevel, LineStatus, TrainStatus } from "./capabilities/transit";
 
 /** Live times only make sense this close to leaving: the boards show about this far ahead. */
 export const LIVE_AHEAD_MINUTES = 180;
 /** And for a little while after, in case it's late. */
 export const LIVE_AFTER_MINUTES = 30;
 
-/** Bookings that get live times: a train in Great Britain, not cancelled, leaving within the next 3 hours (or just gone). */
+/**
+ * Bookings that may get live times: a train, not cancelled, leaving within the next 3 hours (or just gone). Whether a
+ * departure board covers where it leaves from is the driver's question (netlify/lib/live-travel.ts).
+ */
 export function liveCandidate(b: BookingLike, now: Date): boolean {
   if (b.kind !== "train" || b.status === "cancelled" || b.archived_at || !b.starts_at) return false;
-  if (b.start_tz && b.start_tz !== "Europe/London") return false;
   const at = Date.parse(typeof b.starts_at === "string" ? b.starts_at : b.starts_at.toISOString());
   return at >= now.getTime() - LIVE_AFTER_MINUTES * 60_000 && at <= now.getTime() + LIVE_AHEAD_MINUTES * 60_000;
 }
 
-/** The station codes a train booking runs between, from its place (then its city) names. */
-export function bookingStations(b: Pick<BookingLike, "start_place" | "start_city" | "end_place" | "end_city">): { from: string | null; to: string | null } {
-  return { from: crsFor(b.start_place) ?? crsFor(b.start_city), to: crsFor(b.end_place) ?? crsFor(b.end_city) };
-}
-
-/** The booked departure as the board shows it: "07:10", UK time. */
-export function boardTime(b: BookingLike): string | null {
-  if (!b.starts_at) return null;
-  return zonedParts(new Date(typeof b.starts_at === "string" ? b.starts_at : b.starts_at.toISOString()), "Europe/London").time;
+/** The board's name for a card's tooltip ("National Rail"), from its manifest; "Live departures" when it isn't known. */
+export function boardSourceName(source: string | undefined): string {
+  const cap = SOURCE_MANIFESTS.find((m) => storageKeyOf(m.id) === source)?.capabilities["transit.departures"] as DeparturesCapability | undefined;
+  return cap?.name ?? "Live departures";
 }
 
 /** "on time", "12 min late", "delayed", "cancelled". */
@@ -96,11 +63,6 @@ export function trainLiveLine(s: TrainStatus): string {
   return `${s.scheduled} to ${s.destination}: ${statusPhrase(s)}`;
 }
 
-/** The booking's own name for where it's going, else the board's. */
-export function destinationName(b: Pick<BookingLike, "end_place" | "end_city">, to: string | null, board: string | null): string {
-  return (to && stationName(to)) || b.end_place.trim() || board || b.end_city.trim() || "";
-}
-
 /**
  * The 30-minute push for a train with live times: the status first, then
  * what you need at the door. Without them, the push as it was (trip-text's bookingPush).
@@ -114,7 +76,7 @@ export function trainPush(b: BookingLike, status: TrainStatus | null, ownerTz?: 
 
 /** The briefing's line for a train today with live times: "07:10 London Paddington to Bristol Temple Meads: 12 min late, platform 4, ref TL4K88QW". */
 export function trainBriefingLine(b: BookingLike, s: TrainStatus): string {
-  const from = stationName(s.from) ?? (bookingStart(b).place || s.from);
+  const from = s.from_name || bookingStart(b).place || s.from;
   return `${s.scheduled} ${from} to ${s.destination}: ${statusPhrase(s)}${b.reference ? `, ref ${b.reference}` : ""}`;
 }
 
@@ -142,6 +104,8 @@ export interface TrainStatusReportDeps {
   tz: string;
   /** Which halves have keys (netlify/lib/live-travel.ts liveTravelConfigured). */
   on: { trains: boolean; lines: boolean };
+  /** The board a booking would be read from ("National Rail"), or null when none covers where it leaves. */
+  board?: (b: BookingLike) => Promise<string | null>;
   /** A booking's live status, or null. */
   lookup: (b: BookingLike) => Promise<TrainStatus | null>;
   /** The owner's lines that aren't on Good Service. */
@@ -157,11 +121,14 @@ export async function trainStatusReport(trains: Array<BookingLike & { id?: strin
   const rows = await Promise.all(
     trains.map(async (b) => {
       const live = d.on.trains ? await d.lookup(b).catch(() => null) : null;
+      const board = d.on.trains && !live && liveCandidate(b, d.now) ? await (d.board?.(b) ?? Promise.resolve(null)).catch(() => null) : null;
       const why = !d.on.trains
-        ? "Live train times aren't switched on (no Rail Data Marketplace key)."
+        ? "Live train times aren't switched on (no departure board key in Sources)."
         : !liveCandidate(b, d.now)
           ? "Live times show from 3 hours before it leaves."
-          : "National Rail has nothing on it right now.";
+          : board
+            ? `${board} has nothing on it right now.`
+            : "No departure board in Sources covers the station it leaves from.";
       return {
         booking_id: b.id ?? null,
         train: bookingLine(b, d.today, d.tz),
@@ -173,6 +140,6 @@ export async function trainStatusReport(trains: Array<BookingLike & { id?: strin
   return {
     trains: rows,
     ...(rows.length ? {} : { trains_note: "No train bookings in the next 24 hours." }),
-    ...(d.on.lines ? { lines_not_good: lines } : { lines_note: "Tube line status isn't switched on (no TfL key)." }),
+    ...(d.on.lines ? { lines_not_good: lines } : { lines_note: "Line status isn't switched on (no key for it in Sources)." }),
   };
 }

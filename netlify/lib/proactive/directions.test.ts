@@ -1,8 +1,13 @@
-// Leave by's live directions: TfL in London, Google Routes elsewhere, the estimate otherwise; cached 10 minutes.
+// Leave by's live directions: the registry's planners (TfL in London, Google Routes elsewhere), a planner that covers
+// the place before a global one, the estimate otherwise; a free planner cached 10 minutes, a billed one per event.
 // Run: npx tsx --test netlify/lib/proactive/directions.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { liveRoute, readGoogle, readTfl, type Route, type RouteDeps } from "./directions";
+import { journeyPlanners, liveRoute, type Route, type RouteDeps } from "./directions";
+import { readTfl } from "../../../sources/tfl/api";
+import { readGoogle } from "../../../sources/google-routes/api";
+import type { RouteImplementation } from "../../../lib/capabilities/transit";
+import { registered } from "../capability-offers";
 
 const islington = { lat: 51.5362, lng: -0.1033 };
 const kingsCross = { lat: 51.5354, lng: -0.1246 };
@@ -48,7 +53,7 @@ test("elsewhere: Google Routes, transit then walking, key in a header", async ()
   ]);
   const env = (k: string) => ({ ATHENA_TFL_KEY: "tfl-key", ATHENA_GOOGLE_ROUTES_KEY: "g-key" })[k];
   const r = await liveRoute(bristol, clifton, arrive, "e2", { fetch: f, now, env, cache: memCache() });
-  assert.deepEqual(r, { minutes: 26, mode: "walk", source: "google" });
+  assert.deepEqual(r, { minutes: 26, mode: "walk", source: "google_routes" });
   assert.equal(calls.length, 2);
   const h = calls[0].init!.headers as Record<string, string>;
   assert.equal(h["X-Goog-Api-Key"], "g-key");
@@ -84,7 +89,7 @@ test("one call per event per 10 minutes", async () => {
 test("reading the answers", () => {
   assert.equal(readTfl({}), null);
   assert.equal(readGoogle({ routes: [] }, "transit"), null);
-  assert.deepEqual(readGoogle({ routes: [{ duration: "59s" }] }, "transit"), { minutes: 1, mode: "transit", source: "google" });
+  assert.deepEqual(readGoogle({ routes: [{ duration: "59s" }] }, "transit"), { minutes: 1, mode: "transit", source: "google_routes" });
 });
 
 // ---------- keys from Sources (travel-key.ts) ----------
@@ -112,7 +117,7 @@ test("a key pasted into Sources is used before the environment's, for TfL and fo
   assert.deepEqual(await liveRoute(islington, kingsCross, arrive, "s1", { fetch: t.f, now, env, stored, cache: memCache() }), { minutes: 18, mode: "transit", source: "tfl" });
   assert.equal(new URL(t.calls[0].url).searchParams.get("app_key"), STORED_TFL);
   const g = stub([{ match: /"travelMode":"TRANSIT"/, body: { routes: [{ duration: "900s" }] } }]);
-  assert.deepEqual(await liveRoute(bristol, clifton, arrive, "s2", { fetch: g.f, now, env, stored, cache: memCache() }), { minutes: 15, mode: "transit", source: "google" });
+  assert.deepEqual(await liveRoute(bristol, clifton, arrive, "s2", { fetch: g.f, now, env, stored, cache: memCache() }), { minutes: 15, mode: "transit", source: "google_routes" });
   assert.equal((g.calls[0].init?.headers as Record<string, string>)["X-Goog-Api-Key"], STORED_GOOGLE);
 });
 
@@ -156,7 +161,7 @@ test("a drive goes to Google with traffic, even in London with TfL; with no Goog
   const { f, calls } = stub([{ match: /"travelMode":"DRIVE"/, body: { routes: [{ duration: "1320s" }] } }]);
   const env = (k: string) => ({ ATHENA_TFL_KEY: "tfl-key", ATHENA_GOOGLE_ROUTES_KEY: "g-key" })[k];
   const r = await liveRoute(islington, kingsCross, arrive, "d1", { fetch: f, now, env, cache: memCache() }, "drive");
-  assert.deepEqual(r, { minutes: 22, mode: "drive", source: "google" });
+  assert.deepEqual(r, { minutes: 22, mode: "drive", source: "google_routes" });
   assert.equal(calls.length, 1);
   const body = JSON.parse(String(calls[0].init!.body));
   assert.equal(body.routingPreference, "TRAFFIC_AWARE");
@@ -169,7 +174,7 @@ test("a drive goes to Google with traffic, even in London with TfL; with no Goog
 test("by bike outside London: Google BICYCLE; on foot in London: TfL walking only", async () => {
   const env = (k: string) => ({ ATHENA_TFL_KEY: "tfl-key", ATHENA_GOOGLE_ROUTES_KEY: "g-key" })[k];
   const g = stub([{ match: /"travelMode":"BICYCLE"/, body: { routes: [{ duration: "600s" }] } }]);
-  assert.deepEqual(await liveRoute(bristol, clifton, arrive, "c1", { fetch: g.f, now, env, cache: memCache() }, "cycle"), { minutes: 10, mode: "cycle", source: "google" });
+  assert.deepEqual(await liveRoute(bristol, clifton, arrive, "c1", { fetch: g.f, now, env, cache: memCache() }, "cycle"), { minutes: 10, mode: "cycle", source: "google_routes" });
   const t = stub([{ match: /api\.tfl\.gov\.uk/, body: { journeys: [{ duration: 28, legs: [{ mode: { id: "walking" } }] }] } }]);
   assert.deepEqual(await liveRoute(islington, kingsCross, arrive, "w1", { fetch: t.f, now, env, cache: memCache() }, "walk"), { minutes: 28, mode: "walk", source: "tfl" });
   assert.equal(new URL(t.calls[0].url).searchParams.get("mode"), "walking");
@@ -187,12 +192,12 @@ test("a drive is asked once more near the leave time, and never a third time", a
   const arrive13 = new Date("2026-11-09T13:00:00Z");
   const t = (hhmm: string) => new Date(`2026-11-09T${hhmm}:00Z`);
   const ask = (now: Date) => liveRoute(bristol, clifton, arrive13, "r1", { fetch: f, now, env, cache }, "drive");
-  assert.deepEqual(await ask(t("11:35")), { minutes: 25, mode: "drive", source: "google" });
-  assert.deepEqual(await ask(t("11:50")), { minutes: 25, mode: "drive", source: "google" }, "kept: not near the leave time yet");
+  assert.deepEqual(await ask(t("11:35")), { minutes: 25, mode: "drive", source: "google_routes" });
+  assert.deepEqual(await ask(t("11:50")), { minutes: 25, mode: "drive", source: "google_routes" }, "kept: not near the leave time yet");
   assert.equal(calls.length, 1);
   secs = 2100;
   // Leave at 12:30 by the first answer: at 12:00 it's 30 minutes away, so ask once more.
-  assert.deepEqual(await ask(t("12:00")), { minutes: 35, mode: "drive", source: "google", rechecked: true });
+  assert.deepEqual(await ask(t("12:00")), { minutes: 35, mode: "drive", source: "google_routes", rechecked: true });
   assert.equal(calls.length, 2);
   for (const now of ["12:05", "12:10", "12:15", "12:20"]) await ask(t(now));
   assert.equal(calls.length, 2, "one extra call per event and way of travelling, no more");
@@ -209,7 +214,55 @@ test("a recheck that gets no answer keeps the first time and isn't tried again",
   const ask = (hhmm: string) => liveRoute(bristol, clifton, arrive13, "r2", { fetch: f, now: new Date(`2026-11-09T${hhmm}:00Z`), env, cache }, "drive");
   await ask("11:35");
   fail = true;
-  assert.deepEqual(await ask("12:00"), { minutes: 25, mode: "drive", source: "google" });
+  assert.deepEqual(await ask("12:00"), { minutes: 25, mode: "drive", source: "google_routes" });
   await ask("12:10");
   assert.equal(n, 2);
+});
+
+// ---------- a planner for another city ----------
+
+/** A made-up planner for Amsterdam: free, no key, transit and on foot, covering the city only. */
+const amsterdam = { lat: 52.3731, lng: 4.8922 };
+const zuid = { lat: 52.3389, lng: 4.8721 };
+const inAmsterdam = (p: { lat: number; lng: number }) => p.lat > 52.27 && p.lat < 52.43 && p.lng > 4.73 && p.lng < 5.07;
+function cityPlanner(asked: string[]): NonNullable<RouteDeps["sources"]>[number] {
+  const implementation: RouteImplementation = {
+    covers: inAmsterdam,
+    async route(q, key, ask) {
+      asked.push(`${q.mode}:${key}`);
+      const raw = (await ask("https://planner.example.com/plan", { method: "POST", body: JSON.stringify({ arrive: q.arriveBy.toISOString() }) })) as { minutes?: number } | null;
+      return raw?.minutes ? { minutes: raw.minutes, mode: q.mode, source: "city_planner" } : null;
+    },
+  };
+  return { id: "city-planner", source: "city_planner", label: "City planner", regions: ["NL"], order: 900, capability: { name: "City planner", modes: ["transit", "walk"] }, implementation, needsKey: false };
+}
+test("a planner for another city wins over Google there, for a UK owner too; Google still times what it can't", async () => {
+  const asked: string[] = [];
+  const { f, calls } = stub([
+    { match: /planner\.example\.com/, body: { minutes: 19 } },
+    { match: /"travelMode":"DRIVE"/, body: { routes: [{ duration: "1200s" }] } },
+  ]);
+  // The registry's planners (TfL and Google), and the city's.
+  const sources = [...registered("transit.route"), cityPlanner(asked)];
+  const env = (k: string) => ({ ATHENA_GOOGLE_ROUTES_KEY: "g-key", ATHENA_TFL_KEY: "tfl-key" })[k];
+  for (const country of ["GB", "NL", null]) {
+    const r = await liveRoute(amsterdam, zuid, arrive, `nl-${country}`, { fetch: f, now, env, sources, country: async () => country, cache: memCache() });
+    assert.deepEqual(r, { minutes: 19, mode: "transit", source: "city_planner" }, `owner in ${country}`);
+  }
+  assert.ok(calls.length === 3 && calls.every((c) => c.url.includes("planner.example.com")), "Google wasn't asked");
+  assert.deepEqual(asked, ["transit:null", "transit:null", "transit:null"], "no key needed, none sent");
+  // It doesn't time drives, so a drive still goes to Google; and it doesn't cover Bristol.
+  assert.deepEqual(await liveRoute(amsterdam, zuid, arrive, "nl-drive", { fetch: f, now, env, sources, country: async () => "GB", cache: memCache() }, "drive"), { minutes: 20, mode: "drive", source: "google_routes" });
+  const b = stub([{ match: /"travelMode":"TRANSIT"/, body: { routes: [{ duration: "900s" }] } }]);
+  assert.deepEqual(await liveRoute(bristol, clifton, arrive, "uk", { fetch: b.f, now, env, sources, country: async () => "NL", cache: memCache() }), { minutes: 15, mode: "transit", source: "google_routes" });
+  // In London, TfL still wins: it covers the place and is listed for the UK.
+  const t = stub([{ match: /api\.tfl\.gov\.uk/, body: { journeys: [{ duration: 22, legs: [{ mode: { id: "tube" } }] }] } }]);
+  assert.deepEqual(await liveRoute(islington, kingsCross, arrive, "ldn", { fetch: t.f, now, env, sources, country: async () => "NL", cache: memCache() }), { minutes: 22, mode: "transit", source: "tfl" });
+});
+
+test("Settings → Notifications hears whether there's any planner, and one for drives", async () => {
+  const none = () => undefined;
+  assert.deepEqual(await journeyPlanners({ env: none, stored: async () => ({}) }), { any: false, drive: false });
+  assert.deepEqual(await journeyPlanners({ env: (k) => (k === "ATHENA_TFL_KEY" ? "k" : undefined), stored: async () => ({}) }), { any: true, drive: false });
+  assert.deepEqual(await journeyPlanners({ env: none, stored: async () => ({ "google-routes": "g" }) }), { any: true, drive: true });
 });

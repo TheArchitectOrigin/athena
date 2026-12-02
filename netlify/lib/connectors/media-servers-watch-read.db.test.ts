@@ -57,7 +57,7 @@ function standIn(seen: { tools: string[] }) {
 const header = (init: RequestInit, name: string) => (init.headers as Record<string, string> | undefined)?.[name];
 
 test("Life log run: Plex and Jellyfin films and shows land in Watch & read, one item each", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mediaServerNet } = await import("./plex-direct");
+  const { mediaServerNet } = await import("../../../sources/_shared/media-server/net");
   const realCheck = mediaServerNet.assertPublic;
   mediaServerNet.assertPublic = async () => undefined;
   F.installFetch();
@@ -137,13 +137,13 @@ test("Life log run: Plex and Jellyfin films and shows land in Watch & read, one 
       // Titles are sealed at rest, so sort here rather than in SQL.
       items.map((i) => [i.kind, i.title, i.status]).sort((x, y) => `${x[0]} ${x[1]}`.localeCompare(`${y[0]} ${y[1]}`)),
       [
-        ["film", "Paddington in Peru", "done"],
-        ["film", "Past Lives", "done"],
-        ["tv", "Shōgun", "reading"],
-        ["tv", "Slow Horses", "reading"],
+        ["film", "Bramble in the Hills", "done"],
+        ["film", "Second Harbour", "done"],
+        ["tv", "Fūrin", "reading"],
+        ["tv", "Grey Station", "reading"],
       ],
     );
-    assert.equal(items.find((i) => i.title === "Slow Horses")!.url, `https://app.plex.tv/desktop/#!/server/${M.PLEX_MACHINE}/details?key=%2Flibrary%2Fmetadata%2F499`);
+    assert.equal(items.find((i) => i.title === "Grey Station")!.url, `https://app.plex.tv/desktop/#!/server/${M.PLEX_MACHINE}/details?key=%2Flibrary%2Fmetadata%2F499`);
     // Two episodes of each show made one item. Running again changes nothing.
     const again = await runOnce();
     assert.equal(again.status, "succeeded");

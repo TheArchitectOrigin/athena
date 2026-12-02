@@ -14,6 +14,7 @@ import { plural, relativeTime } from "../lib/format";
 import type { SyncStatus } from "../db/data";
 import type { ViewId } from "./nav";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Sources' health, shared with Settings ----------
 
@@ -102,7 +103,7 @@ export function describeEncryption(s: SyncStatus): string | null {
     case "on":
       return "Your data is encrypted at rest";
     case "encrypting":
-      return `Encrypting your data · ${s.encryption.remaining.toLocaleString("en-GB")} ${plural(s.encryption.remaining, "item", "items")} to go`;
+      return `Encrypting your data · ${s.encryption.remaining.toLocaleString(ownerLocale())} ${plural(s.encryption.remaining, "item", "items")} to go`;
     case "locked":
       return "Preview copy: your data stays encrypted here";
     default:

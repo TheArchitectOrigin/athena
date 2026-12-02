@@ -4,7 +4,6 @@
  * Nothing here logs a key, a prompt or a reply.
  */
 import { Anthropic } from "../ai";
-import type { ProviderId } from "../model-types";
 
 export type Params = Anthropic.MessageCreateParamsNonStreaming;
 export type Message = Anthropic.Message;
@@ -15,21 +14,8 @@ export function env(name: string): string | undefined {
   return (globalThis as { Netlify?: { env: { get(k: string): string | undefined } } }).Netlify?.env.get(name) ?? process.env[name];
 }
 
-/** Where each provider's key and address are injected by the gateway, and where to go with your own key and no address. */
-export const PROVIDER_ENV: Record<Exclude<ProviderId, "anthropic">, { key: string[]; base: string; fallback: string }> = {
-  openai: { key: ["OPENAI_API_KEY"], base: "OPENAI_BASE_URL", fallback: "https://api.openai.com/v1" },
-  meta: { key: ["META_API_KEY"], base: "META_BASE_URL", fallback: "https://api.llama.com/compat/v1" },
-  openrouter: { key: ["OPENROUTER_API_KEY"], base: "OPENROUTER_BASE_URL", fallback: "https://openrouter.ai/api/v1" },
-  gemini: { key: ["GEMINI_API_KEY", "GOOGLE_API_KEY"], base: "GOOGLE_GEMINI_BASE_URL", fallback: "https://generativelanguage.googleapis.com" },
-};
-
-/** The key and address as they are now. Read on every call: the platform rewrites them while a process lives (lib/ai.ts). */
-export function credentials(provider: Exclude<ProviderId, "anthropic">): { key: string; base: string } | null {
-  const e = PROVIDER_ENV[provider];
-  const key = e.key.map(env).find(Boolean);
-  if (!key) return null;
-  return { key, base: (env(e.base) || e.fallback).replace(/\/+$/, "") };
-}
+/** Where a call goes: the address (no trailing slash) and the key, read again for each call (lib/capabilities/ai.server.ts). */
+export type Target = () => Promise<{ base: string; key?: string }>;
 
 // ---------- errors ----------
 

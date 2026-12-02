@@ -18,6 +18,7 @@ import type { AssistantChange } from "../types";
 import { stepParts, triggerWords, valueLabels, type WordPart } from "../../../lib/flow-draft-words";
 import { sampleFlow } from "../../../lib/flow-draft-sample";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export { FLOW_WORDS } from "../../../lib/flow-draft-words";
 
@@ -152,7 +153,7 @@ export function sampleFlowReply(sentence: string): { text: string; card: KeptFlo
   if (made.kind !== "delivery") return { text: made.text, card: made.card };
   const thursday = new Date();
   thursday.setDate(thursday.getDate() + ((4 - thursday.getDay() + 7) % 7 || 7));
-  const day = thursday.toLocaleDateString("en-GB", { weekday: "long" });
+  const day = thursday.toLocaleDateString(ownerLocale(), { weekday: "long" });
   return {
     text: `${made.text}\n\nI've also added one for the parcel already on its way: ${day} at ${clockOfDay("08:00")}.`,
     card: made.card,

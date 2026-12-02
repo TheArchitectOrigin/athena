@@ -11,8 +11,8 @@
  *  - moveEvent: one event the owner organises, to a new start (and end), on
  *    its own calendar, with "Let Athena add and update events" on for
  *    that account (canMove). Only the start and end change; the adapters
- *    check the exact request (google-api.ts, microsoft-graph.ts,
- *    icloud-move.ts). Undo moves it back, refused if it moved again since.
+ *    check the exact request (sources/_shared/google/rest.ts, sources/_shared/microsoft/graph.ts,
+ *    sources/_shared/apple/move.ts). Undo moves it back, refused if it moved again since.
  *  - prepareCreate / createEvent: one new event on a calendar the owner can
  *    write to, with "Let Athena add and update events" on for that account.
  *    prepareCreate only proposes (title, when, where, who gets an invite, and
@@ -28,71 +28,17 @@
  * is the real one and tests pass their own.
  */
 import { AthenaInputError, getEvent, getOwnerTimeZone, q, type AthenaEvent } from "./db";
-import { canMove } from "./connector-presets";
+import { calendarDayLink, calendarName, canMove, isCalendarSource, showsFreeBusy } from "./capabilities/calendar";
 import { listConnectors } from "./connectors";
 import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "./dates";
-import { busyFromEvents, busyFromTravel, findSlots, readWorkingHours, DEFAULT_HOURS, type CalendarEventLite, type GuestBusy, type WorkingHours } from "./availability";
-import { calendarName } from "./rsvp";
+import { busyFromEvents, busyFromTravel, findSlots, readWorkingHours, defaultHours, type CalendarEventLite, type GuestBusy, type WorkingHours } from "./availability";
 import { listBookingsStarting, listTrips } from "./trips";
 import { findPeople } from "./memory";
 import { getCreate, markUndone, recordCreate } from "./calendar-creates";
 
-export const CALENDAR_PROVIDERS = ["google-calendar", "outlook-calendar", "icloud-calendar"] as const;
-/** The providers whose free/busy shows other people's calendars. */
-const FREE_BUSY_PROVIDERS = new Set(["google-calendar", "outlook-calendar"]);
-
-export interface PersonBusy {
-  email: string;
-  status: "known" | "unknown";
-  busy: Array<{ start: string; end: string }>;
-  hours?: { days: number[]; start: string; end: string; tz: string };
-}
-
-export interface Moved {
-  before: { start: string; end: string };
-  after: { start: string; end: string };
-  /** How many guests the calendar tells. */
-  guests: number;
-  summary: string;
-}
-
-/** What findTimes and moveEvent need from the calendar accounts. Throws with a plain-English message when one can't. */
-export interface SchedulingPort {
-  /** The owner's events in a range, on the calendars they switched on for this account. */
-  events(accountId: string, from: Date, to: Date): Promise<CalendarEventLite[]>;
-  /** Busy times for these addresses: busy or free only. */
-  freeBusy(accountId: string, emails: string[], from: Date, to: Date): Promise<PersonBusy[]>;
-  /** A new start (and end) for one event the owner organises; `expect` is the start Athena last saw. */
-  move(accountId: string, req: { calendarId: string; eventId: string; start: string; end?: string; expect?: string }): Promise<Moved>;
-  /** The calendars on this account the owner switched on and can add events to, main first. */
-  calendars(accountId: string): Promise<Array<{ id: string; name: string; primary: boolean }>>;
-  /** Add one event (create_event). Only the fields here reach the calendar. */
-  create(accountId: string, req: NewEvent & { calendarId: string }): Promise<Created>;
-  /** Undo of create: delete one event Athena added (the adapter checks calendar_creates too). */
-  removeCreated(accountId: string, req: { calendarId: string; eventId: string }): Promise<void>;
-}
-
-/** The fields an event Athena adds may have: nothing else is ever sent. */
-export interface NewEvent {
-  summary: string;
-  start: string;
-  end: string;
-  timeZone: string;
-  location?: string;
-  description?: string;
-  attendees: Array<{ email: string; name?: string }>;
-  /** A to-do's focus block: no guests, busy. */
-  block?: true;
-  /** As Google's Focus time (Settings → Days, "Block time as Focus time"); other calendars ignore it. */
-  focusTime?: true;
-}
-
-export interface Created {
-  id: string;
-  calendarId: string;
-  link: string;
-  guests: number;
-}
+// The ports and their shapes are the calendar contract (lib/capabilities/calendar.ts).
+export type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./capabilities/calendar";
+import type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./capabilities/calendar";
 
 // ---------- Working hours (Settings → Days) ----------
 
@@ -103,7 +49,7 @@ export async function loadWorkingHours(): Promise<WorkingHours> {
     const [row] = await q<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [HOURS_KEY]);
     return readWorkingHours(row?.value);
   } catch {
-    return { ...DEFAULT_HOURS };
+    return defaultHours();
   }
 }
 
@@ -203,7 +149,7 @@ async function moveTarget(id: string): Promise<{ event: AthenaEvent; accountId: 
   if (!event.calendar_connector_id || !event.calendar_event_id) return { event, accountId: null, can: false, why: "Athena doesn't know which calendar this event is on, so it can't move it." };
   const account = (await listConnectors()).find((c) => c.id === event.calendar_connector_id);
   if (!account) return { event, accountId: null, can: false, why: "The calendar account this event came from isn't connected any more." };
-  if (!canMove(account)) return { event, accountId: account.id, can: false, why: `Turn on “Let Athena add and update events” for ${account.name} to move it from here.` };
+  if (!canMove(account)) return { event, accountId: account.id, can: false, why: `Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} in Sources to move it from here.` };
   if (account.status !== "connected") return { event, accountId: account.id, can: false, why: `Sign in to ${account.name} again, in Sources.` };
   return { event, accountId: account.id, can: true };
 }
@@ -223,7 +169,7 @@ export async function findTimes(
   if (input.minutes !== undefined && !(input.minutes >= 5 && input.minutes <= 8 * 60)) throw new AthenaInputError("How long: 5 minutes to 8 hours");
   const { from, to } = range(input.from, input.to, tz, now);
   const [hours, accounts] = await Promise.all([loadWorkingHours(), listConnectors()]);
-  const calendars = accounts.filter((c) => (CALENDAR_PROVIDERS as readonly string[]).includes(c.provider) && c.status === "connected");
+  const calendars = accounts.filter((c) => isCalendarSource(c.provider) && c.status === "connected");
 
   // The owner's own busy times, from every calendar account they've connected.
   const unread: string[] = [];
@@ -247,7 +193,7 @@ export async function findTimes(
 
   // Guests: each address asked of each account that shows other people's calendars, until one does.
   const people = await Promise.all((input.who ?? []).slice(0, 10).map(addressOf));
-  const askable = calendars.filter((c) => FREE_BUSY_PROVIDERS.has(c.provider));
+  const askable = calendars.filter((c) => showsFreeBusy(c.provider));
   const guests: GuestBusy[] = [];
   const seen = new Map<string, boolean>();
   const pending = [...new Set(people.filter((p) => p.email).map((p) => p.email))];
@@ -418,11 +364,11 @@ const accountLabel = (c: { name: string; account_label?: string | null }) => (c.
 
 /** The calendars Athena may add to: every connected calendar account with the switch on, each account's main calendar first. */
 export async function writableCalendars(deps: { scheduling: SchedulingPort }): Promise<{ calendars: CalendarOption[]; why?: string }> {
-  const accounts = (await listConnectors()).filter((c) => (CALENDAR_PROVIDERS as readonly string[]).includes(c.provider));
+  const accounts = (await listConnectors()).filter((c) => isCalendarSource(c.provider));
   const on = accounts.filter((c) => canMove(c) && c.status === "connected");
   if (!on.length) {
     const off = accounts[0];
-    return { calendars: [], why: off ? `Turn on “Let Athena add and update events” for ${off.name} in Sources to add events from here.` : "Connect a calendar in Sources to add events from here." };
+    return { calendars: [], why: off ? `Set “Let Athena add and update events” to Ask me first or Allow for ${off.name} in Sources to add events from here.` : "Connect a calendar in Sources to add events from here." };
   }
   const lists = await Promise.all(
     on.map(async (c) => {
@@ -515,12 +461,9 @@ export async function prepareCreate(
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Where "Open in calendar" goes when the calendar gave no link of its own. */
+/** Where "Open in calendar" goes when the calendar gave no link of its own (the source's manifest says). */
 function dayLink(provider: string | undefined, startIso: string, tz: string): string {
-  const d = zonedParts(new Date(startIso), tz).date.replace(/-/g, "/");
-  if (provider === "google-calendar") return `https://calendar.google.com/calendar/r/day/${d}`;
-  if (provider === "outlook-calendar") return `https://outlook.office.com/calendar/view/day/${d}`;
-  return "https://www.icloud.com/calendar/";
+  return calendarDayLink(provider, zonedParts(new Date(startIso), tz).date);
 }
 
 /**
@@ -555,8 +498,8 @@ export async function createEvent(
   if (kind !== "meeting" && input.attendees?.length) throw new AthenaInputError(kind === "focus" ? "A focus block goes on your calendar only, with no guests" : "Adding a booking doesn't invite anyone");
   if (attendees.length > 50 || attendees.some((a) => !EMAIL_RE.test(a.email?.trim() ?? ""))) throw new AthenaInputError("Guests: up to 50 email addresses");
   const account = (await listConnectors()).find((c) => c.id === input.account_id);
-  if (!account || !(CALENDAR_PROVIDERS as readonly string[]).includes(account.provider)) throw new AthenaInputError("That calendar account isn't connected any more", 404);
-  if (!canMove(account)) throw new AthenaInputError(`Turn on “Let Athena add and update events” for ${account.name} to add events from here.`);
+  if (!account || !isCalendarSource(account.provider)) throw new AthenaInputError("That calendar account isn't connected any more", 404);
+  if (!canMove(account)) throw new AthenaInputError(`Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} in Sources to add events from here.`);
   if (account.status !== "connected") throw new AthenaInputError(`Sign in to ${account.name} again, in Sources.`);
   const tz = deps.tz ?? (await getOwnerTimeZone());
   const made = await deps.scheduling.create(account.id, {
@@ -600,7 +543,7 @@ export async function applyCreateUndo(raw: unknown, deps: { scheduling?: Schedul
   if (row.undone_at) throw new AthenaInputError("That event was already removed");
   const account = (await listConnectors()).find((c) => c.id === row.connector_id);
   if (!account) throw new AthenaInputError("The calendar account it went on isn't connected any more");
-  if (!canMove(account)) throw new AthenaInputError(`Turn on “Let Athena add and update events” for ${account.name} to take it back from here, or delete it in ${calendarName(account.provider)}.`);
+  if (!canMove(account)) throw new AthenaInputError(`Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} in Sources to take it back from here, or delete it in ${calendarName(account.provider)}.`);
   await deps.scheduling.removeCreated(account.id, { calendarId: row.calendar_id, eventId: row.event_id });
   await markUndone(row.id);
   return { id: row.id, undone: true };

@@ -82,6 +82,8 @@ export interface DatedItem {
   person?: { id: string; name: string } | null;
   /** A renewal's provider. */
   company?: string | null;
+  /** A renewal's source, by storage key (dvla), when a source wrote it (assets.source_id). */
+  source_id?: string | null;
   /** The age turned, or the anniversary's number, when known. */
   years?: number | null;
 }
@@ -215,6 +217,8 @@ export function dueBeforeDate(t: Extract<FlowTrigger, { kind: "before"; what: "d
   for (const item of items) {
     // Renewals only when asked for by name: "before a date" on its own means the calendar.
     if (kind ? lower(item.kind) !== kind : item.source !== "event") continue;
+    // Renewals one source wrote: "before a date" on DVLA's dates.
+    if (t.source && item.source_id !== t.source) continue;
     if (!matches(item.title, t.match)) continue;
     const at = zonedToInstant(addDays(item.date, -days), time, tz);
     const late = now.getTime() - at.getTime();

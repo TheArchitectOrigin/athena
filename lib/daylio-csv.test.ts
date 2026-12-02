@@ -15,7 +15,7 @@ test("current export: moods averaged, activities as habits, notes in time order"
   const nov3 = p.days.find((d) => d.day === "2026-11-03")!;
   assert.equal(nov3.mood, 4, "good (4) and meh (3) round to 4");
   assert.deepEqual(nov3.habits.map((h) => h.name), ["coffee", "reading", "walk", "family"]);
-  assert.equal(nov3.journal, "21:40 · A slow evening\nMade soup.\nCalled Mum.");
+  assert.equal(nov3.journal, "21:40 · A slow evening\nMade soup.\nCalled Priya.");
   assert.equal(p.days.find((d) => d.day === "2026-11-02")!.mood, 5);
   assert.equal(p.days.find((d) => d.day === "2026-11-01")!.mood, 1);
   assert.equal(p.days.find((d) => d.day === "2026-11-01")!.journal, "19:30\nMigraine, stayed in.");

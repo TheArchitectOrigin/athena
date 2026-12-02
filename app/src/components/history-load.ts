@@ -17,12 +17,13 @@ import { sampleHistory } from "../db/sample-history";
 import { HISTORY_LOADS } from "../../../lib/connector-presets";
 import { historyWords, type HistoryStatus } from "../lib/history-words";
 import "../styles/history-load.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type { HistoryProgress, HistoryStatus } from "../lib/history-words";
 export const loadsHistory = (provider: string) => (HISTORY_LOADS as readonly string[]).includes(provider);
 
 const POLL_MS = 3000;
-const longDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const longDay = (iso: string) => new Date(iso).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long" });
 
 async function fetchStatus(id: string): Promise<HistoryStatus | null> {
   if (isSampleMode()) return sampleHistory(id);

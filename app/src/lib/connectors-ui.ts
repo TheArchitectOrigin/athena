@@ -6,10 +6,12 @@
  */
 
 import { h } from "./dom";
+import { isCalendarSource } from "../../../lib/capabilities/calendar";
 import { icons, type IconName } from "../components/icons";
 import { whenPhrase } from "./collection-words";
 import { presetFor } from "../../../lib/connector-presets";
 import type { Collection, Connector, RecipeId } from "../types";
+import type { CapabilityId, SourceConnection, SourceManifest } from "../../../lib/sources/types";
 
 export const RECIPE_ICON: Record<RecipeId, IconName> = {
   "calendar-meetings": "calendar",
@@ -61,7 +63,6 @@ export function trail(...parts: Array<HTMLElement | null>): HTMLElement {
 
 export const errorText = (e: unknown, fallback: string): string => (e instanceof Error ? e.message : fallback);
 
-const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
 
 /**
  * A Meetings collection leaves its upcoming events to Calendar while an
@@ -71,6 +72,56 @@ const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "iclo
 export function eventsLeftToCalendar(col: Pick<Collection, "recipe" | "connector_ids" | "lookahead_days">, collections: Array<Pick<Collection, "recipe" | "enabled" | "connector_ids">>, connectors: Array<Pick<Connector, "id" | "provider">>): boolean {
   if (col.recipe !== "calendar-meetings" || col.lookahead_days <= 0) return false;
   const covered = new Set(collections.filter((c) => c.recipe === "calendar-sync" && c.enabled).flatMap((c) => c.connector_ids));
-  const calendars = col.connector_ids.filter((id) => CALENDAR_PROVIDERS.has(connectors.find((c) => c.id === id)?.provider ?? ""));
+  const calendars = col.connector_ids.filter((id) => isCalendarSource(connectors.find((c) => c.id === id)?.provider));
   return calendars.length > 0 && calendars.every((id) => covered.has(id));
+}
+
+/** What a capability gives you, as "Athena counts your …" words. Kinds of work have their own (manifest `work.kinds`). */
+const COUNTED: Partial<Record<CapabilityId, string>> = {
+  mail: "email",
+  calendar: "events",
+  contacts: "contacts",
+  documents: "documents",
+  tasks: "finished tasks",
+  plays: "plays",
+  library: "library",
+  health: "health figures",
+  habits: "habits",
+  mood: "moods",
+  places: "check-ins",
+  trips: "trips",
+  purchases: "purchases",
+  vehicle: "vehicles",
+  transactions: "payments",
+  energy: "energy use",
+  appliances: "appliances",
+};
+const WORK_KINDS: Record<string, string> = { issues: "issues", "code-reviews": "code reviews" };
+
+function countedWords(m: SourceManifest, provides: readonly CapabilityId[]): string[] {
+  return provides.flatMap((p) => {
+    if (p === "work") {
+      const kinds = (m.capabilities.work?.kinds as string[] | undefined) ?? [];
+      return kinds.length ? kinds.map((k) => WORK_KINDS[k] ?? k) : ["work"];
+    }
+    return COUNTED[p] ? [COUNTED[p]!] : [];
+  });
+}
+
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** What one connection gets you, in a sentence: "Athena counts your issues, and Ask can read them." */
+export function connectionGets(m: SourceManifest, c: SourceConnection): string {
+  const things = countedWords(m, c.provides);
+  return things.length ? `Athena counts your ${andList(things)}, and Ask can read them.` : `Ask and collections can search ${m.label}. Athena doesn't count anything from it.`;
+}
+
+/** How one connection signs in, for when every way gets you the same. */
+export function connectionSignIn(m: SourceManifest, c: SourceConnection): string {
+  return c.auth === "token" ? `A personal key you make in ${m.label}.` : c.auth === "oauth" ? `Opens ${m.label} so you can sign in.` : "Nothing to sign in to.";
+}
+
+/** A connection's name in the "How to connect" choice. */
+export function connectionTitle(m: SourceManifest, c: SourceConnection): string {
+  return c.auth === "token" ? "Use an API key" : c.auth === "oauth" ? `Sign in with ${m.label}` : "No sign-in";
 }

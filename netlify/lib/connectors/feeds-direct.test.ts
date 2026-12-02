@@ -7,8 +7,8 @@ import { presetFor } from "../../../lib/connector-presets";
 import * as F from "./fixtures/feeds-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./feeds-shared";
-import { letterboxdFeedUrl, openLetterboxd } from "./feeds-letterboxd";
-import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "./feeds-goodreads";
+import { letterboxdFeedUrl, openLetterboxd } from "../../../sources/letterboxd/adapter";
+import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "../../../sources/goodreads/adapter";
 import { glance } from "./precheck";
 import type { OpenConnector } from "./mcp-client";
 
@@ -76,7 +76,7 @@ test("a bad address is refused when the account is added, saying what to paste",
   };
   assert.match(check("letterboxd", "https://evil.example/yourname/rss/"), /^That isn't a Letterboxd link\. Paste your profile link, like https:\/\/letterboxd\.com\/yourname\//);
   assert.match(check("letterboxd", "https://letterboxd.com.evil.example/yourname/"), /isn't a Letterboxd link/);
-  assert.match(check("letterboxd", "https://letterboxd.com/film/heat-1995/"), /isn't a Letterboxd profile/);
+  assert.match(check("letterboxd", "https://letterboxd.com/film/ember-1995/"), /isn't a Letterboxd profile/);
   assert.match(check("letterboxd", ""), /^Paste your profile link/);
   assert.match(check("goodreads", "https://www.goodreads.co/user/show/12345"), /^That isn't a Goodreads link/);
   assert.match(check("goodreads", "https://www.goodreads.com/book/show/1"), /isn't a Goodreads profile/);
@@ -95,8 +95,8 @@ test("list_diary: films with the watched day, stars, like, rewatch and review; l
   assert.deepEqual(r, {
     profile: "https://letterboxd.com/yourname/",
     films: [
-      { title: "Paddington in Peru", year: 2024, watched_on: "2026-11-06", rating: "★★★★½ (4.5/5)", liked: true, review: "Olivia Colman singing & the marmalade bit. Took Mum.", link: "https://letterboxd.com/yourname/film/paddington-in-peru/" },
-      { title: "Heat", year: 1995, watched_on: "2026-11-05", rewatch: true, link: "https://letterboxd.com/yourname/film/heat-1995/1/" },
+      { title: "Bramble in the Hills", year: 2024, watched_on: "2026-11-06", rating: "★★★★½ (4.5/5)", liked: true, review: "The aunt singing & the jam bit. Took Priya.", link: "https://letterboxd.com/yourname/film/bramble-in-the-hills/" },
+      { title: "Ember", year: 1995, watched_on: "2026-11-05", rewatch: true, link: "https://letterboxd.com/yourname/film/ember-1995/1/" },
     ],
     count: 2,
     total_count: 2,
@@ -104,7 +104,7 @@ test("list_diary: films with the watched day, stars, like, rewatch and review; l
   const page = JSON.parse((await account.call("list_diary", { limit: 2 })).text);
   assert.equal(page.next_page_token, "2");
   const rest = JSON.parse((await account.call("list_diary", { limit: 2, page_token: "2" })).text);
-  assert.deepEqual(rest.films.map((f: { title: string }) => f.title), ["Past Lives"]);
+  assert.deepEqual(rest.films.map((f: { title: string }) => f.title), ["Second Harbour"]);
   assert.equal(F.calls.length, 1, "the feed is read once per run");
 });
 
@@ -146,23 +146,23 @@ test("Goodreads: the first look remembers what's already on the shelf, so none o
   const { account, saved } = await goodreads(undefined);
   const r = JSON.parse((await account.call("list_books", { after: "2026-11-06" })).text);
   assert.deepEqual(r, { shelf: "read", count: 0, total_count: 0, just_noticed: 0 });
-  assert.deepEqual(saved, [{ shelf: "read", seen: { "9048955118": "", "9034889193": "", "9034813988": "" } }]);
+  assert.deepEqual(saved, [{ shelf: "read", seen: { "9000000118": "", "9000000193": "", "9000000988": "" } }]);
   // Without a window, everything on the shelf, with author, rating and review where Goodreads gave them.
   const all = JSON.parse((await account.call("list_books", {})).text);
-  assert.deepEqual(all.books[0], { title: "Tell Me Everything (Amgash, #5)", link: "https://www.goodreads.com/review/show/9048955118", author: "Elizabeth Strout", rating: "4/5", review: "Lucy and Bob again. I'd read the next one tomorrow." });
-  assert.deepEqual(all.books[1], { title: "Orbital", link: "https://www.goodreads.com/review/show/9034889193", author: "Samantha Harvey" });
+  assert.deepEqual(all.books[0], { title: "Tell Me Something (Harrowgate, #5)", link: "https://www.goodreads.com/review/show/9000000118", author: "Margaret Lisle", rating: "4/5", review: "Nell and Rob again. I'd read the next one tomorrow." });
+  assert.deepEqual(all.books[1], { title: "Perigee", link: "https://www.goodreads.com/review/show/9000000193", author: "Sabine Hart" });
 });
 
 test("Goodreads: a book that's new on a shelf gets today as noticed_on, once", async () => {
   F.stub(widgets);
-  const { account, saved } = await goodreads({ read: { "9034889193": "", "9034813988": "" }, "currently-reading": {} });
+  const { account, saved } = await goodreads({ read: { "9000000193": "", "9000000988": "" }, "currently-reading": {} });
   const read = JSON.parse((await account.call("list_books", { after: "2026-11-06", before: "2026-11-07" })).text);
-  assert.deepEqual(read.books.map((b: { title: string; noticed_on: string }) => [b.title, b.noticed_on]), [["Tell Me Everything (Amgash, #5)", "2026-11-06"]]);
+  assert.deepEqual(read.books.map((b: { title: string; noticed_on: string }) => [b.title, b.noticed_on]), [["Tell Me Something (Harrowgate, #5)", "2026-11-06"]]);
   const reading = JSON.parse((await account.call("list_books", { shelf: "currently-reading", after: "2026-11-06" })).text);
-  assert.deepEqual(reading.books, [{ title: "The Wager", link: "https://www.goodreads.com/review/show/9032334492", noticed_on: "2026-11-06" }]);
+  assert.deepEqual(reading.books, [{ title: "The Long Wreck", link: "https://www.goodreads.com/review/show/9000000492", noticed_on: "2026-11-06" }]);
   assert.deepEqual(saved.map((s) => s.shelf).sort(), ["currently-reading", "read"]);
   // Seen again later: the first sighting stands.
-  const again = notice([{ id: "9048955118", title: "x" }], saved.find((s) => s.shelf === "read")!.seen, new Date("2026-11-09T00:00:00Z"));
+  const again = notice([{ id: "9000000118", title: "x" }], saved.find((s) => s.shelf === "read")!.seen, new Date("2026-11-09T00:00:00Z"));
   assert.equal(again.books[0].noticed, "2026-11-06T20:00:00.000Z");
   assert.equal(again.changed, false);
 });
@@ -170,7 +170,7 @@ test("Goodreads: a book that's new on a shelf gets today as noticed_on, once", a
 test("Goodreads: a read book the library import already logged on its finish day isn't logged again, and doesn't wake the run", async () => {
   F.stub(widgets);
   goodreadsMemoryStore.save = async () => undefined;
-  const secrets = { goodreadsSeen: { read: { "9034889193": "", "9034813988": "" }, "currently-reading": { "9032334492": "" } }, goodreadsImported: { "tell me everything": "2026-10-30" } } as ConnectorSecrets;
+  const secrets = { goodreadsSeen: { read: { "9000000193": "", "9000000988": "" }, "currently-reading": { "9000000492": "" } }, goodreadsImported: { "tell me something": "2026-10-30" } } as ConnectorSecrets;
   const account = await openGoodreads(connector("goodreads", GR), secrets, { tz: "Europe/London", now: () => new Date("2026-11-06T20:00:00Z") });
   const read = JSON.parse((await account.call("list_books", { after: "2026-11-06", before: "2026-11-07" })).text);
   assert.deepEqual(read, { shelf: "read", count: 0, total_count: 0, just_noticed: 0 });
@@ -180,10 +180,10 @@ test("Goodreads: a read book the library import already logged on its finish day
 test("Goodreads: a to-read book the library import already logged isn't logged again", async () => {
   F.stub(widgets);
   goodreadsMemoryStore.save = async () => undefined;
-  const secrets = { goodreadsSeen: { "to-read": {} }, goodreadsWanted: { "tell me everything": "2026-10-30" } } as unknown as ConnectorSecrets;
+  const secrets = { goodreadsSeen: { "to-read": {} }, goodreadsWanted: { "tell me something": "2026-10-30" } } as unknown as ConnectorSecrets;
   const account = await openGoodreads(connector("goodreads", GR), secrets, { tz: "Europe/London", now: () => new Date("2026-11-06T20:00:00Z") });
   const all = JSON.parse((await account.call("list_books", { shelf: "to-read" })).text);
-  assert.ok(!all.books.some((b: { title: string }) => b.title.startsWith("Tell Me Everything")));
+  assert.ok(!all.books.some((b: { title: string }) => b.title.startsWith("Tell Me Something")));
   assert.ok(all.books.length > 0);
 });
 
@@ -208,14 +208,14 @@ test("precheck: Letterboxd is asked by day, so a film logged late the evening of
 
 test("precheck: Goodreads with nothing new on read or reading counts 0", async () => {
   F.stub(widgets);
-  const { account } = await goodreads({ read: { "9048955118": "", "9034889193": "", "9034813988": "" }, "currently-reading": { "9032334492": "" } });
+  const { account } = await goodreads({ read: { "9000000118": "", "9000000193": "", "9000000988": "" }, "currently-reading": { "9000000492": "" } });
   const open = opened(connector("goodreads", GR), account);
   assert.equal((await glance(open, new Set(["list_books"]), new Date("2026-11-06T00:00:00Z"), "UTC")).count, 0);
 });
 
 test("precheck: a book Goodreads shows for the first time wakes the run, once", async () => {
   F.stub(widgets);
-  const memory = { read: { "9034889193": "", "9034813988": "" }, "currently-reading": { "9032334492": "" }, "to-read": { "9048955118": "", "9034889193": "", "9034813988": "" } };
+  const memory = { read: { "9000000193": "", "9000000988": "" }, "currently-reading": { "9000000492": "" }, "to-read": { "9000000118": "", "9000000193": "", "9000000988": "" } };
   const first = await goodreads(memory);
   const open = opened(connector("goodreads", GR), first.account);
   assert.equal((await glance(open, new Set(["list_books"]), new Date("2026-11-06T00:00:00Z"), "UTC")).count, 1);

@@ -11,6 +11,7 @@
  */
 
 import type { Day, DayArt } from "../db/days-app";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type MomentKind = "photo" | "entry" | "line";
 
@@ -37,7 +38,7 @@ const ROUTINE = new Set(["home", "work"]);
 const MAX = { photo: 10, entry: 6, line: 7 };
 
 export function weekdayLong(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
 }
 
 /** The ISO week number of a week's Monday: 2026-11-09 is week 46. */
@@ -61,7 +62,7 @@ export function firstWords(text: string, n = 5): string {
   return words.length <= n ? words.join(" ") : `${words.slice(0, n).join(" ").replace(/[,;:.]$/, "")}…`;
 }
 
-const dayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+const dayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "short", timeZone: "UTC" });
 
 /** Where the day went, beyond home and work: the longest stop. */
 function placeOf(day: Pick<Day, "places">): string | null {

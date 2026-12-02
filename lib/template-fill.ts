@@ -18,6 +18,7 @@ import { addDays, zonedToday } from "./dates";
 import { getDay } from "./days";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { fillTemplate, parseTemplate, splitTitle, type Cite, type FieldValue, type FieldValues, type FilledTemplate } from "./templates";
+import { locale as ownerLocale } from "./region";
 
 export interface FillContext {
   event_id?: string | null;
@@ -43,9 +44,9 @@ const readable = (s: string | null | undefined): s is string => !!s && !isEncryp
 const one = (lines: string[], sources: Cite[]): FieldValue | null => (lines.length ? { lines: lines.slice(0, MAX_LINES), sources } : null);
 
 function when(at: Date, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(at).replace(",", "");
+  return new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(at).replace(",", "");
 }
-const dayLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+const dayLabel = (date: string) => new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 /** Monday of the week `date` is in. */
 function monday(date: string): string {
@@ -109,7 +110,7 @@ export async function fieldValues(body: string, ctx: FillContext, opts: { now?: 
         values[key] = event ? one([event.starts_at ? when(new Date(event.starts_at), tz) : dayLabel(event.date)], eventCite) : one([dayLabel(today)], [{ label: "Today" }]);
         break;
       case "today":
-        values[key] = one([new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${today}T12:00:00Z`))], [{ label: "Today" }]);
+        values[key] = one([new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${today}T12:00:00Z`))], [{ label: "Today" }]);
         break;
       case "attendees":
         values[key] = event && people.length ? one(people.map((p) => p.name), eventCite) : null;

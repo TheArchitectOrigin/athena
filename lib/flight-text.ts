@@ -7,39 +7,17 @@
  *   briefing: "BA 432 Heathrow to Lisbon at 10:40: on time, gate B32, terminal 5, ref K7Q2XB"
  *   strip:    a chip ("On time", "25 min late", "Boarding", "Departed", "Landed") and "Gate B32 · Terminal 5"
  *
- * OpenSky (the provider today) says delayed, departed or landed; the words for
- * on time, late, boarding, gates and belts are here for a provider that knows them.
+ * OpenSky (the source today) says delayed, departed or landed; the words for
+ * on time, late, boarding, gates and belts are here for a source that knows them
+ * (lib/capabilities/flights.ts FlightsCapability.has).
  */
 
 import { bookingLine, bookingPush, bookingStart, bookingEnd, cityName, type BookingLike } from "./trip-text";
-import { airportFor, flightNumberIn, terminalIn, type FlightNumber } from "./airports";
+import { airportFor, flightNumberIn, terminalIn, type FlightNumber } from "./capabilities/airports";
+import { flightSourceHas, flightSourceName, nothingYet, sourceNote, type FlightStatus } from "./capabilities/flights";
 
-/** Which provider answered (netlify/lib/live-flights.ts FlightProvider). Add an id here with a new provider. */
-export type FlightProviderId = "opensky";
-
-export type FlightState = "on_time" | "late" | "delayed" | "cancelled" | "boarding" | "departed" | "landed" | "diverted";
-
-/** Where a flight is, from the live-flights provider (OpenSky today). */
-export interface FlightStatus {
-  provider: FlightProviderId;
-  /** "BA 432" */
-  flight: string;
-  state: FlightState;
-  /** Minutes late against the booked time: leaving (before it goes), else arriving. 0 when on time or unknown. */
-  late: number;
-  /** "10:40", the booked departure in the airport's own time. */
-  scheduled: string | null;
-  /** "11:05" when it's now expected to leave later; null otherwise. */
-  expected: string | null;
-  /** "13:20", when it's expected to land (or landed), in the arrival airport's time. */
-  arrives: string | null;
-  gate: string | null;
-  terminal: string | null;
-  /** The baggage belt, once landed, for a provider that knows it. */
-  belt: string | null;
-  /** When the provider was asked (ISO). */
-  checked_at: string;
-}
+export type { FlightState, FlightStatus } from "./capabilities/flights";
+export { flightSourceName } from "./capabilities/flights";
 
 /** Live times for a flight show from this long before it leaves (the push goes 3 hours before)… */
 export const FLIGHT_AHEAD_MINUTES = 180;
@@ -136,22 +114,22 @@ export function flightChip(s: FlightStatus): { label: string; tone: ChipTone } {
   return { label: words.charAt(0).toUpperCase() + words.slice(1), tone };
 }
 
-/** Who to credit, for the chip's tooltip: "OpenSky, checked at 08:41". */
-export const PROVIDER_NAME: Record<FlightProviderId, string> = { opensky: "OpenSky" };
-
 // ---------- Ask's flight_status (lib/assistant.ts) ----------
 
 export interface FlightStatusReportDeps {
   now: Date;
   today: string;
   tz: string;
-  /** Which provider answers. */
-  provider: FlightProviderId;
+  /** Which source answers: its storage key. */
+  provider: string;
   lookup: (b: BookingLike) => Promise<FlightStatus | null>;
 }
 
 /** What flight_status answers: each flight with its live line, or why there's none. A lookup that fails counts as no answer. */
 export async function flightStatusReport(flights: Array<BookingLike & { id?: string; details?: string }>, d: FlightStatusReportDeps): Promise<Record<string, unknown>> {
+  const name = flightSourceName(d.provider);
+  const has = flightSourceHas(d.provider);
+  const note = sourceNote(name, has);
   const rows = await Promise.all(
     flights.map(async (b) => {
       const ok = flightCandidate(b, d.now);
@@ -160,18 +138,18 @@ export async function flightStatusReport(flights: Array<BookingLike & { id?: str
         ? "There's no flight number on this booking."
         : !ok
           ? "Live times show from 3 hours before it leaves."
-          : `${PROVIDER_NAME[d.provider]} has nothing on this flight right now. It sees a plane once it's moving, from 45 minutes before it's due to leave.`;
+          : nothingYet(name, has);
       return {
         booking_id: b.id ?? null,
         flight: bookingLine(b, d.today, d.tz),
-        ...(live ? { live: flightLiveLine(b, live), source: PROVIDER_NAME[live.provider] } : { live: null, why }),
+        ...(live ? { live: flightLiveLine(b, live), source: flightSourceName(live.provider) } : { live: null, why }),
       };
     }),
   );
   return {
     flights: rows,
-    source: PROVIDER_NAME[d.provider],
+    source: name,
     ...(rows.length ? {} : { flights_note: "No flights in the next 24 hours." }),
-    source_note: "OpenSky has no gates. The terminal is the one on the booking.",
+    ...(note ? { source_note: note } : {}),
   };
 }

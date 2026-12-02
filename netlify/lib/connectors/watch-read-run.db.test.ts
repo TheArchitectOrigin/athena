@@ -154,13 +154,13 @@ test("Life log run: Letterboxd, Trakt and Goodreads titles land in Watch & read,
     };
 
     const lb = await connect({ provider: "letterboxd", name: "Letterboxd", url: "https://letterboxd.com/yourname/" });
-    // Trakt: the owner's own app, signed in (the sign-in itself is trakt-direct.test.ts's).
+    // Trakt: the owner's own app, signed in (the sign-in itself is sources/trakt/adapter.test.ts's).
     const tr = await connect({ provider: "trakt", name: "Trakt", client_id: "trakt-app", client_secret: "trakt-secret" }, (id) =>
       C.updateConnectorSecrets(id, (s) => void (s.tokens = { access_token: "at", refresh_token: "rt", expires_in: 86400, obtained_at: Date.now() } as never)),
     );
     const gr = await connect({ provider: "goodreads", name: "Goodreads", url: "https://www.goodreads.com/user/show/12345-yourname" });
     // Since connecting, two books are new on Goodreads: one read (rated 4 on the shelf), one being read.
-    await C.updateConnectorSecrets(gr, (s) => void ((s as { goodreadsSeen?: unknown }).goodreadsSeen = { read: { "9034889193": "", "9034813988": "" }, "currently-reading": {}, "to-read": {} }));
+    await C.updateConnectorSecrets(gr, (s) => void ((s as { goodreadsSeen?: unknown }).goodreadsSeen = { read: { "9000000193": "", "9000000988": "" }, "currently-reading": {}, "to-read": {} }));
 
     const life = await api("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [lb, tr, gr], schedule: "daily", run_at: "23:30" });
     assert.equal(life.status, 201, JSON.stringify(life.json));
@@ -190,25 +190,25 @@ test("Life log run: Letterboxd, Trakt and Goodreads titles land in Watch & read,
     };
 
     // Letterboxd: half stars stay half; unrated stays empty.
-    assert.deepEqual(row("Past Lives"), ["film", "done", 4]);
-    assert.deepEqual(row("Heat"), ["film", "done", null]);
-    // Letterboxd and Trakt both logged Paddington in Peru: one item, Letterboxd's 4½ kept.
-    assert.equal(items.filter((i) => i.title === "Paddington in Peru").length, 1);
-    assert.deepEqual(row("Paddington in Peru"), ["film", "done", 4.5]);
+    assert.deepEqual(row("Second Harbour"), ["film", "done", 4]);
+    assert.deepEqual(row("Ember"), ["film", "done", null]);
+    // Letterboxd and Trakt both logged Bramble in the Hills: one item, Letterboxd's 4½ kept.
+    assert.equal(items.filter((i) => i.title === "Bramble in the Hills").length, 1);
+    assert.deepEqual(row("Bramble in the Hills"), ["film", "done", 4.5]);
     // Trakt: 6/10 is three stars; episodes make one show, watching; the watchlist is up next; a paused film is in progress.
     assert.deepEqual(row("Old Film"), ["film", "done", 3]);
-    assert.equal(items.filter((i) => i.title === "Severance").length, 1);
-    assert.deepEqual(row("Severance"), ["tv", "reading", null]);
-    assert.equal(items.find((i) => i.title === "Severance")!.url, "https://trakt.tv/shows/severance");
-    assert.deepEqual(row("Slow Horses"), ["tv", "queued", null]);
-    assert.deepEqual(row("Dune"), ["film", "reading", null]);
+    assert.equal(items.filter((i) => i.title === "Clean Desk").length, 1);
+    assert.deepEqual(row("Clean Desk"), ["tv", "reading", null]);
+    assert.equal(items.find((i) => i.title === "Clean Desk")!.url, "https://trakt.tv/shows/clean-desk");
+    assert.deepEqual(row("Grey Station"), ["tv", "queued", null]);
+    assert.deepEqual(row("Salt Meridian"), ["film", "reading", null]);
     // Goodreads shelf: the new read book with its 4 stars and author; the one being read.
-    assert.deepEqual(row("Tell Me Everything (Amgash, #5)"), ["book", "done", 4]);
-    assert.equal(items.find((i) => i.title === "Tell Me Everything (Amgash, #5)")!.author, "Elizabeth Strout");
-    assert.deepEqual(row("The Wager"), ["book", "reading", null]);
-    // Books already on the read shelf come in too, as read; Orbital has no rating there, so no stars.
-    assert.deepEqual(row("Orbital"), ["book", "done", null]);
-    assert.deepEqual(row("Piranesi"), ["book", "done", null]);
+    assert.deepEqual(row("Tell Me Something (Harrowgate, #5)"), ["book", "done", 4]);
+    assert.equal(items.find((i) => i.title === "Tell Me Something (Harrowgate, #5)")!.author, "Margaret Lisle");
+    assert.deepEqual(row("The Long Wreck"), ["book", "reading", null]);
+    // Books already on the read shelf come in too, as read; Perigee has no rating there, so no stars.
+    assert.deepEqual(row("Perigee"), ["book", "done", null]);
+    assert.deepEqual(row("Halls of Tide"), ["book", "done", null]);
     assert.equal(items.length, 11, JSON.stringify(items.map((i) => i.title)));
 
     // The same run again: every title is found, nothing new, nothing changed.

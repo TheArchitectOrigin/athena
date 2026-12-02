@@ -5,57 +5,18 @@
  * adapter takes the account, sign-in, opening, listing tools, calling them
  * and reporting failures all go through that adapter, and MCP isn't used.
  *
- * Registered: Google (Gmail, Google Calendar: google-direct.ts) and Microsoft
- * (Outlook mail and calendar: microsoft-direct.ts), and for the Life log
+ * Registered: Google (Gmail, Google Calendar: sources/_shared/google/adapter.ts) and Microsoft
+ * (Outlook mail and calendar: sources/_shared/microsoft/adapter.ts), and for the Life log
  * Trakt, YouTube, Letterboxd and Goodreads. A new API-only service
  * adds one adapter here, implementing DirectAdapter below.
  */
 import type { HistoryBackfill } from "./backfill";
 import type { RecentSync } from "./media-sync";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { StoredTokens } from "./google-api";
+import type { StoredTokens } from "./tool-kit";
 import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
-import { googleAdapter } from "./google-direct";
-import { microsoftAdapter } from "./microsoft-direct";
-import { traktAdapter } from "./trakt-direct";
-import { youtubeAdapter } from "./youtube-direct";
-import { letterboxdAdapter } from "./feeds-letterboxd";
-import { goodreadsAdapter } from "./feeds-goodreads";
-import { redditAdapter } from "./reddit-direct";
-import { spotifyAdapter } from "./spotify-direct";
-import { lastfmAdapter } from "./lastfm-direct";
-import { steamAdapter } from "./steam-direct";
-import { icloudAdapter } from "./icloud-direct";
-import { stravaAdapter } from "./strava-direct";
-import { ouraAdapter } from "./oura-direct";
-import { withingsAdapter } from "./withings-direct";
-import { tripitAdapter } from "./tripit-direct";
-import { plexAdapter } from "./plex-direct";
-import { jellyfinAdapter } from "./jellyfin-direct";
-import { lichessAdapter } from "./lichess-direct";
-import { chesscomAdapter } from "./chesscom-direct";
-import { readwiseAdapter } from "./readwise-direct";
-import { blueskyAdapter } from "./bluesky-direct";
-import { mastodonAdapter } from "./mastodon-direct";
-import { whoopAdapter } from "./whoop-direct";
-import { polarAdapter } from "./polar-direct";
-import { netflixAdapter } from "./netflix-history";
-import { swarmAdapter } from "./swarm-direct";
-import { habitifyAdapter } from "./habitify-direct";
-import { monzoAdapter } from "./monzo-direct";
-import { starlingAdapter } from "./starling-direct";
-import { octopusAdapter } from "./octopus-direct";
-import { todoistAdapter } from "./todoist-direct";
-import { flightsAdapter } from "./flights-direct";
-import { liveTravelAdapter } from "./live-travel-direct";
-import { carAdapter } from "./car-direct";
-import { googleDocsAdapter } from "./google-docs";
-import { listenbrainzAdapter } from "./listenbrainz-direct";
-import { raindropAdapter } from "./raindrop-direct";
-import { eventbriteAdapter } from "./eventbrite-direct";
-import { homeConnectAdapter } from "./homeconnect-direct";
-import { fastmailAdapter } from "./fastmail-direct";
+import { SOURCE_SERVERS } from "../../../sources/server";
 
 /** A tool as the account offers it: what Claude reads and what the owner sees. */
 export interface DirectToolInfo {
@@ -86,9 +47,21 @@ export interface AddressChoice {
   label: string;
 }
 
+/**
+ * Revoking a sign-in at the provider when its account is removed (revoke.ts). `family` groups adapters that share
+ * one OAuth client (Google's): revoking ends every sign-in the client has for that person. `revoke` returns null
+ * when there's nothing to revoke with.
+ */
+export interface SignInRevoker {
+  family: string;
+  revoke(tokens: Record<string, unknown>, client: { client_id: string; client_secret?: string } | undefined, signal: AbortSignal): Promise<Response> | null;
+}
+
 export interface DirectAdapter {
   /** "google", "microsoft": for logs and tests. */
   id: string;
+  /** Its provider's revoke endpoint, when it has one. */
+  revoker?: SignInRevoker;
   /** Does this adapter reach the account? */
   handles(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): boolean;
   /** The tools the account offers, without opening it. */
@@ -126,6 +99,11 @@ export interface DirectAdapter {
    * an account number), read-only, with the key given or the account's own.
    */
   findAddress?(query: string, secrets: ConnectorSecrets): Promise<AddressChoice[]>;
+  /**
+   * Whether a changed address still reads the same history, so what was read is kept (Octopus: the account number
+   * alone, for costs, moves no meter). Without it, any change reads the history again.
+   */
+  sameHistory?(oldUrl: string, newUrl: string): boolean;
   /** An account with history: read all of it on connect, page by page, without a model (backfill.ts). */
   backfill?: HistoryBackfill;
   /** New plays and watches, read every hour without a model (media-sync.ts). */
@@ -136,66 +114,8 @@ export interface DirectAdapter {
   failure(error: unknown): { status: "needs_auth" | "error"; detail: string } | null;
 }
 
-export const DIRECT_ADAPTERS: DirectAdapter[] = [
-  googleAdapter,
-  microsoftAdapter,
-  // Life log (Trakt, YouTube, Letterboxd, Goodreads: trakt-direct.ts, youtube-direct.ts, feeds-*.ts).
-  traktAdapter,
-  youtubeAdapter,
-  letterboxdAdapter,
-  goodreadsAdapter,
-  // Life log (Reddit, Spotify, Last.fm, Steam: reddit-direct.ts, spotify-direct.ts, lastfm-direct.ts, steam-direct.ts).
-  redditAdapter,
-  spotifyAdapter,
-  lastfmAdapter,
-  steamAdapter,
-  // iCloud Calendar and Contacts, over CalDAV and CardDAV (icloud-direct.ts).
-  icloudAdapter,
-  // Health (Strava, Oura, Withings: strava-direct.ts, oura-direct.ts, withings-direct.ts).
-  stravaAdapter,
-  ouraAdapter,
-  withingsAdapter,
-  // Media, chess and travel (plex-direct.ts, jellyfin-direct.ts, lichess-direct.ts, chesscom-direct.ts, tripit-direct.ts).
-  plexAdapter,
-  jellyfinAdapter,
-  lichessAdapter,
-  chesscomAdapter,
-  tripitAdapter,
-  // Life log (Readwise, Bluesky, Mastodon: readwise-direct.ts, bluesky-direct.ts, mastodon-direct.ts).
-  readwiseAdapter,
-  blueskyAdapter,
-  mastodonAdapter,
-  // Whoop and Polar (whoop-direct.ts, polar-direct.ts).
-  whoopAdapter,
-  polarAdapter,
-  // Netflix: import-only, nothing to call (netflix-history.ts).
-  netflixAdapter,
-  // Places and travel (Swarm: swarm-direct.ts).
-  swarmAdapter,
-  // Habits, money and home (habitify-direct.ts, monzo-direct.ts, starling-direct.ts, octopus-direct.ts). Money and home are read by money-sync.ts, never by Claude.
-  habitifyAdapter,
-  monzoAdapter,
-  starlingAdapter,
-  octopusAdapter,
-  // Todoist with a personal token (todoist-direct.ts); signed in with OAuth it stays on the hosted MCP server.
-  todoistAdapter,
-  // Live flight times (OpenSky: flights-direct.ts). No tools: Athena asks them itself (live-flights.ts).
-  flightsAdapter,
-  // Live travel keys (Google Maps routes, TfL, National Rail: live-travel-direct.ts). No tools: Athena asks them itself (live-travel.ts, directions.ts).
-  liveTravelAdapter,
-  // The car (DVLA, DVSA MOT history: car-direct.ts). No tools: the car sync asks them itself (car-api.ts).
-  carAdapter,
-  // Google Docs: "Send to Google Docs" only, drive.file. No tools: Athena writes to it itself (google-docs.ts, lib/documents.ts).
-  googleDocsAdapter,
-  // More of the Life log, from the connectors audit (listenbrainz-direct.ts, raindrop-direct.ts, eventbrite-direct.ts).
-  listenbrainzAdapter,
-  raindropAdapter,
-  eventbriteAdapter,
-  // Home appliances (homeconnect-direct.ts): read-only, and looked at every 15 minutes by home/appliance-sync.ts.
-  homeConnectAdapter,
-  // Fastmail email over JMAP with an API token (fastmail-direct.ts): read-only, Gmail's tool names.
-  fastmailAdapter,
-];
+/** Every adapter, as sources/ names them (sources/server.ts). One adapter may serve several sources. */
+export const DIRECT_ADAPTERS: DirectAdapter[] = [...new Set(SOURCE_SERVERS.flatMap((s) => (s.adapter ? [s.adapter] : [])))];
 
 /** The adapter that reaches this account directly, or undefined when it goes through MCP. */
 export function directFor(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): DirectAdapter | undefined {

@@ -3,25 +3,22 @@
  * Imported by the server and by app/src, so nothing here
  * may touch the database, the environment or Node.
  *
- * Every model is reached through Netlify AI Gateway. A model is named by its
- * gateway provider and the model id the gateway lists for it
- * (api.netlify.com/api/v1/ai-gateway/providers).
+ * A model is named by its maker, an AI source (sources/<id>/, lib/capabilities/ai.ts), and the model id that maker
+ * lists. Which makers there are, what they're called, whether the owner agrees once before data goes to one, and the
+ * default models all come from the registry (lib/capabilities/ai-registry.ts).
  */
+import { companyName, defaultModels, isMaker, makers, needsAgreement } from "./capabilities/ai-registry";
 
-/** The gateway's providers that can think or make pictures. (TypeSafe's Jev is not offered: it only answers small typed questions.) */
-export const PROVIDERS = ["anthropic", "openai", "gemini", "meta", "openrouter"] as const;
-export type ProviderId = (typeof PROVIDERS)[number];
+/** A maker's source id, such as gemini. Any source whose manifest has an `ai.maker`. */
+export type ProviderId = string;
 
-/** The company behind each provider, as the app names it. */
-export const PROVIDER_NAMES: Record<ProviderId, string> = {
-  anthropic: "Anthropic",
-  openai: "OpenAI",
-  gemini: "Google",
-  meta: "Meta",
-  openrouter: "OpenRouter",
-};
+/** Every maker's id, in directory order. */
+export const providerIds = (): string[] => makers().map((m) => m.id);
 
-/** One model on one provider, e.g. { provider: "gemini", model: "gemini-3.5-flash" }. */
+/** The company behind a maker, as the app names it: Google for Gemini. */
+export const providerName = (provider: ProviderId): string => companyName(provider);
+
+/** One model on one maker: its source id and the model id it lists, such as gemini and gemini-3.5-flash. */
 export interface ModelRef {
   provider: ProviderId;
   model: string;
@@ -54,18 +51,16 @@ export type Tier = "everyday" | "careful";
  */
 export type Role = "think" | "image" | Tier | JobId;
 
-/** The code's own defaults, used when neither the owner nor the deploy chose. Pictures are off until the owner picks a model. */
-export const DEFAULT_MODELS: { think: ModelRef; image: ModelRef | null; everyday: ModelRef; careful: ModelRef } = {
-  think: { provider: "anthropic", model: "claude-sonnet-5-5" },
-  image: null,
-  everyday: { provider: "anthropic", model: "claude-haiku-5-5" },
-  careful: { provider: "anthropic", model: "claude-sonnet-5-5" },
-};
+/**
+ * The code's own defaults, used when neither the owner nor the deploy chose: the models the maker that names them
+ * says (its manifest's `defaults`). Pictures are off until the owner picks a model.
+ */
+export const DEFAULT_MODELS: { think: ModelRef; image: ModelRef | null; everyday: ModelRef; careful: ModelRef } = { ...defaultModels(), image: null };
 
 /**
  * The owner's choices, kept in one `settings` row (key `ai_models`). Missing means "the default".
- * Before the first choice on a provider other than Anthropic, the app asks once and records it in `consent`; after
- * that, anything that model's role reads may go to that provider.
+ * Before the first choice on a maker that asks for an agreement (needsConsent), the app asks once and records it in
+ * `consent`; after that, anything that model's role reads may go to that maker.
  */
 export interface ModelSettings {
   /** Ask's own model, and every assistant's unless the assistant has its own. */
@@ -76,8 +71,8 @@ export interface ModelSettings {
   careful?: ModelRef;
   /** Advanced: one background job on its own model, over its tier. */
   jobs?: Partial<Record<JobId, ModelRef>>;
-  /** When the owner agreed to send data to each provider (ISO instant). Anthropic needs none. */
-  consent?: Partial<Record<Exclude<ProviderId, "anthropic">, string>>;
+  /** When the owner agreed to send data to each maker (ISO instant), by its source id. A maker that needs none has none. */
+  consent?: Partial<Record<ProviderId, string>>;
 }
 
 /** One assistant's own models (team_assistants.models). A missing key, or null for think, means "the same as Ask". */
@@ -130,7 +125,7 @@ export interface ResolvedModel {
   withdrawn?: ModelRef;
 }
 
-/** "gemini/gemini-3.5-flash". OpenRouter ids carry their own slash ("openrouter/deepseek/deepseek-v4-pro"). */
+/** provider/model, as gemini/gemini-3.5-flash. Some makers' ids carry their own slash (openrouter/deepseek/deepseek-v4-pro). */
 export function refKey(ref: ModelRef): string {
   return `${ref.provider}/${ref.model}`;
 }
@@ -142,20 +137,20 @@ export function parseRefKey(key: unknown): ModelRef | null {
   if (slash <= 0) return null;
   const provider = key.slice(0, slash);
   const model = key.slice(slash + 1);
-  if (!(PROVIDERS as readonly string[]).includes(provider) || !model || model.length > 200) return null;
-  return { provider: provider as ProviderId, model };
+  if (!isMaker(provider) || !model || model.length > 200) return null;
+  return { provider, model };
 }
 
 export function isModelRef(raw: unknown): raw is ModelRef {
   const r = raw as ModelRef | null;
-  return !!r && typeof r === "object" && (PROVIDERS as readonly string[]).includes(r.provider) && typeof r.model === "string" && r.model.length > 0 && r.model.length <= 200;
+  return !!r && typeof r === "object" && isMaker(r.provider) && typeof r.model === "string" && r.model.length > 0 && r.model.length <= 200;
 }
 
 export function sameRef(a: ModelRef | null | undefined, b: ModelRef | null | undefined): boolean {
   return !!a && !!b && a.provider === b.provider && a.model === b.model;
 }
 
-/** Does sending to this provider need the owner's one-time agreement? */
-export function needsConsent(provider: ProviderId): provider is Exclude<ProviderId, "anthropic"> {
-  return provider !== "anthropic";
+/** Does sending to this maker need the owner's one-time agreement? Its manifest says (lib/capabilities/ai.ts). */
+export function needsConsent(provider: ProviderId): boolean {
+  return needsAgreement(provider);
 }

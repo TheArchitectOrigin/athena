@@ -26,10 +26,11 @@ import { loadAssets, onMemoryChange } from "../db/memory";
 import { ASSET_META, renewalLabel } from "../lib/memory-meta";
 import { localToday } from "../lib/time";
 import { daysBetween } from "../../../lib/dates";
-import { BILL_WORDS, houseAdmin } from "../../../lib/house";
+import { billWord, houseAdmin } from "../../../lib/house";
+import { fillRegionWords } from "../../../lib/region";
 import { durationWords } from "../../../lib/home-appliances";
 import { exactMoney } from "../../../lib/recurring";
-import { pence, unitPrice } from "../../../lib/tariff";
+import { priceWords, unitPriceWords } from "../../../lib/capabilities/energy";
 import type { Asset } from "../types";
 import type { ViewId } from "../components/nav";
 import { clockOfDay, clockTime } from "../lib/clock";
@@ -69,9 +70,9 @@ function todayCard(e: HouseEnergy, today: string): HTMLElement | null {
     line: { name: "A usual day", values: t.typical },
     marker: { index: t.now_slot, text: isToday ? "Now" : "This time" },
     bands: t.cheap ? { name: "Cheap hours", on: t.cheap } : undefined,
-    note: t.slot_cost ? (i) => pence(t.slot_cost![i]) : undefined,
+    note: t.slot_cost ? (i) => priceWords(t.slot_cost![i], e.currency ?? "") : undefined,
   });
-  const cost = t.cost_p !== undefined ? h("p", { class: "house-card__aside" }, `${pence(t.cost_p)} with the standing charge.`) : null;
+  const cost = t.cost_p !== undefined ? h("p", { class: "house-card__aside" }, `${priceWords(t.cost_p, e.currency ?? "")} with the standing charge.`) : null;
   return card(title, e.takeaways.today, chart, legend([SERIES.electricity, { name: "A usual day", cls: "is-usual" }, ...(t.cheap ? [{ name: "Cheap hours", cls: "is-cheap" }] : [])]), cost);
 }
 
@@ -88,7 +89,7 @@ function weekCard(e: HouseEnergy): HTMLElement | null {
   return card("The week", e.takeaways.week, map);
 }
 
-function dayDetail(p: DailyPoint): HTMLElement {
+function dayDetail(p: DailyPoint, currency = ""): HTMLElement {
   const rows: HTMLElement[] = [];
   const fuelRow = (name: string, used: number | undefined, c?: { unit_p: number; standing_p: number; total_p: number }) =>
     used === undefined
@@ -98,14 +99,14 @@ function dayDetail(p: DailyPoint): HTMLElement {
           { class: "house-detail__row" },
           h("span", { class: "house-detail__name" }, name),
           h("span", { class: "house-detail__kwh" }, kwh(used)),
-          c ? h("span", { class: "house-detail__cost" }, pence(c.total_p), h("span", { class: "house-detail__sub" }, `${pence(c.unit_p)} used + ${pence(c.standing_p)} standing`)) : h("span", {})
+          c ? h("span", { class: "house-detail__cost" }, priceWords(c.total_p, currency), h("span", { class: "house-detail__sub" }, `${priceWords(c.unit_p, currency)} used + ${priceWords(c.standing_p, currency)} standing`)) : h("span", {})
         );
   for (const r of [fuelRow("Electricity", p.kwh, p.cost?.electricity), fuelRow("Gas", p.gas_kwh, p.cost?.gas)]) if (r) rows.push(r);
   const total = p.cost ? (p.cost.electricity?.total_p ?? 0) + (p.cost.gas?.total_p ?? 0) : null;
   return h(
     "div",
     { class: "house-detail", role: "region", "aria-label": dayLong(p.date), "aria-live": "polite" },
-    h("p", { class: "house-detail__title" }, dayLong(p.date), total !== null ? h("span", { class: "house-detail__total" }, pence(total)) : null),
+    h("p", { class: "house-detail__title" }, dayLong(p.date), total !== null ? h("span", { class: "house-detail__total" }, priceWords(total, currency)) : null),
     rows.length ? h("ul", { class: "house-detail__rows", role: "list" }, ...rows) : h("p", { class: "house-card__aside" }, "No readings that day."),
     p.peak ? h("p", { class: "house-card__aside" }, `Busiest half hour ${hhmm(p.peak.slot)}, ${kwh(p.peak.kwh, 2)}.`) : null
   );
@@ -126,7 +127,7 @@ function dailyCard(e: HouseEnergy): HTMLElement | null {
         format: (v) => kwh(v),
         note: (i) => {
           const c = e.daily[i].cost;
-          return c ? `${pence((c.electricity?.total_p ?? 0) + (c.gas?.total_p ?? 0))} · tap for the day` : "Tap for the day";
+          return c ? `${priceWords((c.electricity?.total_p ?? 0) + (c.gas?.total_p ?? 0), e.currency ?? "")} · tap for the day` : "Tap for the day";
         },
         onPick: (i) => {
           selected = i;
@@ -137,7 +138,7 @@ function dailyCard(e: HouseEnergy): HTMLElement | null {
         height: 160,
       })
     );
-    detailBox.replaceChildren(dayDetail(e.daily[selected]));
+    detailBox.replaceChildren(dayDetail(e.daily[selected], e.currency));
   };
   paint();
   return card("Last 30 days", e.takeaways.daily, wrap, fuels.length > 1 ? legend(fuels.map((f) => SERIES[f])) : null, detailBox);
@@ -160,7 +161,7 @@ function monthlyCard(e: HouseEnergy): HTMLElement | null {
 // ---------- Trends ----------
 
 function trendsCardFor(e: HouseEnergy): HTMLElement | null {
-  return e.trends && e.trends.rows.length ? trendsCard(e.trends, e.fuels, e.months) : null;
+  return e.trends && e.trends.rows.length ? trendsCard(e.trends, e.fuels, e.months, e.currency) : null;
 }
 
 function figuresCard(e: HouseEnergy): HTMLElement | null {
@@ -304,8 +305,8 @@ function costSection(data: House, go: (v: ViewId) => void): HTMLElement | null {
         "li",
         { class: "house-rate" },
         h("span", { class: "house-rate__name" }, h("i", { class: `house-legend__swatch ${SERIES[fuel].cls}`, "aria-hidden": "true" }), SERIES[fuel].name, r.time_of_use ? h("span", { class: "house-rate__tag" }, "Time of use") : null),
-        h("span", { class: "house-rate__unit" }, r.time_of_use && r.low_p !== undefined && r.high_p !== undefined ? `${unitPrice(r.low_p)} to ${unitPrice(r.high_p)} per kWh, ${unitPrice(r.unit_p)} now` : `${unitPrice(r.unit_p)} per kWh`),
-        h("span", { class: "house-rate__standing" }, `${unitPrice(r.standing_p)} a day standing charge`)
+        h("span", { class: "house-rate__unit" }, r.time_of_use && r.low_p !== undefined && r.high_p !== undefined ? `${unitPriceWords(r.low_p, e.currency ?? "")} to ${unitPriceWords(r.high_p, e.currency ?? "")} per kWh, ${unitPriceWords(r.unit_p, e.currency ?? "")} now` : `${unitPriceWords(r.unit_p, e.currency ?? "")} per kWh`),
+        h("span", { class: "house-rate__standing" }, `${unitPriceWords(r.standing_p, e.currency ?? "")} a day standing charge`)
       )
     );
   }
@@ -317,8 +318,8 @@ function costSection(data: House, go: (v: ViewId) => void): HTMLElement | null {
       "li",
       { class: "house-month" },
       h("span", { class: "house-month__name" }, `${monthLong(m.month)}${m.month === data.today.slice(0, 7) ? " so far" : ""}`),
-      h("span", { class: "house-month__split" }, e.fuels.map((f) => (m[f]?.cost_p !== undefined ? `${SERIES[f].name.toLowerCase()} ${pence(m[f]!.cost_p!)}` : "")).filter(Boolean).join(" · ")),
-      h("span", { class: "house-month__total" }, parts.length ? pence(total) : "–")
+      h("span", { class: "house-month__split" }, e.fuels.map((f) => (m[f]?.cost_p !== undefined ? `${SERIES[f].name.toLowerCase()} ${priceWords(m[f]!.cost_p!, e.currency ?? "")}` : "")).filter(Boolean).join(" · ")),
+      h("span", { class: "house-month__total" }, parts.length ? priceWords(total, e.currency ?? "") : "–")
     );
   });
   sec.append(
@@ -341,7 +342,7 @@ function billsSection(data: House, go: (v: ViewId) => void): HTMLElement {
   if (!b.bank) {
     const open = h("button", { class: "btn btn--soft btn--sm", type: "button" }, icons.plug(), "Connect a bank");
     open.addEventListener("click", () => go("settings"));
-    sec.append(h("div", { class: "life-empty" }, h("p", { class: "life-empty__title" }, "No banking source yet"), h("p", { class: "life-empty__text" }, "Connect a bank and add it to your Life log. Rent, council tax, energy, water and the rest show here once each has been paid a couple of times."), open));
+    sec.append(h("div", { class: "life-empty" }, h("p", { class: "life-empty__title" }, "No banking source yet"), h("p", { class: "life-empty__text" }, fillRegionWords("Connect a bank and add it to your Life log. Rent, {{localTax}}, energy, water and the rest show here once each has been paid a couple of times.")), open));
     return sec;
   }
   if (!b.items.length) {
@@ -357,7 +358,7 @@ function billsSection(data: House, go: (v: ViewId) => void): HTMLElement {
         h(
           "li",
           { class: `house-bill${x.missed ? " is-missed" : ""}` },
-          h("span", { class: "house-bill__words" }, h("span", { class: "house-bill__name" }, x.name), h("span", { class: "house-bill__meta" }, `${BILL_WORDS[x.type]} · ${CADENCE[x.cadence]} · ${x.missed ? `was due ${shortDate(x.missed.due_on)}` : `last paid ${shortDate(x.last_on)}`}`)),
+          h("span", { class: "house-bill__words" }, h("span", { class: "house-bill__name" }, x.name), h("span", { class: "house-bill__meta" }, `${billWord(x.type)} · ${CADENCE[x.cadence]} · ${x.missed ? `was due ${shortDate(x.missed.due_on)}` : `last paid ${shortDate(x.last_on)}`}`)),
           h("span", { class: "house-bill__amount" }, exactMoney(x.last_amount, x.currency), x.cadence !== "monthly" ? h("span", { class: "house-bill__per" }, `${exactMoney(x.monthly, x.currency)} a month`) : null)
         )
       )
@@ -450,7 +451,7 @@ function lede(data: House): string {
   const bills = data.bills.monthly;
   const parts: string[] = [];
   const last = e?.daily[e.daily.length - 1];
-  if (last?.cost) parts.push(`Energy came to ${pence((last.cost.electricity?.total_p ?? 0) + (last.cost.gas?.total_p ?? 0))} on ${noon(last.date).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}.`);
+  if (last?.cost) parts.push(`Energy came to ${priceWords((last.cost.electricity?.total_p ?? 0) + (last.cost.gas?.total_p ?? 0), e?.currency ?? "")} on ${noon(last.date).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}.`);
   else if (last && (last.kwh !== undefined || last.gas_kwh !== undefined)) parts.push(`${[last.kwh !== undefined ? `${kwh(last.kwh)} of electricity` : "", last.gas_kwh !== undefined ? `${kwh(last.gas_kwh)} of gas` : ""].filter(Boolean).join(" and ")} on ${noon(last.date).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}.`);
   if (bills && data.bills.items.length) parts.push(`Household bills come to about ${exactMoney(Math.round(bills.amount / 100) * 100, bills.currency)} a month.`);
   return parts.join(" ") || "Your home's energy, what it costs, the bills and the jobs that come round each year.";

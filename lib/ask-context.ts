@@ -30,6 +30,7 @@ import { placeDays } from "./places-visits";
 import { travelLegs } from "./travel-day";
 import { bookingName } from "./trip-text";
 import { listTrips } from "./trips";
+import { dateFormat } from "./region";
 
 /** About 600 tokens at four characters a token. */
 export const MAX_CHARS = 2_400;
@@ -96,16 +97,16 @@ export function scrub(text: string, max = TITLE_MAX): string {
 
 // ---------- Render (pure) ----------
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const longDay = (date: string) => WEEKDAY.format(new Date(`${date}T12:00:00Z`));
+const WEEKDAY = () => dateFormat({ weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const SHORT = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const longDay = (date: string) => WEEKDAY().format(new Date(`${date}T12:00:00Z`));
 
 function dueWords(due: string | null, today: string): string {
   if (!due) return "";
-  if (due < today) return ` (overdue, was due ${SHORT.format(new Date(`${due}T12:00:00Z`))})`;
+  if (due < today) return ` (overdue, was due ${SHORT().format(new Date(`${due}T12:00:00Z`))})`;
   if (due === today) return " (due today)";
   if (due === addDays(today, 1)) return " (due tomorrow)";
-  return ` (due ${SHORT.format(new Date(`${due}T12:00:00Z`))})`;
+  return ` (due ${SHORT().format(new Date(`${due}T12:00:00Z`))})`;
 }
 
 function sleepLine(s: NonNullable<AskContextData["sleep"]>): string | null {
@@ -134,12 +135,12 @@ export function renderAskContext(d: AskContextData, max = MAX_CHARS): string {
 
   const eventLine = (e: ContextEvent) => `- ${e.time ?? "All day"} ${scrub(e.title)}${e.kind && e.kind !== "meeting" && e.kind !== "other" ? ` (${e.kind})` : ""}`;
   const sections: Array<{ title: string; lines: string[]; empty?: string }> = [
-    { title: `Today (${SHORT.format(new Date(`${today}T12:00:00Z`))})`, lines: d.events.filter((e) => e.day === "today").slice(0, MAX_EVENTS_A_DAY).map(eventLine), empty: "- Nothing in the calendar" },
+    { title: `Today (${SHORT().format(new Date(`${today}T12:00:00Z`))})`, lines: d.events.filter((e) => e.day === "today").slice(0, MAX_EVENTS_A_DAY).map(eventLine), empty: "- Nothing in the calendar" },
     { title: "Travel today", lines: d.travel.map((t) => `- ${t.time} ${scrub(t.what)}`) },
     { title: "Reminders today", lines: d.reminders.map((r) => `- ${r.time} ${scrub(r.text)}`) },
     { title: "Due or overdue", lines: d.due.slice(0, MAX_DUE).map((t) => `- ${scrub(t.title)}${t.who ? ` ${scrub(t.who, 40)}` : ""}${dueWords(t.due_on, today)}`) },
     { title: "Other open to-dos", lines: d.todos.slice(0, MAX_TODOS).map((t) => `- ${scrub(t.title)}${t.who ? ` ${scrub(t.who, 40)}` : ""}${dueWords(t.due_on, today)}`) },
-    { title: `Tomorrow (${SHORT.format(new Date(`${tomorrow}T12:00:00Z`))})`, lines: d.events.filter((e) => e.day === "tomorrow").slice(0, MAX_EVENTS_A_DAY).map(eventLine), empty: "- Nothing in the calendar" },
+    { title: `Tomorrow (${SHORT().format(new Date(`${tomorrow}T12:00:00Z`))})`, lines: d.events.filter((e) => e.day === "tomorrow").slice(0, MAX_EVENTS_A_DAY).map(eventLine), empty: "- Nothing in the calendar" },
   ];
 
   const build = () =>
@@ -219,7 +220,7 @@ export async function loadAskContextData(now: Date, tz: string): Promise<AskCont
     todos: open.filter((c) => !dueIds.has(c.id)).map(todo),
     reminders: todayReminders,
     travel,
-    ...(on ? { trip: on.ends_on ? `${on.title}, until ${SHORT.format(new Date(`${on.ends_on}T12:00:00Z`))}` : on.title } : {}),
+    ...(on ? { trip: on.ends_on ? `${on.title}, until ${SHORT().format(new Date(`${on.ends_on}T12:00:00Z`))}` : on.title } : {}),
     ...(placeToday?.weather ? { weather: placeToday.weather } : {}),
     ...(lastStop ? { where: lastStop } : {}),
   };

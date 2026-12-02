@@ -23,6 +23,7 @@ import { AthenaInputError, q, qRaw } from "../../lib/db";
 import { getAssistant } from "../../lib/team";
 import { MAX_POST, dismissPost, listChat, postToTeam } from "../../lib/team-posts";
 import type { TeamChat, TeamPost } from "../../lib/assignment-types";
+import { locale as ownerLocale } from "../../lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -150,7 +151,7 @@ export async function handleTeamChatRoutes(req: Request, url: URL, body: () => P
   const b = (await body()) ?? {};
   const text = typeof b.text === "string" ? b.text.trim() : "";
   if (!text) return json({ error: "text: say something" }, 400);
-  if (text.length > MAX_POST) return json({ error: `text: keep it under ${MAX_POST.toLocaleString("en-GB")} characters` }, 400);
+  if (text.length > MAX_POST) return json({ error: `text: keep it under ${MAX_POST.toLocaleString(ownerLocale())} characters` }, 400);
   let thread: { id: string; title: string } | null = null;
   if (b.assignment_id != null) {
     if (typeof b.assignment_id !== "string" || !UUID.test(b.assignment_id)) return json({ error: "assignment_id: not an id" }, 400);

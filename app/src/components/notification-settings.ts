@@ -21,12 +21,16 @@ import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
 import { DEFAULT_PREFS, type NotificationPrefs, type NudgeKind } from "../../../lib/nudges";
 import { RULES } from "../lib/nudge-rules";
-import { DEFAULT_PROACTIVE, fetchProactive, saveProactive, unmuteRule, type JourneyPlanners, type ProactivePatch, type ProactivePrefs, type RuleId } from "../db/nudges";
+import { DEFAULT_PROACTIVE, fetchProactive, notificationSources, saveProactive, unmuteRule, type JourneyPlanners, type ProactivePatch, type ProactivePrefs, type RuleId } from "../db/nudges";
 import { RULE_IDS, TRAVEL_MODES, type TravelMode } from "../../../lib/proactive/types";
+import { ruleOn } from "../../../lib/proactive/gate";
+import { CAP_GROUPS, CAP_NOTIFICATIONS, sourceRule, sourceSwitches } from "../../../lib/proactive/registry";
+import { storageKeyOf, type CapabilityId, type SourceManifest } from "../../../lib/sources/types";
 import { TRAVEL_WORDS } from "../lib/travel-words";
 import { loadCheckinSettings, onCheckinsChange } from "../db/checkins";
 import { deletePushSubscription, fetchNotificationPrefs, fetchPushKey, isSampleMode, saveNotificationPrefs, savePushSubscription, sendTestPush } from "../db/api";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export const COPY = {
   heading: "Notifications",
@@ -60,6 +64,11 @@ export const COPY = {
   kindsHint: "These apply to every device with notifications on.",
   athenaLabel: "Nudges from Athena",
   athenaHint: "Each one opens Ask with the details ready, and says why it came. They arrive in your working hours (Settings → Days), at most a few a day.",
+  sourcesLabel: "From your sources",
+  sourcesHint: "Turn a source off and none of its notifications reach you. Its dates stay in Life admin.",
+  sourceMeta: (label: string) => `Everything that comes from ${label}`,
+  accountsLabel: "About your accounts",
+  accountsHint: "These come from any bank or mailbox you connect.",
   pausedUntil: (d: string) => `Paused until ${d} after “Fewer like this”`,
   resume: "Resume",
   noPlanner: "No journey planner yet, so these times are estimates.",
@@ -261,9 +270,14 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
   const kinds = h("div", { class: "card card--flush list" });
   const quiet = h("div", { class: "card card--flush list" });
   const athena = h("div", { class: "card card--flush list" });
+  const sources = h("div", { class: "nudge-sources" });
+  const accounts = h("div", { class: "nudge-sources" });
+  let sourceList: SourceManifest[] = [];
+  const sourcesGroup = group(COPY.sourcesLabel, sources, h("p", { class: "form__hint" }, COPY.sourcesHint));
+  sourcesGroup.hidden = true;
   let proactive: ProactivePrefs = { ...DEFAULT_PROACTIVE, rules: { ...DEFAULT_PROACTIVE.rules } };
   let mutes: Partial<Record<RuleId, string>> = {};
-  /** Unknown until the server says; then whether Leave by has TfL or Google Maps. */
+  /** Unknown until the server says; then whether Leave by has a journey planner, and one for drives. */
   let planners: JourneyPlanners | null = null;
   const card = pushCard();
 
@@ -272,6 +286,7 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
     const before = proactive;
     proactive = { ...proactive, ...patch, rules: { ...proactive.rules, ...(patch.rules ?? {}) } } as ProactivePrefs;
     paintAthena();
+    paintSources();
     try {
       proactive = await saveProactive(patch);
     } catch {
@@ -279,10 +294,11 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
       showToast(COPY.saveFailed, { icon: "wifiOff" });
     }
     paintAthena();
+    paintSources();
   }
 
   function paintAthena() {
-    const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(new Date(iso));
+    const day = (iso: string) => new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long" }).format(new Date(iso));
     athena.replaceChildren(
       ...RULE_IDS.map((id) => {
         const r = RULES[id];
@@ -302,9 +318,9 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
           const pick = h("select", { class: "field nudge-time", "aria-label": COPY.usualTravel }, ...TRAVEL_MODES.map((m) => h("option", { value: m, selected: m === proactive.travel_mode }, TRAVEL_WORDS[m]))) as HTMLSelectElement;
           pick.addEventListener("change", () => void saveRule({ travel_mode: pick.value as TravelMode }));
           const rows: HTMLElement[] = [h("label", { class: "nudge-extra" }, h("span", { class: "nudge-extra__label" }, COPY.usualTravel), pick)];
-          if (planners && proactive.travel_mode === "drive" && !planners.google) {
+          if (planners && proactive.travel_mode === "drive" && !planners.drive) {
             rows.push(h("div", { class: "nudge-extra nudge-extra--stack" }, h("span", { class: "nudge-extra__label" }, COPY.noDriveKey), h("a", { class: "btn btn--soft btn--sm", href: "#/settings/sources?add=travel" }, COPY.addGoogle)));
-          } else if (planners && !planners.tfl && !planners.google) {
+          } else if (planners && !planners.any) {
             // No journey planner: say the times are guesses, and where to add one.
             rows.push(h("div", { class: "nudge-extra nudge-extra--stack" }, h("span", { class: "nudge-extra__label" }, COPY.noPlanner), h("a", { class: "btn btn--soft btn--sm", href: "#/settings/sources?add=travel" }, COPY.addPlanner)));
           }
@@ -315,6 +331,49 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
           extra = h("label", { class: "nudge-extra" }, h("span", { class: "nudge-extra__label" }, COPY.replyAfter), pick);
         }
         return switchRow(r.icon, r.name, r.meta, on, (next) => void saveRule({ rules: { [id]: next } }), extra);
+      })
+    );
+  }
+
+  /**
+   * "From your sources": a card per connected source with dates or notifications of its own (its switch, then one for
+   * each), then a card per capability ("Payments", "Mail"). Built here from the manifests and the account list.
+   */
+  function paintSources() {
+    const on = (id: RuleId) => ruleOn(proactive, id);
+    const child = (id: RuleId, name: string, meta: string, enabled: boolean) => {
+      const row = switchRow(null, name, meta, on(id), (next) => void saveRule({ rules: { [id]: next } }));
+      row.classList.add("nudge-row--sub");
+      if (!enabled) {
+        row.classList.add("is-off");
+        row.querySelector<HTMLInputElement>(".switch")!.disabled = true;
+      }
+      return row;
+    };
+    sources.replaceChildren(
+      ...sourceList.map((m) => {
+        const key = storageKeyOf(m.id);
+        const master = on(sourceRule(key));
+        return h(
+          "div",
+          { class: "card card--flush list nudge-source" },
+          switchRow((m.icon as IconName) in icons ? (m.icon as IconName) : "plug", m.label, COPY.sourceMeta(m.label), master, (next) => void saveRule({ rules: { [sourceRule(key)]: next } })),
+          ...sourceSwitches(m).map((x) => child(x.id, x.name, x.meta, master))
+        );
+      })
+    );
+    sourcesGroup.hidden = !sourceList.length;
+    const byCap = new Map<CapabilityId, typeof CAP_NOTIFICATIONS[number][]>();
+    for (const c of CAP_NOTIFICATIONS) byCap.set(c.capability, [...(byCap.get(c.capability) ?? []), c]);
+    accounts.replaceChildren(
+      ...[...byCap].map(([cap, list]) => {
+        const g = CAP_GROUPS[cap];
+        return h(
+          "div",
+          { class: "card card--flush list nudge-source" },
+          h("div", { class: "row nudge-row nudge-row--head" }, h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons[(g?.icon as IconName) ?? "bell"]()), h("span", { class: "row__body" }, h("span", { class: "row__title" }, g?.name ?? cap))),
+          ...list.map((c) => child(c.id, c.name, c.meta, true))
+        );
       })
     );
   }
@@ -334,14 +393,14 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
     paint();
   }
 
-  function switchRow(icon: IconName, title: string, meta: string, on: boolean, toggle: (on: boolean) => void, extra?: HTMLElement): HTMLElement {
+  function switchRow(icon: IconName | null, title: string, meta: string, on: boolean, toggle: (on: boolean) => void, extra?: HTMLElement): HTMLElement {
     const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": title }) as HTMLInputElement;
     sw.checked = on;
     sw.addEventListener("change", () => toggle(sw.checked));
     const row = h(
       "div",
       { class: "row nudge-row" },
-      h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons[icon]()),
+      icon ? h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons[icon]()) : null,
       h("span", { class: "row__body" }, h("span", { class: "row__title" }, title), h("span", { class: "row__meta" }, meta)),
       sw
     );
@@ -387,15 +446,21 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
 
   paint();
   paintAthena();
+  paintSources();
   void fetchProactive().then(
     (r) => {
       proactive = r.prefs;
       mutes = r.mutes;
       planners = r.planners ?? null;
       paintAthena();
+      paintSources();
     },
     () => undefined
   );
+  void notificationSources().then((list) => {
+    sourceList = list;
+    paintSources();
+  });
   if (!isSampleMode())
     void fetchNotificationPrefs().then(
       (p) => {
@@ -425,7 +490,7 @@ export function notificationsSection(): { el: HTMLElement; destroy: () => void }
       { class: "settings__section settings__section--notifications", "aria-labelledby": "settings-notifications" },
       h("div", { class: "src-head" }, h("h2", { class: "settings__heading", id: "settings-notifications" }, icons.bell(), COPY.heading)),
       h("p", { class: "settings__lede" }, COPY.lede),
-      h("div", { class: "settings__body nudges" }, card.el, group(COPY.kindsLabel, kinds, h("p", { class: "form__hint" }, COPY.kindsHint)), group(COPY.athenaLabel, athena, h("p", { class: "form__hint" }, COPY.athenaHint)), group(COPY.quietLabel, quiet))
+      h("div", { class: "settings__body nudges" }, card.el, group(COPY.kindsLabel, kinds, h("p", { class: "form__hint" }, COPY.kindsHint)), group(COPY.athenaLabel, athena, h("p", { class: "form__hint" }, COPY.athenaHint)), sourcesGroup, group(COPY.accountsLabel, accounts, h("p", { class: "form__hint" }, COPY.accountsHint)), group(COPY.quietLabel, quiet))
     ),
     destroy: () => {
       document.removeEventListener("visibilitychange", onVisible);

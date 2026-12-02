@@ -1,0 +1,5265 @@
+{
+ "presets": [
+  {
+   "id": "gmail",
+   "label": "Gmail",
+   "tagline": "Your email",
+   "icon": "mail",
+   "category": "email-calendar",
+   "url": "https://gmail.googleapis.com/gmail/v1",
+   "auth": "oauth",
+   "scope": "https://www.googleapis.com/auth/gmail.readonly",
+   "needsOwnClient": true,
+   "ownClientLabel": "Google",
+   "readTools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "recipes": [
+    "email-digest",
+    "custom"
+   ],
+   "help": "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project. In that project, turn on the Gmail API, create an OAuth client (type “Web application”), add the redirect URI above, and paste the client's ID and secret. One client works for all your Google accounts. Athena asks for read-only access."
+  },
+  {
+   "id": "google-calendar",
+   "label": "Google Calendar",
+   "tagline": "Events, attendees and descriptions",
+   "icon": "calendar",
+   "category": "email-calendar",
+   "url": "https://www.googleapis.com/calendar/v3",
+   "auth": "oauth",
+   "scope": "https://www.googleapis.com/auth/calendar.readonly",
+   "needsOwnClient": true,
+   "ownClientLabel": "Google",
+   "readTools": [
+    "list_events",
+    "get_event",
+    "search_events",
+    "list_calendars"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "calendar-sync",
+    "custom"
+   ],
+   "help": "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project, the same one as for Gmail if you have it. In that project, turn on the Google Calendar API, add the redirect URI above to the client, and paste the client's ID and secret. Athena asks for read-only access."
+  },
+  {
+   "id": "granola",
+   "label": "Granola",
+   "tagline": "Meeting notes and transcripts",
+   "icon": "note",
+   "category": "meetings",
+   "url": "https://mcp.granola.ai/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "list_meetings",
+    "search_meetings",
+    "get_meetings",
+    "get_meeting_transcript",
+    "search_transcripts",
+    "list_meeting_folders",
+    "query_granola_meetings"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs."
+  },
+  {
+   "id": "linear",
+   "label": "Linear",
+   "tagline": "Issues, projects and cycles",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.linear.app/mcp",
+   "auth": "oauth",
+   "altAuth": [
+    "token"
+   ],
+   "scope": "",
+   "readTools": [
+    "list_issues",
+    "get_issue",
+    "list_comments",
+    "list_projects",
+    "get_project",
+    "list_teams",
+    "get_team",
+    "list_users",
+    "get_user",
+    "list_cycles",
+    "list_documents",
+    "get_document",
+    "list_issue_statuses",
+    "list_issue_labels",
+    "list_milestones",
+    "get_milestone"
+   ],
+   "recipes": [
+    "work-activity",
+    "work-sync",
+    "custom"
+   ],
+   "help": "Signs in with your Linear account. You can paste a personal API key instead."
+  },
+  {
+   "id": "slack",
+   "label": "Slack",
+   "tagline": "Channels and threads",
+   "icon": "inbox",
+   "category": "chat",
+   "url": "https://mcp.slack.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "slack_search_public",
+    "slack_search_public_and_private",
+    "slack_read_channel",
+    "slack_read_thread",
+    "slack_search_channels",
+    "slack_search_users",
+    "slack_read_user_profile",
+    "slack_list_user_channels",
+    "slack_read_canvas"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Slack's hosted MCP server. If your workspace requires a registered Slack app, add its client ID and secret under “Your own sign-in client”."
+  },
+  {
+   "id": "github",
+   "label": "GitHub",
+   "tagline": "Pull requests, commits and issues",
+   "icon": "folder",
+   "category": "engineering",
+   "url": "https://api.githubcopilot.com/mcp/",
+   "auth": "token",
+   "altAuth": [
+    "oauth"
+   ],
+   "scope": "",
+   "readTools": [
+    "get_me",
+    "list_pull_requests",
+    "pull_request_read",
+    "search_pull_requests",
+    "list_commits",
+    "get_commit",
+    "list_issues",
+    "issue_read",
+    "search_issues",
+    "list_branches"
+   ],
+   "recipes": [
+    "work-activity",
+    "work-sync",
+    "custom"
+   ],
+   "help": "GitHub's hosted MCP server. Paste a fine-grained personal access token with read-only access to the repositories you want collected."
+  },
+  {
+   "id": "notion",
+   "label": "Notion",
+   "tagline": "Pages and databases",
+   "icon": "library",
+   "category": "docs",
+   "url": "https://mcp.notion.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "notion-search",
+    "notion-fetch",
+    "notion-get-users",
+    "notion-get-self",
+    "notion-get-comments",
+    "notion-query-data-sources"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Notion account and the pages you share with Athena."
+  },
+  {
+   "id": "atlassian",
+   "label": "Atlassian",
+   "tagline": "Jira issues and Confluence pages",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.atlassian.com/v2/mcp",
+   "auth": "oauth",
+   "scope": "read:me read:account offline_access read:jira:agent-interface search:jira:agent-interface read:confluence:agent-interface search:confluence:agent-interface search:rovo:agent-interface read:all:twg",
+   "readTools": [
+    "atlassianUserInfo",
+    "getAccessibleAtlassianResources",
+    "discover",
+    "getJiraIssue",
+    "searchJiraIssuesUsingJql",
+    "getConfluenceContent",
+    "searchConfluence",
+    "search",
+    "getTeamworkGraphContext",
+    "getTeamworkGraphObject",
+    "getPeopleInfo",
+    "getWorkPortfolio",
+    "getWorkActivity",
+    "getCollaborators"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Atlassian account. Athena asks for read-only access to Jira and Confluence."
+  },
+  {
+   "id": "asana",
+   "label": "Asana",
+   "tagline": "Tasks and projects",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.asana.com/v2/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "readTools": [
+    "search_objects",
+    "get_task",
+    "get_task_stories",
+    "get_tasks",
+    "get_my_tasks",
+    "search_tasks",
+    "get_project",
+    "get_projects",
+    "get_portfolio",
+    "get_portfolios",
+    "get_items_for_portfolio",
+    "get_status_overview",
+    "get_user",
+    "get_me",
+    "get_users",
+    "get_teams"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Asana doesn't let apps register themselves, so Athena uses an app you make in Asana. In Asana's developer console, create an app of type “MCP app”, add the redirect URI above under OAuth, pick your workspace under Manage distribution, then paste the app's client ID and secret."
+  },
+  {
+   "id": "clickup",
+   "label": "ClickUp",
+   "tagline": "Tasks and docs",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.clickup.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "clickup_search",
+    "clickup_filter_tasks",
+    "clickup_get_task",
+    "clickup_get_task_comments",
+    "clickup_get_threaded_comments",
+    "clickup_get_custom_fields",
+    "clickup_get_task_time_in_status",
+    "clickup_get_time_entries",
+    "clickup_get_list",
+    "clickup_get_folder",
+    "clickup_get_workspace_hierarchy",
+    "clickup_get_workspace_members",
+    "clickup_find_member_by_name",
+    "clickup_get_user",
+    "clickup_list_document_pages",
+    "clickup_get_document_pages",
+    "clickup_get_chat_channels",
+    "clickup_get_chat_channel_messages",
+    "clickup_get_chat_message_replies"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your ClickUp account."
+  },
+  {
+   "id": "monday",
+   "label": "monday.com",
+   "tagline": "Boards and their updates",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.monday.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "search",
+    "get_board_info",
+    "get_board_schema",
+    "get_board_items_page",
+    "get_full_board_data",
+    "get_board_activity",
+    "get_updates",
+    "get_user_context",
+    "list_users_and_teams",
+    "list_workspaces",
+    "workspace_info",
+    "read_docs",
+    "get_form",
+    "get_sprints_metadata",
+    "get_sprint_summary"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your monday.com account. You choose which workspaces Athena can see."
+  },
+  {
+   "id": "trello",
+   "label": "Trello",
+   "tagline": "Boards, lists and cards",
+   "icon": "project",
+   "category": "projects",
+   "url": "https://mcp.trello.com/v1",
+   "auth": "oauth",
+   "scope": "offline_access read:me read:account read:board:trello read:organization:trello read:member:trello read:member.inbox:trello read:member.planner:trello",
+   "readTools": [
+    "trelloSearch",
+    "trelloReadMember",
+    "trelloReadBoard",
+    "trelloReadList",
+    "trelloReadCard",
+    "trelloReadChecklist",
+    "trelloReadInbox",
+    "trelloReadPlanner"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Atlassian account. Athena asks for read-only access to your boards."
+  },
+  {
+   "id": "todoist",
+   "label": "Todoist",
+   "tagline": "Tasks, projects and what you've finished",
+   "icon": "checklist",
+   "category": "projects",
+   "url": "https://ai.todoist.net/mcp",
+   "auth": "oauth",
+   "altAuth": [
+    "token"
+   ],
+   "scope": "",
+   "readTools": [
+    "find-tasks",
+    "find-tasks-by-date",
+    "find-completed-tasks",
+    "find-projects",
+    "find-sections",
+    "find-comments",
+    "find-labels",
+    "find-filters",
+    "find-activity",
+    "find-project-collaborators",
+    "get-overview",
+    "get-productivity-stats",
+    "get-project-activity-stats",
+    "user-info",
+    "search",
+    "fetch",
+    "routines_on",
+    "completed_tasks",
+    "completed_events"
+   ],
+   "aliases": [
+    "habits",
+    "routines",
+    "recurring tasks"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist's Settings, then Integrations, then Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day."
+  },
+  {
+   "id": "gitlab",
+   "label": "GitLab",
+   "tagline": "Issues and merge requests",
+   "icon": "folder",
+   "category": "engineering",
+   "url": "https://gitlab.com/api/v4/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "get_mcp_server_version",
+    "get_user",
+    "get_project",
+    "list_projects",
+    "list_groups",
+    "list_project_members",
+    "list_todos",
+    "search",
+    "search_labels",
+    "semantic_search",
+    "list_work_items",
+    "get_work_item",
+    "get_work_item_types",
+    "list_branches",
+    "list_merge_requests",
+    "get_merge_request",
+    "list_commits",
+    "get_commit",
+    "list_releases",
+    "list_tags",
+    "list_repository_tree",
+    "get_repository_file",
+    "list_pipelines",
+    "get_pipeline",
+    "get_job"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your GitLab.com account. A group owner may need to allow MCP access in the group's settings first."
+  },
+  {
+   "id": "sentry",
+   "label": "Sentry",
+   "tagline": "Errors and releases",
+   "icon": "flag",
+   "category": "engineering",
+   "url": "https://mcp.sentry.dev/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "whoami",
+    "find_organizations",
+    "find_teams",
+    "find_projects",
+    "find_releases",
+    "get_release_details",
+    "search_issues",
+    "get_issue_details",
+    "get_issue_activity",
+    "get_issue_tag_values",
+    "search_issue_events",
+    "get_event_stacktrace",
+    "search_errors",
+    "search_logs",
+    "search_traces",
+    "get_trace_details",
+    "find_dashboards",
+    "get_dashboard_details",
+    "find_monitors",
+    "get_monitor_details",
+    "find_uptime_monitors",
+    "find_alert_rules"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Sentry account."
+  },
+  {
+   "id": "netlify",
+   "label": "Netlify",
+   "tagline": "Projects and deploys",
+   "icon": "cloud",
+   "category": "engineering",
+   "url": "https://mcp.netlify.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "netlify-user-services-reader",
+    "netlify-team-services-reader",
+    "netlify-project-services-reader",
+    "netlify-deploy-services-reader",
+    "netlify-extension-services-reader",
+    "netlify-observability-services-reader"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Netlify account."
+  },
+  {
+   "id": "supabase",
+   "label": "Supabase",
+   "tagline": "Projects, tables and logs",
+   "icon": "graph",
+   "category": "engineering",
+   "url": "https://mcp.supabase.com/mcp?read_only=true",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "search_docs",
+    "list_organizations",
+    "get_organization",
+    "list_projects",
+    "get_project",
+    "list_tables",
+    "list_extensions",
+    "list_migrations",
+    "query_logs",
+    "get_advisors",
+    "list_edge_functions",
+    "get_edge_function",
+    "list_branches"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Supabase account. Pick the organisation your project is in. Athena connects in Supabase's read-only mode."
+  },
+  {
+   "id": "posthog",
+   "label": "PostHog",
+   "tagline": "Dashboards, insights and feature flags",
+   "icon": "graph",
+   "category": "engineering",
+   "url": "https://mcp.posthog.com/mcp?mode=tools&readonly=true",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "docs-search",
+    "organizations-get",
+    "projects-get",
+    "user-get",
+    "dashboards-get-all",
+    "dashboard-get",
+    "insights-list",
+    "insight-get",
+    "query-trends",
+    "query-funnel",
+    "query-retention",
+    "query-paths",
+    "query-stickiness",
+    "query-error-tracking-issues-list",
+    "query-error-tracking-issue",
+    "feature-flag-get-all",
+    "feature-flag-get-definition",
+    "experiment-list",
+    "experiment-get",
+    "experiment-results-get",
+    "surveys-get-all",
+    "survey-get",
+    "annotations-list",
+    "web-analytics-weekly-digest"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your PostHog account. Athena connects in PostHog's read-only mode."
+  },
+  {
+   "id": "neon",
+   "label": "Neon",
+   "tagline": "Postgres projects and branches",
+   "icon": "graph",
+   "category": "engineering",
+   "url": "https://mcp.neon.tech/mcp?readonly=true",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "list_organizations",
+    "list_projects",
+    "describe_project",
+    "list_branches",
+    "get_branch",
+    "describe_branch",
+    "compare_database_schema",
+    "list_postgres_databases",
+    "get_database_tables",
+    "describe_table_schema",
+    "list_slow_queries",
+    "list_operations",
+    "get_operation",
+    "get_project_consumption",
+    "query_logs",
+    "search",
+    "fetch"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Neon account. Athena connects in Neon's read-only mode."
+  },
+  {
+   "id": "buildkite",
+   "label": "Buildkite",
+   "tagline": "Pipelines and builds",
+   "icon": "loop",
+   "category": "engineering",
+   "url": "https://mcp.buildkite.com/mcp/readonly",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "current_user",
+    "list_pipelines",
+    "get_pipeline",
+    "list_builds",
+    "get_build",
+    "get_build_failure_summary",
+    "compare_builds",
+    "list_jobs",
+    "get_job",
+    "list_annotations",
+    "list_artifacts_for_build",
+    "get_failed_executions"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Buildkite account. Pick your organisation when asked. Athena connects in read-only mode."
+  },
+  {
+   "id": "datadog",
+   "label": "Datadog",
+   "tagline": "Monitors, incidents and logs",
+   "icon": "graph",
+   "category": "engineering",
+   "url": "https://mcp.datadoghq.com/v1/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "search_datadog_monitors",
+    "search_datadog_incidents",
+    "get_datadog_incident",
+    "search_datadog_events",
+    "search_datadog_dashboards",
+    "get_datadog_dashboard",
+    "search_datadog_notebooks",
+    "get_datadog_notebook",
+    "search_datadog_logs",
+    "analyze_datadog_logs",
+    "search_datadog_metrics",
+    "get_datadog_metric",
+    "get_datadog_metric_context",
+    "search_datadog_hosts",
+    "search_datadog_entities",
+    "search_datadog_spans",
+    "get_datadog_trace"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Datadog account on the US1 site. An admin needs to turn on MCP access in Organization Settings first."
+  },
+  {
+   "id": "miro",
+   "label": "Miro",
+   "tagline": "Boards and comments",
+   "icon": "pen",
+   "category": "design",
+   "url": "https://mcp.miro.com/",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "board_search_boards",
+    "board_show",
+    "board_get_space",
+    "canvas_search",
+    "canvas_read_as_svg",
+    "space_list",
+    "space_list_boards",
+    "space_list_children",
+    "table_list_rows",
+    "comment_list_comments",
+    "user_who_am_i"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Miro account. You pick one team when you sign in."
+  },
+  {
+   "id": "zoom",
+   "label": "Zoom",
+   "tagline": "Meeting summaries and recordings",
+   "icon": "film",
+   "category": "meetings",
+   "url": "https://mcp.zoom.us/mcp/zoom/streamable",
+   "auth": "oauth",
+   "scope": "meeting:read:search meeting:read:assets cloud_recording:read:list_user_recordings cloud_recording:read:content agentic_search:read:search",
+   "needsOwnClient": true,
+   "readTools": [
+    "search_meetings",
+    "get_meeting_assets",
+    "search",
+    "recordings_list",
+    "get_recording_resource"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Zoom doesn't let apps register themselves, so you make one. In the Zoom App Marketplace, build a General app, add the redirect URI above, add the read scopes listed under Advanced, then paste its client ID and secret. Summaries need AI Companion turned on."
+  },
+  {
+   "id": "fireflies",
+   "label": "Fireflies",
+   "tagline": "Meeting transcripts and summaries",
+   "icon": "mic",
+   "category": "meetings",
+   "url": "https://api.fireflies.ai/mcp",
+   "auth": "oauth",
+   "altAuth": [
+    "token"
+   ],
+   "scope": "",
+   "readTools": [
+    "fireflies_get_transcripts",
+    "fireflies_get_transcript",
+    "fireflies_get_summary",
+    "fireflies_get_active_meetings",
+    "fireflies_get_analytics",
+    "fireflies_list_channels",
+    "fireflies_get_channel",
+    "fireflies_get_soundbites",
+    "fireflies_get_transcript_parts",
+    "fireflies_get_user",
+    "fireflies_get_usergroups",
+    "fireflies_get_user_contacts",
+    "fireflies_search",
+    "fireflies_fetch"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Fireflies account. Or paste an API key from Settings, then Developer settings."
+  },
+  {
+   "id": "tldv",
+   "label": "tl;dv",
+   "tagline": "Meeting recordings and transcripts",
+   "icon": "play",
+   "category": "meetings",
+   "url": "https://mcp.tldv.io/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "search-meetings",
+    "get-meeting-transcript",
+    "get-meeting-notes",
+    "get-meeting-metadata",
+    "get-user-profile"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your tl;dv account. Needs the Pro plan or higher."
+  },
+  {
+   "id": "fellow",
+   "label": "Fellow",
+   "tagline": "Meeting notes and action items",
+   "icon": "checklist",
+   "category": "meetings",
+   "url": "https://fellow.app/mcp",
+   "auth": "oauth",
+   "scope": "read_calendar read_meeting_content read_action_items read_channels",
+   "readTools": [
+    "search_meetings",
+    "display_meetings",
+    "get_meeting_summary",
+    "get_meeting_transcript",
+    "get_meeting_participants",
+    "get_action_items",
+    "list_channels",
+    "get_channel_details",
+    "read_agenda",
+    "search_agenda_templates",
+    "get_agenda_template",
+    "read_resource"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Fellow account, read-only. First turn on “Allow users to create MCP connections” in Fellow's admin settings."
+  },
+  {
+   "id": "krisp",
+   "label": "Krisp",
+   "tagline": "Meeting transcripts and action items",
+   "icon": "mic",
+   "category": "meetings",
+   "url": "https://mcp.krisp.ai/mcp",
+   "auth": "oauth",
+   "scope": "user::me::read user::meetings:metadata::read user::meetings:notes::read user::meetings:transcripts::read user::meetings::list user::activities::list",
+   "readTools": [
+    "search_meetings",
+    "search_meeting_content",
+    "get_multiple_documents",
+    "list_action_items",
+    "list_folders",
+    "get_folder",
+    "list_tags",
+    "list_upcoming_meetings",
+    "list_activities",
+    "get_user_preferences",
+    "date_time"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Krisp account, read-only. Needs the Core plan or higher."
+  },
+  {
+   "id": "circleback",
+   "label": "Circleback",
+   "tagline": "Meeting notes and next steps",
+   "icon": "note",
+   "category": "meetings",
+   "url": "https://circleback.ai/api/mcp",
+   "auth": "oauth",
+   "scope": "user",
+   "readTools": [
+    "SearchMeetings",
+    "ReadMeetings",
+    "DisplayMeetings",
+    "SearchTranscripts",
+    "GetTranscriptsForMeetings",
+    "SearchActionItems",
+    "DisplayActionItems",
+    "SearchCalendarEvents",
+    "DisplayCalendarEvents",
+    "FindProfiles",
+    "FindCompanies",
+    "ListTeams",
+    "ListTags",
+    "ListFolders",
+    "ReadFolders"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Circleback account, read-only."
+  },
+  {
+   "id": "otter",
+   "label": "Otter",
+   "tagline": "Meeting notes and transcripts",
+   "icon": "mic",
+   "category": "meetings",
+   "url": "https://mcp.otter.ai/mcp",
+   "auth": "oauth",
+   "scope": "profile:read conversations:read",
+   "readTools": [],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Otter account, read-only. Otter doesn't publish its tool list, so after you connect, go to What Athena can read and turn on the tools that only read."
+  },
+  {
+   "id": "fathom",
+   "label": "Fathom",
+   "tagline": "Call recordings and summaries",
+   "icon": "play",
+   "category": "meetings",
+   "url": "https://api.fathom.ai/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Fathom account. Fathom doesn't publish its tool list, so after you connect, go to What Athena can read and turn on the tools that only read."
+  },
+  {
+   "id": "readai",
+   "label": "Read AI",
+   "tagline": "Meeting reports and transcripts",
+   "icon": "note",
+   "category": "meetings",
+   "url": "https://api.read.ai/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Read AI account. Read AI doesn't publish its tool list, so after you connect, go to What Athena can read and turn on the tools that only read."
+  },
+  {
+   "id": "calendly",
+   "label": "Calendly",
+   "tagline": "Booked meetings and who's coming",
+   "icon": "calendar",
+   "category": "meetings",
+   "url": "https://mcp.calendly.com",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "meetings-list_events",
+    "meetings-get_event",
+    "meetings-list_event_invitees",
+    "meetings-get_event_invitee",
+    "event_types-list_event_types",
+    "event_types-get_event_type",
+    "users-get_current_user",
+    "users-get_user",
+    "notetaker-list_recaps",
+    "notetaker-get_recap",
+    "notetaker-get_recap_transcript"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Signs in with your Calendly account. Calendly has no read-only option, so Athena only turns on its reading tools."
+  },
+  {
+   "id": "front",
+   "label": "Front",
+   "tagline": "Shared inbox and team comments",
+   "icon": "inbox",
+   "category": "chat",
+   "url": "https://mcp.frontapp.com/mcp",
+   "auth": "oauth",
+   "scope": "read",
+   "needsOwnClient": true,
+   "readTools": [
+    "search_conversations",
+    "read_conversation",
+    "read_message",
+    "get_attachment",
+    "search_message_templates",
+    "list_tags",
+    "search_contacts",
+    "read_contact",
+    "search_accounts",
+    "read_account",
+    "get_my_identity",
+    "list_inboxes",
+    "list_channels",
+    "list_teammates",
+    "list_teams",
+    "list_statuses"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Front doesn't let apps register themselves, so you make one. In Front, go to Settings, then Company, then Developer, create an app with the Front MCP feature and the redirect URI above, then paste its client ID and secret. Athena asks for read-only access."
+  },
+  {
+   "id": "missive",
+   "label": "Missive",
+   "tagline": "Shared inbox and team chat",
+   "icon": "inbox",
+   "category": "chat",
+   "url": "https://mcp.missiveapp.com",
+   "auth": "oauth",
+   "scope": "conversations:read contacts:read organizations:read calendars:read",
+   "readTools": [],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Missive account, read-only. Missive doesn't publish its tool list, so after you connect, go to What Athena can read and turn on the tools that only read."
+  },
+  {
+   "id": "dropbox",
+   "label": "Dropbox",
+   "tagline": "Your files",
+   "icon": "folder",
+   "category": "docs",
+   "url": "https://mcp.dropbox.com/mcp",
+   "auth": "oauth",
+   "scope": "account_info.read files.metadata.read files.content.read sharing.read",
+   "needsOwnClient": true,
+   "readTools": [
+    "Search",
+    "ListFolder",
+    "GetFileMetadata",
+    "GetFileContent",
+    "GetMarkdown",
+    "GetTranscript",
+    "ListFileRevisions",
+    "ListSharedLinks",
+    "GetSharedLinkMetadata",
+    "WhoAmI"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Dropbox doesn't let new apps register themselves, so you make one. In the Dropbox App Console, create an app with Scoped access and Full Dropbox, tick the four .read permissions, add the redirect URI above, then paste its app key and secret."
+  },
+  {
+   "id": "box",
+   "label": "Box",
+   "tagline": "Files and folders",
+   "icon": "folder",
+   "category": "docs",
+   "url": "https://mcp.box.com",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "readTools": [
+    "who_am_i",
+    "search_files_keyword",
+    "search_files_metadata",
+    "search_folders_by_name",
+    "list_folder_content_by_folder_id",
+    "get_folder_details",
+    "get_file_details",
+    "get_file_content",
+    "list_file_comments",
+    "list_tasks",
+    "list_hubs",
+    "get_hub_details",
+    "get_hub_items"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "In the Box Admin Console, open Integrations, then Box MCP server, then Configure. Add credentials with the redirect URI above, then paste the client ID and secret. Box has no read-only option, so Athena only turns on its reading tools."
+  },
+  {
+   "id": "airtable",
+   "label": "Airtable",
+   "tagline": "Tables and records",
+   "icon": "graph",
+   "category": "docs",
+   "url": "https://mcp.airtable.com/mcp",
+   "auth": "oauth",
+   "altAuth": [
+    "token"
+   ],
+   "scope": "data.records:read schema.bases:read data.recordComments:read workspacesAndBases:read",
+   "readTools": [
+    "list_workspaces",
+    "list_bases",
+    "search_bases",
+    "list_tables_for_base",
+    "get_table_schema",
+    "list_views_for_table",
+    "list_records_for_table",
+    "search_records",
+    "display_records_for_table",
+    "list_pages_for_base",
+    "list_records_for_page",
+    "get_record_for_page"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Airtable account, read-only. Or paste a personal access token with read scopes."
+  },
+  {
+   "id": "coda",
+   "label": "Coda",
+   "tagline": "Docs and tables",
+   "icon": "library",
+   "category": "docs",
+   "url": "https://coda.io/apis/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "whoami",
+    "search",
+    "url_convert",
+    "name_match",
+    "document_outline",
+    "schema_explain",
+    "page_describe",
+    "content_read",
+    "table_rows_read",
+    "table_columns_read",
+    "control_read"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Coda account. Coda has no read-only option, so Athena only turns on its reading tools."
+  },
+  {
+   "id": "hubspot",
+   "label": "HubSpot",
+   "tagline": "Contacts, companies and deals",
+   "icon": "people",
+   "category": "sales-support",
+   "url": "https://mcp.hubspot.com/",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "readTools": [
+    "get_user_details",
+    "get_organization_details",
+    "discover_hubspot_schema",
+    "search_crm_objects",
+    "get_crm_objects",
+    "query_crm_data",
+    "search_properties",
+    "get_properties",
+    "search_owners",
+    "search_conversations",
+    "get_conversation_channel_metadata"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "HubSpot doesn't let apps register themselves, so you make one. In HubSpot, go to Development, then MCP Connectors, create a connector with the redirect URI above, then paste its client ID and secret."
+  },
+  {
+   "id": "attio",
+   "label": "Attio",
+   "tagline": "Companies, people, deals and notes",
+   "icon": "building",
+   "category": "sales-support",
+   "url": "https://mcp.attio.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "whoami",
+    "list-objects",
+    "list-attribute-definitions",
+    "list-records",
+    "get-records-by-ids",
+    "search-records",
+    "list-lists",
+    "list-records-in-list",
+    "list-list-attribute-definitions",
+    "list-tasks",
+    "list-comments",
+    "list-comment-replies",
+    "get-note-body",
+    "search-notes-by-metadata",
+    "semantic-search-notes",
+    "list-activities",
+    "search-meetings",
+    "get-call-recording",
+    "search-call-recordings-by-metadata",
+    "semantic-search-call-recordings",
+    "get-email-content",
+    "search-emails-by-metadata",
+    "semantic-search-emails",
+    "list-workspace-members",
+    "list-workspace-teams"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Attio account. Athena sees what your Attio role can see."
+  },
+  {
+   "id": "close",
+   "label": "Close",
+   "tagline": "Leads, calls, emails and deals",
+   "icon": "briefcase",
+   "category": "sales-support",
+   "url": "https://mcp.close.com/mcp",
+   "auth": "oauth",
+   "scope": "mcp.read offline_access",
+   "readTools": [
+    "search",
+    "fetch",
+    "lead_search",
+    "find_leads",
+    "find_contacts",
+    "find_opportunities",
+    "activity_search",
+    "fetch_email",
+    "fetch_meeting_transcript",
+    "org_info",
+    "org_users"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Close account, read-only. Pick your organisation when Close asks."
+  },
+  {
+   "id": "intercom",
+   "label": "Intercom",
+   "tagline": "Customer conversations and help articles",
+   "icon": "chat",
+   "category": "sales-support",
+   "url": "https://mcp.intercom.com/mcp",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "search",
+    "fetch",
+    "search_conversations",
+    "get_conversation",
+    "search_contacts",
+    "get_contact",
+    "list_companies",
+    "get_company",
+    "list_articles",
+    "search_articles",
+    "get_article"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Paste an access token from Intercom's Developer Hub (your app, then Authentication). EU workspace? Add it as Other MCP server with https://mcp.eu.intercom.com/mcp."
+  },
+  {
+   "id": "gorgias",
+   "label": "Gorgias",
+   "tagline": "Support tickets and customers",
+   "icon": "chat",
+   "category": "sales-support",
+   "url": "https://mcp.gorgias.com/mcp",
+   "auth": "oauth",
+   "scope": "openid email profile offline account:read users:read customers:read tickets:read macros:read statistics:read tags:read",
+   "readTools": [
+    "list_tickets",
+    "search_tickets",
+    "get_ticket",
+    "get_customer",
+    "list_macros",
+    "get_reporting_stats"
+   ],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Gorgias account, read-only. Type your Gorgias subdomain when asked."
+  },
+  {
+   "id": "helpscout",
+   "label": "Help Scout",
+   "tagline": "Support conversations and customers",
+   "icon": "chat",
+   "category": "sales-support",
+   "url": "https://mcp.helpscout.net/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [],
+   "recipes": [
+    "work-activity",
+    "custom"
+   ],
+   "help": "Signs in with your Help Scout account, read-only. Help Scout doesn't publish its tool list, so after you connect, go to What Athena can read and turn on the tools that only read."
+  },
+  {
+   "id": "zapier",
+   "label": "Zapier",
+   "tagline": "Read actions you set up",
+   "icon": "loop",
+   "category": "automation",
+   "url": "https://mcp.zapier.com/api/v1/connect",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "execute_zapier_read_action"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Zapier account. Athena only uses the read actions you've added in Zapier MCP. Write actions stay off."
+  },
+  {
+   "id": "make",
+   "label": "Make",
+   "tagline": "Scenarios and their run history",
+   "icon": "loop",
+   "category": "automation",
+   "url": "https://mcp.make.com/v2",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "environment_get",
+    "scenario_list",
+    "scenario_list_show",
+    "scenario_folder_list",
+    "scenario_get",
+    "scenario_module_get",
+    "scenario_execution_list",
+    "scenario_execution_get"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Make account. Athena only reads scenarios and their runs. Needs a paid Make plan."
+  },
+  {
+   "id": "activepieces",
+   "label": "Activepieces",
+   "tagline": "Flows and their run history",
+   "icon": "loop",
+   "category": "automation",
+   "url": "https://cloud.activepieces.com/mcp",
+   "auth": "oauth",
+   "scope": "",
+   "readTools": [
+    "ap_list_flows",
+    "ap_flow_structure",
+    "ap_read_step_settings",
+    "ap_list_folders",
+    "ap_list_connections",
+    "ap_list_tables",
+    "ap_find_records",
+    "ap_list_runs"
+   ],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Signs in with your Activepieces Cloud account. Athena only reads flows and their runs."
+  },
+  {
+   "id": "outlook-mail",
+   "label": "Outlook",
+   "tagline": "Your email",
+   "icon": "mail",
+   "category": "email-calendar",
+   "url": "https://graph.microsoft.com/v1.0",
+   "auth": "oauth",
+   "scope": "offline_access User.Read Mail.Read",
+   "needsOwnClient": true,
+   "ownClientLabel": "Microsoft",
+   "readTools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "recipes": [
+    "email-digest",
+    "custom"
+   ],
+   "clientIdHint": "Application (client) ID",
+   "help": "Register Athena with Microsoft once, free. At entra.microsoft.com, open App registrations, then New registration. Name it Athena, pick the account type that includes personal Microsoft accounts, and under Redirect URI choose Web and paste the address above. Then copy the Application (client) ID, and under Certificates & secrets add a secret (24 months is the longest) and copy its Value. One registration covers Outlook Calendar and all your Microsoft accounts. Athena can read your mail but never send, move or delete it."
+  },
+  {
+   "id": "outlook-calendar",
+   "label": "Outlook Calendar",
+   "tagline": "Events, attendees and descriptions",
+   "icon": "calendar",
+   "category": "email-calendar",
+   "url": "https://graph.microsoft.com/v1.0",
+   "auth": "oauth",
+   "scope": "offline_access User.Read Calendars.Read",
+   "needsOwnClient": true,
+   "ownClientLabel": "Microsoft",
+   "readTools": [
+    "list_events",
+    "get_event",
+    "search_events",
+    "list_calendars"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "calendar-sync",
+    "custom"
+   ],
+   "clientIdHint": "Application (client) ID",
+   "help": "If you registered Athena for Outlook, paste the same ID and secret. If not, register it once, free. At entra.microsoft.com, open App registrations, then New registration. Name it Athena, pick the account type that includes personal Microsoft accounts, and under Redirect URI choose Web and paste the address above. Then copy the Application (client) ID, and under Certificates & secrets add a secret (24 months is the longest) and copy its Value. Athena reads your calendar, and changes it only when you turn on answering invites or adding events."
+  },
+  {
+   "id": "fastmail",
+   "label": "Fastmail",
+   "tagline": "Your email",
+   "icon": "mail",
+   "category": "email-calendar",
+   "url": "https://api.fastmail.com/jmap/session",
+   "auth": "token",
+   "scope": "",
+   "aliases": [
+    "jmap",
+    "email"
+   ],
+   "readTools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "recipes": [
+    "email-digest",
+    "custom"
+   ],
+   "setup": {
+    "minutes": 2,
+    "steps": [
+     {
+      "title": "Open Fastmail's settings",
+      "sub": "Go to Privacy & Security, then API tokens, and choose New API token."
+     },
+     {
+      "title": "Name it Athena and choose JMAP",
+      "sub": "Under Protocol, pick JMAP (not MCP or Dynamic DNS)."
+     },
+     {
+      "title": "Tick Read data",
+      "sub": "Tick Make changes too only if you want Athena to save drafts. Leave Send email off."
+     }
+    ],
+    "paste": {
+     "title": "Paste the token here",
+     "sub": "Athena reads your mail and never sends, moves or deletes it. You can remove the token in Fastmail at any time."
+    }
+   },
+   "help": "Athena reads your Fastmail email with an API token you make in Fastmail: no app to register. Choose the JMAP protocol and tick Read data. To let Athena save drafts, tick Make changes as well and turn on drafts below; never tick Send email. Athena reads email only, not your calendars or contacts."
+  },
+  {
+   "id": "trakt",
+   "label": "Trakt",
+   "tagline": "What you watch, rate and save",
+   "icon": "tv",
+   "category": "entertainment",
+   "url": "https://api.trakt.tv",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "ownClientLabel": "Trakt",
+   "noClientSecret": true,
+   "clientIdHint": "From your Trakt app",
+   "readTools": [
+    "list_history",
+    "list_watchlist",
+    "list_ratings",
+    "list_in_progress"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a free Trakt app for Athena once. At trakt.tv/oauth/applications, choose New application, name it Athena, paste the address above under Redirect URI, and save. Then copy its Client ID into the box above. Athena signs in with PKCE, so it never needs the Client Secret. Athena reads what you watched, your watchlist and your ratings, and never changes anything."
+  },
+  {
+   "id": "youtube",
+   "label": "YouTube",
+   "tagline": "Likes, playlists and subscriptions",
+   "icon": "play",
+   "category": "entertainment",
+   "url": "https://www.googleapis.com/youtube/v3",
+   "auth": "oauth",
+   "scope": "https://www.googleapis.com/auth/youtube.readonly",
+   "needsOwnClient": true,
+   "ownClientLabel": "Google",
+   "readTools": [
+    "list_liked_videos",
+    "list_playlists",
+    "list_playlist_videos",
+    "list_subscriptions"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Use the Google client you made for Gmail, if you have one. In that Google Cloud project, turn on the YouTube Data API v3, add the address above to the client, then paste its ID and secret. YouTube doesn't share your watch history with apps, so Athena sees the videos you like, your playlists and your subscriptions."
+  },
+  {
+   "id": "letterboxd",
+   "label": "Letterboxd",
+   "tagline": "Your film diary and ratings",
+   "icon": "film",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "https://letterboxd.com/you",
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "list_diary"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Paste your profile link. Athena reads the films you log, with your ratings and reviews, from your public diary. No sign-in needed."
+  },
+  {
+   "id": "goodreads",
+   "label": "Goodreads",
+   "tagline": "Books you've read and are reading",
+   "icon": "book",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "https://goodreads.com/user/show/…",
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "list_books"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Paste your profile link. Athena reads your shelves and ratings. Goodreads doesn't share dates, so a book goes in your log on the day Athena first sees it. Your profile must be public. No sign-in needed."
+  },
+  {
+   "id": "reddit",
+   "label": "Reddit",
+   "tagline": "Your posts, comments and saves",
+   "icon": "chat",
+   "category": "social",
+   "url": "https://oauth.reddit.com",
+   "auth": "oauth",
+   "scope": "identity history read",
+   "needsOwnClient": true,
+   "ownClientLabel": "Reddit",
+   "clientIdHint": "Under your app's name",
+   "readTools": [
+    "my_posts",
+    "my_comments",
+    "my_saved",
+    "my_upvoted"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Reddit app once, free. At reddit.com/prefs/apps choose Create app, pick web app, name it Athena and paste the redirect URI above. Copy the code under the app's name into Client ID, and the secret into Secret. Reddit now checks new apps by hand, so it may take a few weeks before sign-in works. Athena reads only your own posts, comments, saves and upvotes. It never opens your messages."
+  },
+  {
+   "id": "spotify",
+   "label": "Spotify",
+   "tagline": "What you play, save and put in playlists",
+   "icon": "music",
+   "category": "entertainment",
+   "url": "https://api.spotify.com/v1",
+   "auth": "oauth",
+   "scope": "user-read-recently-played user-library-read user-top-read playlist-read-private playlist-read-collaborative",
+   "needsOwnClient": true,
+   "ownClientLabel": "Spotify",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "recently_played",
+    "saved_tracks",
+    "saved_albums",
+    "top_items",
+    "list_playlists",
+    "list_playlist_tracks"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Spotify app once, free. Your account needs Premium. At developer.spotify.com/dashboard choose Create app, name it Athena, paste the redirect URI above and tick Web API. Copy the Client ID, and the Client secret from Settings. Spotify keeps only your last 50 plays, so set your Life log to run every few hours."
+  },
+  {
+   "id": "lastfm",
+   "label": "Last.fm",
+   "tagline": "Every song you've scrobbled",
+   "icon": "music",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "https://www.last.fm/user/yourname",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "list_scrobbles",
+    "top_artists"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Put your profile address in URL. For Token, open last.fm/api/account/create, name the app Athena and copy the API key. If Hide recent listening is on in Last.fm's privacy settings, Athena can't see what you play."
+  },
+  {
+   "id": "steam",
+   "label": "Steam",
+   "tagline": "What you played, and for how long",
+   "icon": "game",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "https://steamcommunity.com/id/yourname",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "recently_played",
+    "played_games"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Put your profile address in URL. For Token, get a key at steamcommunity.com/dev/apikey (any domain name works). Steam shows nothing for a private profile, even to your own key, so set Game details to Public in your Steam privacy settings."
+  },
+  {
+   "id": "icloud-calendar",
+   "label": "iCloud Calendar",
+   "tagline": "Events, attendees and notes",
+   "icon": "calendar",
+   "category": "email-calendar",
+   "url": "https://caldav.icloud.com",
+   "auth": "token",
+   "scope": "",
+   "ownClientLabel": "Apple",
+   "username": {
+    "label": "Apple ID",
+    "placeholder": "you@icloud.com",
+    "autocomplete": "username",
+    "inputmode": "email"
+   },
+   "readTools": [
+    "list_events",
+    "get_event",
+    "search_events",
+    "list_calendars"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "calendar-sync",
+    "custom"
+   ],
+   "help": "Make an app-specific password at appleid.apple.com, under Sign-In and Security, then App-Specific Passwords. Name it Athena. The same password works for Calendar and Contacts. Athena reads your calendar, and changes it only when you turn on answering invites or adding events."
+  },
+  {
+   "id": "icloud-contacts",
+   "label": "iCloud Contacts",
+   "tagline": "Names, numbers and birthdays",
+   "icon": "person",
+   "category": "email-calendar",
+   "url": "https://contacts.icloud.com",
+   "auth": "token",
+   "scope": "",
+   "ownClientLabel": "Apple",
+   "username": {
+    "label": "Apple ID",
+    "placeholder": "you@icloud.com",
+    "autocomplete": "username",
+    "inputmode": "email"
+   },
+   "readTools": [
+    "search_contacts",
+    "get_contact",
+    "list_contacts"
+   ],
+   "recipes": [
+    "calendar-meetings",
+    "custom"
+   ],
+   "help": "Make an app-specific password at appleid.apple.com, under Sign-In and Security, then App-Specific Passwords. Name it Athena. The same password works for Calendar and Contacts. Athena can read your contacts but never change them."
+  },
+  {
+   "id": "strava",
+   "label": "Strava",
+   "tagline": "Your runs and rides",
+   "icon": "flag",
+   "category": "health",
+   "url": "https://www.strava.com/api/v3",
+   "auth": "oauth",
+   "scope": "read,activity:read_all",
+   "needsOwnClient": true,
+   "ownClientLabel": "Strava",
+   "clientIdHint": "Client ID, a number",
+   "readTools": [
+    "activities",
+    "day_summary"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Strava app once at strava.com/settings/api. You need a Strava subscription for that. Athena reads your activities, private ones too, and never posts. Athena encrypts the figures and shows them only to you, on your days and on the Health page."
+  },
+  {
+   "id": "oura",
+   "label": "Oura",
+   "tagline": "Your sleep and readiness",
+   "icon": "bed",
+   "category": "health",
+   "url": "https://api.ouraring.com/v2",
+   "auth": "oauth",
+   "scope": "daily workout session tag",
+   "needsOwnClient": true,
+   "ownClientLabel": "Oura",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "daily_sleep",
+    "daily_readiness",
+    "daily_activity",
+    "workouts",
+    "sessions",
+    "tags",
+    "day_summary"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make an Oura app once at cloud.ouraring.com/oauth/applications. Athena reads your sleep, readiness, activity and workouts, your meditation and breathing sessions, and your coffee and alcohol tags, while your Oura Membership is active. Athena encrypts the figures and shows them only to you, on your days and on the Health page."
+  },
+  {
+   "id": "withings",
+   "label": "Withings",
+   "tagline": "Weight, activity and sleep",
+   "icon": "heart",
+   "category": "health",
+   "url": "https://wbsapi.withings.net",
+   "auth": "oauth",
+   "scope": "user.metrics,user.activity,user.sleepevents",
+   "needsOwnClient": true,
+   "ownClientLabel": "Withings",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "body_measures",
+    "daily_activity",
+    "daily_sleep",
+    "day_summary"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Withings app once at developer.withings.com/dashboard. Athena reads your weight and body measures, daily activity and sleep. Athena encrypts the figures and shows them only to you, on your days and on the Health page."
+  },
+  {
+   "id": "whoop",
+   "label": "Whoop",
+   "tagline": "Your sleep and recovery",
+   "icon": "heart",
+   "category": "health",
+   "url": "https://api.prod.whoop.com/developer/v2",
+   "auth": "oauth",
+   "scope": "read:sleep read:workout read:recovery read:cycles offline",
+   "needsOwnClient": true,
+   "ownClientLabel": "Whoop",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "sleep",
+    "workouts",
+    "day_summary"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Whoop app once at developer-dashboard.whoop.com. Athena reads your sleep and workouts, with each night's recovery. Athena encrypts the figures and shows them only to you, on your days and on the Health page."
+  },
+  {
+   "id": "polar",
+   "label": "Polar",
+   "tagline": "Your training and sleep",
+   "icon": "heart",
+   "category": "health",
+   "url": "https://www.polaraccesslink.com/v3",
+   "auth": "oauth",
+   "scope": "accesslink.read_all",
+   "needsOwnClient": true,
+   "ownClientLabel": "Polar",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "exercises",
+    "daily_activity",
+    "sleep",
+    "day_summary",
+    "changed_days"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Make a Polar app once at admin.polaraccesslink.com. Athena reads your workouts and sleep, and counts your steps. Athena encrypts the figures and shows them only to you, on your days and on the Health page."
+  },
+  {
+   "id": "readwise",
+   "label": "Readwise",
+   "tagline": "What you highlight as you read",
+   "icon": "bookmark",
+   "category": "entertainment",
+   "url": "https://readwise.io/api/v2",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "list_highlights",
+    "search_highlights"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, not the highlights themselves."
+  },
+  {
+   "id": "readwise-reader",
+   "label": "Readwise Reader",
+   "tagline": "What you saved to read",
+   "icon": "library",
+   "category": "entertainment",
+   "url": "https://mcp2.readwise.io/mcp",
+   "auth": "oauth",
+   "scope": "read",
+   "readTools": [],
+   "recipes": [
+    "custom"
+   ],
+   "help": "Athena asks Readwise for read access only, so Ask can search the articles and documents you saved in Reader. It can't tag, move or delete anything."
+  },
+  {
+   "id": "bluesky",
+   "label": "Bluesky",
+   "tagline": "Your posts and replies",
+   "icon": "chat",
+   "category": "social",
+   "url": "",
+   "urlHint": "https://bsky.app/profile/you.bsky.social",
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "my_posts"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Paste your profile link or handle. Athena needs no sign-in: it reads the posts and replies anyone can see on your profile, not reposts."
+  },
+  {
+   "id": "mastodon",
+   "label": "Mastodon",
+   "tagline": "Your posts, on any server",
+   "icon": "chat",
+   "category": "social",
+   "url": "",
+   "urlHint": "https://mastodon.social/@you",
+   "auth": "token",
+   "scope": "read",
+   "readTools": [
+    "my_posts"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Your profile link tells Athena which server you're on. It reads your own posts and replies, not boosts or private mentions."
+  },
+  {
+   "id": "plex",
+   "label": "Plex",
+   "tagline": "What you watch on your server",
+   "icon": "tv",
+   "category": "entertainment",
+   "url": "https://clients.plex.tv",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "watch_history"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Paste your Plex key and Athena finds your server. Athena runs online, so it can only reach a server you can open from outside your home.",
+   "saves": [
+    {
+     "title": "What you watched",
+     "sub": "On your days, under Watched"
+    },
+    {
+     "title": "Films and shows",
+     "sub": "In Watch & read, one item each"
+    }
+   ],
+   "setup": {
+    "minutes": 2,
+    "steps": [
+     {
+      "title": "Open Plex in your browser",
+      "sub": "Sign in, then open any film or episode in your library.",
+      "open": "https://app.plex.tv/desktop"
+     },
+     {
+      "title": "Get Info, then View XML",
+      "sub": "From the ⋯ menu. A page of code opens in a new tab."
+     },
+     {
+      "title": "Copy that page's address",
+      "sub": "All of it, from the address bar. Athena finds your key in it."
+     }
+    ],
+    "paste": {
+     "title": "Paste the address here"
+    },
+    "heads_up": "Athena runs online, so it can only reach a server you can open from outside your home. In Plex, Settings, then Remote Access should say Fully accessible outside your network."
+   }
+  },
+  {
+   "id": "jellyfin",
+   "label": "Jellyfin",
+   "tagline": "What you watch on your server",
+   "icon": "tv",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "https://jellyfin.you.com",
+   "address": {
+    "section": "Your server",
+    "label": "Address",
+    "missing": "Paste your Jellyfin server's address."
+   },
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "watch_history"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "The address you open Jellyfin with away from home. Athena runs online, so it can only reach a server you can open from outside your home.",
+   "saves": [
+    {
+     "title": "What you watched",
+     "sub": "On your days, under Watched"
+    },
+    {
+     "title": "Films and shows",
+     "sub": "In Watch & read, one item each"
+    }
+   ],
+   "setup": {
+    "minutes": 1,
+    "steps": [
+     {
+      "title": "Open your Jellyfin dashboard",
+      "sub": "Signed in as an administrator: Dashboard, then API Keys."
+     },
+     {
+      "title": "Make a key called Athena",
+      "sub": "Choose +, type Athena and copy the key it shows."
+     }
+    ],
+    "paste": {
+     "title": "Paste the key here"
+    },
+    "heads_up": "Athena reads only what the server's administrator watches. Anyone else on your server stays private."
+   }
+  },
+  {
+   "id": "lichess",
+   "label": "Lichess",
+   "tagline": "Your games and rating",
+   "icon": "game",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "Your Lichess username",
+   "address": {
+    "section": "Your Lichess",
+    "label": "Username",
+    "missing": "Add your Lichess username.",
+    "text": true
+   },
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "list_games"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Your games are public on Lichess, so Athena only needs your username.",
+   "saves": [
+    {
+     "title": "Your games",
+     "sub": "One line a day: games, wins and rating"
+    }
+   ]
+  },
+  {
+   "id": "chesscom",
+   "label": "Chess.com",
+   "tagline": "Your games and rating",
+   "icon": "game",
+   "category": "entertainment",
+   "url": "",
+   "urlHint": "Your Chess.com username",
+   "address": {
+    "section": "Your Chess.com",
+    "label": "Username",
+    "missing": "Add your Chess.com username.",
+    "text": true
+   },
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "list_games"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "help": "Your games are public on Chess.com, so Athena only needs your username.",
+   "saves": [
+    {
+     "title": "Your games",
+     "sub": "One line a day: games, wins and rating"
+    }
+   ]
+  },
+  {
+   "id": "tripit",
+   "label": "TripIt",
+   "tagline": "Your trips, flights and stays",
+   "icon": "suitcase",
+   "category": "travel",
+   "url": "https://api.tripit.com/v1",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "ownClientLabel": "TripIt",
+   "clientIdHint": "API key",
+   "clientFields": {
+    "id": "API key",
+    "secret": "API secret"
+   },
+   "readTools": [
+    "list_trips"
+   ],
+   "recipes": [
+    "life-log",
+    "custom"
+   ],
+   "help": "Make a free TripIt app once and paste its API key and secret. Your trips then appear in Trips. Athena never changes anything in TripIt.",
+   "saves": [
+    {
+     "title": "Your trips",
+     "sub": "Each flight, stay, train and car hire, in Trips"
+    },
+    {
+     "title": "Changes",
+     "sub": "Athena picks up a moved time or new seat each evening"
+    }
+   ],
+   "savesTo": "Trips",
+   "setup": {
+    "minutes": 2,
+    "steps": [
+     {
+      "title": "Make a TripIt app",
+      "sub": "Sign in with your TripIt account and create an app called Athena. Any website address works.",
+      "open": "https://www.tripit.com/developer"
+     }
+    ],
+    "paste": {
+     "title": "Paste the API key and secret here",
+     "sub": "TripIt shows both once the app is made."
+    },
+    "heads_up": "Athena copies your trips into Trips. It never changes anything in TripIt."
+   }
+  },
+  {
+   "id": "netflix",
+   "label": "Netflix",
+   "tagline": "What you've watched, from a file",
+   "icon": "tv",
+   "category": "entertainment",
+   "url": "https://www.netflix.com",
+   "auth": "none",
+   "scope": "",
+   "readTools": [],
+   "recipes": [
+    "life-log"
+   ],
+   "help": "No sign-in. Netflix doesn't share your viewing history with apps, so you download it from Netflix and import it here, once for each profile."
+  },
+  {
+   "id": "swarm",
+   "label": "Swarm",
+   "tagline": "Your check-ins",
+   "icon": "pin",
+   "category": "travel",
+   "url": "https://api.foursquare.com/v2",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "ownClientLabel": "Foursquare",
+   "clientIdHint": "Client ID",
+   "readTools": [
+    "checkins"
+   ],
+   "recipes": [
+    "life-log",
+    "custom"
+   ],
+   "help": "Make a Foursquare app once at foursquare.com/developers and add Athena's callback address to it. Athena reads your check-ins each night and never checks in. Where you've been is encrypted and only shown to you."
+  },
+  {
+   "id": "opensky",
+   "label": "OpenSky",
+   "tagline": "Live flight times, no key needed",
+   "icon": "plane",
+   "category": "travel",
+   "aliases": [
+    "flight status",
+    "flights",
+    "live flights",
+    "flight tracker",
+    "plane",
+    "departures",
+    "arrivals",
+    "airport",
+    "ads-b",
+    "opensky network"
+   ],
+   "url": "https://opensky-network.org/api",
+   "auth": "none",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "help": "Flights already use OpenSky, so there's nothing to set up. It sees a plane once it's moving: still on the ground after its time, departed or landed. It has no gates; the terminal comes from your booking.",
+   "live": {
+    "meta": "Live flight times",
+    "foot": "Athena sends OpenSky only the area around an airport, never anything about you or your booking.",
+    "added": {
+     "title": "Flights use it now",
+     "sentence": "Your flights show departed and landed on Home and the day page."
+    }
+   }
+  },
+  {
+   "id": "google-routes",
+   "label": "Google Maps",
+   "tagline": "Journey times for Leave by",
+   "icon": "car",
+   "category": "travel",
+   "aliases": [
+    "google maps",
+    "routes",
+    "directions",
+    "routes api",
+    "leave by",
+    "journey time",
+    "travel time"
+   ],
+   "url": "https://routes.googleapis.com",
+   "auth": "token",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "setup": {
+    "minutes": 6,
+    "steps": [
+     {
+      "title": "Make a project in Google Cloud",
+      "sub": "Any name. Google asks for a billing account, but Routes has a monthly free allowance, and Athena asks once for each upcoming event, or twice for a drive.",
+      "open": "https://console.cloud.google.com/projectcreate"
+     },
+     {
+      "title": "Turn on the Routes API",
+      "sub": "In that project, under APIs and services.",
+      "open": "https://console.cloud.google.com/apis/library/routes.googleapis.com"
+     },
+     {
+      "title": "Make an API key",
+      "sub": "Under Credentials. Then edit it and restrict it to the Routes API, so it can't be used for anything else.",
+      "open": "https://console.cloud.google.com/apis/credentials"
+     }
+    ],
+    "paste": {
+     "title": "Paste the key here",
+     "sub": "Athena checks it with one short walking route."
+    }
+   },
+   "help": "Outside London, Leave by asks Google how long the trip takes by public transport, on foot, by bike or by car. Athena sends two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
+   "live": {
+    "meta": "Journey times for Leave by",
+    "foot": "Athena sends Google two coordinates and an arrival time, never a name or an address.",
+    "added": {
+     "title": "Leave by uses it now",
+     "sentence": "Outside London, Leave by times come from Google instead of an estimate from the distance."
+    }
+   }
+  },
+  {
+   "id": "tfl",
+   "label": "TfL live",
+   "tagline": "Tube lines and London journey times",
+   "icon": "train",
+   "category": "travel",
+   "aliases": [
+    "transport for london",
+    "tube",
+    "underground",
+    "line status",
+    "elizabeth line",
+    "overground",
+    "dlr",
+    "journey planner",
+    "leave by"
+   ],
+   "url": "https://api.tfl.gov.uk",
+   "auth": "token",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "setup": {
+    "minutes": 3,
+    "steps": [
+     {
+      "title": "Sign up at api-portal.tfl.gov.uk",
+      "sub": "It's free.",
+      "open": "https://api-portal.tfl.gov.uk/signup"
+     },
+     {
+      "title": "Subscribe to the 500 Requests per min product",
+      "sub": "Under Products. Then copy the primary key from your profile."
+     }
+    ],
+    "paste": {
+     "title": "Paste the key here",
+     "sub": "Athena checks it by reading one line's status."
+    }
+   },
+   "help": "Athena reads which Tube, Elizabeth line, Overground and DLR lines are disrupted, for the briefing and your commute. In London, Leave by asks TfL's Journey Planner how long the trip takes, sending two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
+   "live": {
+    "meta": "Line status and London journey times",
+    "foot": "Athena sends TfL two coordinates and an arrival time, never a name or an address.",
+    "added": {
+     "title": "Athena uses it now",
+     "sentence": "The briefing says when your lines are disrupted, and Leave by in London uses TfL's journey times."
+    }
+   }
+  },
+  {
+   "id": "national-rail",
+   "label": "National Rail",
+   "tagline": "Live departures for your train bookings",
+   "icon": "train",
+   "category": "travel",
+   "aliases": [
+    "trains",
+    "rail",
+    "departures",
+    "live departure board",
+    "darwin",
+    "rail data marketplace",
+    "platform",
+    "delays"
+   ],
+   "url": "https://api1.raildata.org.uk",
+   "auth": "token",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "setup": {
+    "minutes": 4,
+    "steps": [
+     {
+      "title": "Sign up at raildata.org.uk",
+      "sub": "The Rail Data Marketplace. It's free.",
+      "open": "https://raildata.org.uk/"
+     },
+     {
+      "title": "Subscribe to Live Departure Board",
+      "sub": "Search the catalogue for it. Then open the product's Specification tab and copy the consumer key."
+     }
+    ],
+    "paste": {
+     "title": "Paste the consumer key here",
+     "sub": "Athena checks it by reading one row of a departure board."
+    }
+   },
+   "help": "From 3 hours before a booked train leaves, Athena reads the departure board for it: on time, late, cancelled and the platform. It sends only the two station codes and a time window. It never sends a name or your booking.",
+   "live": {
+    "meta": "Live departures",
+    "foot": "Athena sends National Rail two station codes, never a name or your booking.",
+    "added": {
+     "title": "Your trains use it now",
+     "sentence": "Train bookings show live times and platforms from 3 hours before they leave."
+    }
+   }
+  },
+  {
+   "id": "dvla",
+   "label": "DVLA",
+   "tagline": "Tax and MOT dates for your car",
+   "icon": "car",
+   "category": "travel",
+   "aliases": [
+    "car",
+    "vehicle",
+    "car tax",
+    "road tax",
+    "vehicle tax",
+    "mot",
+    "vehicle enquiry",
+    "ves",
+    "dvla",
+    "registration"
+   ],
+   "url": "https://driver-vehicle-licensing.api.gov.uk",
+   "auth": "token",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "setup": {
+    "minutes": 5,
+    "steps": [
+     {
+      "title": "Ask DVLA for a Vehicle Enquiry key",
+      "sub": "It's free. DVLA sometimes stops taking new requests for a while. If it has, the DVSA key on its own still gives your MOT date.",
+      "open": "https://developer-portal.driver-vehicle-licensing.api.gov.uk/apis/vehicle-enquiry-service/vehicle-enquiry-service-description.html"
+     },
+     {
+      "title": "Copy the key from DVLA's email"
+     }
+    ],
+    "paste": {
+     "title": "Paste the key here",
+     "sub": "Athena checks it without sending a registration."
+    }
+   },
+   "help": "Once a day, Athena sends DVLA the registration numbers you add and gets back each car's make, colour, year, tax status and MOT expiry. Tax and MOT dates go into Life admin, with a reminder about 30 days and 7 days before. Nothing else is sent.",
+   "live": {
+    "meta": "Tax and MOT dates",
+    "foot": "Athena sends DVLA only the registration numbers you add.",
+    "added": {
+     "title": "Tax and MOT dates in Life admin",
+     "sentence": "Add a registration number under Your cars, and its tax and MOT dates go into Life admin."
+    }
+   }
+  },
+  {
+   "id": "dvsa-mot",
+   "label": "DVSA MOT history",
+   "tagline": "MOT results, mileage and advisories",
+   "icon": "car",
+   "category": "travel",
+   "aliases": [
+    "car",
+    "vehicle",
+    "mot",
+    "mot history",
+    "advisories",
+    "mileage",
+    "dvsa",
+    "registration"
+   ],
+   "url": "https://history.mot.api.gov.uk",
+   "auth": "token",
+   "scope": "",
+   "readTools": [],
+   "recipes": [],
+   "clientCredentials": {
+    "hint": "https://login.microsoftonline.com/…/oauth2/v2.0/token",
+    "tokenUrl": "^https://login\\.microsoftonline\\.com/[A-Za-z0-9.-]{1,80}/oauth2/v2\\.0/token$",
+    "wrong": "Paste the token URL from DVSA's email. It starts https://login.microsoftonline.com/",
+    "together": "Paste all four from DVSA's email: client ID, client secret, API key and token URL"
+   },
+   "setup": {
+    "minutes": 5,
+    "steps": [
+     {
+      "title": "Register for the MOT History API",
+      "sub": "It's free. DVSA asks for your name, email and postal address, and can take up to 5 working days to reply.",
+      "open": "https://submit.forms.service.gov.uk/form/2382/register-for-mot-history-api/7519"
+     },
+     {
+      "title": "Open DVSA's email",
+      "sub": "It has four things you need: a client ID, a client secret, an API key and a token URL."
+     }
+    ],
+    "paste": {
+     "title": "Paste all four here",
+     "sub": "Athena checks them without sending a registration."
+    }
+   },
+   "help": "Once a day, Athena sends DVSA the registration numbers you add and gets back each MOT test: pass or fail, the mileage, and any advisories. It's optional: without it, the MOT date still comes from DVLA. Nothing else is sent.",
+   "live": {
+    "meta": "MOT history and advisories",
+    "foot": "Athena sends DVSA only the registration numbers you add.",
+    "added": {
+     "title": "MOT history in Life admin",
+     "sentence": "Add a registration number under Your cars, and its MOT history shows in Life admin."
+    }
+   }
+  },
+  {
+   "id": "habitify",
+   "label": "Habitify",
+   "tagline": "The habits you tick off each day",
+   "icon": "checklist",
+   "category": "habits",
+   "url": "https://api.habitify.me",
+   "auth": "token",
+   "scope": "",
+   "aliases": [
+    "habit tracker",
+    "streaks",
+    "routines"
+   ],
+   "readTools": [
+    "habits_on",
+    "habit_logs"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "setup": {
+    "minutes": 2,
+    "steps": [
+     {
+      "title": "Open Habitify on your phone",
+      "sub": "Or the web app at app.habitify.me."
+     },
+     {
+      "title": "Go to Settings, then API key",
+      "sub": "Copy the key it shows."
+     }
+    ],
+    "paste": {
+     "title": "Paste the key here",
+     "sub": "Athena only reads your habits. It never ticks one off or changes a goal."
+    }
+   },
+   "help": "Athena reads each day's habits from Habitify: done, skipped or missed, and how far you got on a counted goal. They show as chips on each day."
+  },
+  {
+   "id": "monzo",
+   "label": "Monzo",
+   "tagline": "What you spent and where",
+   "icon": "wallet",
+   "category": "money",
+   "url": "https://api.monzo.com",
+   "auth": "oauth",
+   "scope": "",
+   "needsOwnClient": true,
+   "ownClientLabel": "Monzo",
+   "clientIdHint": "oauth2client_…",
+   "aliases": [
+    "bank",
+    "spending",
+    "card"
+   ],
+   "readTools": [
+    "transactions",
+    "pots"
+   ],
+   "recipes": [
+    "home"
+   ],
+   "saves": [
+    {
+     "title": "What you spent and where",
+     "sub": "Each day's payments, for Money and your regular payments"
+    }
+   ],
+   "savesTo": "Money",
+   "setup": {
+    "minutes": 5,
+    "steps": [
+     {
+      "title": "Sign in at developers.monzo.com",
+      "sub": "With the email on your Monzo account. Monzo sends a link to it.",
+      "open": "https://developers.monzo.com/"
+     },
+     {
+      "title": "Make a new OAuth client",
+      "sub": "Name it Athena, set Confidentiality to Confidential, and paste this redirect URL.",
+      "copyRedirect": true
+     }
+    ],
+    "paste": {
+     "title": "Paste the client ID and secret here",
+     "sub": "Then sign in. Monzo asks you to approve Athena in the Monzo app."
+    },
+    "heads_up": "For your full history: approve Athena in the Monzo app, turn on Home (or add Monzo to it), then press Run now within 5 minutes. Monzo only shares older payments in those 5 minutes; after that it shares the last 90 days. Monzo also asks you to sign in again every 90 days, and Athena reminds you when it's time."
+   },
+   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money."
+  },
+  {
+   "id": "starling",
+   "label": "Starling",
+   "tagline": "What you spent and where",
+   "icon": "wallet",
+   "category": "money",
+   "url": "https://api.starlingbank.com/api/v2",
+   "auth": "token",
+   "scope": "account:read transaction:read",
+   "aliases": [
+    "bank",
+    "spending",
+    "card"
+   ],
+   "readTools": [
+    "feed",
+    "mandates"
+   ],
+   "recipes": [
+    "home"
+   ],
+   "saves": [
+    {
+     "title": "What you spent and where",
+     "sub": "Each day's payments, for Money and your regular payments"
+    }
+   ],
+   "savesTo": "Money",
+   "setup": {
+    "minutes": 3,
+    "steps": [
+     {
+      "title": "Sign in at developer.starlingbank.com",
+      "sub": "With your Starling account.",
+      "open": "https://developer.starlingbank.com/"
+     },
+     {
+      "title": "Open Personal Access, then make a token",
+      "sub": "Tick account:read, transaction:read and mandate:read, nothing else. mandate:read lets Athena tell your bills apart."
+     }
+    ],
+    "paste": {
+     "title": "Paste the token here",
+     "sub": "It doesn't expire. Delete it in Starling's portal to stop Athena reading."
+    }
+   },
+   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money."
+  },
+  {
+   "id": "octopus",
+   "label": "Octopus Energy",
+   "tagline": "Your electricity and gas, half hour by half hour",
+   "icon": "home",
+   "category": "home",
+   "url": "",
+   "auth": "token",
+   "scope": "",
+   "aliases": [
+    "electricity",
+    "energy",
+    "smart meter",
+    "gas",
+    "kwh"
+   ],
+   "address": {
+    "section": "Your meters",
+    "label": "Meters",
+    "missing": "Add your electricity meter, your gas meter, or both.",
+    "text": true,
+    "fields": {
+     "none": "Add your electricity meter, your gas meter, or both.",
+     "groups": [
+      {
+       "key": "electricity",
+       "title": "Electricity",
+       "inputs": [
+        {
+         "key": "mpan",
+         "label": "MPAN",
+         "placeholder": "13 digits",
+         "pattern": "^\\d{13}$",
+         "message": "An MPAN is 13 digits.",
+         "missing": "Add the electricity meter's MPAN.",
+         "numeric": true
+        },
+        {
+         "key": "serial",
+         "label": "Meter serial",
+         "placeholder": "Letters and numbers",
+         "pattern": "^[A-Z0-9]{4,20}$",
+         "message": "A meter serial is 4 to 20 letters and numbers.",
+         "missing": "Add the electricity meter's serial.",
+         "upper": true
+        }
+       ]
+      },
+      {
+       "key": "gas",
+       "title": "Gas",
+       "inputs": [
+        {
+         "key": "mprn",
+         "label": "MPRN",
+         "placeholder": "6 to 10 digits",
+         "pattern": "^\\d{6,10}$",
+         "message": "An MPRN is 6 to 10 digits.",
+         "missing": "Add the gas meter's MPRN.",
+         "numeric": true
+        },
+        {
+         "key": "serial",
+         "label": "Meter serial",
+         "placeholder": "Letters and numbers",
+         "pattern": "^[A-Z0-9]{4,20}$",
+         "message": "A meter serial is 4 to 20 letters and numbers.",
+         "missing": "Add the gas meter's serial.",
+         "upper": true
+        }
+       ],
+       "toggle": {
+        "key": "m3",
+        "label": "My gas meter reports in m³ (SMETS2)"
+       }
+      },
+      {
+       "key": "account",
+       "title": "For costs (optional)",
+       "optional": true,
+       "sub": "With your account number, House prices each day at your tariff. Athena reads only the tariff and its prices.",
+       "inputs": [
+        {
+         "key": "number",
+         "label": "Account number",
+         "placeholder": "A-1234ABCD",
+         "pattern": "^A-[A-Z0-9]{8}$",
+         "message": "An Octopus account number looks like A-1234ABCD.",
+         "missing": "Add the account number.",
+         "upper": true
+        }
+       ]
+      }
+     ],
+     "finder": {
+      "label": "Account number",
+      "placeholder": "A-1234ABCD",
+      "pattern": "^A-[A-Z0-9]{8}$",
+      "message": "An Octopus account number looks like A-1234ABCD.",
+      "sub": "It's at the top of your Octopus bills and dashboard. Athena asks Octopus which meters are on it, using the key above.",
+      "button": "Find my meters",
+      "asking": "Asking Octopus…",
+      "pick": "Pick the meters to read. Each one fills in its fields above.",
+      "empty": "Octopus has no meters on that account. Add them yourself above.",
+      "failed": "Couldn't ask Octopus. Add your meters yourself above.",
+      "keeps": "account.number"
+     }
+    }
+   },
+   "urlHint": "1200012345678 21L1234567",
+   "readTools": [
+    "consumption"
+   ],
+   "recipes": [
+    "home"
+   ],
+   "saves": [
+    {
+     "title": "Energy, half hour by half hour",
+     "sub": "For House, priced at your tariff when you add your account number"
+    }
+   ],
+   "savesTo": "House",
+   "setup": {
+    "minutes": 2,
+    "steps": [
+     {
+      "title": "Sign in at octopus.energy/dashboard/developer",
+      "sub": "Your Octopus account's developer page.",
+      "open": "https://octopus.energy/dashboard/new/accounts/personal-details/api-access"
+     },
+     {
+      "title": "Copy your API key",
+      "sub": "The same page lists your meters: an MPAN and serial for electricity, an MPRN and serial for gas."
+     },
+     {
+      "title": "Add your meters below the key",
+      "sub": "Electricity, gas or both. Or type your account number and Athena finds them. Switch on m³ if your gas meter is a SMETS2 smart meter."
+     }
+    ],
+    "paste": {
+     "title": "Paste the API key here",
+     "sub": "Athena only reads your meters. You need a smart meter for half-hourly figures."
+    }
+   },
+   "help": "Athena reads how much electricity and gas you used each half hour, from whichever meters you add. Half-hourly use shows when you're home, so Athena encrypts it and shows it only to you: on the House page, and on Days if you turn Home on in Settings → Days."
+  },
+  {
+   "id": "home-connect",
+   "label": "Home Connect",
+   "tagline": "Your dishwasher, washing machine and oven",
+   "icon": "home",
+   "category": "home",
+   "aliases": [
+    "bosch",
+    "siemens",
+    "neff",
+    "gaggenau",
+    "dishwasher",
+    "washing machine",
+    "washer",
+    "dryer",
+    "oven",
+    "appliance",
+    "appliances"
+   ],
+   "url": "https://api.home-connect.com",
+   "auth": "oauth",
+   "scope": "IdentifyAppliance Monitor",
+   "needsOwnClient": true,
+   "ownClientLabel": "Home Connect",
+   "clientIdHint": "Client ID, 64 letters and numbers",
+   "readTools": [
+    "appliances"
+   ],
+   "recipes": [
+    "home",
+    "custom"
+   ],
+   "saves": [
+    {
+     "title": "Each finished programme",
+     "sub": "On the day it ended: which appliance, which programme and how long"
+    },
+    {
+     "title": "What each appliance is doing",
+     "sub": "On the House page, as of the last look"
+    }
+   ],
+   "savesTo": "Days and House",
+   "setup": {
+    "minutes": 5,
+    "steps": [
+     {
+      "title": "Sign in at developer.home-connect.com",
+      "sub": "Make a free developer account with the same email as your Home Connect app.",
+      "open": "https://developer.home-connect.com/"
+     },
+     {
+      "title": "Register an application",
+      "sub": "Under Applications, choose Register Application. Name it Athena, pick Authorization Code Grant Flow, and paste this address as the Redirect URI.",
+      "open": "https://developer.home-connect.com/applications/add",
+      "copyRedirect": true
+     }
+    ],
+    "paste": {
+     "title": "Paste the client ID and secret here",
+     "sub": "From the application's page. Then sign in with your Home Connect account."
+    }
+   },
+   "help": "Once Home reads it, Athena looks at your appliances every 15 minutes and never starts, stops or changes one: it asks Home Connect only for permission to see them. A programme's start and end are known to the nearest look. What your appliances do shows when you're home, so Athena encrypts it and shows it only to you: on Days, on the House page, and to Ask when you ask about an appliance."
+  },
+  {
+   "id": "google-docs",
+   "label": "Google Docs",
+   "tagline": "Notes you send, as new docs",
+   "icon": "note",
+   "category": "docs",
+   "aliases": [
+    "google drive",
+    "drive",
+    "docs",
+    "gdocs",
+    "export",
+    "share a note"
+   ],
+   "url": "https://docs.googleapis.com/v1",
+   "auth": "oauth",
+   "scope": "https://www.googleapis.com/auth/drive.file",
+   "needsOwnClient": true,
+   "ownClientLabel": "Google",
+   "readTools": [],
+   "recipes": [],
+   "help": "Athena makes a folder called Athena in your Drive and puts each note you send there as a new doc. It asks only for drive.file, so it can see and change the files it made and nothing else in your Drive. Use the same OAuth client as Gmail: turn on the Google Docs API and the Google Drive API in its project.",
+   "live": {
+    "meta": "Notes you send",
+    "foot": "Athena can see and change only the docs it made, in its Athena folder.",
+    "added": {
+     "title": "Send notes to Google Docs",
+     "sentence": "Open a note and choose Send to Google Docs. The doc goes in an Athena folder in your Drive."
+    }
+   }
+  },
+  {
+   "id": "listenbrainz",
+   "label": "ListenBrainz",
+   "tagline": "Every song you've listened to",
+   "icon": "music",
+   "category": "entertainment",
+   "aliases": [
+    "scrobbles",
+    "music history",
+    "MusicBrainz"
+   ],
+   "url": "",
+   "urlHint": "Your ListenBrainz username",
+   "address": {
+    "section": "Your ListenBrainz",
+    "label": "Username",
+    "missing": "Add your ListenBrainz username.",
+    "text": true
+   },
+   "auth": "none",
+   "scope": "",
+   "readTools": [
+    "list_listens"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "saves": [
+    {
+     "title": "What you listened to",
+     "sub": "On your days, one line per album or artist"
+    }
+   ],
+   "help": "Type your ListenBrainz username. Listens on ListenBrainz are public, so Athena needs no key: it reads the same list anyone can see on your profile. It never submits a listen."
+  },
+  {
+   "id": "raindrop",
+   "label": "Raindrop.io",
+   "tagline": "Links you save to read or keep",
+   "icon": "bookmark",
+   "category": "entertainment",
+   "aliases": [
+    "bookmarks",
+    "read later",
+    "links"
+   ],
+   "url": "https://api.raindrop.io/rest/v1",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "list_bookmarks",
+    "search_bookmarks"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "saves": [
+    {
+     "title": "Links you saved",
+     "sub": "On your days, under Saved"
+    }
+   ],
+   "setup": {
+    "minutes": 3,
+    "steps": [
+     {
+      "title": "Open Raindrop's integrations",
+      "sub": "Sign in, then under For developers choose Create new app. Call it Athena.",
+      "open": "https://app.raindrop.io/settings/integrations"
+     },
+     {
+      "title": "Open the app and make a test token",
+      "sub": "Choose Create test token. It reaches only your own bookmarks."
+     }
+    ],
+    "paste": {
+     "title": "Paste the test token here",
+     "sub": "Athena only reads your bookmarks. It never adds, moves or deletes one."
+    }
+   },
+   "help": "Athena reads the links you save in Raindrop.io: title, site, collection, tags and when you saved it. Your days list what you saved; Ask can search it."
+  },
+  {
+   "id": "eventbrite",
+   "label": "Eventbrite",
+   "tagline": "Events you've booked tickets for",
+   "icon": "ticket",
+   "category": "travel",
+   "aliases": [
+    "tickets",
+    "events",
+    "gigs",
+    "talks"
+   ],
+   "url": "https://www.eventbriteapi.com/v3",
+   "auth": "token",
+   "scope": "",
+   "readTools": [
+    "list_orders"
+   ],
+   "recipes": [
+    "life-log",
+    "plays-watches",
+    "custom"
+   ],
+   "saves": [
+    {
+     "title": "Events you went to",
+     "sub": "On your days, with the venue's name"
+    }
+   ],
+   "setup": {
+    "minutes": 3,
+    "steps": [
+     {
+      "title": "Open Eventbrite's API keys page",
+      "sub": "Sign in with the account you buy tickets with.",
+      "open": "https://www.eventbrite.com/platform/api-keys"
+     },
+     {
+      "title": "Make an API key",
+      "sub": "Fill in the short form; any app name and website will do. Then open the key."
+     }
+    ],
+    "paste": {
+     "title": "Paste the private token here",
+     "sub": "Not the API key or client secret: the one labelled Private token."
+    },
+    "heads_up": "Eventbrite's private token works for your whole account, so keep it to yourself. Athena only reads your ticket orders, and never buys, cancels or changes anything."
+   },
+   "help": "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never keeps the price, your address or anything about other guests."
+  },
+  {
+   "id": "custom",
+   "label": "Other MCP server",
+   "tagline": "Any remote MCP server",
+   "icon": "plug",
+   "category": "other",
+   "url": "",
+   "auth": "oauth",
+   "altAuth": [
+    "token",
+    "none"
+   ],
+   "scope": "",
+   "readTools": [],
+   "recipes": [
+    "custom",
+    "calendar-meetings",
+    "email-digest",
+    "work-activity"
+   ],
+   "help": "Any remote MCP server that speaks Streamable HTTP. For OAuth, Athena finds the server's sign-in settings and registers itself where it can. Otherwise, add your own client and the provider's URLs under OAuth settings, or use client credentials for server-to-server access. Every tool starts switched off: you choose what Athena may read."
+  }
+ ],
+ "routes": [
+  {
+   "provider": "gmail",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "google",
+   "directApi": true,
+   "tools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "gmail",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-calendar",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "google",
+   "directApi": true,
+   "tools": [
+    "list_calendars",
+    "list_events",
+    "search_events",
+    "get_event",
+    "free_busy"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-calendar",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "granola",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "granola",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "linear",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "linear",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "linear",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "linear",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "slack",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "slack",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "github",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "github",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "github",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "github",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "notion",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "notion",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "atlassian",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "atlassian",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "asana",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "asana",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "clickup",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "clickup",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "monday",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "monday",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "trello",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "trello",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "todoist",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "todoist",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "todoist",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "todoist",
+   "directApi": true,
+   "tools": [
+    "routines_on",
+    "completed_tasks",
+    "completed_events"
+   ],
+   "backfill": null,
+   "recent": "todoist"
+  },
+  {
+   "provider": "todoist",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "todoist",
+   "directApi": true,
+   "tools": [
+    "routines_on",
+    "completed_tasks",
+    "completed_events"
+   ],
+   "backfill": null,
+   "recent": "todoist"
+  },
+  {
+   "provider": "gitlab",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "gitlab",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "sentry",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "sentry",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "netlify",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "netlify",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "supabase",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "supabase",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "posthog",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "posthog",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "neon",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "neon",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "buildkite",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "buildkite",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "datadog",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "datadog",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "miro",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "miro",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "zoom",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "zoom",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fireflies",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fireflies",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fireflies",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fireflies",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "tldv",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "tldv",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fellow",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fellow",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "krisp",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "krisp",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "circleback",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "circleback",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "otter",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "otter",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fathom",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fathom",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "readai",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "readai",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "calendly",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "calendly",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "front",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "front",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "missive",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "missive",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dropbox",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dropbox",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "box",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "box",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "airtable",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "airtable",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "airtable",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "airtable",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "coda",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "coda",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "hubspot",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "hubspot",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "attio",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "attio",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "close",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "close",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "intercom",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "intercom",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "gorgias",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "gorgias",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "helpscout",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "helpscout",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "zapier",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "zapier",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "make",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "make",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "activepieces",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "activepieces",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "outlook-mail",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "microsoft",
+   "directApi": true,
+   "tools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "outlook-mail",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "microsoft",
+   "directApi": true,
+   "tools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "outlook-calendar",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "microsoft",
+   "directApi": true,
+   "tools": [
+    "list_calendars",
+    "list_events",
+    "search_events",
+    "get_event",
+    "free_busy"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "outlook-calendar",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "microsoft",
+   "directApi": true,
+   "tools": [
+    "list_calendars",
+    "list_events",
+    "search_events",
+    "get_event",
+    "free_busy"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fastmail",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "fastmail",
+   "directApi": true,
+   "tools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "fastmail",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "fastmail",
+   "directApi": true,
+   "tools": [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "trakt",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "trakt",
+   "directApi": true,
+   "tools": [
+    "list_history",
+    "list_watchlist",
+    "list_ratings",
+    "list_in_progress"
+   ],
+   "backfill": [
+    "list_history",
+    "list_ratings",
+    "list_watchlist"
+   ],
+   "recent": "trakt"
+  },
+  {
+   "provider": "trakt",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "trakt",
+   "directApi": true,
+   "tools": [
+    "list_history",
+    "list_watchlist",
+    "list_ratings",
+    "list_in_progress"
+   ],
+   "backfill": [
+    "list_history",
+    "list_ratings",
+    "list_watchlist"
+   ],
+   "recent": "trakt"
+  },
+  {
+   "provider": "youtube",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "youtube",
+   "directApi": true,
+   "tools": [
+    "list_liked_videos",
+    "list_playlists",
+    "list_playlist_videos",
+    "list_subscriptions"
+   ],
+   "backfill": [
+    "list_liked_videos",
+    "list_playlist_videos",
+    "list_playlists",
+    "list_subscriptions"
+   ],
+   "recent": "youtube"
+  },
+  {
+   "provider": "youtube",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "youtube",
+   "directApi": true,
+   "tools": [
+    "list_liked_videos",
+    "list_playlists",
+    "list_playlist_videos",
+    "list_subscriptions"
+   ],
+   "backfill": [
+    "list_liked_videos",
+    "list_playlist_videos",
+    "list_playlists",
+    "list_subscriptions"
+   ],
+   "recent": "youtube"
+  },
+  {
+   "provider": "letterboxd",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "letterboxd",
+   "directApi": true,
+   "tools": [
+    "list_diary"
+   ],
+   "backfill": [
+    "list_diary"
+   ],
+   "recent": "letterboxd"
+  },
+  {
+   "provider": "letterboxd",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "letterboxd",
+   "directApi": true,
+   "tools": [
+    "list_diary"
+   ],
+   "backfill": [
+    "list_diary"
+   ],
+   "recent": "letterboxd"
+  },
+  {
+   "provider": "goodreads",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "goodreads",
+   "directApi": true,
+   "tools": [
+    "list_books"
+   ],
+   "backfill": null,
+   "recent": "goodreads"
+  },
+  {
+   "provider": "goodreads",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "goodreads",
+   "directApi": true,
+   "tools": [
+    "list_books"
+   ],
+   "backfill": null,
+   "recent": "goodreads"
+  },
+  {
+   "provider": "reddit",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "reddit",
+   "directApi": true,
+   "tools": [
+    "my_posts",
+    "my_comments",
+    "my_saved",
+    "my_upvoted"
+   ],
+   "backfill": null,
+   "recent": "reddit"
+  },
+  {
+   "provider": "reddit",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "reddit",
+   "directApi": true,
+   "tools": [
+    "my_posts",
+    "my_comments",
+    "my_saved",
+    "my_upvoted"
+   ],
+   "backfill": null,
+   "recent": "reddit"
+  },
+  {
+   "provider": "spotify",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "spotify",
+   "directApi": true,
+   "tools": [
+    "recently_played",
+    "saved_tracks",
+    "saved_albums",
+    "top_items",
+    "list_playlists",
+    "list_playlist_tracks"
+   ],
+   "backfill": [
+    "saved_albums",
+    "saved_tracks"
+   ],
+   "recent": "spotify"
+  },
+  {
+   "provider": "spotify",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "spotify",
+   "directApi": true,
+   "tools": [
+    "recently_played",
+    "saved_tracks",
+    "saved_albums",
+    "top_items",
+    "list_playlists",
+    "list_playlist_tracks"
+   ],
+   "backfill": [
+    "saved_albums",
+    "saved_tracks"
+   ],
+   "recent": "spotify"
+  },
+  {
+   "provider": "lastfm",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "lastfm",
+   "directApi": true,
+   "tools": [
+    "list_scrobbles",
+    "top_artists"
+   ],
+   "backfill": [
+    "list_scrobbles"
+   ],
+   "recent": "lastfm"
+  },
+  {
+   "provider": "lastfm",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "lastfm",
+   "directApi": true,
+   "tools": [
+    "list_scrobbles",
+    "top_artists"
+   ],
+   "backfill": [
+    "list_scrobbles"
+   ],
+   "recent": "lastfm"
+  },
+  {
+   "provider": "steam",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "steam",
+   "directApi": true,
+   "tools": [
+    "recently_played",
+    "played_games"
+   ],
+   "backfill": null,
+   "recent": "steam"
+  },
+  {
+   "provider": "steam",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "steam",
+   "directApi": true,
+   "tools": [
+    "recently_played",
+    "played_games"
+   ],
+   "backfill": null,
+   "recent": "steam"
+  },
+  {
+   "provider": "icloud-calendar",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "icloud",
+   "directApi": true,
+   "tools": [
+    "list_calendars",
+    "list_events",
+    "search_events",
+    "get_event"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "icloud-calendar",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "icloud",
+   "directApi": true,
+   "tools": [
+    "list_calendars",
+    "list_events",
+    "search_events",
+    "get_event"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "icloud-contacts",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "icloud",
+   "directApi": true,
+   "tools": [
+    "search_contacts",
+    "get_contact",
+    "list_contacts"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "icloud-contacts",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "icloud",
+   "directApi": true,
+   "tools": [
+    "search_contacts",
+    "get_contact",
+    "list_contacts"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "strava",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "strava",
+   "directApi": true,
+   "tools": [
+    "activities",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "strava"
+  },
+  {
+   "provider": "strava",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "strava",
+   "directApi": true,
+   "tools": [
+    "activities",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "strava"
+  },
+  {
+   "provider": "oura",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "oura",
+   "directApi": true,
+   "tools": [
+    "daily_sleep",
+    "daily_readiness",
+    "daily_activity",
+    "workouts",
+    "sessions",
+    "tags",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "oura"
+  },
+  {
+   "provider": "oura",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "oura",
+   "directApi": true,
+   "tools": [
+    "daily_sleep",
+    "daily_readiness",
+    "daily_activity",
+    "workouts",
+    "sessions",
+    "tags",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "oura"
+  },
+  {
+   "provider": "withings",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "withings",
+   "directApi": true,
+   "tools": [
+    "body_measures",
+    "daily_activity",
+    "daily_sleep",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "withings"
+  },
+  {
+   "provider": "withings",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "withings",
+   "directApi": true,
+   "tools": [
+    "body_measures",
+    "daily_activity",
+    "daily_sleep",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "withings"
+  },
+  {
+   "provider": "whoop",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "whoop",
+   "directApi": true,
+   "tools": [
+    "sleep",
+    "workouts",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "whoop"
+  },
+  {
+   "provider": "whoop",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "whoop",
+   "directApi": true,
+   "tools": [
+    "sleep",
+    "workouts",
+    "day_summary"
+   ],
+   "backfill": null,
+   "recent": "whoop"
+  },
+  {
+   "provider": "polar",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "polar",
+   "directApi": true,
+   "tools": [
+    "exercises",
+    "daily_activity",
+    "sleep",
+    "day_summary",
+    "changed_days"
+   ],
+   "backfill": null,
+   "recent": "polar"
+  },
+  {
+   "provider": "polar",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "polar",
+   "directApi": true,
+   "tools": [
+    "exercises",
+    "daily_activity",
+    "sleep",
+    "day_summary",
+    "changed_days"
+   ],
+   "backfill": null,
+   "recent": "polar"
+  },
+  {
+   "provider": "readwise",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "readwise",
+   "directApi": true,
+   "tools": [
+    "list_highlights",
+    "search_highlights"
+   ],
+   "backfill": null,
+   "recent": "readwise"
+  },
+  {
+   "provider": "readwise",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "readwise",
+   "directApi": true,
+   "tools": [
+    "list_highlights",
+    "search_highlights"
+   ],
+   "backfill": null,
+   "recent": "readwise"
+  },
+  {
+   "provider": "readwise-reader",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "readwise-reader",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "bluesky",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "bluesky",
+   "directApi": true,
+   "tools": [
+    "my_posts"
+   ],
+   "backfill": null,
+   "recent": "bluesky"
+  },
+  {
+   "provider": "bluesky",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "bluesky",
+   "directApi": true,
+   "tools": [
+    "my_posts"
+   ],
+   "backfill": null,
+   "recent": "bluesky"
+  },
+  {
+   "provider": "mastodon",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "mastodon",
+   "directApi": true,
+   "tools": [
+    "my_posts"
+   ],
+   "backfill": null,
+   "recent": "mastodon"
+  },
+  {
+   "provider": "mastodon",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "mastodon",
+   "directApi": true,
+   "tools": [
+    "my_posts"
+   ],
+   "backfill": null,
+   "recent": "mastodon"
+  },
+  {
+   "provider": "plex",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "plex",
+   "directApi": true,
+   "tools": [
+    "watch_history"
+   ],
+   "backfill": [
+    "watch_history"
+   ],
+   "recent": "plex"
+  },
+  {
+   "provider": "plex",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "plex",
+   "directApi": true,
+   "tools": [
+    "watch_history"
+   ],
+   "backfill": [
+    "watch_history"
+   ],
+   "recent": "plex"
+  },
+  {
+   "provider": "jellyfin",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "jellyfin",
+   "directApi": true,
+   "tools": [
+    "watch_history"
+   ],
+   "backfill": [
+    "watch_history"
+   ],
+   "recent": "jellyfin"
+  },
+  {
+   "provider": "jellyfin",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "jellyfin",
+   "directApi": true,
+   "tools": [
+    "watch_history"
+   ],
+   "backfill": [
+    "watch_history"
+   ],
+   "recent": "jellyfin"
+  },
+  {
+   "provider": "lichess",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "lichess",
+   "directApi": true,
+   "tools": [
+    "list_games"
+   ],
+   "backfill": null,
+   "recent": "lichess"
+  },
+  {
+   "provider": "lichess",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "lichess",
+   "directApi": true,
+   "tools": [
+    "list_games"
+   ],
+   "backfill": null,
+   "recent": "lichess"
+  },
+  {
+   "provider": "chesscom",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "chesscom",
+   "directApi": true,
+   "tools": [
+    "list_games"
+   ],
+   "backfill": null,
+   "recent": "chesscom"
+  },
+  {
+   "provider": "chesscom",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "chesscom",
+   "directApi": true,
+   "tools": [
+    "list_games"
+   ],
+   "backfill": null,
+   "recent": "chesscom"
+  },
+  {
+   "provider": "tripit",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "tripit",
+   "directApi": true,
+   "tools": [
+    "list_trips"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "tripit",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "tripit",
+   "directApi": true,
+   "tools": [
+    "list_trips"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "netflix",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "netflix",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "netflix",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "netflix",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "swarm",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "swarm",
+   "directApi": true,
+   "tools": [
+    "checkins"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "swarm",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "swarm",
+   "directApi": true,
+   "tools": [
+    "checkins"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "opensky",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "flights",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "opensky",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "flights",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-routes",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-routes",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "tfl",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "tfl",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "national-rail",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "national-rail",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "live-travel",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dvla",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "car",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dvla",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "car",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dvsa-mot",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "car",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "dvsa-mot",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "car",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "habitify",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "habitify",
+   "directApi": true,
+   "tools": [
+    "habits_on",
+    "habit_logs"
+   ],
+   "backfill": null,
+   "recent": "habitify"
+  },
+  {
+   "provider": "habitify",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "habitify",
+   "directApi": true,
+   "tools": [
+    "habits_on",
+    "habit_logs"
+   ],
+   "backfill": null,
+   "recent": "habitify"
+  },
+  {
+   "provider": "monzo",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "monzo",
+   "directApi": true,
+   "tools": [
+    "transactions",
+    "pots"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "monzo",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "monzo",
+   "directApi": true,
+   "tools": [
+    "transactions",
+    "pots"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "starling",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "starling",
+   "directApi": true,
+   "tools": [
+    "feed",
+    "mandates"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "starling",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "starling",
+   "directApi": true,
+   "tools": [
+    "feed",
+    "mandates"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "octopus",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "octopus",
+   "directApi": true,
+   "tools": [
+    "consumption"
+   ],
+   "backfill": [
+    "consumption"
+   ],
+   "recent": null
+  },
+  {
+   "provider": "octopus",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "octopus",
+   "directApi": true,
+   "tools": [
+    "consumption"
+   ],
+   "backfill": [
+    "consumption"
+   ],
+   "recent": null
+  },
+  {
+   "provider": "home-connect",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "homeconnect",
+   "directApi": true,
+   "tools": [
+    "appliances"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "home-connect",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "homeconnect",
+   "directApi": true,
+   "tools": [
+    "appliances"
+   ],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-docs",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": "google-docs",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "google-docs",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": "google-docs",
+   "directApi": true,
+   "tools": [],
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "listenbrainz",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": "listenbrainz",
+   "directApi": true,
+   "tools": [
+    "list_listens"
+   ],
+   "backfill": [
+    "list_listens"
+   ],
+   "recent": "listenbrainz"
+  },
+  {
+   "provider": "listenbrainz",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": "listenbrainz",
+   "directApi": true,
+   "tools": [
+    "list_listens"
+   ],
+   "backfill": [
+    "list_listens"
+   ],
+   "recent": "listenbrainz"
+  },
+  {
+   "provider": "raindrop",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "raindrop",
+   "directApi": true,
+   "tools": [
+    "list_bookmarks",
+    "search_bookmarks"
+   ],
+   "backfill": [
+    "list_bookmarks"
+   ],
+   "recent": "raindrop"
+  },
+  {
+   "provider": "raindrop",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "raindrop",
+   "directApi": true,
+   "tools": [
+    "list_bookmarks",
+    "search_bookmarks"
+   ],
+   "backfill": [
+    "list_bookmarks"
+   ],
+   "recent": "raindrop"
+  },
+  {
+   "provider": "eventbrite",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": "eventbrite",
+   "directApi": true,
+   "tools": [
+    "list_orders"
+   ],
+   "backfill": [
+    "list_orders"
+   ],
+   "recent": "eventbrite"
+  },
+  {
+   "provider": "eventbrite",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": "eventbrite",
+   "directApi": true,
+   "tools": [
+    "list_orders"
+   ],
+   "backfill": [
+    "list_orders"
+   ],
+   "recent": "eventbrite"
+  },
+  {
+   "provider": "custom",
+   "auth_type": "oauth",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "custom",
+   "auth_type": "oauth",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "custom",
+   "auth_type": "token",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "custom",
+   "auth_type": "token",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "custom",
+   "auth_type": "none",
+   "google_route": null,
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  },
+  {
+   "provider": "custom",
+   "auth_type": "none",
+   "google_route": "mcp",
+   "adapter": null,
+   "directApi": false,
+   "tools": null,
+   "backfill": null,
+   "recent": null
+  }
+ ],
+ "historyLoads": [
+  "eventbrite",
+  "jellyfin",
+  "lastfm",
+  "letterboxd",
+  "listenbrainz",
+  "octopus",
+  "plex",
+  "raindrop",
+  "spotify",
+  "trakt",
+  "youtube"
+ ]
+}

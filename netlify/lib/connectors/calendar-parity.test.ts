@@ -5,16 +5,17 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canRsvp, presetFor, RSVP_SCOPE, RSVP_TOOL } from "../../../lib/connector-presets";
-import { skippedCalendars } from "../../../lib/presets/apple";
+import { canRsvp, presetFor, RSVP_TOOL } from "../../../lib/connector-presets";
+import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
+import { skippedCalendars } from "../../../sources/_shared/apple/preset";
 import { pickChosen, readCalendarIds } from "./calendar-choice";
-import { openGoogle } from "./google-direct";
-import { retryWaits } from "./google-api";
-import { openMicrosoft } from "./microsoft-direct";
-import { graphRetryWaits } from "./microsoft-graph";
-import { davRetryWaits } from "./icloud-dav";
-import { icloudCalendarChoices, icloudTools, openIcloud, pickCalendars } from "./icloud-direct";
-import { onlyPartstatChanged, rewritePartstat, SERIES_QUESTION } from "./icloud-rsvp";
+import { openGoogle } from "../../../sources/_shared/google/adapter";
+import { retryWaits } from "../../../sources/_shared/google/rest";
+import { openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
+import { graphRetryWaits } from "../../../sources/_shared/microsoft/graph";
+import { davRetryWaits } from "../../../sources/_shared/apple/dav";
+import { icloudCalendarChoices, icloudTools, openIcloud, pickCalendars } from "../../../sources/_shared/apple/adapter";
+import { onlyPartstatChanged, rewritePartstat, SERIES_QUESTION } from "../../../sources/_shared/apple/rsvp";
 import { glance } from "./precheck";
 import { callTool, type OpenConnector } from "./mcp-client";
 import * as F from "./fixtures/icloud-dav";
@@ -308,10 +309,10 @@ test("iCloud: every calendar starts on (as built), and the invites switch isn't 
   icloudServer();
   const all = await icloudCalendarChoices(icloudAccount(), SECRETS);
   assert.ok(all.length > 1 && all.every((c) => c.chosen));
-  const answering = await icloudCalendarChoices(icloudAccount(RSVP_SCOPE["icloud-calendar"]), SECRETS);
+  const answering = await icloudCalendarChoices(icloudAccount(rsvpScopeOf("icloud-calendar")!), SECRETS);
   assert.ok(answering.every((c) => c.chosen), "the switch's marker is no calendar id");
-  assert.deepEqual(skippedCalendars(`C77-FAMILY ${RSVP_SCOPE["icloud-calendar"]}`), ["C77-FAMILY"]);
-  const off = await icloudCalendarChoices(icloudAccount(`C77-FAMILY ${RSVP_SCOPE["icloud-calendar"]}`), SECRETS);
+  assert.deepEqual(skippedCalendars(`C77-FAMILY ${rsvpScopeOf("icloud-calendar")!}`), ["C77-FAMILY"]);
+  const off = await icloudCalendarChoices(icloudAccount(`C77-FAMILY ${rsvpScopeOf("icloud-calendar")!}`), SECRETS);
   assert.deepEqual(off.filter((c) => !c.chosen).map((c) => c.name), ["Family"]);
   assert.deepEqual(pickCalendars([{ id: "a", primary: true }, { id: "b", primary: false }] as never, []).length, 2);
 });
@@ -425,7 +426,7 @@ test("iCloud respond_to_event with series: the master answered by a conditional 
     }
     return undefined;
   });
-  const account = await openIcloud(icloudAccount(RSVP_SCOPE["icloud-calendar"]), SECRETS, { timeZone: "Europe/London" });
+  const account = await openIcloud(icloudAccount(rsvpScopeOf("icloud-calendar")!), SECRETS, { timeZone: "Europe/London" });
   const asked = await account.call(RSVP_TOOL, { eventId: id, answer: "declined" });
   assert.equal(asked.isError, true);
   assert.match(asked.text, /^This invite repeats\./);
@@ -451,7 +452,7 @@ test("iCloud respond_to_event: one PUT with If-Match on the ETag it read, carryi
     }
     return undefined;
   });
-  const account = await openIcloud(icloudAccount(RSVP_SCOPE["icloud-calendar"]), SECRETS, { timeZone: "Europe/London" });
+  const account = await openIcloud(icloudAccount(rsvpScopeOf("icloud-calendar")!), SECRETS, { timeZone: "Europe/London" });
   assert.ok(account.tools.some((t) => t.name === RSVP_TOOL));
   const r = await account.call(RSVP_TOOL, { eventId: EVENT_ID, answer: "declined" });
   assert.equal(r.isError, false, r.text);
@@ -479,7 +480,7 @@ test("iCloud respond_to_event: a 412 reads the event again and tries once more; 
     }
     return undefined;
   });
-  const account = await openIcloud(icloudAccount(RSVP_SCOPE["icloud-calendar"]), SECRETS, { timeZone: "UTC" });
+  const account = await openIcloud(icloudAccount(rsvpScopeOf("icloud-calendar")!), SECRETS, { timeZone: "UTC" });
   const r = await account.call(RSVP_TOOL, { eventId: EVENT_ID, answer: "maybe" });
   assert.equal(r.isError, false, r.text);
   assert.equal(puts, 2);
@@ -497,7 +498,7 @@ test("iCloud respond_to_event: a 412 reads the event again and tries once more; 
     }
     return undefined;
   });
-  const again = await (await openIcloud(icloudAccount(RSVP_SCOPE["icloud-calendar"]), SECRETS, { timeZone: "UTC" })).call(RSVP_TOOL, { eventId: EVENT_ID, answer: "maybe" });
+  const again = await (await openIcloud(icloudAccount(rsvpScopeOf("icloud-calendar")!), SECRETS, { timeZone: "UTC" })).call(RSVP_TOOL, { eventId: EVENT_ID, answer: "maybe" });
   assert.equal(again.isError, true);
   assert.match(again.text, /changed in iCloud/);
   assert.equal(puts, 2);
@@ -512,9 +513,9 @@ test("iCloud without the switch: no reply tool, callTool refuses, and nothing bu
   const direct = await account.call(RSVP_TOOL, { eventId: EVENT_ID, answer: "going" });
   assert.equal(direct.isError, true);
   const open: OpenConnector = { connector: c, direct: account, close: async () => undefined };
-  await assert.rejects(callTool(open, RSVP_TOOL, { eventId: EVENT_ID, answer: "going" }), /isn't on/);
+  await assert.rejects(callTool(open, RSVP_TOOL, { eventId: EVENT_ID, answer: "going" }), /is Off/);
   assert.equal(writes().length, 0);
   // With it on, the tool is offered as a write, behind the switch.
-  assert.equal(canRsvp(icloudAccount(RSVP_SCOPE["icloud-calendar"])), true);
-  assert.equal(icloudTools(icloudAccount(RSVP_SCOPE["icloud-calendar"])).find((t) => t.name === RSVP_TOOL)?.annotations.readOnlyHint, false);
+  assert.equal(canRsvp(icloudAccount(rsvpScopeOf("icloud-calendar")!)), true);
+  assert.equal(icloudTools(icloudAccount(rsvpScopeOf("icloud-calendar")!)).find((t) => t.name === RSVP_TOOL)?.annotations.readOnlyHint, false);
 });

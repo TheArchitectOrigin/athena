@@ -1,106 +1,60 @@
 /**
- * Tracking links for a parcel: the carrier's own page, built from the
- * carrier and the tracking number when the email (or the owner) gave no
- * link. Pure, shared by the server and the PWA. Athena only builds the link;
- * it never fetches anything from a carrier.
+ * Tracking links for a parcel: the carrier's own page, built from the carrier and the tracking number when the email
+ * (or the owner) gave no link. Pure, shared by the server and the PWA. Athena only builds the link; it never fetches
+ * anything from a carrier.
  *
- * Checked 6 Nov 2026 by opening each with a sample number: Evri, DPD, UPS,
- * Amazon, InPost (Yodel's links now land there) and FedEx. Royal Mail,
- * Parcelforce and DHL refuse automated visits, so theirs follow their
- * published link formats.
+ * Carriers are sources (sources/<id>/, lib/capabilities/parcels.ts). The owner's are those that deliver in their
+ * country (lib/region.ts), then those that deliver in many. Tests pass their own manifests.
  */
 
-export interface Carrier {
-  id: string;
-  /** How the owner sees it: "Royal Mail". */
-  name: string;
-  /** Names it goes by in emails and forms, matched loosely. */
-  aliases: RegExp;
-  /** A tracking number only this carrier uses, for guessing the carrier when none is given. */
-  shape?: RegExp;
-  link: (number: string) => string;
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { ownerRegion, FALLBACK_COUNTRY } from "./region";
+import { carrierKey, carriersFor, carriersIn, cleanTrackingNumber, type Carrier } from "./capabilities/parcels";
+import type { SourceManifest } from "./sources/types";
+
+export type { Carrier };
+export { cleanTrackingNumber };
+
+type Manifests = readonly Pick<SourceManifest, "id" | "regions" | "order" | "capabilities">[];
+
+const REGISTERED = carriersIn(SOURCE_MANIFESTS);
+const every = (from?: Manifests): readonly Carrier[] => (from ? carriersIn(from) : REGISTERED);
+
+/** The owner's country: their Region answer's, else the fallback's, as regionPack() reads it. */
+const ownerCountry = (): string => ownerRegion()?.country ?? FALLBACK_COUNTRY;
+
+/** The owner's country's carriers first, then the ones that deliver in many countries. */
+export function carriers(from?: Manifests): readonly Carrier[] {
+  return carriersFor(every(from), ownerCountry());
 }
 
-const enc = encodeURIComponent;
+/** Three carriers the owner would know, quoted for a tool's description: "\"Royal Mail\", \"DPD\", \"Evri\"." */
+export function carrierExamples(): string {
+  return `${carrierNames()
+    .map((n) => `"${n}"`)
+    .join(", ")}.`;
+}
 
-export const CARRIERS: readonly Carrier[] = [
-  {
-    id: "royal-mail",
-    name: "Royal Mail",
-    aliases: /^royal ?mail|^rm ?(tracked|signed)/,
-    shape: /^[A-Z]{2}\d{9}GB$/,
-    link: (n) => `https://www.royalmail.com/track-your-item#/tracking-results/${enc(n)}`,
-  },
-  {
-    id: "parcelforce",
-    name: "Parcelforce",
-    aliases: /^parcel ?force/,
-    link: (n) => `https://www.parcelforce.com/track-trace?trackNumber=${enc(n)}`,
-  },
-  {
-    id: "evri",
-    name: "Evri",
-    aliases: /^evri|^hermes/,
-    shape: /^H[0-9A-Z]{15}$/,
-    link: (n) => `https://www.evri.com/track/parcel/${enc(n)}`,
-  },
-  {
-    id: "dpd",
-    name: "DPD",
-    aliases: /^dpd/,
-    shape: /^\d{14}$/,
-    link: (n) => `https://track.dpd.co.uk/parcels/${enc(n)}`,
-  },
-  {
-    id: "dhl",
-    name: "DHL",
-    aliases: /^dhl/,
-    shape: /^JJD\d{10,20}$/,
-    link: (n) => `https://www.dhl.com/gb-en/home/tracking.html?tracking-id=${enc(n)}&submit=1`,
-  },
-  {
-    id: "ups",
-    name: "UPS",
-    aliases: /^ups\b|^united parcel/,
-    shape: /^1Z[0-9A-Z]{16}$/,
-    link: (n) => `https://www.ups.com/track?tracknum=${enc(n)}`,
-  },
-  {
-    id: "amazon",
-    name: "Amazon",
-    aliases: /^amazon/,
-    shape: /^TB[ACM]\d{9,15}$/,
-    link: (n) => `https://track.amazon.co.uk/tracking/${enc(n)}`,
-  },
-  {
-    id: "inpost",
-    name: "InPost",
-    aliases: /^inpost|^yodel/,
-    link: (n) => `https://inpost.co.uk/tracking/result?parcel_code=${enc(n)}`,
-  },
-  {
-    id: "fedex",
-    name: "FedEx",
-    aliases: /^fed ?ex/,
-    link: (n) => `https://www.fedex.com/fedextrack/?trknbr=${enc(n)}`,
-  },
-];
-
-/** "AB 1234 5678 9GB" and "ab123456789gb" are the same number. */
-export const cleanTrackingNumber = (raw: string): string => raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** The names of three carriers the owner would know: ["Royal Mail", "DPD", "Evri"]. */
+export function carrierNames(): string[] {
+  return carriers()
+    .slice(0, 3)
+    .map((c) => c.name);
+}
 
 /** The carrier a name means: "Royal Mail Tracked 24", "DPD Local", "Hermes", "Amazon Logistics". */
-export function carrierNamed(name: string): Carrier | null {
-  const key = name.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ");
+export function carrierNamed(name: string, from?: Manifests): Carrier | null {
+  const key = carrierKey(name);
   if (!key) return null;
-  return CARRIERS.find((c) => c.aliases.test(key)) ?? null;
+  // A carrier named outright is that carrier, wherever it delivers.
+  return carriers(from).find((c) => c.aliases.test(key)) ?? every(from).find((c) => c.aliases.test(key)) ?? null;
 }
 
 /** The carrier a tracking number can only belong to, or null when it could be several. */
-export function carrierFromNumber(number: string): Carrier | null {
+export function carrierFromNumber(number: string, from?: Manifests): Carrier | null {
   const n = cleanTrackingNumber(number);
   if (!n) return null;
-  return CARRIERS.find((c) => c.shape?.test(n)) ?? null;
+  return carriers(from).find((c) => c.shape?.test(n)) ?? null;
 }
 
 /** An http(s) web address, or null. */
@@ -124,16 +78,15 @@ export interface TrackingLink {
 }
 
 /**
- * Where Track goes: the link the email (or the owner) gave, else one built
- * from the carrier and tracking number, else one built from a number only one
- * carrier uses. null when there's nothing to open.
+ * Where Track goes: the link the email (or the owner) gave, else one built from the carrier and tracking number, else
+ * one built from a number only one carrier uses. null when there's nothing to open.
  */
-export function trackingLink(p: { carrier?: string; tracking_number?: string; tracking_url?: string }): TrackingLink | null {
-  const named = carrierNamed(p.carrier ?? "");
+export function trackingLink(p: { carrier?: string; tracking_number?: string; tracking_url?: string }, from?: Manifests): TrackingLink | null {
+  const named = carrierNamed(p.carrier ?? "", from);
   const given = webLink(p.tracking_url ?? "");
   if (given) return { url: given, carrier: named?.name ?? (p.carrier ?? "").trim(), built: false };
   const number = cleanTrackingNumber(p.tracking_number ?? "");
   if (!number) return null;
-  const carrier = named ?? ((p.carrier ?? "").trim() ? null : carrierFromNumber(number));
-  return carrier ? { url: carrier.link(number), carrier: carrier.name, built: true } : null;
+  const carrier = named ?? ((p.carrier ?? "").trim() ? null : carrierFromNumber(number, from));
+  return carrier ? { url: carrier.link(number, ownerCountry()), carrier: carrier.name, built: true } : null;
 }

@@ -18,6 +18,7 @@ import { retryAfterEvent, retryAfterSeconds } from "../lib/ask-retry";
 import { wholeReply, type AskReply } from "../lib/ask-contract";
 import { runAnywayFlag } from "./run-anyway";
 import type { MailLabel, MailPreview, MailRules } from "../../../lib/mail-rules";
+import type { Region } from "../../../lib/region";
 import type { NotificationPrefs } from "../../../lib/nudges";
 import type { AnswerTurn } from "../../../lib/answer-text";
 import type { TextEvent } from "../lib/ask-stream";
@@ -691,7 +692,7 @@ export async function saveTimeZone(timezone: string): Promise<void> {
 }
 
 /** The owner's settings that are the same on every device. */
-export async function fetchSettings(): Promise<{ timezone: string; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown }; tag_colours?: Record<string, string> }> {
+export async function fetchSettings(): Promise<{ timezone: string; region?: Region | null; mood_style?: string; draft_channels?: DraftChannel[]; theme?: { choice?: unknown; themes?: unknown }; tag_colours?: Record<string, string> }> {
   return request("/settings");
 }
 
@@ -744,7 +745,8 @@ export async function mergePeople(keepId: string, duplicateId: string): Promise<
   return request<Person>(`/people/${encodeURIComponent(keepId)}/merge`, { method: "POST", body: JSON.stringify({ duplicate_id: duplicateId }) });
 }
 
-export async function addIdentity(input: { person_id: string; kind: IdentityKind; value: string }): Promise<Identity> {
+/** A chat handle names its service: { kind: "chat", source: "<storage key>" }. */
+export async function addIdentity(input: { person_id: string; kind: IdentityKind; source?: string; value: string }): Promise<Identity> {
   return request<Identity>("/identities", { method: "POST", body: JSON.stringify(input) });
 }
 
@@ -1079,4 +1081,9 @@ export async function attachNoteFile(noteId: string, fileId: string): Promise<As
 
 export async function detachNoteFile(noteId: string, fileId: string): Promise<void> {
   await request(`/notes/${encodeURIComponent(noteId)}/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+}
+
+/** Off, Ask me first or Allow for one of an account's writes. The switch itself goes through updateConnector, as before. */
+export async function setWritePolicy(id: string, capability: string, policy: string): Promise<void> {
+  await request(`/connectors/${encodeURIComponent(id)}/write-policy`, { method: "PUT", body: JSON.stringify({ capability, policy }) });
 }

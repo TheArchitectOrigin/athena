@@ -14,6 +14,7 @@ import { showToast } from "./toast";
 import { answerEvent, OfflineError } from "../db/records";
 import { turnOnAnswering } from "../lib/rsvp-switch";
 import type { AthenaEvent, Rsvp } from "../types";
+import { calendarName } from "../../../lib/capabilities/calendar";
 
 type Answer = Exclude<Rsvp, "none">;
 
@@ -25,17 +26,15 @@ const ANSWERS: Array<{ value: Answer; label: string; icon: IconName }> = [
 
 const SAYS: Record<Rsvp, string> = { going: "Going", maybe: "Maybe", declined: "Declined", none: "no answer" };
 
-/** "Google Calendar", "Outlook", "iCloud Calendar". */
-export function calendarName(provider: string | undefined): string {
-  return provider === "outlook-calendar" ? "Outlook" : provider === "google-calendar" ? "Google Calendar" : provider === "icloud-calendar" ? "iCloud Calendar" : "your calendar";
-}
+/** "Google Calendar", "Outlook", "iCloud Calendar": the source's manifest says. */
+export { calendarName };
 
 /** A one-off event you can answer: not a birthday, anniversary or deadline. */
 export function canAnswer(ev: AthenaEvent): boolean {
   return ev.recurrence === "none" && (ev.kind === "appointment" || ev.kind === "other");
 }
 
-/** iCloud, one date of a repeating invite with no copy of its own: the server asks "all of them, or just this one?" (icloud-rsvp.ts SERIES_QUESTION). */
+/** iCloud, one date of a repeating invite with no copy of its own: the server asks "all of them, or just this one?" (sources/_shared/apple/rsvp.ts SERIES_QUESTION). */
 const asksSeries = (message: string | null | undefined) => !!message && message.startsWith("This invite repeats.");
 
 const errorText = (err: unknown, fallback: string) => (err instanceof OfflineError ? err.message : err instanceof Error && err.message ? err.message : fallback);

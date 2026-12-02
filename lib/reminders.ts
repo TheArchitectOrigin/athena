@@ -10,6 +10,7 @@
  */
 
 import { addDays, isValidDate, zonedParts, zonedToInstant } from "./dates";
+import { locale as ownerLocale } from "./region";
 
 export type ReminderRepeat = "none" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 export const REMINDER_REPEATS: readonly ReminderRepeat[] = ["none", "daily", "weekdays", "weekly", "monthly", "yearly"];
@@ -113,9 +114,9 @@ export function describeWhen(at: Date, now: Date, tz: string): string {
   else if (date === addDays(today, 1)) day = "Tomorrow";
   else if (date === addDays(today, -1)) day = "Yesterday";
   else if (date > today && date <= addDays(today, 6))
-    day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(noon);
+    day = new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", timeZone: "UTC" }).format(noon);
   else if (date.slice(0, 4) === today.slice(0, 4))
-    day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon);
-  else day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(noon);
+    day = new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon);
+  else day = new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(noon);
   return `${day} at ${time}`;
 }

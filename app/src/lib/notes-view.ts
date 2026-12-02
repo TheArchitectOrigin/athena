@@ -15,6 +15,7 @@
 import { dayBucket, type DayBucket } from "./format";
 import { tagParts } from "./note-tree";
 import type { NoteType } from "../types";
+import { collator as collatorFor } from "../../../lib/region";
 
 export type NotesSort = "updated" | "created" | "title";
 export type NotesDir = "desc" | "asc";
@@ -108,7 +109,7 @@ interface Viewable {
   updated_at: string;
 }
 
-const collator = new Intl.Collator("en-GB", { numeric: true, sensitivity: "base" });
+const collator = () => collatorFor({ numeric: true, sensitivity: "base" });
 const DAY = 86_400_000;
 const SINCE_DAYS: Record<Exclude<NotesSince, "any">, number> = { week: 7, month: 30, year: 365 };
 
@@ -134,7 +135,7 @@ export function sortNotes<N extends Viewable>(notes: N[], v: NotesView, titleOf:
           const tb = titleOf(b).trim();
           // Untitled notes go last either way.
           if (!ta !== !tb) return ta ? -1 : 1;
-          return sign * collator.compare(ta, tb) || byEdit(a, b);
+          return sign * collator().compare(ta, tb) || byEdit(a, b);
         }
       : (a: N, b: N) => sign * viewDate(v, a).localeCompare(viewDate(v, b)) || byEdit(a, b);
   return [...notes].sort(cmp);
@@ -193,5 +194,5 @@ export function groupNotes<N extends Viewable>(sorted: N[], v: NotesView, words:
   if (v.group === "type") return list.sort((a, b) => TYPES.indexOf(a.key.slice(5) as NoteType) - TYPES.indexOf(b.key.slice(5) as NoteType));
   // By name, with the notes in no folder, from no source or with no tag last.
   const rest = (g: NoteGroup<N>) => g.key.endsWith(":");
-  return list.sort((a, b) => Number(rest(a)) - Number(rest(b)) || collator.compare(a.label, b.label));
+  return list.sort((a, b) => Number(rest(a)) - Number(rest(b)) || collator().compare(a.label, b.label));
 }

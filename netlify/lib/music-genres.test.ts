@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ArtFetchError } from "../../lib/art";
 import { due } from "../../lib/music-genre-store";
-import { learnGenres, mbPhrase, musicbrainzGenres, spotifyGenres, type GenreSources } from "./music-genres";
+import { learnGenres, type GenreSources } from "./music-genres";
+import { spotifyGenres } from "../../sources/spotify/genres";
 
 const NOW = new Date("2026-11-15T12:00:00Z");
 
@@ -17,18 +18,6 @@ test("Spotify: only an exact name match counts, genres as given", () => {
   assert.equal(spotifyGenres(undefined, "Bicep"), null);
 });
 
-test("MusicBrainz: the best-scoring name or alias match, tags by votes, no zero votes", () => {
-  const artists = [
-    { name: "Radical Bicep", score: 76, tags: [{ name: "metal", count: 9 }] },
-    { name: "Bicep", score: 100, tags: [{ name: "house", count: 1 }, { name: "electronic", count: 3 }, { name: "nope", count: 0 }] },
-  ];
-  assert.deepEqual(musicbrainzGenres(artists, "bicep"), ["electronic", "house"]);
-  assert.deepEqual(musicbrainzGenres([{ name: "クルアンビン", score: 95, aliases: [{ name: "Khruangbin" }], tags: [{ name: "funk", count: 1 }] }], "Khruangbin"), ["funk"]);
-  // A low score isn't trusted, even with the name.
-  assert.equal(musicbrainzGenres([{ name: "Bicep", score: 60, tags: [{ name: "house", count: 1 }] }], "Bicep"), null);
-  assert.equal(mbPhrase('The "Best" \\ Band'), '"The \\"Best\\" \\\\ Band"');
-});
-
 test("due: never asked, or asked over a month ago and nobody knew", () => {
   assert.equal(due(undefined, NOW.getTime()), true);
   assert.equal(due({ name: "A", genres: ["rock"], checked: "2020-01-01T00:00:00Z" }, NOW.getTime()), false);
@@ -40,8 +29,8 @@ function fake(over: Partial<GenreSources> = {}) {
   const asked: string[] = [];
   const waits: number[] = [];
   const src: GenreSources = {
-    spotify: async (n) => (asked.push(`spotify:${n}`), n === "Khruangbin" ? ["psychedelic soul"] : n === "Unknown" ? null : []),
-    musicbrainz: async (n) => (asked.push(`mb:${n}`), n === "Unknown" ? null : ["indie rock"]),
+    account: async (n) => (asked.push(`spotify:${n}`), { from: "spotify", genres: n === "Khruangbin" ? ["psychedelic soul"] : n === "Unknown" ? null : [] }),
+    lookup: async (n) => (asked.push(`mb:${n}`), { from: "musicbrainz", genres: n === "Unknown" ? null : ["indie rock"] }),
     wait: async (ms) => void waits.push(ms),
     ...over,
   };
@@ -59,7 +48,7 @@ test("Spotify first; MusicBrainz when Spotify has no genres; nobody knowing is r
 });
 
 test("no Spotify account: MusicBrainz alone, spaced a second apart; already known artists aren't asked", async () => {
-  const { src, asked } = fake({ spotify: async () => undefined });
+  const { src, asked } = fake({ account: async () => undefined });
   const book = { "little simz": { name: "Little Simz", genres: ["hip hop"], checked: NOW.toISOString() } };
   const { run } = await learnGenres(["Little Simz", "Bicep", "Floating Points"], book, { sources: src, now: NOW });
   assert.deepEqual(asked, ["mb:Bicep", "mb:Floating Points"]);
@@ -69,14 +58,14 @@ test("no Spotify account: MusicBrainz alone, spaced a second apart; already know
 test("Spotify refusing turns it off for the run; MusicBrainz unreachable leaves the artist due", async () => {
   let spotifyCalls = 0;
   const { src } = fake({
-    spotify: async () => {
+    account: async () => {
       spotifyCalls++;
       throw new Error("403");
     },
-    musicbrainz: async (n) => {
+    lookup: async (n) => {
       if (n === "Busy") throw new ArtFetchError("http", "503");
       if (n === "Gone") throw new ArtFetchError("http", "404");
-      return ["house"];
+      return { from: "musicbrainz", genres: ["house"] };
     },
   });
   const { run, learned } = await learnGenres(["Busy", "Gone", "Bicep"], {}, { sources: src, now: NOW });

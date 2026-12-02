@@ -29,6 +29,7 @@ import { openSheet } from "../components/sheet";
 import { openAsk } from "../lib/open-ask";
 import { loadWork, loadWorkProject, type WorkData, type WorkNote, type WorkProject, type WorkProjectDetail, type WorkSpread } from "../db/work";
 import type { ViewId } from "../components/nav";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const PERIOD_KEY = "athena.work.period";
 const read = () => {
@@ -46,12 +47,12 @@ const keep = (v: string) => {
   }
 };
 
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => n.toLocaleString(ownerLocale());
 const count = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 const noon = (d: string) => new Date(`${d}T12:00:00Z`);
-const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const weekdayDay = (d: string) => noon(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const monthShort = (d: string) => noon(d).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+const dayMonth = (d: string, year = false) => noon(d).toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const weekdayDay = (d: string) => noon(d).toLocaleDateString(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const monthShort = (d: string) => noon(d).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" });
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** "3 days", "under a day", "about 2 weeks". */
@@ -120,7 +121,7 @@ function hero(w: WorkData): HTMLElement {
       "div",
       { class: "wk-figures" },
       figure(w.count.issues_closed, w.count.issues_closed === 1 ? "issue closed" : "issues closed", prev ? changeChip(w.count.issues_closed, prev.issues_closed, prev.label) : null),
-      w.sources.github ? figure(w.count.prs_merged, w.count.prs_merged === 1 ? "pull request merged" : "pull requests merged", prev ? changeChip(w.count.prs_merged, prev.prs_merged, prev.label) : null) : null
+      w.kinds["code-reviews"] ? figure(w.count.prs_merged, w.count.prs_merged === 1 ? "pull request merged" : "pull requests merged", prev ? changeChip(w.count.prs_merged, prev.prs_merged, prev.label) : null) : null
     ),
     h("p", { class: "wk-hero__line" }, heroLine(w))
   );
@@ -129,7 +130,10 @@ function hero(w: WorkData): HTMLElement {
 // ---------- A year of days shipped ----------
 
 const STEPS = 5;
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_PLURAL = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+/** 0 = Sunday … 6 = Saturday. */
+const weekdayOf = (d: string) => noon(d).getUTCDay();
 
 /** A calendar of days, a column a week, Monday at the top: the darker, the more shipped that day. */
 function yearMap(heat: WorkData["heat"]): HTMLElement {
@@ -178,7 +182,7 @@ function yearMap(heat: WorkData["heat"]): HTMLElement {
     for (let band = 0; band < bands; band++)
       [0, 2, 4].forEach((r) => {
         const t = el("text", { class: "hc__tick hc__tick--row", x: 0, y: band * (bandH + bandGap) + top + r * (cell + gap) + cell * 0.8 });
-        t.textContent = WEEKDAYS[r];
+        t.textContent = days.length ? WEEKDAYS[(weekdayOf(days[0].date) + r) % 7] : "";
         svg.append(t);
       });
     let lastMonth = "";
@@ -239,9 +243,10 @@ function yearMap(heat: WorkData["heat"]): HTMLElement {
 function yearTake(heat: WorkData["heat"]): string {
   if (!heat.shipped_days) return "Nothing shipped in this stretch.";
   const by = [0, 0, 0, 0, 0, 0, 0];
-  heat.days.forEach((d, i) => d.count && (by[i % 7] += 1));
-  const best = by.indexOf(Math.max(...by));
-  return `You shipped something on ${count(heat.shipped_days, "day", "days")}, ${["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"][best]} most often.`;
+  // From Monday, so a tie goes to the earlier weekday wherever the week starts.
+  heat.days.forEach((d) => d.count && (by[(weekdayOf(d.date) + 6) % 7] += 1));
+  const best = (by.indexOf(Math.max(...by)) + 1) % 7;
+  return `You shipped something on ${count(heat.shipped_days, "day", "days")}, ${WEEKDAYS_PLURAL[best]} most often.`;
 }
 
 function yearCard(w: WorkData): HTMLElement {

@@ -4,7 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as W from "./fixtures/work-tools";
-import { describeShape, githubMe, githubMergedBy, githubPrs, githubReviews, linearIssues, linearMe, ShapeUnknown } from "./work-parse";
+import { describeShape, ShapeUnknown } from "./work-parse";
+import { linearIssues, linearMe } from "../../../sources/linear/server";
+import { githubMe, githubMergedBy, githubPrs, githubReviews } from "../../../sources/github/server";
 import { allowsWork, FIRST_DAYS, OVERLAP_MS, readPlan, workSyncLine, workSyncOn } from "./work-sync";
 import { cycleTimes, heatYear, mergeTimes, noteKind, noteOpen, orderNotes, previousSpan, projectDetail, projectsIn, shippedByDay, workPage, workPeriods, type WorkNote } from "../../../lib/work-stats";
 import { ownItem, workKey, type WorkItem } from "../../../lib/work";
@@ -39,6 +41,7 @@ test("Linear: list_issues keeps the owner's own issues, never a teammate's or an
   assert.deepEqual(r.issues.map((i) => i.identifier), ["ENG-1", "ENG-4"]);
   const [one] = r.issues;
   assert.deepEqual(one, {
+    kind: "issue",
     source: "linear",
     id: "0c1d2e3f-0000-4000-8000-000000000001",
     identifier: "ENG-1",
@@ -99,6 +102,7 @@ test("GitHub: search as opened keeps the owner's PRs; as reviewed only other peo
   assert.equal(opened.total, 3);
   assert.deepEqual(opened.prs.map((p) => p.number), [211, 205]);
   assert.deepEqual(opened.prs[0], {
+    kind: "pr",
     source: "github",
     id: "acme/app#211",
     repo: "acme/app",
@@ -208,9 +212,12 @@ test("GitHub: who merged it, from pull_request_read get (recorded shape: merged_
 // ---------- Storage's last check ----------
 
 test("Storage refuses what isn't the owner's, and keys hide the id", () => {
-  assert.equal(ownItem({ source: "github", id: "a/b#1", repo: "a/b", number: 1, title: "t", role: "opened", author: "priya" } as unknown as WorkItem), null);
-  assert.equal(ownItem({ source: "github", id: "a/b#1", repo: "a/b", number: 1, title: "t", role: "commented" } as unknown as WorkItem), null);
-  assert.ok(ownItem({ source: "linear", id: "i", title: "t" }));
+  assert.equal(ownItem({ kind: "pr", source: "github", id: "a/b#1", repo: "a/b", number: 1, title: "t", role: "opened", author: "priya" } as unknown as WorkItem), null);
+  assert.equal(ownItem({ kind: "pr", source: "github", id: "a/b#1", repo: "a/b", number: 1, title: "t", role: "commented" } as unknown as WorkItem), null);
+  assert.equal(ownItem({ kind: "issue", source: "Not a key", id: "i", title: "t" }), null);
+  assert.ok(ownItem({ kind: "issue", source: "linear", id: "i", title: "t" }));
+  // Any source's storage key will do: the store doesn't know which sources exist.
+  assert.ok(ownItem({ kind: "issue", source: "jira", id: "10042", title: "t" }));
   const k = workKey("linear", "ENG-1");
   assert.match(k, /^[A-Za-z0-9_-]{22}$/);
   assert.ok(!k.includes("ENG"));
@@ -248,8 +255,8 @@ test("It reads only what the owner allows, and only while a collection has it on
 
 // ---------- The numbers ----------
 
-const issue = (n: number, o: { started?: string; completed?: string; project?: string; estimate?: number; canceled?: string }): WorkItem => ({ source: "linear", id: `i${n}`, identifier: `ENG-${n}`, title: `Issue ${n}`, created: "2026-01-01T09:00:00Z", ...o });
-const merged = (n: number, opened: string, mergedAt?: string, extra: Partial<WorkItem> = {}): WorkItem => ({ source: "github", id: `acme/app#${n}`, repo: "acme/app", number: n, title: `PR ${n}`, role: "opened", opened, ...(mergedAt ? { merged: mergedAt } : {}), ...extra }) as WorkItem;
+const issue = (n: number, o: { started?: string; completed?: string; project?: string; estimate?: number; canceled?: string }): WorkItem => ({ kind: "issue", source: "linear", id: `i${n}`, identifier: `ENG-${n}`, title: `Issue ${n}`, created: "2026-01-01T09:00:00Z", ...o });
+const merged = (n: number, opened: string, mergedAt?: string, extra: Partial<WorkItem> = {}): WorkItem => ({ kind: "pr", source: "github", id: `acme/app#${n}`, repo: "acme/app", number: n, title: `PR ${n}`, role: "opened", opened, ...(mergedAt ? { merged: mergedAt } : {}), ...extra }) as WorkItem;
 
 const ITEMS: WorkItem[] = [
   issue(1, { started: "2026-11-02T09:00:00Z", completed: "2026-11-02T15:00:00Z", project: "Checkout", estimate: 1 }), // 0.25 days
@@ -262,9 +269,9 @@ const ITEMS: WorkItem[] = [
   merged(10, "2026-11-02T09:00:00Z", "2026-11-02T09:30:00Z"), // half an hour
   merged(11, "2026-11-03T09:00:00Z", "2026-11-05T09:00:00Z"), // 48 hours
   merged(12, "2026-11-11T09:00:00Z"), // still open
-  { source: "github", id: "acme/api#3", repo: "acme/api", number: 3, title: "Someone's", role: "reviewed", reviewed_at: "2026-11-04T10:00:00Z", merged: "2026-11-04T11:00:00Z" } as WorkItem,
+  { kind: "pr", source: "github", id: "acme/api#3", repo: "acme/api", number: 3, title: "Someone's", role: "reviewed", reviewed_at: "2026-11-04T10:00:00Z", merged: "2026-11-04T11:00:00Z" } as WorkItem,
   // Someone else's that the owner merged: Code counts it, the headline doesn't.
-  { source: "github", id: "acme/api#4:merged", repo: "acme/api", number: 4, title: "Theirs, merged by the owner", role: "merged", merged: "2026-11-06T11:00:00Z" } as WorkItem,
+  { kind: "pr", source: "github", id: "acme/api#4:merged", repo: "acme/api", number: 4, title: "Theirs, merged by the owner", role: "merged", merged: "2026-11-06T11:00:00Z" } as WorkItem,
   issue(8, { started: "2025-03-01T09:00:00Z", completed: "2025-03-04T09:00:00Z", project: "Search" }),
 ];
 
@@ -322,7 +329,7 @@ test("The year of days: whole weeks to this one, today's later days empty", () =
   assert.ok(past.days.filter((d) => d.date < "2025-01-01").every((d) => d.ahead));
 });
 
-test("The page: headline against the span before, Code only with GitHub, open blockers first", () => {
+test("The page: headline against the span before, Code only with a code host, open blockers first", () => {
   const notes: WorkNote[] = [
     { id: "n1", title: "Shipped the card form", kind: "shipped", open: false, date: "2026-11-05" },
     { id: "n2", title: "Blocked on the payments sandbox", kind: "stuck", open: true, date: "2026-11-01" },
@@ -335,9 +342,10 @@ test("The page: headline against the span before, Code only with GitHub, open bl
   assert.equal(d.days, 3);
   assert.deepEqual(d.code, { opened: 3, merged: 2, merged_for_others: 1, reviewed: 1, open_now: 1, repos: [{ repo: "acme/app", merged: 2 }] });
   assert.deepEqual(d.notes.map((n) => n.id), ["n2", "n4", "n3", "n1"]);
-  const linearOnly = workPage({ items: ITEMS.filter((i) => i.source === "linear"), notes: [], today: "2026-11-12", tz: TZ });
-  assert.equal(linearOnly.code, null);
-  assert.equal(workPage({ items: [], notes: [], today: "2026-11-12", tz: TZ, connected: { github: true } }).code?.merged, 0);
+  const issuesOnly = workPage({ items: ITEMS.filter((i) => i.kind === "issue"), notes: [], today: "2026-11-12", tz: TZ });
+  assert.equal(issuesOnly.code, null);
+  assert.deepEqual(issuesOnly.kinds, { issues: true, "code-reviews": false });
+  assert.equal(workPage({ items: [], notes: [], today: "2026-11-12", tz: TZ, connected: { "code-reviews": true } }).code?.merged, 0);
   assert.equal(workPage({ items: [], notes: [], today: "2026-11-12", tz: TZ }).has_work, false);
   // No history that far back: no comparison.
   assert.equal(workPage({ items: [ITEMS[0]], notes: [], today: "2026-11-12", tz: TZ }).previous, null);

@@ -1,0 +1,38 @@
+// Circleback: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "circleback",
+  label: "Circleback",
+  tagline: "Meeting notes and next steps",
+  icon: "note",
+  category: "meetings",
+  order: 270,
+  regions: "*",
+  hosts: [],
+  url: "https://circleback.ai/api/mcp",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "user",
+  readTools: [
+    "SearchMeetings",
+    "ReadMeetings",
+    "DisplayMeetings",
+    "SearchTranscripts",
+    "GetTranscriptsForMeetings",
+    "SearchActionItems",
+    "DisplayActionItems",
+    "SearchCalendarEvents",
+    "DisplayCalendarEvents",
+    "FindProfiles",
+    "FindCompanies",
+    "ListTeams",
+    "ListTags",
+    "ListFolders",
+    "ReadFolders",
+  ],
+  recipes: ["calendar-meetings", "custom"],
+  help: "Signs in with your Circleback account, read-only.",
+  app: { noMark: true },
+});

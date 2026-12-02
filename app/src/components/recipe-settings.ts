@@ -17,6 +17,7 @@ import "../styles/life.css";
 import { DEFAULT_PANTRY } from "../../../lib/grocery";
 import type { UnitSystem } from "../../../lib/recipe-units";
 import "../styles/recipes.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export function recipeSettingsSection(): { el: HTMLElement; destroy: () => void } {
   let pantry: string[] = [];
@@ -43,7 +44,7 @@ export function recipeSettingsSection(): { el: HTMLElement; destroy: () => void 
   const paintHistory = (hist: { shops: number; since: string | null } | null) => {
     if (!hist) return void (historyWords.textContent = "Couldn't check. You may be offline.");
     historyWords.textContent = hist.shops
-      ? `${plural(hist.shops, "One shop", `${hist.shops} shops`)} since ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${hist.since}T12:00:00Z`))}. Your usuals and aisle order come from these.`
+      ? `${plural(hist.shops, "One shop", `${hist.shops} shops`)} since ${new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${hist.since}T12:00:00Z`))}. Your usuals and aisle order come from these.`
       : "None yet. Tap Done shopping on the list when you've finished a shop.";
     forget.toggleAttribute("disabled", !hist.shops);
   };

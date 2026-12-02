@@ -1,0 +1,2 @@
+// Neon's mark, in its own colours.
+export default `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00e599" fill-rule="evenodd" d="M3 6.5A3.5 3.5 0 0 1 6.5 3h11A3.5 3.5 0 0 1 21 6.5v9.4c0 1.9-2.4 2.7-3.6 1.2l-3.6-4.6v5.6A2.9 2.9 0 0 1 10.9 21H6.5A3.5 3.5 0 0 1 3 17.5zm3.5-.7a.7.7 0 0 0-.7.7v11c0 .4.3.7.7.7h4.6c.2 0 .3-.2.3-.4v-6.4c0-1.9 2.4-2.7 3.6-1.2l3.6 4.6V6.5a.7.7 0 0 0-.7-.7z"/></svg>`;

@@ -6,7 +6,7 @@ import { addDays } from "../../../lib/dates";
 import type { HomeDayFigures } from "../../../lib/money";
 import { historyFloor, monthStep, monthsBefore, OCTOPUS_HISTORY_MONTHS, stepBack, STEP_DAYS, type ReadDays, type StepState } from "./octopus-history";
 import { HOUSE_DAYS } from "../../../lib/house-data";
-import { TARIFF_HISTORY_DAYS } from "./octopus-direct";
+import { TARIFF_HISTORY_DAYS } from "../../../sources/octopus/adapter";
 import { houseEnergy, homeMonths } from "../../../lib/house";
 
 const TODAY = "2026-11-10";
@@ -101,6 +101,7 @@ test("House and the tariff both read 25 months: rolling 12 against the 12 before
   const tariff = {
     fetched_on: TODAY,
     account: "A-TEST0001",
+    currency: "GBP",
     agreements: [
       { fuel: "electricity" as const, tariff: "E-1R-FLAT-24-04-01-C", product: "FLAT-24-04-01", from: `${from}T00:00:00Z`, to: null, unit: [[at(from), 0, 25]] as Array<[number, number, number]>, standing: [[at(from), 0, 50]] as Array<[number, number, number]> },
       { fuel: "gas" as const, tariff: "G-1R-FLAT-24-04-01-C", product: "FLAT-24-04-01", from: `${from}T00:00:00Z`, to: null, unit: [[at(from), 0, 6]] as Array<[number, number, number]>, standing: [[at(from), 0, 30]] as Array<[number, number, number]> },

@@ -9,12 +9,16 @@ import { SAMPLE_EVENT_ID } from "./scheduling";
 import { samplePicks } from "./sample-ask-plans";
 import { NO_DRIVE_TIME } from "../../../lib/proactive/types";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 // Sample mode writes its own cards on the device, so their times follow the device's clock (lib/clock.ts).
 const clock = (iso: string) => clockTime(iso);
 const hhmm = clock;
-const weekday = (daysAgo: number) => new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date(Date.now() - daysAgo * 86_400_000));
+const weekday = (daysAgo: number) => new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(new Date(Date.now() - daysAgo * 86_400_000));
+
+/** The sample owner's connected sources with notifications of their own: the made-up car's two registers. */
+export const SAMPLE_SOURCES = ["dvla", "dvsa-mot"] as const;
 
 /** `drive`: the sample owner set "How you usually travel" to drive (Settings → Notifications), and sample mode has no Google Maps key. */
 export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
@@ -25,7 +29,7 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
   const base = { pushed_at: made, applied: [] as number[] };
   // The sample car (lib/car-sync.ts sampleVehicle): its MOT runs out in three weeks.
   const mot = new Date(Date.now() + 21 * 86_400_000);
-  const motDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(mot);
+  const motDay = new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long" }).format(mot);
   // Lunch at 12:30 today, by car, with no Google Maps key in sample mode: no drive time.
   const noon = new Date();
   noon.setHours(12, 30, 0, 0);
@@ -37,14 +41,14 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
           id: "5a3e0000-0000-4000-8000-00000000d006",
           rule: "leave_by",
           key: "leave:sample-drive",
-          title: `Drive to Dishoom by ${clock(lunch)}`,
+          title: `Drive to Kesari House by ${clock(lunch)}`,
           body: "Lunch with Tom. Athena can't time a drive without Google Maps, so allow for traffic.",
           why: [
-            `“Lunch with Tom” is at Dishoom at ${clock(lunch)}, and you're going by car.`,
+            `“Lunch with Tom” is at Kesari House at ${clock(lunch)}, and you're going by car.`,
             `${NO_DRIVE_TIME} Athena only times a drive with Google Maps, which reads the traffic. Add a Google Maps key in Sources, under Places and travel.`,
           ],
-          context: `Lunch with Tom at Dishoom, today at ${clock(lunch)}, by car.`,
-          prompt: `How long will it take to drive to Dishoom for ${clock(lunch)}?`,
+          context: `Lunch with Tom at Kesari House, today at ${clock(lunch)}, by car.`,
+          prompt: `How long will it take to drive to Kesari House for ${clock(lunch)}?`,
           about: [],
           actions: [],
           expires_at: at(5 * 60),
@@ -54,19 +58,20 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
     : [];
   return [
     ...drive,
+    // Due soon, for the sample car's MOT (DVSA keeps that date: db/sample-memory.ts). Its words as lib/proactive/due.ts makes them.
     {
       ...base,
       id: "5a3e0000-0000-4000-8000-00000000d005",
-      rule: "car",
-      key: "car:sample-car:mot:sample:30",
-      title: "MOT runs out in 21 days",
-      body: `Ford Focus: the MOT ends on ${motDay}. Book a test before then.`,
+      rule: "source:dvsa_mot:dues",
+      key: "due:sample-mot:21:30",
+      title: "MOT is due in 21 days",
+      body: `Ford Focus: MOT is due on ${motDay}.`,
       why: [
-        `The government record for the Ford Focus says the MOT ends on ${motDay}.`,
-        "Athena checks it once a day. When it's renewed, the new date shows up and this goes quiet.",
-        "You hear about it roughly 30 days before, and again in the last week.",
+        `Life admin has the MOT for the Ford Focus due on ${motDay}.`,
+        "DVSA MOT history keeps the date up to date. When it's renewed, the new date shows up and this goes quiet.",
+        "You'll hear about it again 7 days before and on the day.",
       ],
-      context: `Ford Focus: MOT ends ${motDay}.`,
+      context: `Ford Focus: MOT due ${motDay}.`,
       prompt: "Help me book an MOT for the Ford Focus",
       about: [],
       actions: [],
@@ -80,13 +85,13 @@ export function sampleNudges(opts: { drive?: boolean } = {}): AppNudge[] {
       rule: "watch_tonight",
       key: "tonight:sample",
       title: "Something to watch tonight",
-      body: "Your evening's clear. From your list: Severance, Slow Horses and Dune: Part Two.",
+      body: "Your evening's clear. From your list: Clean Desk, Grey Station and Salt Meridian: Part Two.",
       why: [
         "Nothing is on your calendar after 19:00.",
         ...samplePicks().map((p) => `${p.title}: ${p.why}`),
         "Every pick is one you added to your own list.",
       ],
-      context: "Tonight's picks from your list: Severance, Slow Horses and Dune: Part Two.",
+      context: "Tonight's picks from your list: Clean Desk, Grey Station and Salt Meridian: Part Two.",
       prompt: "Which of these should I watch tonight?",
       about: [],
       actions: [],

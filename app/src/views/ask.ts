@@ -35,7 +35,7 @@ import "../styles/documents.css";
 import { voiceButton, voiceSupported } from "../components/voice";
 import { highlight, noteParts, TYPE_ICON } from "../components/note-row";
 import { openCommitmentSheet } from "../components/commitment-sheet";
-import { draftRequestChannel, openDraftSheet, sampleDraftChange } from "../components/draft-sheet";
+import { aDraftNoun, draftRequestChannel, openDraftSheet, sampleDraftChange } from "../components/draft-sheet";
 import { moveCard, slotCard } from "../components/slot-card";
 import { createCard } from "../components/create-sheet";
 import { confirmCard } from "../components/ask-confirm";
@@ -138,11 +138,15 @@ import { askSeedCard } from "../components/nudge-card";
 import { PICTURE_STEP, SAMPLE_PROMPTS, modelLine, paintSamplePicture, pictureCard, picturesEl, samplePictureAsk, samplePictureModel, syncPictureSlots, takeSampleFellBack, type ModelNote, type ShownPicture } from "../components/ask-picture";
 import { archiveSamplePicture, pictureKey, restorePicture } from "../db/ask-pictures";
 import { modelLabel } from "../../../lib/model-label";
+import { makerOf } from "../../../lib/capabilities/ai-registry";
+import { SAMPLE_GEMINI } from "../db/sample-models";
 import type { ModelRef } from "../../../lib/model-types";
 import { thinkingModel, visionWarning, visionWords, type VisionWarning } from "../lib/vision-warning";
 import { loadModels } from "../db/models";
 import { CANT_CHANGE, PICTURE_SETTING, PICTURES_OFF_TEXT } from "../../../lib/picture-words";
 import { clockTime } from "../lib/clock";
+import { OPEN_IN } from "../db/documents";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export interface AskContext {
   openNote: (note: Note) => void;
@@ -823,7 +827,7 @@ function changeRow(c: AssistantChange, i: number, m: Acting, ctx: AskContext, re
   // Opening an archived item would only say it's archived, so an undone creation stops opening.
   const canOpen = !!c.open && !(undone && c.action === "created");
   const main = canOpen
-    ? h("button", { class: "change__main", type: "button", "aria-label": doc ? `${doc.provider === "notion" ? "Open in Notion" : "Open in Docs"}: ${c.title}` : `Open ${c.title}` }, lead, body)
+    ? h("button", { class: "change__main", type: "button", "aria-label": doc ? `${OPEN_IN[doc.provider] ?? "Open"}: ${c.title}` : `Open ${c.title}` }, lead, body)
     : h("div", { class: "change__main" }, lead, body);
   if (canOpen) main.addEventListener("click", () => void openChange(c, ctx));
 
@@ -842,7 +846,7 @@ function changeRow(c: AssistantChange, i: number, m: Acting, ctx: AskContext, re
   // A doc or page says where it opens, beside Undo.
   const openIn =
     doc && !undone
-      ? h("a", { class: "btn btn--soft btn--sm change__open", href: doc.url, target: "_blank", rel: "noopener noreferrer" }, doc.provider === "notion" ? "Open in Notion" : "Open in Docs")
+      ? h("a", { class: "btn btn--soft btn--sm change__open", href: doc.url, target: "_blank", rel: "noopener noreferrer" }, OPEN_IN[doc.provider] ?? "Open")
       : null;
   return h("div", { class: `change${undone ? " is-undone" : ""}${openIn ? " change--doc" : ""}`, style: `--i:${i}` }, main, openIn, trailing);
 }
@@ -1460,7 +1464,7 @@ async function samplePicture(q: string, c: Chat, step: (x: AskStep) => void, tex
   };
   if (!ref) return plainReply(PICTURES_OFF_TEXT, { setting: PICTURE_SETTING });
   const change = wants === "change";
-  if (change && ref.provider !== "gemini") return plainReply(CANT_CHANGE);
+  if (change && !makerOf(ref.provider)?.pictures?.changes) return plainReply(CANT_CHANGE);
   const file = await paintSamplePicture(change ? "night" : "dusk");
   const words = SAMPLE_PROMPTS[change ? "night" : "dusk"];
   const id = `${PICTURE_STEP}${file.id}`;
@@ -1522,7 +1526,7 @@ function sampleInstructionSteps(q: string): Array<[string, string]> {
   const person = samplePeople().find((p) => words.has(firstName(p.name).toLowerCase()));
   const first = person && firstName(person.name);
   const drafting = person ? draftRequestChannel(q) : null;
-  const noun = drafting === "email" ? "an email" : drafting === "slack" ? "a Slack message" : drafting === "text" ? "a text" : "a WhatsApp";
+  const noun = drafting ? aDraftNoun(drafting) : "";
   return [
     ...(person && first ? ([[`Looking for ${first}`, `Found ${person.name}`]] as Array<[string, string]>) : []),
     ...(drafting ? ([[`Writing ${noun}`, `Wrote ${noun} for you to send`]] as Array<[string, string]>) : [
@@ -1826,8 +1830,8 @@ function dayLabel(iso: string, now = new Date()): string {
   const days = Math.round((start(now) - start(d)) / 86_400_000);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(d);
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) }).format(d);
+  if (days < 7) return new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(d);
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) }).format(d);
 }
 
 const timeOf = (iso: string) => clockTime(iso);
@@ -2089,7 +2093,7 @@ export function renderAsk(ctx: AskContext): { el: HTMLElement; destroy: () => vo
                 talk = null;
                 paintTail();
               },
-              openSetup: () => (location.hash = "#/settings/voice"),
+              openSetup: () => (location.hash = "#/settings/services"),
               speaking: (on) => {
                 el.querySelector(".msg[data-speaking]")?.removeAttribute("data-speaking");
                 if (on && spoken) nodes.get(spoken)?.setAttribute("data-speaking", "");
@@ -3723,7 +3727,7 @@ export function renderAsk(ctx: AskContext): { el: HTMLElement; destroy: () => vo
         if (c.assistant_id === SAMPLE_MUSE_ID && /\b(lego|ferrari|price|gift)/i.test(q)) {
           await playSampleSteps([["Looking at your gift ideas", "Looked at your gift ideas"], ["Checking prices", "Checked prices"]], step);
           // Moss thinks with Gemini 3.5 Flash in sample mode: her replies say so (components/ask-picture.ts modelLine).
-          const own = { text: "The Lego Ferrari is £34 at Smyths, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there.", sources: [], related: [], searched: "Checked prices", skipped: [], found: true, flagged: false, model: { provider: "gemini" as const, model: "gemini-3.5-flash" } };
+          const own = { text: "The Lego Ferrari is £34 at Smyths, £8 under the price when you saved it. You bought from them last Christmas, so I'd get it there.", sources: [], related: [], searched: "Checked prices", skipped: [], found: true, flagged: false, model: SAMPLE_GEMINI };
           if (text) await playSampleText(own.text, text, stop.signal);
           return own;
         }

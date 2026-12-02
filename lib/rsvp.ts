@@ -20,17 +20,17 @@
  * reminders (notDeclined in lib/db.ts).
  *
  * iCloud Calendar answers the same way: its respond_to_event changes only
- * your own PARTSTAT, with a conditional PUT (icloud-rsvp.ts).
+ * your own PARTSTAT, with a conditional PUT (sources/_shared/apple/rsvp.ts).
  */
 
 import { AthenaInputError, getEvent, q, RSVPS, type AthenaEvent, type Rsvp } from "./db";
-import { canRsvp } from "./connector-presets";
+import { calendarName, canClearAnswer, canRsvp, type CalendarPort } from "./capabilities/calendar";
 import { listConnectors } from "./connectors";
 
 export type Answer = Exclude<Rsvp, "none">;
 export const ANSWERS: readonly Answer[] = ["going", "maybe", "declined"];
 
-/** What a calendar tool says the owner replied (google-calendar.ts and microsoft-calendar.ts `myResponse`). */
+/** What a calendar tool says the owner replied (sources/_shared/google/calendar.ts and sources/_shared/microsoft/calendar.ts `myResponse`). */
 export function fromCalendar(myResponse: unknown): Rsvp {
   switch (typeof myResponse === "string" ? myResponse.toLowerCase() : "") {
     case "accepted":
@@ -49,11 +49,8 @@ export function fromCalendar(myResponse: unknown): Rsvp {
 
 export const isRsvp = (v: unknown): v is Rsvp => typeof v === "string" && (RSVPS as readonly string[]).includes(v);
 
-/** Sends one answer to a calendar. Throws with a plain-English message when it can't. */
-export interface CalendarPort {
-  /** `series`: iCloud, one date of a repeating invite, and you chose "All of them". */
-  respond(connectorId: string, invite: { calendarId: string; eventId: string; answer: Rsvp; series?: boolean }): Promise<void>;
-}
+/** Sends one answer to a calendar: the calendar.rsvp contract (lib/capabilities/calendar.ts). */
+export type { CalendarPort };
 
 export interface CalendarInvite {
   connectorId: string;
@@ -98,15 +95,13 @@ export async function syncAnswerOnly(id: string, answer: Rsvp): Promise<void> {
   );
 }
 
-/** "Google Calendar", "Outlook" or "iCloud Calendar", for messages. */
-export function calendarName(provider: string | undefined): string {
-  return provider === "outlook-calendar" ? "Outlook" : provider === "google-calendar" ? "Google Calendar" : provider === "icloud-calendar" ? "iCloud Calendar" : "your calendar";
-}
+/** "Google Calendar", "Outlook" or "iCloud Calendar", for messages: the source's manifest says. */
+export { calendarName };
 
-/** Can this answer go back to the event's calendar? Outlook and iCloud have no way to take an answer back to "no reply". */
+/** Can this answer go back to the event's calendar? Some calendars (Outlook, CalDAV) have no way to take an answer back to "no reply". */
 function sendable(ev: AthenaEvent, answer: Rsvp): boolean {
   if (!ev.calendar_event_id || !ev.rsvp_account?.can_send) return false;
-  return answer !== "none" || ev.rsvp_account.provider === "google-calendar";
+  return answer !== "none" || canClearAnswer(ev.rsvp_account.provider);
 }
 
 export interface AnswerResult {
@@ -153,7 +148,7 @@ export async function answerEvent(id: string, answer: Rsvp, deps: { calendar: Ca
   } else if (calendarAgrees) {
     outcome = "unchanged";
   } else if (ev.calendar_event_id && !ev.rsvp_account?.can_send) {
-    message = `Only in Athena. Turn on “Let Athena answer invites” to send it to ${calendarName(ev.rsvp_account?.provider)}.`;
+    message = `Only in Athena. Set “Let Athena answer invites” to Ask me first or Allow to send it to ${calendarName(ev.rsvp_account?.provider)}.`;
   }
   return { event: (await getEvent(id))!, outcome, message, before };
 }

@@ -2,7 +2,8 @@
  * The ways out of a draft that aren't an API call: links the device opens
  * with the words already filled in. Built in the app on tap, so the owner's
  * edits go with them; nothing leaves Athena and nothing is sent. The owner
- * presses Send in Messages, WhatsApp, Slack or their mail app.
+ * presses Send in Messages, WhatsApp, Telegram or their mail app. A chat
+ * service's links are its own (lib/capabilities/chat.ts).
  *
  *  - Text: `sms:<number>?&body=…` (the `?&` form works on iOS and Android).
  *  - WhatsApp: `https://wa.me/<number>?text=…`, the number in international
@@ -10,10 +11,10 @@
  *  - Telegram: `https://t.me/share/url?url=…`, Telegram's share picker
  *    with the text filled in (the owner picks the chat). Signal has no
  *    link that carries text, so it isn't offered.
- *  - Slack: a DM deep link when the person's Slack member ID is known.
- *    Slack links can't carry text, so the sheet copies it first.
  *  - Email: `mailto:` with subject and body.
  */
+
+import { locale as ownerLocale } from "./region";
 
 /** Dialling codes for the regions people most often write from, for numbers saved without one. */
 const DIALLING: Record<string, string> = {
@@ -21,7 +22,7 @@ const DIALLING: Record<string, string> = {
   CH: "41", AT: "43", SE: "46", NO: "47", DK: "45", FI: "358", PL: "48", IN: "91", ZA: "27", SG: "65", HK: "852", JP: "81",
 };
 
-/** "en-GB" → "44". Unknown regions give null. */
+/** ownerLocale() → "44". Unknown regions give null. */
 export function diallingCode(locale: string | undefined): string | null {
   const region = locale?.match(/[-_]([A-Za-z]{2})\b/)?.[1]?.toUpperCase();
   return (region && DIALLING[region]) || null;
@@ -74,39 +75,6 @@ export function whatsappLink(phone: string | null | undefined, body: string, cou
 export function telegramLink(body: string): string {
   return `https://t.me/share/url?url=${enc(body)}`;
 }
-
-/** A Slack identity as saved: a member ID (U…/W…), "T…/U…" or "T…:U…" with the workspace, or a handle. */
-export function parseSlackIdentity(raw: string): { user: string | null; team: string | null; handle: string | null } {
-  const s = raw.trim();
-  const pair = s.match(/^(T[A-Z0-9]{6,})[/:](?:@)?([UW][A-Z0-9]{6,})$/i);
-  if (pair) return { team: pair[1].toUpperCase(), user: pair[2].toUpperCase(), handle: null };
-  // A link someone pasted: app.slack.com/client/T…/U… or …/team/U….
-  const fromUrl = s.match(/\/(T[A-Z0-9]{6,})\/(?:.*?\/)?([UWD][A-Z0-9]{6,})\b/i);
-  if (fromUrl) return { team: fromUrl[1].toUpperCase(), user: fromUrl[2].toUpperCase(), handle: null };
-  const id = s.replace(/^@/, "");
-  // Athena saves identities lowercased, so case doesn't decide it: a member ID is U or W, eight or more
-  // letters and digits, with a digit in it. A handle like "william" or "ursula" isn't one.
-  if (/^[UW][A-Z0-9]{7,}$/i.test(id) && /\d/.test(id)) return { user: id.toUpperCase(), team: null, handle: null };
-  return { user: null, team: null, handle: id || null };
-}
-
-/**
- * Open the DM with them in Slack: the app's own link with the workspace,
- * or Slack's redirect, which finds the workspace itself. A handle alone
- * can't be opened, so that's null (the sheet offers Open Slack instead).
- */
-export function slackDmLink(identity: string | null | undefined, team: string | null = null): string | null {
-  if (!identity) return null;
-  const parsed = parseSlackIdentity(identity);
-  if (!parsed.user) return null;
-  const workspace = parsed.team ?? team;
-  // A D… id is the DM itself (from a pasted link); U…/W… is the person.
-  if (workspace) return `slack://${parsed.user.startsWith("D") ? "channel" : "user"}?team=${enc(workspace)}&id=${enc(parsed.user)}`;
-  return `https://slack.com/app_redirect?channel=${enc(parsed.user)}`;
-}
-
-/** Slack itself, when there's no DM to open. */
-export const SLACK_OPEN = "slack://open";
 
 /** A ready-filled email in the owner's mail app. Spaces as %20, which every mail app reads. */
 export function mailtoLink(to: string[], subject: string, body: string): string {

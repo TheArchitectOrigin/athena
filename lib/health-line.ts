@@ -3,6 +3,8 @@
  * Life log) and the app (the Health page), so both say it the same way.
  * Pure: no figures are stored or sent from here.
  */
+
+import { locale as ownerLocale } from "./region";
 export interface Workout {
   type: string;
   minutes: number;
@@ -169,7 +171,7 @@ export function workoutKind(type: string): string {
   return own && own.length <= 24 ? own : "workout";
 }
 
-const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
+const thousands = (n: number) => Math.round(n).toLocaleString(ownerLocale());
 const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toString();
 
 /** 460 → "7h 40m", 420 → "7h", 45 → "45m". */

@@ -1,4 +1,4 @@
-/* Import your library (components/goodreads-import.ts). Shares the YouTube
+/* Import your library (sources/goodreads/sheet.ts). Shares the YouTube
    import's styles (youtube-import.css); only the Latest list lives here. */
 
 .grimp-latest {

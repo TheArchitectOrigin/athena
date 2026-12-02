@@ -1,8 +1,8 @@
 // Real path: templates and sending notes out, through the real /api function on Postgres with every
 // migration. A meeting with Priya is filled from the calendar, People, catch-ups, to-dos and an Email
 // digest note, cited, with blanks left; starters are edited and put back; a note is saved as a template.
-// Then the note goes to Google Docs (Google's API faked at fetch, so the request gate in google-docs.ts
-// runs for real) and to Notion (a fake MCP client behind the real callNotionWrite), is sent again, and
+// Then the note goes to Google Docs (Google's API faked at fetch, so the request gate in sources/google-docs/adapter.ts
+// runs for real) and to Notion (a fake MCP client behind the real callDocumentsWrite), is sent again, and
 // is undone. Ask's fill_template and send_note make the same receipts, and Undo reverses them.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test lib/documents.db.test.ts
 import { test } from "node:test";
@@ -23,10 +23,9 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
   const { qRaw, upsertPerson, upsertEvent, linkEntities, createNote, getNote } = await import("./db");
   const { logInteraction, upsertCommitment } = await import("./memory");
   const { createConnector, setConnectorStatus } = await import("./connectors");
-  const { setDocumentPorts } = await import("./documents");
-  const { makeDocumentPorts } = await import("../netlify/lib/connectors/documents-port");
+  const { setDocumentsIo } = await import("./documents");
   const { runAssistantTool, applyUndo } = await import("./assistant");
-  const { callNotionWrite } = await import("../netlify/lib/connectors/mcp-client");
+  const { callDocumentsWrite } = await import("../netlify/lib/connectors/mcp-client");
 
   for (const t of ["document_exports", "note_templates", "edges", "interaction_people", "interactions", "commitments", "events", "notes", "people"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM connectors WHERE provider IN ('google-docs', 'notion')`);
@@ -136,7 +135,7 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
     return new Response(JSON.stringify({ error: { message: "unexpected" } }), { status: 400 });
   }) as typeof fetch;
 
-  // ---- Notion: a fake MCP client, behind the real callNotionWrite ----
+  // ---- Notion: a fake MCP client, behind the real callDocumentsWrite ----
   const notion = await createConnector({ name: "Notion", provider: "notion", account_label: "", url: "https://mcp.notion.com/mcp", auth_type: "oauth", secrets: {} });
   await setConnectorStatus(notion.id, "connected");
   const notionCalls: Array<{ name: string; arguments: any }> = [];
@@ -161,7 +160,7 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
       },
       close: async () => undefined,
     }) as never;
-  setDocumentPorts(makeDocumentPorts({ fetch: fakeFetch, openNotion: fakeOpen }));
+  setDocumentsIo({ fetch: fakeFetch, open: fakeOpen });
 
   // Off until a parent is picked: no Notion account to send to.
   assert.deepEqual(
@@ -211,9 +210,9 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
   // The Notion gate refuses a page Athena didn't make (the owner's parent page, here), and any other tool, before the client sees it.
   const before = notionCalls.length;
   const open = await fakeOpen();
-  await assert.rejects(callNotionWrite(open, "notion-update-page", { data: { page_id: PARENT, command: "replace_content", new_str: "" } }, { parentId: PARENT, own: new Set([PAGE]) }), /only changes pages it made/);
-  await assert.rejects(callNotionWrite(open, "notion-move-pages", { page_or_database_ids: [PARENT] }, { parentId: PARENT, own: new Set([PAGE]) }), /only moves pages it made/);
-  await assert.rejects(callNotionWrite(open, "notion-duplicate-page", { page_id: PAGE }, { parentId: PARENT, own: new Set([PAGE]) }), /doesn't call notion-duplicate-page/);
+  await assert.rejects(callDocumentsWrite(open, "notion-update-page", { data: { page_id: PARENT, command: "replace_content", new_str: "" } }, { parentId: PARENT, own: new Set([PAGE]) }), /only changes pages it made/);
+  await assert.rejects(callDocumentsWrite(open, "notion-move-pages", { page_or_database_ids: [PARENT] }, { parentId: PARENT, own: new Set([PAGE]) }), /only moves pages it made/);
+  await assert.rejects(callDocumentsWrite(open, "notion-duplicate-page", { page_id: PAGE }, { parentId: PARENT, own: new Set([PAGE]) }), /doesn't call notion-duplicate-page/);
   assert.equal(notionCalls.length, before);
 
   // Undo: the doc goes to Drive's trash; the page moves under Removed by Athena, made the first time.
@@ -275,5 +274,5 @@ test("templates fill from Athena with sources and blanks; notes go to Docs and N
   await applyUndo(made.undo);
   assert.equal(await getNote(made.id), null, "the filled note is archived");
 
-  setDocumentPorts(null);
+  setDocumentsIo(null);
 });

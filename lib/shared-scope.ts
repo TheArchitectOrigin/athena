@@ -8,12 +8,13 @@
  *    read_skill_file (lib/skills-ask.ts). Two limits together leave only the accounts both allow.
  *
  * Enforced in code, where the model's words can't change it: the accounts outside the limit aren't opened when it's
- * known before they open, their tools stop being offered, a call to one is refused, and the Session's mail, Slack and
+ * known before they open, their tools stop being offered, a call to one is refused, and the Session's mail, chat and
  * calendar ports refuse any account outside it. Nothing here widens what a turn could reach without a limit.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { OpenSources, SourcesPort } from "./answer";
-import type { MailPort, SlackPort } from "./drafts";
+import type { MailPort } from "./drafts";
+import type { ChatPorts } from "./capabilities/chat";
 import type { CalendarPort } from "./rsvp";
 import type { SchedulingPort } from "./scheduling";
 
@@ -93,20 +94,20 @@ export function scopedSources(port: SourcesPort, scope: AccountScope): SourcesPo
 /** The Session's ports to the owner's accounts (lib/assistant.ts). */
 export interface AccountPorts {
   gmail?: MailPort;
-  slack?: SlackPort;
+  chat?: ChatPorts;
   calendar?: CalendarPort;
   scheduling?: SchedulingPort;
 }
 
 /**
  * The ports, each refusing an account outside the limit at the moment it's called (a skill can limit a turn part
- * way through). Slack's port names no account: it's refused unless one of `slackIds()` is allowed.
+ * way through). A chat port names no account: it's refused unless one of its source's accounts (`chatIds(key)`) is allowed.
  *
  * `strict` (the owner's Go on a plan an imported assistant proposed, `limitedForGo`): a look outside the limit is
  * refused too, rather than finding nothing, and every refusal is told to `refused` with the account's id, so Go
  * can stop and ask the owner (lib/ask-plans.ts goPlan).
  */
-export function scopedPorts<T extends AccountPorts>(ports: T, scope: AccountScope, slackIds: () => Promise<string[]>, opts: { strict?: boolean; refused?: (id: string) => void } = {}): T {
+export function scopedPorts<T extends AccountPorts>(ports: T, scope: AccountScope, chatIds: (key: string) => Promise<string[]>, opts: { strict?: boolean; refused?: (id: string) => void } = {}): T {
   const off = (id: string | null): never => {
     if (id) opts.refused?.(id);
     throw new AccountOff(undefined, id);
@@ -114,14 +115,14 @@ export function scopedPorts<T extends AccountPorts>(ports: T, scope: AccountScop
   const check = (id: string) => {
     if (!scope.has(id)) off(id);
   };
-  const slackOk = async () => {
+  const chatOk = async (key: string) => {
     if (!scope.active) return;
-    const ids = await slackIds();
+    const ids = await chatIds(key);
     if (!ids.some((id) => scope.has(id))) off(ids[0] ?? null);
   };
   // A look: outside the limit it finds nothing, or under Go it's refused so the owner can be asked.
   const look = <R>(id: string, none: R, fn: () => Promise<R>): Promise<R> => (scope.has(id) ? fn() : opts.strict ? Promise.resolve().then(() => off(id)) : Promise.resolve(none));
-  const { gmail, slack, calendar, scheduling } = ports;
+  const { gmail, chat, calendar, scheduling } = ports;
   return {
     ...ports,
     gmail: gmail && {
@@ -129,13 +130,20 @@ export function scopedPorts<T extends AccountPorts>(ports: T, scope: AccountScop
       createDraft: async (id, draft) => (check(id), gmail.createDraft(id, draft)),
       ...(gmail.sentSamples ? { sentSamples: (id: string, to: string | null) => look(id, [] as string[], () => gmail.sentSamples!(id, to)) } : {}),
     },
-    slack: slack && {
-      findMember: async (person) => (await slackOk(), slack.findMember(person)),
-      ownMessages: async () => {
-        if (opts.strict) await slackOk();
-        return scope.active && !(await slackIds()).some((id) => scope.has(id)) ? [] : slack.ownMessages();
-      },
-    },
+    chat:
+      chat &&
+      Object.fromEntries(
+        Object.entries(chat).map(([key, port]) => [
+          key,
+          {
+            findMember: async (person: { name: string; email: string | null }) => (await chatOk(key), port.findMember(person)),
+            ownMessages: async () => {
+              if (opts.strict) await chatOk(key);
+              return scope.active && !(await chatIds(key)).some((id) => scope.has(id)) ? [] : port.ownMessages();
+            },
+          },
+        ]),
+      ),
     calendar: calendar && {
       respond: async (id, invite) => (check(id), calendar.respond(id, invite)),
     },
@@ -167,8 +175,8 @@ export function underGoLimit<T>(limit: GoLimit, fn: () => T): T {
 }
 
 /** The ports a plan's step gets: under a Go limit, strict and telling the limit what was refused; otherwise as they are. */
-export function limitedForGo<T extends AccountPorts>(ports: T, slackIds: () => Promise<string[]>): T {
+export function limitedForGo<T extends AccountPorts>(ports: T, chatIds: (key: string) => Promise<string[]>): T {
   const limit = goLimit.getStore();
   if (!limit) return ports;
-  return scopedPorts(ports, limit.scope, slackIds, { strict: true, refused: (id) => void (limit.refused ??= id) });
+  return scopedPorts(ports, limit.scope, chatIds, { strict: true, refused: (id) => void (limit.refused ??= id) });
 }

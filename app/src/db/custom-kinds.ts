@@ -41,6 +41,7 @@ import { KIND_WORD } from "../../../lib/custom-kind-words";
 import { parseAthenaLinks } from "../../../lib/links";
 import type { ArchivedItem, Connection, ConnectionState, CustomKind, CustomRecord, EntityRef } from "../types";
 import type { KindInput, RecordInput } from "./custom-kinds-api";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type { KindInput, RecordInput };
 
@@ -196,7 +197,7 @@ export async function loadKinds(): Promise<{ kinds: CustomKind[]; state: Connect
   }
 }
 
-const byTitle = (a: CustomRecord, b: CustomRecord) => a.title.localeCompare(b.title, "en-GB", { sensitivity: "base" });
+const byTitle = (a: CustomRecord, b: CustomRecord) => a.title.localeCompare(b.title, ownerLocale(), { sensitivity: "base" });
 
 /** A kind's live records, by title. */
 export async function loadKindRecords(kindId: string): Promise<{ items: CustomRecord[]; state: ConnectionState }> {

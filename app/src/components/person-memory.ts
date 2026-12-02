@@ -38,19 +38,24 @@ import { hueFor, initials } from "../lib/format";
 import { zonedToInstant } from "../../../lib/dates";
 import { deviceZone, localToday, whenLocal } from "../lib/time";
 import type { Fact, Identity, IdentityKind, InteractionChannel, Person, PersonBrief } from "../types";
+import { chatSource, chatSources } from "../../../lib/capabilities/chat";
 
 const COMMON_KEYS = ["Partner", "Kids", "Pets", "Based in", "Role", "Team", "Coffee order", "Dietary", "Hobbies", "Prefers", "Working on"];
 
-const IDENTITY_ICON: Record<IdentityKind, IconName> = { email: "mail", phone: "phone", slack: "at", alias: "person", other: "link" };
+const IDENTITY_ICON: Record<IdentityKind, IconName> = { email: "mail", phone: "phone", chat: "at", alias: "person", other: "link" };
 
-/** Guess what someone typed into "Also known as". */
-function identityKind(raw: string): IdentityKind {
+/** Guess what someone typed into "Also known as": a chat handle goes to the first chat service it looks like one of. */
+function identityKind(raw: string): { kind: IdentityKind; source?: string } {
   const s = raw.trim();
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return "email";
-  if (s.startsWith("@")) return "slack";
-  if (/^[+\d][\d\s()-]{6,}$/.test(s)) return "phone";
-  return "alias";
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return { kind: "email" };
+  const chat = chatSources().find((c) => c.chat.looksLike?.(s));
+  if (chat) return { kind: "chat", source: chat.key };
+  if (/^[+\d][\d\s()-]{6,}$/.test(s)) return { kind: "phone" };
+  return { kind: "alias" };
 }
+
+/** A saved identity as its chip shows it: a chat handle the way its service writes one. */
+const identityText = (i: Identity) => (i.kind === "chat" ? (chatSource(i.source)?.chat.display(i.value) ?? i.value) : i.value);
 
 const LOG_CHANNELS: InteractionChannel[] = ["call", "message", "meeting", "in_person", "email"];
 
@@ -307,7 +312,7 @@ export function personMemory(
     const v = akaInput.value.trim();
     if (!v) return;
     try {
-      await addIdentity({ person_id: person.id, kind: identityKind(v), value: v });
+      await addIdentity({ person_id: person.id, ...identityKind(v), value: v });
       akaInput.value = "";
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Couldn't add that", { icon: "wifiOff", timeoutMs: 4000 });
@@ -319,7 +324,14 @@ export function personMemory(
       ...(brief?.identities ?? []).map((i: Identity) => {
         const remove = h("button", { class: "picker__clear", type: "button", "aria-label": `Forget ${i.value}` }, icons.close());
         remove.addEventListener("click", () => void removeIdentity(i.id).catch((error) => showToast(error instanceof Error ? error.message : "Couldn't remove it", { icon: "wifiOff" })));
-        return h("span", { class: "picker__chip aka__chip" }, h("span", { class: "aka__icon", "aria-hidden": "true" }, icons[IDENTITY_ICON[i.kind]]()), h("span", { class: "picker__name" }, i.kind === "slack" ? `@${i.value}` : i.value), remove);
+        const service = i.kind === "chat" ? chatSource(i.source)?.name : undefined;
+        return h(
+          "span",
+          { class: "picker__chip aka__chip", ...(service ? { title: service } : {}) },
+          h("span", { class: "aka__icon", "aria-hidden": "true" }, icons[IDENTITY_ICON[i.kind] ?? "link"]()),
+          h("span", { class: "picker__name" }, identityText(i)),
+          remove
+        );
       })
     );
   }

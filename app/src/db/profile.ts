@@ -124,6 +124,8 @@ export async function saveProfile(edits: ProfileEdit[]): Promise<"saved" | "queu
   try {
     if (!isSampleMode() && !navigator.onLine) throw new TypeError("offline");
     await sendEdits(list);
+    // A new Region answer changes the formats straight away.
+    if (list.some((e) => /^(region|home town)$/i.test(e.key))) await import("../lib/region-boot").then((m) => m.syncRegion());
     changed();
     return "saved";
   } catch (error) {

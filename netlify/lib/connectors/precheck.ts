@@ -18,11 +18,16 @@
  * exactly as before. A collection with "Skip days with nothing new" off
  * (skip_quiet) always runs.
  */
+import { glanceOf } from "../../../lib/capabilities/plays-registry";
+import { isMailSource } from "../../../lib/capabilities/mail";
+import { isCalendarSource } from "../../../lib/capabilities/calendar";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { q } from "../../../lib/db";
 import { askJev, choice, noul } from "../../../lib/jev";
 import { addDays, zonedParts } from "../../../lib/dates";
 import { listCollected, type Collection, type CollectionRun } from "../../../lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
+import { fillRegionWords } from "../../../lib/region";
 
 export interface Precheck {
   /** End the run here: nothing worth Claude's time. */
@@ -112,29 +117,20 @@ const emailGlance = {
   args: (since: Date, tz: string) => ({ query: `after:${zonedParts(since, tz).date.replaceAll("-", "/")} -in:sent -in:chats`, pageSize: 50, view: "THREAD_VIEW_SUMMARY" }),
 };
 
-/** Accounts whose search_threads gives Gmail-shaped threads. */
-const EMAIL_PROVIDERS = new Set(["gmail", "outlook-mail", "fastmail"]);
+/** Calendar accounts: list_events since the last good run, the same tool and JSON for every calendar source. */
+const calendarGlance = { tool: "list_events", args: (since: Date) => ({ startTime: since.toISOString(), endTime: new Date().toISOString(), pageSize: 250 }) };
 
-/** How to ask each kind of account "what's new since…". */
-const GLANCES: Record<string, { tool: string; args: (since: Date, tz: string) => Record<string, unknown> }> = {
-  granola: {
-    tool: "list_meetings",
-    args: (since) => ({ updated_after: since.toISOString(), limit: 50, max_participants: 5 }),
-  },
-  gmail: emailGlance,
-  "outlook-mail": emailGlance,
-  fastmail: emailGlance,
+/**
+ * How to ask an account "what's new since…": mail sources' search_threads (Gmail-shaped threads), calendar sources'
+ * list_events, or the listing a manifest names in `newSince` (Granola's meetings).
+ */
+function glanceSpec(provider: string): { tool: string; args: (since: Date, tz: string) => Record<string, unknown> } | undefined {
+  if (isMailSource(provider)) return emailGlance;
   // Meetings that took place since the last good run (iCloud: on every chosen calendar).
-  "google-calendar": calendarGlance(),
-  "outlook-calendar": calendarGlance(),
-  "icloud-calendar": calendarGlance(),
-};
-
-/** Calendar accounts: list_events since the last good run, the same tool and JSON for Google, Outlook and iCloud. */
-function calendarGlance() {
-  return { tool: "list_events", args: (since: Date) => ({ startTime: since.toISOString(), endTime: new Date().toISOString(), pageSize: 250 }) };
+  if (isCalendarSource(provider)) return calendarGlance;
+  const n = SOURCE_MANIFESTS.find((m) => m.id === provider)?.newSince;
+  return n && { tool: n.tool, args: (since) => ({ [n.param]: since.toISOString(), ...n.args }) };
 }
-const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
 
 /** One event in a list_events reply, as the upcoming check reads it. */
 interface ListedEvent {
@@ -193,7 +189,7 @@ async function upcomingUnchanged(collection: Collection, opened: OpenConnector[]
   const last = addDays(today, collection.lookahead_days);
   const listed: ListedEvent[] = [];
   for (const o of opened) {
-    if (!CALENDAR_PROVIDERS.has(o.connector.provider) || !allowed.get(o)?.has("list_events")) continue;
+    if (!isCalendarSource(o.connector.provider) || !allowed.get(o)?.has("list_events")) continue;
     try {
       const r = await callTool(o, "list_events", { startTime: today, endTime: addDays(last, 1), timeZone: tz, pageSize: 250 });
       if (r.isError) return false;
@@ -230,37 +226,6 @@ export function eventCount(text: string, since?: Date, tz = "UTC"): number | nul
   }
 }
 
-/**
- * Life log accounts: each tool takes `after` and answers with a `count`
- * (feeds-shared.ts). The glance asks every allowed one for one item since
- * the last good run; a tool the owner turned off isn't asked, since Claude
- * couldn't read it either. Letterboxd dates a film by
- * day, not time, so it's asked from the start of that day: an entry
- * logged late that evening still counts. Goodreads dates a book by when
- * Athena first saw it, so a book is new only if this look is the first to
- * see it (just_noticed).
- */
-const LIFE_GLANCES: Record<string, { tools: string[]; byDay?: boolean; justNoticed?: boolean; args?: Record<string, unknown>; copied?: boolean }> = {
-  trakt: { tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"] },
-  youtube: { tools: ["list_liked_videos", "list_subscriptions"] },
-  letterboxd: { tools: ["list_diary"], byDay: true },
-  goodreads: { tools: ["list_books"], justNoticed: true },
-  plex: { tools: ["watch_history"] },
-  jellyfin: { tools: ["watch_history"] },
-  lichess: { tools: ["list_games"] },
-  chesscom: { tools: ["list_games"] },
-  // Copied into Trips before the glance (tripit-trips.ts): nothing left for Claude.
-  tripit: { tools: [], copied: true },
-  // What reached Readwise since the last run, whichever day it was highlighted (a late Kindle sync counts).
-  readwise: { tools: ["list_highlights"], args: { by: "added", text: false } },
-  bluesky: { tools: ["my_posts"] },
-  mastodon: { tools: ["my_posts"] },
-  listenbrainz: { tools: ["list_listens"] },
-  raindrop: { tools: ["list_bookmarks"] },
-  // Events that happened since: an order bought today for next month is not a day's activity.
-  eventbrite: { tools: ["list_orders"], args: { when: "past" } },
-};
-
 /** A Life log tool's `count` (or another field it names), or null when the answer isn't one. */
 export function lifeCount(text: string, field = "count"): number | null {
   try {
@@ -273,8 +238,18 @@ export function lifeCount(text: string, field = "count"): number | null {
   }
 }
 
+/**
+ * Life log accounts: each tool takes `after` and answers with a `count`
+ * (feeds-shared.ts). The glance asks every allowed one for one item since
+ * the last good run; a tool the owner turned off isn't asked, since Claude
+ * couldn't read it either. Letterboxd dates a film by
+ * day, not time, so it's asked from the start of that day: an entry
+ * logged late that evening still counts. Goodreads dates a book by when
+ * Athena first saw it, so a book is new only if this look is the first to
+ * see it (just_noticed). Each source's glance is in its manifest (`glance`).
+ */
 async function lifeGlance(open: OpenConnector, allowed: Set<string>, since: Date, tz: string): Promise<number | null> {
-  const spec = LIFE_GLANCES[open.connector.provider];
+  const spec = glanceOf(open.connector.provider)!;
   if (spec.copied) return 0;
   const tools = spec.tools.filter((t) => allowed.has(t));
   if (!tools.length) return null;
@@ -304,8 +279,8 @@ interface Glance {
 }
 
 export async function glance(open: OpenConnector, allowed: Set<string>, since: Date, tz: string): Promise<Glance> {
-  if (LIFE_GLANCES[open.connector.provider]) return { open, count: await lifeGlance(open, allowed, since, tz) };
-  const spec = GLANCES[open.connector.provider];
+  if (glanceOf(open.connector.provider)) return { open, count: await lifeGlance(open, allowed, since, tz) };
+  const spec = glanceSpec(open.connector.provider);
   if (!spec || !allowed.has(spec.tool)) return { open, count: null };
   let text: string;
   try {
@@ -316,7 +291,7 @@ export async function glance(open: OpenConnector, allowed: Set<string>, since: D
     return { open, count: null };
   }
 
-  if (EMAIL_PROVIDERS.has(open.connector.provider)) {
+  if (isMailSource(open.connector.provider)) {
     const threads = parseGmailThreads(text);
     if (!threads) return { open, count: null };
     // Keep threads whose latest message is newer than the last good run (undated ones stay).
@@ -327,7 +302,7 @@ export async function glance(open: OpenConnector, allowed: Set<string>, since: D
     return { open, count: fresh.length, threads: fresh };
   }
 
-  if (CALENDAR_PROVIDERS.has(open.connector.provider)) return { open, count: eventCount(text, since, tz) };
+  if (isCalendarSource(open.connector.provider)) return { open, count: eventCount(text, since, tz) };
 
   const stated = statedCount(text);
   if (stated !== null) return { open, count: stated };
@@ -353,7 +328,10 @@ export const KINDS = {
   receipt:
     "About something the owner booked or bought: an order or booking confirmation, a ticket, an itinerary, a ride or takeaway receipt, or an update on one (dispatched, out for delivery, delivered, delayed, a changed or cancelled booking)",
   date: "Sets a date the owner needs to keep: an appointment (doctor, dentist, vet, haircut, a repair visit), a deadline, a parents' evening, a confirmed reservation that isn't travel",
-  renewal: "Says something renews or expires: insurance, MOT, car tax, passport, a licence, a warranty, a domain, a subscription's renewal or price change",
+  // A getter: the examples are the owner's region's.
+  get renewal() {
+    return fillRegionWords("Says something renews or expires: insurance, {{inspection}}, {{vehicleTax}}, passport, a licence, a warranty, a domain, a subscription's renewal or price change");
+  },
   alert: "A security or account alert about the owner's own account: a new sign-in, a password or email changed, a failed or declined payment, an account locked or suspended, a direct debit cancelled",
   reference: "Information the owner would want to look up later and can't easily get again: a letter, a quote or estimate, terms they agreed to, a reply from a real person with facts or decisions",
   noise:

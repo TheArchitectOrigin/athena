@@ -6,8 +6,9 @@
  * list the range and call athena_save_event once per event, every run, so
  * its cost grew with the calendar. Everything in that step is mechanical:
  * Google, Outlook and iCloud all answer list_events with the same JSON
- * (google-calendar.ts, microsoft-calendar.ts, icloud-calendar.ts), and the
- * save itself was already code (AthenaWriter's athena_save_event). Here code
+ * (sources/_shared/google/calendar.ts, sources/_shared/microsoft/calendar.ts, sources/_shared/apple/calendar.ts), and the
+ * save itself was already code (AthenaWriter's athena_save_event). Every
+ * calendar source answers the same way (lib/capabilities/calendar.ts). Here code
  * builds those same calls from the listing:
  *
  * 1. Lists each chosen calendar account across the range, every page.
@@ -40,11 +41,13 @@ import {
 import { addDays, zonedParts, zonedToday } from "../../../lib/dates";
 import { getEvent } from "../../../lib/db";
 import { fromCalendar } from "../../../lib/rsvp";
+import { isCalendarSource, type ListedEvent } from "../../../lib/capabilities/calendar";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { errorDetail } from "../../../lib/error-detail";
+import { locale as ownerLocale } from "../../../lib/region";
 
-export const CALENDAR_PROVIDERS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
-export const isCalendarProvider = (provider: string): boolean => CALENDAR_PROVIDERS.has(provider);
+/** Every calendar source answers list_events with the same JSON (lib/capabilities/calendar.ts). */
+export const isCalendarProvider = (provider: string): boolean => isCalendarSource(provider);
 
 /** What the run needs from AthenaWriter (runner.ts), passed in so this file doesn't import the runner. */
 export interface CalendarWriter {
@@ -54,21 +57,8 @@ export interface CalendarWriter {
   run(name: string, raw: unknown): Promise<string>;
 }
 
-/** One event in a list_events or get_event reply, the fields this file reads. */
-export interface ListedEvent {
-  id?: string;
-  summary?: string;
-  start?: string;
-  end?: string;
-  allDay?: boolean;
-  status?: string;
-  eventType?: string;
-  location?: string;
-  myResponse?: string;
-  attendees?: string[];
-  moreAttendees?: number;
-  calendarId?: string;
-}
+/** One event in a list_events or get_event reply: the calendar contract (lib/capabilities/calendar.ts). */
+export type { ListedEvent };
 
 /** The athena_save_event input (runner.ts) for one event. */
 export interface SaveEventInput {
@@ -214,11 +204,11 @@ export interface CalendarSyncRun {
   stats: RunStatsJson;
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`;
 
 /** "2 new, 1 changed, 1 cancelled", or "Up to date" (collection-words.ts says it the same way). */
 export function calendarSyncLine(n: { created: number; changed: number; archived: number }): string {
-  const parts = [n.created ? `${n.created.toLocaleString("en-GB")} new` : "", n.changed ? `${n.changed.toLocaleString("en-GB")} changed` : "", n.archived ? `${n.archived.toLocaleString("en-GB")} cancelled` : ""].filter(Boolean);
+  const parts = [n.created ? `${n.created.toLocaleString(ownerLocale())} new` : "", n.changed ? `${n.changed.toLocaleString(ownerLocale())} changed` : "", n.archived ? `${n.archived.toLocaleString(ownerLocale())} cancelled` : ""].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }
 

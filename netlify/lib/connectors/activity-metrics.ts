@@ -4,7 +4,7 @@
  * posts_made_day, highlights_made_day and the film, episode, video and
  * track counts, worked out from the day's entries in Days, never by Claude.
  * Written under the Life log's own name and source (its label as the
- * suffix), the way the imports write theirs (youtube-history.ts
+ * suffix), the way the imports write theirs (./day-import.ts
  * historyTarget), so the series carries on from what Claude used to write.
  *
  * Each hourly check recounts the days it read; the evening Life log run
@@ -17,6 +17,8 @@ import { listCollections, replaceDailyMetric, type Collection, type Connector } 
 import { q } from "../../../lib/db";
 import type { DayEntryKind } from "../../../lib/days";
 import { TOP_NOTE } from "./activity-recent";
+import { metricSources } from "../../../lib/capabilities/plays-registry";
+import type { PlayMetric } from "../../../lib/capabilities/plays";
 
 interface Row {
   id: string;
@@ -30,29 +32,35 @@ interface Row {
   folded_into: string | null;
 }
 
-const WATCHING = ["trakt", "letterboxd", "plex", "jellyfin"];
+/** Each count's sources, from the manifests that list it (lib/capabilities/plays.ts PlaysMeta.metrics). */
+const from = (m: PlayMetric) => metricSources(m);
+const WATCHING = [...new Set([...from("episodes_watched_day"), ...from("films_watched_day")])];
+const by = (m: PlayMetric) => {
+  const set = new Set(from(m));
+  return (r: Row) => set.has(r.source);
+};
 
 /** A metric, the sources that make it, and its value from the day's entries (undefined: leave the day without one). */
-export const METRICS: Array<{ name: string; sources: string[]; value(rows: Row[]): number | undefined }> = [
-  { name: "books_finished_day", sources: ["goodreads"], value: (rs) => rs.filter((r) => r.source === "goodreads" && r.kind === "read" && r.note === "finished").length },
-  { name: "highlights_made_day", sources: ["readwise"], value: (rs) => sum(rs.filter((r) => r.source === "readwise" && r.kind === "highlight")) },
+export const METRICS: Array<{ name: PlayMetric; sources: string[]; value(rows: Row[]): number | undefined }> = [
+  { name: "books_finished_day", sources: from("books_finished_day"), value: (rs) => rs.filter((r) => by("books_finished_day")(r) && r.kind === "read" && r.note === "finished").length },
+  { name: "highlights_made_day", sources: from("highlights_made_day"), value: (rs) => sum(rs.filter((r) => by("highlights_made_day")(r) && r.kind === "highlight")) },
   {
     name: "game_minutes_day",
-    sources: ["steam"],
+    sources: from("game_minutes_day"),
     // Minutes come from the day before's total: with a game that has none, the day's figure isn't known.
     value: (rs) => {
-      const games = rs.filter((r) => r.source === "steam" && r.kind === "played");
+      const games = rs.filter((r) => by("game_minutes_day")(r) && r.kind === "played");
       return games.some((g) => g.minutes === null) ? undefined : games.reduce((n, g) => n + (g.minutes ?? 0), 0);
     },
   },
-  { name: "chess_games_day", sources: ["lichess", "chesscom"], value: (rs) => sum(rs.filter((r) => r.kind === "chess" && (r.source === "lichess" || r.source === "chesscom"))) },
+  { name: "chess_games_day", sources: from("chess_games_day"), value: (rs) => sum(rs.filter((r) => r.kind === "chess" && by("chess_games_day")(r))) },
   // A busy day's most liked posts are in its count entry already.
-  { name: "posts_made_day", sources: ["reddit", "bluesky", "mastodon"], value: (rs) => sum(rs.filter((r) => r.kind === "posted" && ["reddit", "bluesky", "mastodon"].includes(r.source) && r.note !== TOP_NOTE)) },
+  { name: "posts_made_day", sources: from("posts_made_day"), value: (rs) => sum(rs.filter((r) => r.kind === "posted" && by("posts_made_day")(r) && r.note !== TOP_NOTE)) },
   // Watched entries folded together (Trakt and Letterboxd, or into Netflix's) are one film or episode.
-  { name: "episodes_watched_day", sources: WATCHING, value: (rs) => sum(watched(rs).filter((r) => r.grp)) },
-  { name: "films_watched_day", sources: WATCHING, value: (rs) => watched(rs).filter((r) => !r.grp).length },
-  { name: "videos_saved_day", sources: ["youtube"], value: (rs) => sum(rs.filter((r) => r.source === "youtube" && r.kind === "saved" && !r.folded_into)) },
-  { name: "tracks_played_day", sources: ["spotify", "lastfm", "listenbrainz"], value: (rs) => sum(rs.filter((r) => r.kind === "listened" && ["spotify", "lastfm", "listenbrainz"].includes(r.source))) },
+  { name: "episodes_watched_day", sources: from("episodes_watched_day"), value: (rs) => sum(watched(rs).filter((r) => r.grp)) },
+  { name: "films_watched_day", sources: from("films_watched_day"), value: (rs) => watched(rs).filter((r) => !r.grp).length },
+  { name: "videos_saved_day", sources: from("videos_saved_day"), value: (rs) => sum(rs.filter((r) => by("videos_saved_day")(r) && r.kind === "saved" && !r.folded_into)) },
+  { name: "tracks_played_day", sources: from("tracks_played_day"), value: (rs) => sum(rs.filter((r) => r.kind === "listened" && by("tracks_played_day")(r))) },
 ];
 
 const sum = (rs: Row[]) => rs.reduce((n, r) => n + r.count, 0);

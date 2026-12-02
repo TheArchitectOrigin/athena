@@ -17,9 +17,9 @@
  *    tools (lib/ask-tools.ts);
  *  - each connected account, live, through the read tools the owner allowed
  *    for it (Granola's meetings and transcripts, Gmail's threads, Calendar,
- *    Slack…). That goes through SourcesPort, so lib/ stays free of the MCP
- *    client: netlify/lib/connectors/answer-sources.ts is the real one, and
- *    tests pass their own;
+ *    a chat app's messages…). That goes through SourcesPort, so lib/ stays
+ *    free of the MCP client: netlify/lib/connectors/answer-sources.ts is the
+ *    real one, and tests pass their own;
  *  - the web, through Anthropic's server web search tool, while "Let Ask
  *    search the web" is on (lib/profile.ts loadAskWeb; on by default): three
  *    searches at most, only for what the owner's data can't answer, and
@@ -77,7 +77,7 @@ import { resolveMentions } from "./mentions-db";
 import { MENTION_REPLY_RULE, MENTION_RULE, mentionBlock, mentionsToText } from "./mentions";
 import { z } from "zod";
 import { loadAskWeb, loadOwnerRegion, profilePromptBlock } from "./profile";
-import { regionLine, searchLocation, type Region } from "./region";
+import { locale as ownerLocale, regionLine, searchLocation, type Region } from "./region";
 import { Anthropic, RateLimited, createMessage, onServer, rejectedTool, streamMessage } from "./ai";
 import { clientFor } from "./llm";
 import { fallbackRef, resolveThinkModel, resolveTierModel } from "./models";
@@ -89,6 +89,7 @@ import { personBrief, recall, type RecallHit } from "./memory";
 import { findKind, listCustomRecords, listKinds, withRecordFields } from "./custom-kinds";
 import { KIND_WORD } from "./custom-kind-words";
 import { guardSkill, guardText } from "./jev";
+import { chosenWebSearch, type WebSearcher } from "./capabilities/search.server";
 import { zonedParts } from "./dates";
 import { askContextChecked, contextPrompt } from "./ask-context";
 import { bringsNewTopic, pastThreads, pastThreadsPrompt } from "./ask-threads";
@@ -120,7 +121,7 @@ import { dayWords } from "./days";
 import { plainWebLinks } from "./links";
 import { loadSkillTools, noteSkillUses } from "./skills-ask";
 import { AccountScope, scopedPorts, scopedSources } from "./shared-scope";
-import { limitForPicked, limitForSkill, slackAccountIds } from "./shared-scope-db";
+import { limitForPicked, limitForSkill, chatAccountIds } from "./shared-scope-db";
 import { skillTitle } from "./skills";
 import { ANY_OBJECT, pickTools, rememberRefused, wasRefused } from "./ask-tool-pick";
 import { sourceCovers } from "./answer-art";
@@ -130,7 +131,8 @@ import type { AskLineup } from "./assignment-types";
 import type { AskFlowCard } from "./flow-types";
 import type { SchedulingCard } from "./assistant-scheduling";
 import type { ConfirmCard } from "./assistant-confirm";
-import type { GmailPort, SlackPort } from "./drafts";
+import type { GmailPort } from "./drafts";
+import type { ChatPorts } from "./capabilities/chat";
 import type { CalendarPort } from "./rsvp";
 import type { SchedulingPort } from "./scheduling";
 import { PLAN_RULE, PROPOSE_RULE, PlanDraft, WAITS_NOTE, planCard, planLimit, savePlan, withoutStep, type PlanCard, type PlanMode } from "./ask-plans";
@@ -142,8 +144,10 @@ import { tonightCard, type WatchPick } from "./watch-tonight";
 import { MAKE_IMAGE_TOOL_NAME, PICTURE_SETTING, PICTURES_OFF_TEXT, PictureError, changesPictures, makeImage, makeImageTool, parseMakeImage, type MadePicture } from "./images";
 import { resolveImageModel } from "./models";
 import { modelLabel } from "./model-label";
+import { makerOf } from "./capabilities/ai-registry";
 import { randomUUID } from "node:crypto";
 import type { ModelRef, ResolvedModel } from "./model-types";
+import { workSources } from "./capabilities/work";
 
 export type { AnswerReply, AnswerSource, AnswerTurn } from "./answer-text";
 
@@ -203,7 +207,8 @@ const MAX_RELATED = 3;
 // ---------- Connected accounts (the port) ----------
 
 /** What a connected account's items are, for icons and "Searched …". */
-export type ExternalKind = Exclude<AnswerSourceKind, CiteKind>;
+export type { ExternalKind } from "./answer-text";
+import type { ExternalKind } from "./answer-text";
 
 export interface SourceTool {
   name: string;
@@ -228,7 +233,7 @@ export interface LinkInfo {
 
 /** One connected account, open for the length of an answer. */
 export interface SourceAccount {
-  /** Unique and safe in a tool name: "granola", "gmail_work". */
+  /** Unique and safe in a tool name: its provider id, with the account's label when there's more than one (`mail_work`). */
   key: string;
   /** As the owner knows it: "Granola", "Gmail (work)". */
   name: string;
@@ -243,7 +248,7 @@ export interface SourceAccount {
 
 export interface OpenSources {
   accounts: SourceAccount[];
-  /** Accounts that couldn't be opened, as the owner would name them: "Slack (needs signing in)". */
+  /** Accounts that couldn't be opened, as the owner would name them: "Work chat (needs signing in)". */
   skipped: string[];
   close(): Promise<void>;
 }
@@ -279,9 +284,11 @@ export interface AnswerDeps {
   web?: () => Promise<boolean>;
   /** Where the owner is, for every web search (lib/profile.ts loadOwnerRegion); a seam for tests. */
   region?: () => Promise<Region | null>;
+  /** The web search the owner picked in Services, when it isn't the built-in one (lib/capabilities/search.server.ts); a seam for tests. */
+  webSearch?: () => Promise<WebSearcher | null>;
   /** What the write tools reach a connected account through, each only to prepare a card for the owner's tap (lib/assistant-confirm.ts). */
   gmail?: GmailPort;
-  slack?: SlackPort;
+  chat?: ChatPorts;
   calendar?: CalendarPort;
   scheduling?: SchedulingPort;
 }
@@ -1040,17 +1047,31 @@ const webSearchTool = (left: number, region: Region | null = null, tz?: string):
  * could otherwise steer which link it opens next, and say something about the owner by the choice, with nobody
  * watching. "Every web result but web_fetch's" is web_search's alone, and names a tool that's always in the request.
  */
-const webFetchTool = (left: number, clientTools: readonly string[], unattended = false): Anthropic.WebFetchTool20250910 => ({
-  type: "web_fetch_20250910",
-  name: "web_fetch",
-  max_uses: Math.max(1, left),
-  max_content_tokens: PAGE_TOKENS,
-  url_sources: {
-    user_input: { type: "all" },
-    server_tool_results: unattended ? { type: "except", tools: [{ type: "tool_reference", name: FETCH_TOOL_NAME }] } : { type: "all" },
-    client_tool_results: clientTools.includes("find_saved") ? { type: "only", tools: [{ type: "tool_reference", name: "find_saved" }] } : { type: "none" },
-  },
-});
+const webFetchTool = (left: number, clientTools: readonly string[], unattended = false): Anthropic.WebFetchTool20250910 => {
+  // find_saved's links, and web_search's when it's Ask's own tool (a search source the owner picked).
+  const linking = ["find_saved", WEB_TOOL_NAME].filter((n) => clientTools.includes(n));
+  return {
+    type: "web_fetch_20250910",
+    name: "web_fetch",
+    max_uses: Math.max(1, left),
+    max_content_tokens: PAGE_TOKENS,
+    url_sources: {
+      user_input: { type: "all" },
+      server_tool_results: unattended ? { type: "except", tools: [{ type: "tool_reference", name: FETCH_TOOL_NAME }] } : { type: "all" },
+      client_tool_results: linking.length ? { type: "only", tools: linking.map((name) => ({ type: "tool_reference" as const, name })) } : { type: "none" },
+    },
+  };
+};
+
+/**
+ * web_search as Ask's own tool, for a search source the owner picked in Services rather than the built-in one: Ask
+ * runs each query through that source (runAsk's searchWeb), with the same budget, steps, leak check and citations.
+ */
+const OWN_WEB_SEARCH_TOOL: Anthropic.Tool = {
+  name: WEB_TOOL_NAME,
+  description: "Search the web. Give the words to search for. The results come back as pages with their links: cite a page by its link, exactly as given.",
+  input_schema: { type: "object", properties: { query: { type: "string", description: "What to search for: the public subject only." } }, required: ["query"] },
+};
 
 /** The switch a reply links to when web search is off and would have helped: Settings → Ask, where the app keeps it. */
 const WEB_SETTING = { label: "Let Ask search the web", href: "#/settings/ask" };
@@ -1273,7 +1294,7 @@ ${planRule}`;
 /** The time, for the part of the prompt that changes with each message (after the cached instructions). */
 export function nowLine(now: Date, tz: string): string {
   const { date, time } = zonedParts(now, tz);
-  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
   return `Now: ${weekday} ${date}, ${time} in ${tz}. Work out dates like "last month" or "on Tuesday" from this.`;
 }
 
@@ -1361,7 +1382,7 @@ Their data, or what you know:
 - Writing that isn't to a person (a toast, a bio, a caption, better wording) is text for the owner to copy: one line saying what it is, then the draft as paragraphs. A message, email or reply to someone goes through draft_message, which gives the owner a card to check.
 
 The answer:
-- Short by default: one to three sentences, with what was said or decided, who said it and when. Go longer only when the question asks for a list, a summary, a plan, a comparison or a draft, and then only as long as it needs (${ANSWER_MAX_CHARS.toLocaleString("en-GB")} characters at most). Lead with the answer; no preamble.
+- Short by default: one to three sentences, with what was said or decided, who said it and when. Go longer only when the question asks for a list, a summary, a plan, a comparison or a draft, and then only as long as it needs (${ANSWER_MAX_CHARS.toLocaleString(ownerLocale())} characters at most). Lead with the answer; no preamble.
 - After a change: one or two short, plain sentences saying what you did. The app lists each change with Open and Undo, and shows a plan's steps, so don't list them again and don't repeat ids. Set found to true and general to false. When the message also asked something, answer that first, then say what you did.
 - Three shapes and nothing else: paragraphs with a blank line between them; list items on their own lines, each starting "- ", or "1. ", "2. " when they are steps to follow in order (numbers only then); **bold** for a few key words or the short label that opens a list item. No headings, tables, web links, code or quotes longer than a few words.
 - Put a marker after each claim for its source: [1], [2], numbered in the order of your sources. One number per bracket; [1][2] for two. In a list, the marker goes at the end of its item.
@@ -1498,6 +1519,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     // Web search is offered while the owner's switch is on and the provider hasn't refused it since this server started.
     // Not on the quick path, which offers only its own tools.
     let web = !quick && webOn && !wasRefused(WEB_TOOL_NAME);
+    // The owner's pick in Services, when it isn't the built-in search: web_search is Ask's own tool, run through it.
+    const searcher = web ? await (deps.webSearch ?? chosenWebSearch)().catch(() => null) : null;
     // A web-enabled assistant's turn (lib/team-chat.ts): its own budget, and web_fetch to read a page, while the switch is on.
     const webTurn = webOn ? (opts.webTurn ?? null) : null;
     const searchBudget = webTurn ? webTurn.searches : MAX_WEB_SEARCHES;
@@ -1557,7 +1580,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     if (allBlocks.length) guard.sawOthers("file");
 
     // The write side (lib/assistant.ts): every change is queued first, so nothing is made while the model is still reading.
-    const ports = scopedPorts({ gmail: deps.gmail, slack: deps.slack, calendar: deps.calendar, scheduling: deps.scheduling }, scope, slackAccountIds);
+    const ports = scopedPorts({ gmail: deps.gmail, chat: deps.chat, calendar: deps.calendar, scheduling: deps.scheduling }, scope, chatAccountIds);
     const session = new Session(now, tz, { client, ...ports, capture: false, files: shared, money, sawCollected: () => guard.sawOthers("collected") });
     const draft = (session.draft = new PlanDraft(planMode));
     // A Team assistant's allowlist (lib/team-chat.ts): those changes run without waiting for Go, where the guard lets them.
@@ -1565,6 +1588,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     // owner's message asked for; a careful chat queues them like the rest.
     const alone = new Set(persona && !persona.readOnly ? persona.allow : []);
     if (alone.size) session.allow = { has: (name) => alone.has(name) && !opts.careful && guard.mustWait(name) === null };
+    // Allow on an account skips a card only where the guard would let the change run now; otherwise the card shows (lib/write-policy.ts).
+    session.skipCard = (name) => !opts.careful && guard.mustWait(name) === null;
     /** The call that queued each change, by the stand-in id its plan step got: its step line is finished when the change is made. */
     const queuedBy = new Map<string, { id: string; name: string; input: unknown }>();
     // A stable order keeps the cached prefix the same from turn to turn: Athena's reads, the write tools, the accounts, skills, files, then answer.
@@ -1579,10 +1604,10 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
       const everyday = await resolveTierModel("everyday").catch(() => null);
       if (everyday && everyday.ref.provider === think.ref.provider) think = everyday;
     }
-    // Tool search (Claude only, and not on the quick path): Athena's less-used tools and every account's are sent with
-    // defer_loading, and load when the model searches for them. One the provider refuses is remembered, and every tool
-    // is loaded as before.
-    let searchOn = !quick && think.ref.provider === "anthropic" && !wasRefused(TOOL_SEARCH.name);
+    // Tool search (a maker that runs it on its own side, and not on the quick path): Athena's less-used tools and every
+    // account's are sent with defer_loading, and load when the model searches for them. One the maker refuses is
+    // remembered, and every tool is loaded as before.
+    let searchOn = !quick && !!makerOf(think.ref.provider)?.toolSearch && !wasRefused(TOOL_SEARCH.name);
     const fixed = [
       ...ATHENA_TOOLS,
       ...readToolsFor({ money }),
@@ -1758,6 +1783,48 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     };
 
     const fail = (call: Anthropic.ToolUseBlock, message: string): Anthropic.ToolResultBlockParam => ({ type: "tool_result", tool_use_id: call.id, content: message.slice(0, 1000), is_error: true });
+
+    /**
+     * A web search through the search source the owner picked: the same budget, step and citations as the built-in
+     * one. The leak check runs before the query is sent, so a query that fails it never leaves. The results are plain
+     * text, so Jev reads them like any page.
+     */
+    const searchWeb = async (through: WebSearcher, call: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> => {
+      if (!web) return fail(call, "Not run: there are no more web searches in this answer. Answer with what you've found.");
+      const query = plainLine(String((call.input as { query?: unknown } | null)?.query ?? "")).slice(0, 400);
+      if (!query) return fail(call, "Give the words to search for.");
+      if (ev.leaks(query, typed)) {
+        stopWeb("a query held a private detail");
+        return fail(call, "Not run: a web search can't hold the owner's private details. Answer without it.");
+      }
+      searches++;
+      ev.webQueries.push(query);
+      const id = `web:${call.id}`;
+      step?.({ id, text: `Searching the web for ${clip(query, 80)}`, done: false });
+      try {
+        const results = await through.search(query);
+        ev.addWeb(results);
+        guard.sawOthers("web");
+        const list = results.length
+          ? results.map((r, i) => `${i + 1}. ${clip(plainLine(r.title), 120)} — ${r.url}${r.age ? ` (${plainLine(r.age)})` : ""}${r.snippet ? `\n   ${clip(plainLine(r.snippet), 300)}` : ""}`).join("\n")
+          : "No results.";
+        await guardText(list).then(
+          (g) => ev.checked(g),
+          () => {
+            ev.unchecked = true;
+          },
+        );
+        step?.({ id, text: `Searched the web for ${clip(query, 80)}`, done: true });
+        return { type: "tool_result", tool_use_id: call.id, content: `Results for “${query}”:\n${list}\n\nCite a page by its link, exactly as shown.` };
+      } catch (error) {
+        console.warn(`Athena ask: ${through.label} search failed (${error instanceof Error ? error.name : "error"})`);
+        step?.({ id, text: `Searching the web for ${clip(query, 80)}`, done: true, dropped: true });
+        return fail(call, "The web search didn't answer. Answer with what you know, and say you couldn't check.");
+      } finally {
+        if (ev.flagged) stopWeb("something read looked like an instruction");
+        if (searches >= searchBudget) stopWeb("that's enough searches");
+      }
+    };
     const why = (error: unknown): string =>
       error instanceof z.ZodError ? `Invalid input: ${error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` : error instanceof Error ? error.message : String(error);
 
@@ -1865,6 +1932,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
         }
       }
       if (wrapping) return fail(call, "Not run: it's time to answer. Call answer with what you've found.");
+      if (searcher && call.name === WEB_TOOL_NAME) return searchWeb(searcher, call);
       if (desk.handles(call.name)) {
         // Checking with a Team assistant: read-only, capped by the time this turn has left. Its step is its own.
         lookups++;
@@ -1983,7 +2051,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
             return defer || t.name === mark ? { ...t, ...(defer ? { defer_loading: true } : {}), ...(t.name === mark ? { cache_control: { type: "ephemeral" as const } } : {}) } : t;
           });
           // Tool search goes last, after the web tools, so they keep their places (refusedWebSearch counts from them).
-          return [...out, ...(web ? [webSearchTool(searchBudget - searches, region, tz)] : []), ...(fetchOn ? [webFetchTool(webTurn!.pages - pages, offered.map((t) => t.name), unattended)] : []), ...(searchOn ? [TOOL_SEARCH] : [])];
+          const webTool = searcher ? OWN_WEB_SEARCH_TOOL : webSearchTool(searchBudget - searches, region, tz);
+          return [...out, ...(web ? [webTool] : []), ...(fetchOn ? [webFetchTool(webTurn!.pages - pages, [...offered.map((t) => t.name), ...(searcher && searches ? [WEB_TOOL_NAME] : [])], unattended)] : []), ...(searchOn ? [TOOL_SEARCH] : [])];
         };
         const params = (): Anthropic.MessageCreateParamsNonStreaming => ({ model, max_tokens: MAX_TOKENS, system, tools: sent(), messages, output_config: { effort: quick ? "low" : lim.effort }, cache_control: { type: "ephemeral" } });
         // The gateway refused and lib/ai.ts is waiting to ask again (up to a minute): the owner sees why nothing is moving.
@@ -2008,7 +2077,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
             const back = !replied && !fellBack ? fallbackRef(think, "think", error) : null;
             if (back) {
               [tried, think, model, fellBack] = [think.ref, { ref: back, from: "default" }, back.model, true];
-              if (back.provider !== "anthropic") searchOn = false;
+              if (!makerOf(back.provider)?.toolSearch) searchOn = false;
               continue;
             }
             // The provider won't take tool search (the gateway may not offer it): every tool is loaded instead, and it isn't offered again.
@@ -2101,7 +2170,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
           continue;
         }
         // read_file shows its own step ("Reading receipt.pdf"); a skill shows "Using …"; the Session's tools show theirs (act).
-        const looked = calls.filter((c) => c.name !== "answer" && c.name !== "read_file" && c.name !== MAKE_IMAGE_TOOL_NAME && !skills.handles(c.name) && !desk.handles(c.name) && !session.handles(c.name));
+        // A search through the owner's chosen source shows its own step (searchWeb).
+        const looked = calls.filter((c) => c.name !== "answer" && c.name !== "read_file" && c.name !== MAKE_IMAGE_TOOL_NAME && !(searcher && c.name === WEB_TOOL_NAME) && !skills.handles(c.name) && !desk.handles(c.name) && !session.handles(c.name));
         for (const c of calls.filter((x) => x.name === "use_skill" && skills.handles(x.name))) {
           const n = typeof (c.input as { name?: unknown })?.name === "string" ? String((c.input as { name: string }).name) : "";
           if (n && step && !wrapping) step({ id: `${turn}:${c.id}`, text: `Using ${skillTitle(n)}`, done: true });
@@ -2356,11 +2426,11 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
 }
 
 /**
- * Work accounts Ask reads live and never saves from: an answer about a teammate's
+ * Work accounts Ask reads live and never saves from (every source that provides `work`): an answer about a teammate's
  * issues or PRs must leave nothing behind, and the owner's own work is counted by the work sync without Claude
  * (netlify/lib/connectors/work-sync.ts). ask-import.ts checks the same by the account's stored provider.
  */
-export const LIVE_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["linear", "github"]);
+export const LIVE_ONLY_PROVIDERS: ReadonlySet<string> = new Set(workSources().map((s) => s.id));
 
 /** The answer's cited account items, in citation order, with the account they came from: the app asks for them to be saved. */
 function importCandidates(sources: AnswerSource[], ev: Evidence): ImportCandidate[] {

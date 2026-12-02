@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { WatchMeta } from "../../lib/watch-meta";
-import { due, enrichRows, openLibraryMeta, playlistsByVideo, RECHECK_MS, tmdbMeta, traktMeta, traktPath, youtubeVideoMeta, type EnrichRow, type EnrichSources } from "./watch-enrich";
+import { due, enrichRows, playlistsByVideo, RECHECK_MS, traktMeta, traktPath, youtubeVideoMeta, type EnrichRow, type EnrichSources } from "./watch-enrich";
+import { tmdbMeta } from "../../sources/themoviedb/lookups";
+import { openLibraryMeta } from "../../sources/openlibrary/lookups";
 
 const NOW = new Date("2026-11-10T10:00:00.000Z");
 const row = (over: Partial<EnrichRow>): EnrichRow => ({ id: "1", kind: "video", title: "A title", author: "", url: "", sync: null, meta: null, ...over });
@@ -9,9 +11,8 @@ const row = (over: Partial<EnrichRow>): EnrichRow => ({ id: "1", kind: "video", 
 const none: EnrichSources = {
   youtubeVideos: async () => null,
   youtubeSaves: async () => [],
-  tmdb: async () => undefined,
+  about: async () => undefined,
   trakt: async () => undefined,
-  openLibrary: async () => [],
 };
 
 async function run(rows: EnrichRow[], sources: Partial<EnrichSources>) {
@@ -27,11 +28,7 @@ test("what each source's reply says", () => {
     genres: ["Electronic"],
     music: true,
   });
-  assert.deepEqual(tmdbMeta({ genres: [{ name: "Comedy" }, { name: "Family" }], runtime: 97, release_date: "2003-11-07", keywords: { keywords: [{ name: "christmas" }, { name: "elf" }] } }), { year: 2003, minutes: 97, genres: ["Comedy", "Family"], themes: ["christmas"] });
-  assert.deepEqual(tmdbMeta({ genres: [{ name: "Drama" }], episode_run_time: [58], first_air_date: "2022-02-18", keywords: { results: [{ name: "office" }] } }), { year: 2022, minutes: 58, genres: ["Drama"] });
   assert.deepEqual(traktMeta({ year: 2021, runtime: 155, genres: ["science-fiction", "adventure"] }), { year: 2021, minutes: 155, genres: ["Science fiction", "Adventure"] });
-  assert.deepEqual(openLibraryMeta([{ title: "A Summary of The Wager" }, { title: "The Wager: A Tale of Shipwreck, Mutiny and Murder", first_publish_year: 2023, number_of_pages_median: 352, subject: ["History", "Shipwrecks"] }], "The Wager"), { year: 2023, pages: 352, genres: ["History"] });
-  assert.equal(openLibraryMeta([{ title: "Something else" }], "The Wager"), null);
 });
 
 test("traktPath comes from a source key or the link, and nothing else", () => {
@@ -89,17 +86,17 @@ test("no YouTube account, or a failed request: playlists land and the video stay
   }
 });
 
-test("films ask TMDB with the year a source knew, then Trakt, and books ask Open Library", async () => {
+test("films ask the metadata sources with the year a source knew, then Trakt, and books ask them too", async () => {
   const tmdbAsked: unknown[] = [];
   const withKey = await run([row({ id: "f", kind: "film", title: "Elf", sync: JSON.stringify({ keys: [], year: 2003 }) }), row({ id: "t", kind: "tv", title: "Nothing known" })], {
-    tmdb: async (kind, title, year) => {
+    about: async ({ kind, title, year }) => {
       tmdbAsked.push([kind, title, year]);
-      return title === "Elf" ? { genres: [{ name: "Comedy" }], runtime: 97, release_date: "2003-11-07", keywords: { keywords: [{ name: "christmas" }] } } : null;
+      return title === "Elf" ? tmdbMeta({ genres: [{ name: "Comedy" }], runtime: 97, release_date: "2003-11-07", keywords: { keywords: [{ name: "christmas" }] } }) : null;
     },
   });
   assert.deepEqual(tmdbAsked, [
-    ["movie", "Elf", 2003],
-    ["tv", "Nothing known", undefined],
+    ["film", "Elf", 2003],
+    ["show", "Nothing known", undefined],
   ]);
   assert.deepEqual(withKey.written.get("f"), { year: 2003, minutes: 97, genres: ["Comedy"], themes: ["christmas"], checked: NOW.toISOString() });
   assert.deepEqual(withKey.written.get("t"), { checked: NOW.toISOString() });
@@ -110,7 +107,7 @@ test("films ask TMDB with the year a source knew, then Trakt, and books ask Open
       traktAsked.push(path);
       return { year: 2021, runtime: 155, genres: ["science-fiction"] };
     },
-    openLibrary: async () => [{ title: "The Wager", first_publish_year: 2023, number_of_pages_median: 352, subject: ["History"] }],
+    about: async (q) => (q.kind === "book" ? openLibraryMeta([{ title: "The Wager", first_publish_year: 2023, number_of_pages_median: 352, subject: ["History"] }], q.title) : undefined),
   });
   assert.deepEqual(traktAsked, ["/movies/dune-2021"]);
   assert.deepEqual(noKey.written.get("f"), { year: 2021, minutes: 155, genres: ["Science fiction"], checked: NOW.toISOString() });
@@ -120,7 +117,7 @@ test("films ask TMDB with the year a source knew, then Trakt, and books ask Open
 
 test("a lookup that can't be reached leaves the item due; kinds with no source are just marked", async () => {
   const { written } = await run([row({ id: "b", kind: "book", title: "The Wager" }), row({ id: "a", kind: "article", title: "An essay" })], {
-    openLibrary: async () => Promise.reject(new Error("timeout")),
+    about: async () => Promise.reject(new Error("timeout")),
   });
   assert.deepEqual([...written], [["a", { checked: NOW.toISOString() }]]);
 });

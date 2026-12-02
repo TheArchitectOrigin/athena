@@ -1,0 +1,2 @@
+// A ring that closes on a tick, on Loop's deep teal.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#24646b"/><path d="M33.2 18.6A11 11 0 1 0 35 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M18.5 24.2l3.8 3.8 7.2-7.6" fill="none" stroke="#9fe3c8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

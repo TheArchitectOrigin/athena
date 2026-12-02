@@ -33,6 +33,7 @@ import { priorityMark } from "../components/todo-props";
 import { dueLabel } from "../components/loop-row";
 import { loadGrocery, onRecipesElsewhere, type GroceryList } from "../db/recipes";
 import "../styles/todo-detail.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export interface LoopsContext {
   go: (view: ViewId) => void;
@@ -150,7 +151,7 @@ export function renderLoops(ctx: LoopsContext): { el: HTMLElement; destroy: () =
     const chips: HTMLElement[] = [];
     if (parsed?.due_on) {
       const d = dueLabel(parsed.due_on);
-      const when = d.tone === "soon" ? d.text : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${parsed.due_on}T12:00:00Z`));
+      const when = d.tone === "soon" ? d.text : new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${parsed.due_on}T12:00:00Z`));
       chips.push(h("span", { class: "quick-found__chip" }, icons.calendar(), when));
     }
     if (parsed?.priority) chips.push(h("span", { class: "quick-found__chip", "data-priority": String(parsed.priority) }, priorityMark(parsed.priority), PRIORITY_LABEL[parsed.priority]));

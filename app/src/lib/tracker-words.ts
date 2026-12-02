@@ -18,6 +18,7 @@
  */
 import { TRACKER_LIMITS, type Tracker, type TrackerChecker, type TrackerDirection, type TrackerKind, type TrackerPoint, type TrackerSummary, type TrackerTarget, type TrackerView } from "../../../lib/tracker-types";
 import { clockTime, uses12Hour } from "./clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const DAY_MS = 86_400_000;
 
@@ -104,7 +105,7 @@ const daysBetween = (iso: string, now: Date) => Math.round((startOfDay(now) - st
 /** "3 Nov", or "3 Nov 2025" in another year. */
 export function shortDay(iso: string, now = new Date()): string {
   const t = new Date(iso);
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(t.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(t);
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short", ...(t.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(t);
 }
 
 /** "today", "yesterday", "Tuesday", "3 Nov": for "since …". */
@@ -112,7 +113,7 @@ export function sinceWords(iso: string, now = new Date(), hour12 = uses12Hour())
   const days = daysBetween(iso, now);
   if (days <= 0) return clockTime(iso, { hour12 });
   if (days === 1) return "yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(Date.parse(iso));
+  if (days < 7) return new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(Date.parse(iso));
   return shortDay(iso, now);
 }
 
@@ -121,7 +122,7 @@ export function onDayWords(iso: string, now = new Date()): string {
   const days = daysBetween(iso, now);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
-  return `on ${days < 7 ? new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(Date.parse(iso)) : shortDay(iso, now)}`;
+  return `on ${days < 7 ? new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(Date.parse(iso)) : shortDay(iso, now)}`;
 }
 
 /** "Today", "Yesterday", "Tue 11 Nov", "3 Oct": a row in the list of checks. */
@@ -129,7 +130,7 @@ export function rowDay(iso: string, now = new Date()): string {
   const days = daysBetween(iso, now);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(iso));
+  if (days < 7) return new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short" }).format(Date.parse(iso));
   return shortDay(iso, now);
 }
 

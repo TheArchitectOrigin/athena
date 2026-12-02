@@ -8,14 +8,14 @@ import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { canMove, classifyTool, CREATE_TOOL, EVENTS_SWITCH, MOVE_MARKER, presetFor, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
 import { ledger } from "../../../lib/calendar-creates";
-import { directTools, openGoogle } from "./google-direct";
-import { GoogleSession, isCreateInsert, isCreatedDelete, isMovePatch, retryWaits } from "./google-api";
-import { microsoftTools, openMicrosoft } from "./microsoft-direct";
-import { allowedWrite, GraphSession, graphRetryWaits, isCreatePost, isCreatedDelete as isGraphDelete, isDraftCreate } from "./microsoft-graph";
-import { icloudTools } from "./icloud-direct";
-import { ICLOUD_CALENDAR_TOOLS, type IcloudCalendarContext } from "./icloud-calendar";
-import { DavSession, davRetryWaits } from "./icloud-dav";
-import { isNewEventIcs, newEventIcs } from "./icloud-create";
+import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
+import { GoogleSession, isCreateInsert, isCreatedDelete, isMovePatch, retryWaits } from "../../../sources/_shared/google/rest";
+import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
+import { allowedWrite, GraphSession, graphRetryWaits, isCreatePost, isCreatedDelete as isGraphDelete, isDraftCreate } from "../../../sources/_shared/microsoft/graph";
+import { icloudTools } from "../../../sources/_shared/apple/adapter";
+import { ICLOUD_CALENDAR_TOOLS, type IcloudCalendarContext } from "../../../sources/_shared/apple/calendar";
+import { DavSession, davRetryWaits } from "../../../sources/_shared/apple/dav";
+import { isNewEventIcs, newEventIcs } from "../../../sources/_shared/apple/create";
 import { readCreateArgs } from "./calendar-create";
 import { callTool, type OpenConnector } from "./mcp-client";
 
@@ -114,8 +114,8 @@ test("one switch, the old marker: an account that could move events can now add 
 
 test("callTool refuses create_event and its undo without the switch, and on an MCP server, before anything is sent", async () => {
   const open: OpenConnector = { connector: account("google-calendar"), direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-  await assert.rejects(callTool(open, CREATE_TOOL, ARGS), /Let Athena add and update events.*isn't on/);
-  await assert.rejects(callTool(open, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /isn't on/);
+  await assert.rejects(callTool(open, CREATE_TOOL, ARGS), /Let Athena add and update events.*is Off/);
+  await assert.rejects(callTool(open, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /is Off/);
   const mcp = { connector: account("google-calendar", true), client: {} as never, close: async () => undefined } as unknown as OpenConnector;
   await assert.rejects(callTool(mcp, CREATE_TOOL, ARGS), /can't change events through/);
   await assert.rejects(callTool(mcp, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /can't change events through/);

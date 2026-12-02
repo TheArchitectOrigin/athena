@@ -8,108 +8,70 @@
  * is asked on a later load. An artist neither source knew is asked again
  * after a month.
  *
- *  - Spotify first, when a Spotify account is connected: one search for
- *    the artist by name (`/search?type=artist`), whose artists carry their
- *    genres. Only an exact name match counts. Spotify has been listing
- *    fewer genres since 2025, so an answer with none falls through.
- *  - MusicBrainz otherwise (no key, no account): one search, whose artists
- *    carry their community tags with vote counts, strongest kept first.
- *    MusicBrainz asks for one request a second and a User-Agent naming the
- *    app (safeFetch sends one), so its lookups are spaced.
+ *  - A connected account's own catalogue first, from a source whose server
+ *    has a `genres` lookup (Spotify's: sources/spotify/genres.ts). An
+ *    answer with no genres falls through.
+ *  - The sources with the genres capability otherwise (lib/capabilities/genres.ts:
+ *    no key, no account; MusicBrainz's community tags), lowest order first,
+ *    each spaced by the gap its manifest asks for.
  *
  * Only the artist's name is sent: a performer, not one of the owner's
  * contacts (docs: security/outside-services). Never throws.
  */
-import { ArtFetchError, safeFetch } from "../../lib/art";
+import { ArtFetchError, lookupKit, lookups } from "../../lib/art";
+import { SOURCE_MANIFESTS } from "../../sources/index";
 import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
+import type { GenreLookup } from "./sources";
 import { artistKey } from "../../lib/genre-mix";
 import { due, loadGenreBook, saveGenres, type ArtistGenres, type GenreBook } from "../../lib/music-genre-store";
 
 /** Artists looked up per run. */
 const ARTISTS_PER_RUN = 12;
 const DEFAULT_BUDGET_MS = 8_000;
-/** MusicBrainz's rate: one request a second, with a little room. */
-export const MUSICBRAINZ_GAP_MS = 1_100;
-
-// ---------- What each source's reply says (pure) ----------
-
-export interface SpotifyArtist {
-  name?: string;
-  genres?: string[];
-}
-
-/** The genres of the artist whose name matches exactly; null when none does. */
-export function spotifyGenres(items: SpotifyArtist[] | undefined, name: string): string[] | null {
-  const key = artistKey(name);
-  const hit = (items ?? []).find((a) => typeof a.name === "string" && artistKey(a.name) === key);
-  if (!hit) return null;
-  return (hit.genres ?? []).filter((g): g is string => typeof g === "string" && g.trim() !== "").map((g) => g.trim().toLowerCase());
-}
-
-export interface MbArtist {
-  name?: string;
-  score?: number;
-  aliases?: Array<{ name?: string }>;
-  tags?: Array<{ name?: string; count?: number }>;
-}
-
-/** The best-scoring artist whose name (or an alias) matches; its tags with votes, most voted first. Null when none matches. */
-export function musicbrainzGenres(artists: MbArtist[] | undefined, name: string): string[] | null {
-  const key = artistKey(name);
-  const named = (a: MbArtist) => [a.name, ...(a.aliases ?? []).map((x) => x.name)].some((n) => typeof n === "string" && artistKey(n) === key);
-  const hit = (artists ?? []).filter((a) => (a.score ?? 0) >= 80 && named(a)).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
-  if (!hit) return null;
-  return (hit.tags ?? [])
-    .filter((t): t is { name: string; count?: number } => typeof t.name === "string" && t.name.trim() !== "" && (t.count ?? 0) > 0)
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
-    .slice(0, 10)
-    .map((t) => t.name.trim().toLowerCase());
-}
-
-/** A Lucene phrase for MusicBrainz's search: quotes and backslashes escaped. */
-export function mbPhrase(name: string): string {
-  return `"${name.replace(/[\\"]/g, (c) => `\\${c}`)}"`;
-}
+/** The longest gap a genres source asks for between two requests (its manifest's capabilities.genres.gapMs). */
+export const lookupGap = (): number => Math.max(0, ...SOURCE_MANIFESTS.map((m) => m.capabilities.genres?.gapMs ?? 0));
 
 // ---------- The sources (swapped in tests) ----------
 
 export interface GenreSources {
-  /** Spotify's genres for an artist; null when it has no such artist; undefined when no Spotify account is connected. */
-  spotify(name: string): Promise<string[] | null | undefined>;
-  /** MusicBrainz's tags for an artist; null when it has no such artist. */
-  musicbrainz(name: string): Promise<string[] | null>;
+  /**
+   * A connected account's genres for an artist, and the source that answered: genres null when it has no such artist.
+   * Undefined when no account with a genre lookup is connected.
+   */
+  account(name: string): Promise<{ from: string; genres: string[] | null } | undefined>;
+  /**
+   * The genres sources' answer for an artist: the first with genres, and which it was. Genres null when none had the
+   * artist (or there's none to ask). Throws when one can't be reached.
+   */
+  lookup(name: string): Promise<{ from?: string; genres: string[] | null }>;
   wait(ms: number): Promise<void>;
 }
 
-const json = async <T>(url: string): Promise<T> => JSON.parse((await safeFetch(url, { accept: "json", maxBytes: 512 * 1024 })).toString("utf8")) as T;
-
 function liveSources(): GenreSources {
   // Opened once a run, on the first artist: most loads have nothing to ask.
-  let spotify: Promise<((path: string, params?: Record<string, string | number | undefined>) => Promise<unknown>) | null> | null = null;
-  const spotifyGet = () =>
-    (spotify ??= (async () => {
-      const found = (await listConnectors()).find((c) => c.provider === "spotify" && c.status === "connected");
+  let opened: Promise<{ from: string; ask: (name: string) => Promise<string[] | null> } | null> | null = null;
+  const open = () =>
+    (opened ??= (async () => {
+      const { SOURCE_SERVERS } = await import("../../sources/server");
+      const lookups = new Map<string, GenreLookup>(SOURCE_SERVERS.flatMap((s) => (s.genres ? [[s.id, s.genres] as [string, GenreLookup]] : [])));
+      const found = (await listConnectors()).find((c) => lookups.has(c.provider) && c.status === "connected");
       if (!found) return null;
       const account = await getConnectorWithSecrets(found.id);
       if (!account?.secrets.tokens) return null;
-      const { spotifyGet: make } = await import("./connectors/spotify-direct");
-      return make(account.connector, account.secrets);
+      return { from: found.provider, ask: lookups.get(found.provider)!.open(account.connector, account.secrets) };
     })().catch(() => null));
   return {
-    async spotify(name) {
-      const get = await spotifyGet();
-      if (!get) return undefined;
-      const r = (await get("/search", { q: `artist:${name}`, type: "artist", limit: 10 })) as { artists?: { items?: SpotifyArtist[] } };
-      return spotifyGenres(r?.artists?.items, name);
+    async account(name) {
+      const a = await open();
+      if (!a) return undefined;
+      return { from: a.from, genres: await a.ask(name) };
     },
-    async musicbrainz(name) {
-      const u = new URL("https://musicbrainz.org/ws/2/artist");
-      u.searchParams.set("query", `artist:${mbPhrase(name)}`);
-      u.searchParams.set("limit", "5");
-      u.searchParams.set("fmt", "json");
-      // safeFetch names the app in its User-Agent, as MusicBrainz asks.
-      const r = await json<{ artists?: MbArtist[] }>(u.toString());
-      return musicbrainzGenres(r.artists, name);
+    async lookup(name) {
+      for (const l of await lookups("genres")) {
+        const genres = await l.implementation.artist(name, lookupKit(l.id));
+        if (genres?.length) return { from: l.id, genres };
+      }
+      return { genres: null };
     },
     wait: (ms) => new Promise((res) => setTimeout(res, ms)),
   };
@@ -145,42 +107,43 @@ export async function learnGenres(names: string[], book: GenreBook, opts: { sour
   });
   const run: GenreRun = { due: todo.length, looked: 0, learned: 0 };
   const learned: GenreBook = {};
-  let spotifyOn = true;
-  let lastMb = 0;
+  let accountOn = true;
+  let lastAsked = 0;
+  const gap = lookupGap();
   for (const name of todo.slice(0, opts.most ?? ARTISTS_PER_RUN)) {
     if (Date.now() >= deadline) break;
     let genres: string[] | null = null;
     let from: ArtistGenres["from"];
     let reached = false;
-    if (spotifyOn) {
+    if (accountOn) {
       try {
-        const s = await src.spotify(name);
-        if (s === undefined) spotifyOn = false;
+        const a = await src.account(name);
+        if (a === undefined) accountOn = false;
         else {
           reached = true;
-          if (s?.length) {
-            genres = s;
-            from = "spotify";
+          if (a.genres?.length) {
+            genres = a.genres;
+            from = a.from;
           }
         }
       } catch {
-        // Signed out, or limited just now: MusicBrainz for the rest of this run.
-        spotifyOn = false;
+        // Signed out, or limited just now: the genres sources for the rest of this run.
+        accountOn = false;
       }
     }
     if (!genres) {
-      const wait = lastMb + MUSICBRAINZ_GAP_MS - Date.now();
-      if (lastMb && wait > 0) {
+      const wait = lastAsked + gap - Date.now();
+      if (lastAsked && wait > 0) {
         if (Date.now() + wait >= deadline) break;
         await src.wait(wait);
       }
-      lastMb = Date.now();
+      lastAsked = Date.now();
       try {
-        const m = await src.musicbrainz(name);
+        const m = await src.lookup(name);
         reached = true;
-        if (m?.length) {
-          genres = m;
-          from = "musicbrainz";
+        if (m.genres?.length) {
+          genres = m.genres;
+          from = m.from;
         }
       } catch (error) {
         if (answeredNo(error)) reached = true;

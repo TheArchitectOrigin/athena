@@ -104,7 +104,7 @@ test("spending: opened with the card's values it shows them, and Add saves what'
   assert.equal((added as { id: string } | null)?.id, "p1");
 });
 
-test("spending: opened without values it's empty, in pounds, and sends no currency", async () => {
+test("spending: opened without values it's empty, in pounds unless told otherwise, and says its currency", async () => {
   reset();
   answer = (_p, _m, b) => ({ id: "p2", time: "12:00", currency: "GBP", ...(b as object) });
   openSpendingSheet(() => undefined);
@@ -117,7 +117,24 @@ test("spending: opened without values it's empty, in pounds, and sends no curren
   s.title().value = "Market";
   s.field("Amount in pounds").value = "4.50";
   await s.submit();
-  assert.deepEqual(sent.at(-1)?.body, { merchant: "Market", amount: 450, category: "general", date: localToday() });
+  assert.deepEqual(sent.at(-1)?.body, { merchant: "Market", amount: 450, category: "general", date: localToday(), currency: "GBP" });
+});
+
+test("spending: the sign picks the currency, and yen are typed with no decimals", async () => {
+  reset();
+  answer = (_p, _m, b) => ({ id: "p3", time: "12:00", ...(b as object) });
+  openSpendingSheet(() => undefined, { currency: "EUR" });
+  const s = sheet();
+  assert.equal(s.el.querySelector(".manual-amount__sign")?.textContent, "€");
+  const pick = s.el.querySelector<HTMLSelectElement>(".manual-amount__pick")!;
+  assert.equal(pick.value, "EUR");
+  pick.value = "JPY";
+  pick.dispatchEvent(new window.Event("change") as unknown as Event);
+  assert.equal(s.el.querySelector(".manual-amount__sign")?.textContent, "JP¥");
+  s.title().value = "Ramen";
+  s.field("Amount in JPY").value = "1,200";
+  await s.submit();
+  assert.deepEqual(sent.at(-1)?.body, { merchant: "Ramen", amount: 1200, category: "general", date: localToday(), currency: "JPY" });
 });
 
 test("health: the card's figures are laid over the day's typed ones, and Save keeps both", async () => {

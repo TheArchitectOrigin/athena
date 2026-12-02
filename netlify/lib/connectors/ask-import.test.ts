@@ -103,7 +103,7 @@ test("Item ids from links, as collections file them", () => {
   assert.equal(itemIdFrom("google-calendar", `https://www.google.com/calendar/event?eid=${eid}`), "evt123abc");
   assert.equal(itemIdFrom("granola", "https://notes.granola.ai/d/0f7f1c2e-1111-4222-8333-944455556666"), "0f7f1c2e-1111-4222-8333-944455556666");
   assert.equal(itemIdFrom("linear", "https://linear.app/acme/issue/ENG-42/fix-it"), "ENG-42");
-  assert.equal(itemIdFrom("trakt", "https://trakt.tv/movies/past-lives-2023"), null);
+  assert.equal(itemIdFrom("trakt", "https://trakt.tv/movies/second-harbour-2023"), null);
 });
 
 test("A trip's bookings are one receipt line; its Undo archives them, then the trip when this started it", () => {
@@ -129,8 +129,8 @@ test("A trip's bookings are one receipt line; its Undo archives them, then the t
 
 test("A day entry from a Life log item gets an Undo that hides that import's entries", () => {
   const importId = "22222222-0000-4000-8000-000000000002";
-  const lines = receiptItems({ source: "life-log-trakt", writes: [{ kind: "day", id: "2025-01-16", title: "Past Lives" }], review: 0, updated: 0 }, "Trakt", importId);
-  assert.deepEqual(lines, [{ kind: "day", title: "Past Lives", href: "#/days/2025-01-16", from: "Trakt", undo: [{ op: "archive_day_import", run_id: importId }] }]);
+  const lines = receiptItems({ source: "life-log-trakt", writes: [{ kind: "day", id: "2025-01-16", title: "Second Harbour" }], review: 0, updated: 0 }, "Trakt", importId);
+  assert.deepEqual(lines, [{ kind: "day", title: "Second Harbour", href: "#/days/2025-01-16", from: "Trakt", undo: [{ op: "archive_day_import", run_id: importId }] }]);
 });
 
 test("Linear and GitHub are read live only: nothing cited from them is saved, whatever the app says the account is", async () => {

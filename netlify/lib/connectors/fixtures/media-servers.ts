@@ -44,7 +44,7 @@ const ep = (historyKey: number, title: string, season: number, index: number, vi
   parentKey: "/library/metadata/500",
   grandparentKey: "/library/metadata/499",
   title,
-  grandparentTitle: "Slow Horses",
+  grandparentTitle: "Grey Station",
   type: "episode",
   index,
   parentIndex: season,
@@ -57,12 +57,12 @@ const ep = (historyKey: number, title: string, season: number, index: number, vi
 /** The server owner's plays, newest first (what accountID=1&sort=viewedAt:desc returns), plus one by someone else. */
 export const PLEX_HISTORY = [
   // 6 Nov 2026 22:10 GMT
-  { historyKey: "/status/sessions/history/90", key: "/library/metadata/7001", ratingKey: "7001", librarySectionID: "1", title: "Paddington in Peru", type: "movie", originallyAvailableAt: "2024-11-08", viewedAt: 1794003000, accountID: 1, deviceID: 3 },
-  ep(89, "Hello Goodbye", 4, 2, 1793996400), // 6 Nov 20:20
-  ep(88, "Identity Theft", 4, 1, 1793993400), // 6 Nov 19:30
+  { historyKey: "/status/sessions/history/90", key: "/library/metadata/7001", ratingKey: "7001", librarySectionID: "1", title: "Bramble in the Hills", type: "movie", originallyAvailableAt: "2024-11-08", viewedAt: 1794003000, accountID: 1, deviceID: 3 },
+  ep(89, "Dead Drop", 4, 2, 1793996400), // 6 Nov 20:20
+  ep(88, "Paper Trail", 4, 1, 1793993400), // 6 Nov 19:30
   ep(87, "Episode watched by a guest", 4, 3, 1793990000, 7),
   // 5 Nov 2026 21:00 GMT
-  { historyKey: "/status/sessions/history/86", key: "/library/metadata/7002", ratingKey: "7002", title: "Conclave", type: "movie", year: 2024, viewedAt: 1793912400, accountID: 1, deviceID: 3 },
+  { historyKey: "/status/sessions/history/86", key: "/library/metadata/7002", ratingKey: "7002", title: "The Vestry", type: "movie", year: 2024, viewedAt: 1793912400, accountID: 1, deviceID: 3 },
   // A song: not a film or episode.
   { historyKey: "/status/sessions/history/85", ratingKey: "9001", title: "Halcyon", type: "track", viewedAt: 1793910000, accountID: 1 },
 ];
@@ -101,11 +101,11 @@ const jf = (Id: string, Name: string, Type: string, LastPlayedDate: string, extr
 
 /** jordan's played films and episodes, last played first. */
 export const JELLYFIN_PLAYED = [
-  jf("e-3", "The Long Night", "Episode", "2026-11-06T21:45:00.0000000Z", { SeriesName: "Shōgun", SeriesId: "s-shogun", SeasonId: "se-1", ParentIndexNumber: 1, IndexNumber: 3, ProductionYear: 2024 }),
-  jf("e-2", "Servants of Two Masters", "Episode", "2026-11-06T20:50:00.0000000Z", { SeriesName: "Shōgun", SeriesId: "s-shogun", SeasonId: "se-1", ParentIndexNumber: 1, IndexNumber: 2, ProductionYear: 2024 }),
-  jf("m-1", "Past Lives", "Movie", "2026-11-06T18:00:00.0000000Z", { ProductionYear: 2023, UserData: { PlayCount: 2, Played: true, LastPlayedDate: "2026-11-06T18:00:00.0000000Z" } }),
-  jf("m-2", "Heat", "Movie", "2026-11-04T21:00:00.0000000Z", { ProductionYear: 1995 }),
-  jf("m-3", "Arrival", "Movie", "2026-10-30T20:00:00.0000000Z", { ProductionYear: 2016 }),
+  jf("e-3", "The Long Watch", "Episode", "2026-11-06T21:45:00.0000000Z", { SeriesName: "Fūrin", SeriesId: "s-furin", SeasonId: "se-1", ParentIndexNumber: 1, IndexNumber: 3, ProductionYear: 2024 }),
+  jf("e-2", "The Ferry Road", "Episode", "2026-11-06T20:50:00.0000000Z", { SeriesName: "Fūrin", SeriesId: "s-furin", SeasonId: "se-1", ParentIndexNumber: 1, IndexNumber: 2, ProductionYear: 2024 }),
+  jf("m-1", "Second Harbour", "Movie", "2026-11-06T18:00:00.0000000Z", { ProductionYear: 2023, UserData: { PlayCount: 2, Played: true, LastPlayedDate: "2026-11-06T18:00:00.0000000Z" } }),
+  jf("m-2", "Ember", "Movie", "2026-11-04T21:00:00.0000000Z", { ProductionYear: 1995 }),
+  jf("m-3", "Lowfield", "Movie", "2026-10-30T20:00:00.0000000Z", { ProductionYear: 2016 }),
 ];
 
 /** Jellyfin's /Items as the server answers it: StartIndex and Limit over the played list. */

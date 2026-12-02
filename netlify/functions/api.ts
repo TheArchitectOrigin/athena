@@ -52,10 +52,11 @@
  * /api/voice/* is served by this same handler, but enters through
  * netlify/functions/voice.ts so those paths can carry a per-IP rate limit
  * (every call spends AI Gateway credits) without limiting sync. /api/talk/*
- * (Talk's listening tokens and speech, spending the owner's ElevenLabs
- * credits) enters through the Netlify Server (netlify/server/), which
- * rate-limits it in code and calls this handler; /api/elevenlabs is the
- * connection itself (netlify/lib/voice/routes.ts).
+ * (Talk's listening tokens and speech, spending the owner's credits with the
+ * voice sources) enters through the Netlify Server (netlify/server/), which
+ * rate-limits it in code and calls this handler. /api/services and
+ * /api/sources/:id/settings are which source does each service and what each
+ * is set up with (netlify/lib/source-settings.ts).
  *
  * Content is encrypted at rest (docs: security/encryption): lib/db.ts seals and opens
  * it, so responses carry plaintext over HTTPS as before. GET /api/encryption
@@ -65,7 +66,7 @@
 import { isMoodStyle, loadMoodStyle, MOOD_STYLES, saveMoodStyle } from "../../lib/day-prefs";
 import { whatAthenaKnows } from "../../lib/knows";
 import { loadAskMoney, saveAskMoney } from "../../lib/money";
-import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "../../lib/profile";
+import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, loadOwnerRegion, primeOwnerRegion, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "../../lib/profile";
 import type { Config, Context } from "@netlify/functions";
 import { authorized, checkBearer, credentialOf, signedInAs } from "../lib/mcp/bearer";
 import { corsOrigin, siteOrigin, siteOrigins } from "../lib/site-origin";
@@ -89,8 +90,9 @@ import { handleSpendRoutes } from "../lib/spend-routes";
 import { BudgetReached, BudgetUnchecked, replyIfBudget, spendScope, takeRunAnyway, withSpendScope } from "../../lib/spend";
 import { handleTravelRoutes } from "../lib/travel-day-routes";
 import { handleCarRoutes } from "../lib/car-routes";
-import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "../../lib/voice";
-import { handleElevenLabsRoutes, handleTalkRoutes, transcribeDictation } from "../lib/voice/routes";
+import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "../../lib/capabilities/voice";
+import { handleTalkRoutes, transcribeDictation } from "../lib/voice/routes";
+import { handleSourceSettingsRoutes } from "../lib/source-settings";
 import { applyUndo, runCapture, runPlanTool } from "../../lib/assistant";
 import { goPlan, undoPlan } from "../../lib/ask-plans";
 import { logChanges, undoActivity } from "../../lib/ask-activity";
@@ -118,7 +120,7 @@ import { schedulingPort } from "../lib/connectors/calendar-scheduling";
 import { handleSchedulingRoutes } from "../lib/scheduling/routes";
 import { handleNudgeRoutes } from "../lib/proactive/routes";
 import { aiConfigured, RateLimited } from "../../lib/ai";
-import { DRAFT_CHANNELS, draftMessage, saveDraft, type DraftChannel } from "../../lib/drafts";
+import { draftMessage, saveDraft, type DraftChannel } from "../../lib/drafts";
 import { API_KEY_SCOPES, createApiKey, listApiKeys, removeApiKey, removeOwnApiKey, type ApiKeyScope } from "../../lib/api-keys";
 import { listNoteVersions, restoreNoteVersion } from "../../lib/note-versions";
 import { handleHealthDay, handleHealthDays, handleHealthManual, handleHealthSeries, handleHealthSources, handleHealthStatus } from "../lib/health/routes";
@@ -136,7 +138,7 @@ import { saveItem, type SaveRequest } from "../../lib/saved";
 import { captureIsLink, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "../../lib/saved-rules";
 import { getLinkChoices, setLinkChoice } from "../../lib/note-link-choices";
 import { handleDaysRoutes } from "../lib/days/routes";
-import { handleImportRoutes } from "../lib/days/import-routes";
+import { handleImportRoute } from "../lib/days/import-route";
 import { handlePatternsRoutes } from "../lib/patterns/routes";
 import { handleArtRoutes } from "../lib/days-art/routes";
 import { readingArt } from "../../lib/art";
@@ -144,7 +146,8 @@ import { entriesInRange } from "../../lib/days";
 import { zonedToday } from "../../lib/dates";
 import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "../../lib/watch-stats";
 import { mailPort } from "../lib/connectors/gmail-drafts";
-import { slackPort } from "../lib/connectors/slack-drafts";
+import { chatPorts } from "../lib/connectors/chat-ports";
+import { chatSources, readChannel } from "../../lib/capabilities/chat";
 import { loadDraftChannels, saveDraftChannels } from "../../lib/draft-prefs";
 import { loadTagColours, saveTagColours } from "../../lib/tag-colours";
 import { loadThemePrefs, saveThemePrefs } from "../../lib/theme-prefs";
@@ -813,6 +816,8 @@ function assetInput(body: Record<string, unknown>): AssetInput {
     renews_on: nullableStr(body, "renews_on"),
     remind_days_before: numberArray(body.remind_days_before),
     notes: str(body, "notes"),
+    // The renewal's own Due soon switch (Life admin's form). source_id is never taken from a caller.
+    notify: typeof body.notify === "boolean" ? body.notify : undefined,
   };
 }
 
@@ -981,6 +986,7 @@ async function handleIdentities(req: Request, url: URL, id: string | undefined):
     const identity = await addIdentity({
       person_id: str(body, "person_id") ?? "",
       kind: str(body, "kind") as IdentityKind,
+      source: str(body, "source") ?? null,
       value: str(body, "value") ?? "",
     });
     return json(req, identity, 201);
@@ -1040,7 +1046,9 @@ async function handlePersonExtras(req: Request, id: string, action: string): Pro
 async function handleResolvePerson(req: Request, url: URL): Promise<Response> {
   if (req.method !== "GET") return errorResponse(req, 405, "Method not allowed");
   const get = (k: string) => url.searchParams.get(k) ?? undefined;
-  return json(req, { matches: await resolvePerson({ email: get("email"), phone: get("phone"), slack: get("slack"), name: get("name") }) });
+  // A chat handle is asked for by its service's storage key: ?<key>=handle.
+  const chat = chatSources().find((c) => get(c.key)?.trim());
+  return json(req, { matches: await resolvePerson({ email: get("email"), phone: get("phone"), name: get("name"), chat: chat && { source: chat.key, handle: get(chat.key)! } }) });
 }
 
 async function handleSuggestions(req: Request, url: URL, id: string | undefined, action: string | undefined): Promise<Response> {
@@ -1231,7 +1239,8 @@ async function handlePushSettings(req: Request): Promise<Response> {
 // ---------- settings ----------
 
 /**
- * GET → { timezone, mood_style, draft_channels, theme, tag_colours }. PUT
+ * GET → { timezone, region, mood_style, draft_channels, theme, tag_colours }: region is the owner's Region answer as
+ * read (lib/region.ts), or null. PUT
  * { timezone?, mood_style?, draft_channels?, theme?, tag_colours? }: the zone
  * the owner's device is in, the Days mood style (lib/day-prefs.ts), the
  * messaging apps they use for drafts (lib/draft-prefs.ts), the chosen theme
@@ -1241,8 +1250,8 @@ async function handlePushSettings(req: Request): Promise<Response> {
  */
 async function handleSettings(req: Request): Promise<Response> {
   if (req.method === "GET") {
-    const [timezone, mood_style, draft_channels, theme, tag_colours] = await Promise.all([getOwnerTimeZone(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs(), loadTagColours().catch(() => undefined)]);
-    return json(req, { timezone, mood_style, draft_channels, theme, ...(tag_colours ? { tag_colours } : {}) });
+    const [timezone, region, mood_style, draft_channels, theme, tag_colours] = await Promise.all([getOwnerTimeZone(), loadOwnerRegion(), loadMoodStyle(), loadDraftChannels(), loadThemePrefs(), loadTagColours().catch(() => undefined)]);
+    return json(req, { timezone, region, mood_style, draft_channels, theme, ...(tag_colours ? { tag_colours } : {}) });
   }
   if (req.method !== "PUT") return errorResponse(req, 405, "Method not allowed");
   const body = await parseJsonBody(req);
@@ -1541,12 +1550,12 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   }
   if (action === "plan") {
     // Go: the plan's ticked steps, in order, each with its receipt (lib/ask-plans.ts). Nothing was written before this.
-    const run = (tool: string, input: unknown) => runPlanTool(tool, input, { gmail: mailPort, slack: slackPort, ...ports });
+    const run = (tool: string, input: unknown) => runPlanTool(tool, input, { gmail: mailPort, chat: chatPorts, ...ports });
     // A plan a flow's run waits on goes through the run's own Go, as on the run page: a draft is
     // kept as that run's change, and the run carries on now.
     // The owner's answer to a plan that stopped for an account (lib/ask-plans.ts goPlan) carries on from that step.
     const answering = body?.account !== undefined;
-    const viaFlow = answering ? null : await goWaitingFlowPlan(body?.id, body?.ticked, { ports: { gmail: mailPort, slack: slackPort, ...ports }, handOff: (id) => handOffFlowRun(siteOrigin(new URL(req.url).origin), id) });
+    const viaFlow = answering ? null : await goWaitingFlowPlan(body?.id, body?.ticked, { ports: { gmail: mailPort, chat: chatPorts, ...ports }, handOff: (id) => handOffFlowRun(siteOrigin(new URL(req.url).origin), id) });
     const went = viaFlow ?? (await goPlan(body?.id, body?.ticked, { run, log: logChanges, undo: (c) => applyUndo(c.undo, ports) }, answering ? { account: body!.account } : {}));
     // A stage of an assignment that waited on this plan moves on now, not at the next reminders pass (lib/assignment-run.ts).
     await sweepAssignments().catch((error) => console.warn("Athena assignments: sweep after an approval failed", error instanceof Error ? error.message : error));
@@ -1603,7 +1612,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   if (action === "draft") {
     if (!body) return errorResponse(req, 400, "Say what the message is for");
     const id = (k: string) => (typeof body[k] === "string" && UUID_RE.test(body[k] as string) ? (body[k] as string) : undefined);
-    const channelOf = (v: unknown) => (DRAFT_CHANNELS as readonly unknown[]).includes(v) ? (v as DraftChannel) : undefined;
+    const channelOf = (v: unknown): DraftChannel | undefined => readChannel(v) ?? undefined;
     const previous = body.previous as { subject?: unknown; body?: unknown; channel?: unknown } | undefined;
     try {
       return json(
@@ -1621,7 +1630,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
                 ? { subject: previous.subject.slice(0, 300), body: previous.body.slice(0, 20_000), channel: channelOf(previous.channel) }
                 : undefined,
           },
-          { mail: mailPort, slack: slackPort },
+          { mail: mailPort, chat: chatPorts },
         ),
       );
     } catch (error) {
@@ -1646,7 +1655,7 @@ async function handleAssistant(req: Request, action: string | undefined): Promis
   const thread_id = typeof body?.thread_id === "string" && UUID_RE.test(body.thread_id) ? body.thread_id : null;
   // Ask's train_status checks for a key without waiting (live-travel.ts liveTravelConfigured): read the stored ones first.
   await primeTravelKeys();
-  const deps = { sources: answerSources, gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };
+  const deps = { sources: answerSources, gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort };
   // A model for this message only: checked like a choice (agreement, listed, can think), never stored.
   let model: Awaited<ReturnType<typeof messageModel>>;
   try {
@@ -1729,7 +1738,7 @@ async function handleCapture(req: Request, url: URL, captureOnly: boolean): Prom
   };
   if (!aiConfigured()) return keep("Athena's assistant isn't set up.");
   try {
-    // A capture key files only: no mail, Slack or calendar port, and the reply is a fixed line
+    // A capture key files only: no mail, chat or calendar port, and the reply is a fixed line
     // built by code (lib/assistant.ts captureConfirmation), with the kind and id of what was made. Never model text.
     const answer = await runCapture(text);
     if (!answer.text) return keep("");
@@ -1836,6 +1845,8 @@ export default async (req: Request, _context: Context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders(req) });
   }
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
 
   // Health check is intentionally unauthenticated so the PWA can detect
   // connectivity before it has a token to send.
@@ -1927,11 +1938,14 @@ export default async (req: Request, _context: Context) => {
       if (handled) return handled;
     }
 
+    // File imports, one route for every source with an importer (netlify/lib/days/import-route.ts).
+    if (first === "import") {
+      const imported = await handleImportRoute(req, url, segments, (d, s) => json(req, d, s));
+      if (imported) return imported;
+    }
+
     // Days: entries, the line, mood, journal and photos, health and places joined (netlify/lib/days/routes.ts).
     if (first === "days") {
-      // Backfill imports from other apps' files (netlify/lib/days/import-routes.ts).
-      const imported = await handleImportRoutes(req, segments, (d, s) => json(req, d, s));
-      if (imported) return imported;
       const handled = await handleDaysRoutes(req, url, segments, (d, s) => json(req, d, s), _context?.waitUntil?.bind(_context));
       if (handled) return handled;
     }
@@ -2051,7 +2065,7 @@ export default async (req: Request, _context: Context) => {
     if (first === "team") {
       // Team chat (netlify/lib/team-chat-routes.ts): what's typed goes to a waiting stage, an assistant or Ask.
       if (second === "chat" && (segments.length === 3 || (segments.length === 5 && segments[4] === "dismiss"))) {
-        const ports = { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };
+        const ports = { gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort };
         return await handleTeamChatRoutes(req, url, () => parseJsonBody(req), (d, s) => json(req, d, s), {
           desk: chatDesk,
           ask: async (text) => (await runAsk(text, { sources: answerSources, ...ports }, {})).text,
@@ -2095,7 +2109,7 @@ export default async (req: Request, _context: Context) => {
     // Flows: a trigger, then steps with branches, beside Team (netlify/lib/flow-routes.ts, lib/flow-run.ts).
     if (first === "flows") {
       const handled = await handleFlowRoutes(req, segments.slice(1), () => parseJsonBody(req), (d, s) => json(req, d, s), {
-        effects: () => flowEffects({ ports: { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort } }),
+        effects: () => flowEffects({ ports: { gmail: mailPort, chat: chatPorts, calendar: calendarPort, scheduling: schedulingPort } }),
         handOff: (runId) => handOffFlowRun(siteOrigin(url.origin), runId),
       });
       if (handled) return handled;
@@ -2256,8 +2270,8 @@ export default async (req: Request, _context: Context) => {
     if (first === "voice" && second === "transcribe" && segments.length === 3) {
       return await withSpendScope({ area: "ask", job: "voice" }, () => handleVoiceTranscribe(req));
     }
-    if (first === "elevenlabs") {
-      const handled = await handleElevenLabsRoutes(req, url, segments, (data, status) => json(req, data, status));
+    if (first === "services" || (first === "sources" && segments[3] === "settings")) {
+      const handled = await handleSourceSettingsRoutes(req, url, segments, (data, status) => json(req, data, status));
       if (handled) return handled;
     }
     if (first === "talk") {

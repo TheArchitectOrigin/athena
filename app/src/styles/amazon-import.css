@@ -1,4 +1,4 @@
-/* Import your Amazon data (components/amazon-import.ts). Built on the
+/* Import your Amazon data (sources/amazon/sheet.ts). Built on the
    YouTube and Netflix imports' shared styles (picker, meter, end marks,
    busiest months); what's new here is the preview's tiles, the recent
    things you bought, and the summary's list. */

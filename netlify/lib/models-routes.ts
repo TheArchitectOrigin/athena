@@ -1,7 +1,9 @@
 /**
  * AI models (lib/models.ts):
  *
- *   GET    /api/models                     → { catalogue, updated_at, settings, effective, configured }
+ *   GET    /api/models                     → { catalogue, updated_at, settings, effective, configured, sources }
+ *                                           catalogue: what the AI sources set up offer; configured: each maker, reachable
+ *                                           now; sources: each AI source, set up or not (lib/capabilities/ai.ts AiSourceView)
  *                                           effective: each role and each assistant with its own models, with newer / withdrawn
  *   PATCH  /api/models                     partial ModelSettings (no consent) → { settings, effective }
  *   POST   /api/models/consent             { provider } → { settings }
@@ -12,10 +14,11 @@
  * model, or one that can't do the role, is 400 with a code. Behind the same bearer token as the rest of the API.
  */
 import { Anthropic, createMessage, RateLimited } from "../../lib/ai";
-import { clientFor, providerConfigured, ProviderUnavailable } from "../../lib/llm";
+import { clientFor, providersConfigured, ProviderUnavailable } from "../../lib/llm";
 import { getCatalogue } from "../../lib/model-catalogue";
+import { sourcesView } from "../../lib/capabilities/ai.server";
 import { checkChoice, effectiveModels, effectiveRefs, grantConsent, loadModelSettings, ModelChoiceError, revokeConsent, updateModelSettings } from "../../lib/models";
-import { isModelRef, parseRefKey, PROVIDERS, type ModelRef, type ProviderId } from "../../lib/model-types";
+import { isModelRef, parseRefKey, type ModelRef } from "../../lib/model-types";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -33,8 +36,8 @@ export function testError(error: unknown): string {
   if (error instanceof RateLimited) return "Athena's AI is busy. Try again in a minute.";
   const e = error as { status?: unknown; name?: unknown } | null;
   if (e?.name === "TimeoutError" || e?.name === "AbortError" || e?.name === "APIConnectionTimeoutError") return "It took too long to answer.";
-  if (e?.status === 404) return "The gateway doesn't have that model right now.";
-  if (e?.status === 401 || e?.status === 403) return "The gateway turned the request away.";
+  if (e?.status === 404) return "That model isn't on offer right now.";
+  if (e?.status === 401 || e?.status === 403) return "The request was turned away. If you added a key for this company, check it on its page.";
   if (e?.status === 429) return "Athena's AI is busy. Try again in a minute.";
   return "It didn't answer. Try again, or pick another model.";
 }
@@ -62,8 +65,6 @@ async function tryModel(ref: ModelRef, client?: Anthropic): Promise<{ ok: true; 
   }
 }
 
-const configured = () => Object.fromEntries(PROVIDERS.map((p) => [p, providerConfigured(p)])) as Record<ProviderId, boolean>;
-
 export async function handleModelsRoutes(
   req: Request,
   segments: string[],
@@ -80,8 +81,8 @@ export async function handleModelsRoutes(
         const settings = await loadModelSettings();
         const effective = await effectiveModels(settings);
         // A chosen model the catalogue doesn't show (an older version, a snapshot) is still listed with it, so the app can name it.
-        const catalogue = await getCatalogue({ include: effectiveRefs(effective) });
-        return json({ catalogue: catalogue.models, updated_at: catalogue.updated_at, settings, effective, configured: configured() });
+        const [catalogue, configured, sources] = await Promise.all([getCatalogue({ include: effectiveRefs(effective) }), providersConfigured(), sourcesView()]);
+        return json({ catalogue: catalogue.models, updated_at: catalogue.updated_at, settings, effective, configured, sources });
       }
       if (req.method === "PATCH") {
         const settings = await updateModelSettings(await body());

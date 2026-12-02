@@ -9,7 +9,7 @@
  * sealed rows, which the Day reads.
  *
  * Lines the imports wrote are read with the imports' own readers, so they
- * get the ids a later import would use (lib/day-imports.ts) and re-importing
+ * get the ids a later import would use (sources/<id>/entries.ts) and re-importing
  * the same file changes nothing. Other lines are read as "title · maker ·
  * extras" with a link, a rating and a count where there is one.
  *
@@ -19,15 +19,18 @@
  */
 import { openStrict } from "./data-box";
 import { q, qRaw, sealer } from "./db";
-import { goodreadsEntries, netflixFilmId, netflixUrl, youtubeEntries } from "./day-imports";
+import { GOODREADS_SOURCE, goodreadsEntries } from "../sources/goodreads/entries";
+import { NETFLIX_SOURCE, netflixFilmId, netflixUrl } from "../sources/netflix/entries";
+import { youtubeEntries } from "../sources/youtube/entries";
 import { cleanUrl, CONVERTED, matchKey, writeEntries, type EntryInput } from "./days";
 
 export { CONVERTED };
 import type { DayEntryKind } from "./day-types";
-import { BOOKS_TITLE, readImportedBooks } from "./goodreads-csv";
-import { NETFLIX_TITLE, readWatched } from "./netflix-csv";
-import { IMPORT_TITLE, readImported } from "./youtube-takeout";
-import { toStars } from "./watch-read-sync";
+import { BOOKS_TITLE, readImportedBooks } from "../sources/goodreads/csv";
+import { NETFLIX_TITLE, readWatched } from "../sources/netflix/csv";
+import { IMPORT_TITLE, readImported } from "../sources/youtube/takeout";
+import { stars } from "./capabilities/library";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 
 const SECTION_KIND: Array<[RegExp, DayEntryKind | null]> = [
@@ -45,23 +48,8 @@ const SECTION_KIND: Array<[RegExp, DayEntryKind | null]> = [
   [/^posted$/i, "posted"],
 ];
 
-const HOSTS: Array<[RegExp, string]> = [
-  [/(^|\.)trakt\.tv$/, "trakt"],
-  [/(^|\.)letterboxd\.com$/, "letterboxd"],
-  [/(^|\.)goodreads\.com$/, "goodreads"],
-  [/(^|\.)youtube\.com$|^youtu\.be$/, "youtube"],
-  [/(^|\.)last\.fm$/, "lastfm"],
-  [/(^|\.)spotify\.com$/, "spotify"],
-  [/(^|\.)steam(community|powered)\.com$/, "steam"],
-  [/(^|\.)lichess\.org$/, "lichess"],
-  [/(^|\.)chess\.com$/, "chesscom"],
-  [/(^|\.)reddit\.com$/, "reddit"],
-  [/(^|\.)bsky\.app$/, "bluesky"],
-  [/(^|\.)readwise\.io$|(^|\.)amazon\.[a-z.]+$/, "readwise"],
-  [/(^|\.)plex\.tv$/, "plex"],
-  [/(^|\.)(listen|music)brainz\.org$/, "listenbrainz"],
-  [/(^|\.)eventbrite\.[a-z.]+$/, "eventbrite"],
-];
+/** Each source's link hosts, from its manifest (lifeLog.noteHosts). */
+const HOSTS: Array<[RegExp, string]> = SOURCE_MANIFESTS.flatMap((m) => (m.lifeLog?.noteHosts ? [[m.lifeLog.noteHosts, m.id] as [RegExp, string]] : []));
 
 export function sourceOf(url: string | undefined): string {
   if (!url) return "life_log";
@@ -88,6 +76,9 @@ const LINK = /\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)/;
 const COUNT = /^(\d[\d,]*) (episodes?|tracks?|plays?|highlights?|games?|times|posts?|videos?|songs?)$/i;
 const MINUTES = /^(?:(\d+)\s*h(?:ours?)?\s*)?(?:(\d+)\s*m(?:in(?:utes?)?)?)?$/i;
 const RATING = /^(★{1,5}½?|½|\d+(?:\.\d+)?\s*\/\s*(?:10|5))$/;
+
+/** A note's rating: stars ("★★★★½") out of 5, a bare number out of 10. */
+const starsOf = (text: string) => stars(text.replace(/\s+/g, ""), /★|½/.test(text) ? 5 : 10);
 
 /** Split "a · b · [c · d](…)" on the dots outside links. */
 function splitDots(text: string): string[] {
@@ -163,7 +154,7 @@ export function readNoteLine(raw: string, kind: DayEntryKind): Omit<EntryInput, 
       return;
     }
     if (RATING.test(part)) {
-      rating = toStars(/★|½/.test(part) ? "letterboxd" : "trakt", part.replace(/\s+/g, "")) ?? rating;
+      rating = starsOf(part) ?? rating;
       return;
     }
     const c = COUNT.exec(part);
@@ -229,17 +220,17 @@ export function parseLifeLogNote(date: string, noteId: string, title: string, bo
   const bookKeys = new Set(books.map((b) => matchKey(b.title)));
   for (const w of readWatched(body)) {
     const link = w.link ? cleanUrl(LINK.exec(w.link)?.[2]) : undefined;
-    const rating = w.rating ? toStars(/★|½/.test(w.rating) ? "letterboxd" : "trakt", w.rating.replace(/\s+/g, "")) : undefined;
+    const rating = w.rating ? starsOf(w.rating) : undefined;
     const extra = { ...(rating ? { rating } : {}) };
     if (w.season === undefined) {
-      entries.push({ kind: "watched", source: "netflix", external_id: netflixFilmId(date, w.title), title: w.title, url: link ?? netflixUrl(w.title), ...extra });
+      entries.push({ kind: "watched", source: NETFLIX_SOURCE, external_id: netflixFilmId(date, w.title), title: w.title, url: link ?? netflixUrl(w.title), ...extra });
       continue;
     }
     const label = [w.season ? `${w.season}${w.range ?? ""}` : "", w.name ?? ""].filter(Boolean).join(" · ");
     w.eps.forEach((h, i) =>
       entries.push({
         kind: "watched",
-        source: "netflix",
+        source: NETFLIX_SOURCE,
         external_id: `${date}:${h}`,
         title: w.title,
         ...(label ? { subtitle: w.eps.length > 1 && w.season ? `${w.season} · episode ${i + 1} of ${w.eps.length}` : label } : {}),
@@ -268,7 +259,7 @@ export function parseLifeLogNote(date: string, noteId: string, title: string, bo
       continue;
     }
     // A Goodreads line the import wrote is in already.
-    if (parsed.source === "goodreads" && bookKeys.has(matchKey(parsed.title))) continue;
+    if (parsed.source === GOODREADS_SOURCE && bookKeys.has(matchKey(parsed.title))) continue;
     entries.push({ ...parsed, external_id: `note:${noteId}:${hash(`${index++}|${l.trim()}`)}` });
   }
   return { line: lineFromTitle(title), entries, unread };

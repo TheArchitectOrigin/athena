@@ -14,6 +14,7 @@ import { suggestPlan, weekDates, type Evening } from "../../../lib/meal-plan";
 import { cleanRecipeTags, matchesTime, minutesOf, type GroceryItem, type GroceryList, type PlanDay, type Recipe, type RecipeCard, type RecipePrefs, type TimeFilter, type WeekPlan } from "../../../lib/recipe-rules";
 import { addDays, weekStart } from "../components/day-words";
 import { localToday } from "../lib/time";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const id = (n: number) => `5a3e0000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`;
 export const SAMPLE_RECIPE_IDS = { pie: id(1), stirFry: id(2), pasta: id(3), curry: id(4), soup: id(5), ragu: id(6), bread: id(7), shakshuka: id(8) } as const;
@@ -41,7 +42,7 @@ const SEEDS: Seed[] = [
     id: SAMPLE_RECIPE_IDS.pie,
     title: "Chicken & leek pie",
     slug: "chicken-leek-pie",
-    by: "Mary Cadogan",
+    by: "Jean Castell",
     site: "https://www.bbcgoodfood.com/recipes/chicken-leek-pie",
     servings: 6,
     prep: 40,
@@ -131,7 +132,7 @@ const SEEDS: Seed[] = [
     id: SAMPLE_RECIPE_IDS.bread,
     title: "Banana bread",
     slug: "banana-bread",
-    by: "lkadlec",
+    by: "loafmaker",
     site: "https://www.food.com/recipe/best-banana-bread-2886",
     servings: 10,
     prep: 10,
@@ -280,7 +281,7 @@ export function sampleRecipes(q: { q?: string; tag?: string | null; time?: TimeF
   const tags = [...new Set(live.flatMap((r) => r.tags))].sort();
   const recipes = live
     .filter((r) => hit(r) && (!q.tag || r.tags.includes(q.tag)) && matchesTime(minutesOf(r), q.time ?? null))
-    .sort((a, b) => a.title.localeCompare(b.title, "en-GB"))
+    .sort((a, b) => a.title.localeCompare(b.title, ownerLocale()))
     .map(card);
   return { recipes, tags, moved: 0 };
 }

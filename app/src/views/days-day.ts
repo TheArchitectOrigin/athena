@@ -44,6 +44,7 @@ import { travelToday } from "../components/travel-today";
 import { checkinDaySection } from "../components/checkin-day";
 import { blank, onThisDay } from "./days-feed";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches("input, textarea, select") || t.isContentEditable);
 
@@ -604,7 +605,7 @@ function emptyNote(date: string, today: string): HTMLElement {
 }
 
 function footLink(date: string, dir: "next" | "prev", today: string, go: (d: string, dir: "next" | "prev") => void): HTMLElement {
-  const short = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const short = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const a = h(
     "a",
     { class: `day-foot__link day-foot__link--${dir}`, href: `#/days/${date}`, "aria-label": `${dir === "prev" ? "Day before" : "Day after"}: ${longDate(date, today)}` },

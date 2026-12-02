@@ -80,7 +80,7 @@ export type FlowTrigger =
    * birthday, a deadline, a renewal), `at` HH:MM in the owner's zone.
    */
   | { kind: "before"; what: "event"; minutes: number; withPeople?: boolean; match?: string }
-  | { kind: "before"; what: "date"; days: number; at: string; eventKind?: string; match?: string }
+  | { kind: "before"; what: "date"; days: number; at: string; eventKind?: string; match?: string; /** Renewals one source wrote, by storage key (dvla). */ source?: string }
   /** Only by hand: Run now, a Shortcut, or a test. */
   | { kind: "manual" };
 

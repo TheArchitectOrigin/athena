@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { batchSpotifyDays, parseSpotifyHistory, sniffSpotifyName } from "./spotify-history";
-import { albumDayId, spotifyHistoryEntries } from "./day-imports";
+import { albumDayId } from "./day-imports";
+import { spotifyHistoryEntries } from "../sources/spotify/entries";
 
 const play = (ts: string, track: string, artist: string, album: string | null, ms = 200_000, extra: Record<string, unknown> = {}) => ({
   ts,

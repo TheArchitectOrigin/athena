@@ -81,11 +81,14 @@ import {
   weeklyReview,
 } from "../../lib/memory";
 import { NOTE_STYLE, NOTE_STYLE_SHORT, styleProblems } from "../../lib/writing-style";
+import { chatSources } from "../../lib/capabilities/chat";
+import { fillRegionWords } from "../../lib/region";
 import { modelWroteInto } from "../../lib/links";
 import { getPurchase, getTrip, listPurchases, listTrips, ownerToday, type Trip } from "../../lib/trips";
 import { bookingLine, deliveryState, purchaseName, tripLabel } from "../../lib/trip-text";
 import { PROGRESS_UNITS, READING_KINDS } from "../../lib/watch-read";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const NOTE_TYPES = ["note", "daily", "project", "area", "capture"] as const;
 /** "record": a record in one of the owner's own kinds (list_kinds, list_records). */
@@ -656,26 +659,33 @@ function buildServer(): McpServer {
     ),
   );
 
+  // A chat service's handle is a field of its own, named by its storage key.
+  const chats = chatSources();
   server.tool(
     "resolve_person",
-    "Who is this? Match an email, phone number, Slack handle and/or name to existing people, strongest match first " +
+    `Who is this? Match an email, phone number, name and/or chat handle to existing people, strongest match first ` +
+      (chats.length ? `(a handle goes in its service's field: ${chats.map((c) => `${c.key} for ${c.name}`).join(", ")}) ` : "") +
       "(matched_on tells you how). Call this before creating anyone, so the same person isn't added twice.",
     {
       email: z.string().optional(),
       phone: z.string().optional(),
-      slack: z.string().optional(),
+      ...Object.fromEntries(chats.map((c) => [c.key, z.string().optional().describe(`Their ${c.name} handle`)])),
       name: z.string().optional(),
     },
-    safe(async (args) => stored("people", await resolvePerson(args))),
+    safe(async (args: Record<string, string | undefined>) => {
+      const chat = chats.find((c) => args[c.key]?.trim());
+      return stored("people", await resolvePerson({ email: args.email, phone: args.phone, name: args.name, chat: chat && { source: chat.key, handle: args[chat.key]! } }));
+    }),
   );
 
   server.tool(
     "add_identity",
-    "Teach Athena another way to recognise a person: an extra email, phone, Slack handle or alias/nickname. " +
+    `Teach Athena another way to recognise a person: an extra email, phone, chat handle or alias/nickname. A chat handle is kind "chat" with source naming the service${chats.length ? ` (${chats.map((c) => `${c.key} for ${c.name}`).join(", ")})` : ""}. ` +
       "Fails if it already belongs to someone else (then the two may be duplicates — tell the owner, don't merge).",
     {
       person_id: z.string().uuid(),
-      kind: z.enum(["email", "phone", "slack", "alias", "other"]),
+      kind: z.enum(["email", "phone", "chat", "alias", "other", ...chats.map((c) => c.key)]),
+      source: z.string().optional().describe("For a chat handle: the service's storage key"),
       value: z.string(),
     },
     safe(async (args) => ok(await addIdentity(args))),
@@ -731,13 +741,13 @@ function buildServer(): McpServer {
   server.tool(
     "upsert_asset",
     "Track something that renews or expires (omit id to create, pass id to update): passport, driving licence, insurance, " +
-      "car MOT/tax, warranty, subscription, home, pet, health. renews_on drives reminders (default 30, 7 and 0 days before). " +
+      fillRegionWords("{{vehicleRenewals}}, warranty, subscription, home, pet, health. renews_on drives reminders (default 30, 7 and 0 days before). ") +
       "NEVER put passport, policy, licence or account numbers here.",
     {
       id: z.string().uuid().optional(),
       name: z.string().optional().describe("Required when creating: 'Passport', 'Car insurance', 'Netflix'"),
       kind: z.enum(ASSET_KINDS).optional(),
-      provider: z.string().optional().describe("e.g. 'Direct Line', 'HM Passport Office'"),
+      provider: z.string().optional().describe(fillRegionWords("e.g. '{{insurer}}', '{{office}}'")),
       renews_on: isoDate.nullable().optional().describe("Renewal or expiry date"),
       remind_days_before: z.array(z.number().int().min(0).max(365)).optional(),
       notes: z.string().optional(),
@@ -929,6 +939,8 @@ function buildServer(): McpServer {
 }
 
 const unscoped = async (req: Request, _context: Context) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   // The master token, a full key or an MCP-only key (lib/api-keys.ts).
   if (!(await authorized(req, "mcp"))) return new Response("Unauthorized", { status: 401 });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });

@@ -1,12 +1,12 @@
 /**
  * Playlists on Music (#/music): the owner's playlists from Spotify, read by
- * Athena's own daily sync (netlify/lib/connectors/playlist-sync.ts) and kept
+ * Athena's own daily sync (sources/spotify/playlists.ts) and kept
  * in one sealed settings row (lib/playlist-store.ts). Not tied to the period
  * switch: the section says when they were read. Pure.
  */
 
-export const PLAYLIST_SOURCES = ["spotify"] as const;
-export type PlaylistSource = (typeof PLAYLIST_SOURCES)[number];
+/** The id of a source whose manifest lists the "playlists" panel (sources/<id>/manifest.ts). */
+export type PlaylistSource = string;
 
 /** Kept per playlist: the first this many tracks, and every artist counted. */
 export const MAX_KEPT_TRACKS = 100;

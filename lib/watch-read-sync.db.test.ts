@@ -18,6 +18,7 @@ const skip = !url && "set ATHENA_TEST_DB_URL";
 
 async function setup() {
   const { handleConnectorRoutes } = await import("../netlify/lib/connectors/routes");
+  const { handleImportRoute } = await import("../netlify/lib/days/import-route");
   const { qRaw } = await import("./db");
   for (const t of ["custom_values", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM custom_fields WHERE kind = 'reading'`);
@@ -28,7 +29,9 @@ async function setup() {
     const u = new URL(`https://athena.test/api${path}`);
     const req = new Request(u, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     try {
-      const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
+      const segments = u.pathname.split("/").filter(Boolean);
+      const json = (d: unknown, s = 200) => Response.json(d, { status: s });
+      const res = (segments[1] === "import" ? await handleImportRoute(req, u, segments, json) : await handleConnectorRoutes(req, u, segments, json, u.origin))!;
       return { status: res.status, json: JSON.parse(await res.text()) };
     } catch (error) {
       return { status: (error as { status?: number }).status ?? 400, json: { error: (error as Error).message } };
@@ -187,7 +190,7 @@ test("Goodreads: the CSV import fills ratings, the nightly shelf meets the same 
     { day: "2026-07-03", books: [{ id: "11", title: "Piranesi", author: "Susanna Clarke", rating: 4 }, { id: "12", title: "Unrated Book", author: "A. Writer", rating: 0 }] },
     { day: "2026-10-01", books: [{ id: "13", title: "Tomorrow, and Tomorrow, and Tomorrow", author: "Gabrielle Zevin", rating: 0, want: true }] },
   ];
-  const r = await api("POST", `/connectors/${gr.id}/library`, { days, metrics: false, file: { items: 4, days: 3, to_read: 1 } });
+  const r = await api("POST", "/import/goodreads", { account: gr.id, days, metrics: false, file: { items: 4, days: 3, to_read: 1 } });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.deepEqual(r.json.watch_read, { created: 4, updated: 0 });
   let items = await list();
@@ -205,7 +208,7 @@ test("Goodreads: the CSV import fills ratings, the nightly shelf meets the same 
   assert.equal(new Date(by("Piranesi").finished_at!).toISOString(), "2026-07-03T12:00:00.000Z");
 
   // Same file again: nothing changes.
-  const again = await api("POST", `/connectors/${gr.id}/library`, { days, metrics: false, file: { items: 4, days: 3, to_read: 1 } });
+  const again = await api("POST", "/import/goodreads", { account: gr.id, days, metrics: false, file: { items: 4, days: 3, to_read: 1 } });
   assert.deepEqual(again.json.watch_read, { created: 0, updated: 0 });
 
   // The nightly shelf (widget titles, review links, "4/5"): the same books, not new ones.
@@ -222,7 +225,7 @@ test("Goodreads: the CSV import fills ratings, the nightly shelf meets the same 
   assert.equal(items.length, 4);
   assert.equal(items.find((i) => i.id === s2.id)!.status, "reading");
   // An older export doesn't take Piranesi back to 4.
-  const older = await api("POST", `/connectors/${gr.id}/library`, { days: [days[1]], metrics: false, file: { items: 2, days: 1, to_read: 0 } });
+  const older = await api("POST", "/import/goodreads", { account: gr.id, days: [days[1]], metrics: false, file: { items: 2, days: 1, to_read: 0 } });
   assert.deepEqual(older.json.watch_read, { created: 0, updated: 0 });
   assert.equal((await list()).find((i) => i.title === "Piranesi")!.rating, 5);
 });

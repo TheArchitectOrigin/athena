@@ -1,39 +1,15 @@
 /**
- * The app's side of the owner's ElevenLabs connection and of Talk
- * (netlify/lib/voice/routes.ts). The key goes up once, when it's added, and
- * never comes back: the server only ever says whether it's connected and
- * which voice Athena speaks in. Nothing here is cached on the device.
+ * The app's side of Talk (netlify/lib/voice/routes.ts): listening and speaking
+ * through the sources picked in Settings → Services. What each source is set
+ * up with is db/source-settings.ts.
  */
 
 import { ApiError, getToken, isSampleMode } from "./api";
+import { fetchServices } from "./source-settings";
 
 export type VoiceProblem = "not_connected" | "bad_key" | "not_allowed" | "no_credits" | "busy" | "voice" | "unreachable" | "failed" | "setup" | "format";
 
-export interface VoiceStatus {
-  connected: boolean;
-  status: "connected" | "key_rejected" | "not_connected";
-  voice: { id: string; name: string } | null;
-  connected_at: string | null;
-  /** Dictation falls back to Gemini when ElevenLabs fails. */
-  gemini_backup: boolean;
-  setup: { encryption: boolean };
-  models: { speech: string; listening: string };
-  /** Only when asked for (?usage=1); null when the key can't read the account. */
-  usage?: { tier: string; used: number; limit: number; resets_at: string | null } | null;
-  usage_problem?: VoiceProblem;
-}
-
-export interface Voice {
-  id: string;
-  name: string;
-  category: string;
-  /** The owner's own (cloned, designed, saved) rather than one of ElevenLabs' stock voices. */
-  mine: boolean;
-  traits: string;
-  preview_url: string | null;
-}
-
-/** An API failure that says what went wrong at ElevenLabs. */
+/** An API failure that says what went wrong at the voice source. */
 export class VoiceApiError extends ApiError {
   constructor(
     message: string,
@@ -69,38 +45,12 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   throw new VoiceApiError(message, res.status, reason);
 }
 
-// ---------- the connection ----------
+// ---------- the services ----------
 
-export async function fetchVoiceStatus(withUsage = false): Promise<VoiceStatus> {
-  const res = await call(`/elevenlabs${withUsage ? "?usage=1" : ""}`);
-  return (await res.json()) as VoiceStatus;
-}
-
-/** Check a key with ElevenLabs and store it (sealed, on the server). */
-export async function connectElevenLabs(apiKey: string): Promise<VoiceStatus & { voices: Voice[] }> {
-  const res = await call("/elevenlabs", { method: "PUT", body: JSON.stringify({ api_key: apiKey }) });
-  return (await res.json()) as VoiceStatus & { voices: Voice[] };
-}
-
-export async function chooseVoice(voiceId: string): Promise<VoiceStatus> {
-  const res = await call("/elevenlabs", { method: "PATCH", body: JSON.stringify({ voice_id: voiceId }) });
-  return (await res.json()) as VoiceStatus;
-}
-
-/** Whether dictation tries Gemini (through Netlify) when ElevenLabs fails. */
-export async function setGeminiBackup(on: boolean): Promise<VoiceStatus> {
-  const res = await call("/elevenlabs", { method: "PATCH", body: JSON.stringify({ gemini_backup: on }) });
-  return (await res.json()) as VoiceStatus;
-}
-
-export async function disconnectElevenLabs(): Promise<VoiceStatus> {
-  const res = await call("/elevenlabs", { method: "DELETE" });
-  return (await res.json()) as VoiceStatus;
-}
-
-export async function fetchVoices(): Promise<{ voices: Voice[]; selected: string | null }> {
-  const res = await call("/elevenlabs/voices");
-  return (await res.json()) as { voices: Voice[]; selected: string | null };
+/** Whether Talk can start: a source is set up to speak. Listening live is checked when Talk first listens. */
+export async function talkReady(): Promise<boolean> {
+  const speak = (await fetchServices()).find((s) => s.id === "voice.speak");
+  return !!speak?.resolved.use;
 }
 
 // ---------- Talk ----------
@@ -118,9 +68,9 @@ export async function talkTicket(): Promise<string> {
   return ((await res.json()) as { ticket: string }).ticket;
 }
 
-/** Athena's reply as speech: a stream of 16-bit PCM and its sample rate. */
-export async function talkSpeak(text: string, opts: { voiceId?: string; signal?: AbortSignal } = {}): Promise<{ body: ReadableStream<Uint8Array>; sampleRate: number }> {
-  const res = await call("/talk/speak", { method: "POST", body: JSON.stringify({ text, voice_id: opts.voiceId }), signal: opts.signal });
+/** Athena's reply as speech: a stream of 16-bit PCM and its sample rate. `source` speaks with that source, not the one picked. */
+export async function talkSpeak(text: string, opts: { voiceId?: string; source?: string; signal?: AbortSignal } = {}): Promise<{ body: ReadableStream<Uint8Array>; sampleRate: number }> {
+  const res = await call("/talk/speak", { method: "POST", body: JSON.stringify({ text, voice_id: opts.voiceId, source: opts.source }), signal: opts.signal });
   if (!res.body) throw new VoiceApiError("This browser can't play streamed speech.", 0, "failed");
   return { body: res.body, sampleRate: Number(res.headers.get("X-Sample-Rate")) || 24_000 };
 }

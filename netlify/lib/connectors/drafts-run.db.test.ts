@@ -210,7 +210,7 @@ test("Ask's draft_message: a Slack DM to Gayle, a receipt that opens it, and not
     const slack = {
       async findMember(p: { name: string; email: string | null }) {
         lookups.push(p);
-        return p.email === "gayle@work.example" ? { user: "U04GAYLE01", team: "T01TEAM12" } : ("ambiguous" as const);
+        return p.email === "gayle@work.example" ? "T01TEAM12/U04GAYLE01" : ("ambiguous" as const);
       },
       async ownMessages() {
         return ["on it, numbers by 4", "nice one, merging", "on it, numbers by 4"];
@@ -218,22 +218,23 @@ test("Ask's draft_message: a Slack DM to Gayle, a receipt that opens it, and not
     };
     F.stub(graph(posts), claude(sent, ["Hi Gayle, the launch slides are in the shared folder. [link the deck]"], { person_id: gayle.id, channel: "slack" }));
 
-    const reply = await runAsk("Slack Gayle about the launch slides", { sources: { open: async () => ({ accounts: [], skipped: [], close: async () => undefined }) }, web: async () => false, mentions: async () => ({ found: [], missing: [] }), gmail: mailPort, slack });
+    const reply = await runAsk("Slack Gayle about the launch slides", { sources: { open: async () => ({ accounts: [], skipped: [], close: async () => undefined }) }, web: async () => false, mentions: async () => ({ found: [], missing: [] }), gmail: mailPort, chat: { slack } });
     const change = (reply.changes ?? []).find((c) => c.kind === "draft");
     assert.ok(change, JSON.stringify(reply));
     assert.equal(change.detail, "Slack message to Gayle · ready to send");
     // Not an email, so the receipt shows how it starts.
     assert.equal(change.title, "Hi Gayle, the launch slides are in the shared folder. [link…");
     assert.equal(change.undo, null);
-    const open = change.open as { kind: "draft"; draft: { channel: string; slack: string | null; body: string; saved: unknown } };
+    const open = change.open as unknown as { kind: "draft"; draft: { channel: string; chat: Record<string, string>; body: string; saved: unknown } };
     assert.equal(open.kind, "draft");
-    assert.equal(open.draft.channel, "slack");
-    // Saved on Gayle as a Slack identity (Athena lowercases identities; the link builder reads it either way).
-    assert.equal(open.draft.slack, "T01TEAM12/U04GAYLE01");
+    // The model named Slack by its storage key alone, as before chat channels: still Slack's channel.
+    assert.equal(open.draft.channel, "chat:slack");
+    // Saved on Gayle as her Slack handle (Athena lowercases identities; the link builder reads it either way).
+    assert.deepEqual(open.draft.chat, { slack: "T01TEAM12/U04GAYLE01" });
     assert.deepEqual(lookups, [{ name: "Gayle King", email: "gayle@work.example" }]);
-    assert.deepEqual((await M.listIdentities(gayle.id)).map((i) => [i.kind, i.value]), [["slack", "t01team12/u04gayle01"]]);
+    assert.deepEqual((await M.listIdentities(gayle.id)).map((i) => [i.kind, i.source, i.value]), [["chat", "slack", "t01team12/u04gayle01"]]);
     const writer = sent.find((s) => /You draft Slack messages/.test(s.system))!;
-    assert.match(writer.prompt, /<owner_voice>\n<slack_message>on it, numbers by 4<\/slack_message>\n<slack_message>nice one, merging<\/slack_message>\n<\/owner_voice>/);
+    assert.match(writer.prompt, /<owner_voice>\n<chat_message>on it, numbers by 4<\/chat_message>\n<chat_message>nice one, merging<\/chat_message>\n<\/owner_voice>/);
     // The owner's sent email isn't read for a Slack draft when their Slack messages are there.
     assert.doesNotMatch(writer.prompt, /<sent>/);
 
@@ -241,9 +242,9 @@ test("Ask's draft_message: a Slack DM to Gayle, a receipt that opens it, and not
     const tom = await upsertPerson({ name: "Tom Hale", email: "tom@home.example" });
     const { draftMessage } = await import("../../../lib/drafts");
     F.stub(graph(posts), claude(sent, ["Hi Tom, quick one about Friday."]));
-    const toTom = await draftMessage({ personId: tom.id, about: "Friday" }, { mail: mailPort, slack });
+    const toTom = await draftMessage({ personId: tom.id, about: "Friday" }, { mail: mailPort, chat: { slack } });
     assert.equal(toTom.channel, "email");
-    assert.equal(toTom.slack, null);
+    assert.deepEqual(toTom.chat, {});
     assert.deepEqual(await M.listIdentities(tom.id), []);
     assert.equal(open.draft.saved, null);
     assert.match(open.draft.body, /launch slides/);

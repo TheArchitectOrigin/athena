@@ -17,12 +17,13 @@ import { habitDays } from "../own-habits";
 import { dayMainSpot } from "../places-visits";
 import { placeStop } from "../static-map";
 import { isEncryptedPlaceholder } from "../encrypted";
-import { estimateFor, travelModeFor } from "./travel";
+import { estimateFor, plannerName, travelModeFor } from "./travel";
 import { eveningFree, loadTonight, rankTonight } from "../watch-tonight";
-import type { InputEvent, ProactiveInput, SentThread, TravelMode } from "./types";
+import type { DueInput, InputEvent, ProactiveInput, SentThread, TravelMode } from "./types";
 import { inWorkingHours, type ProactivePrefs } from "./gate";
 import { loadCarState } from "../car-store";
-import { carDues } from "../car";
+import { carDueKinds } from "../car";
+import { listRenewals } from "../memory";
 
 const HOUR = 3_600_000;
 const readable = (s: string | null | undefined): s is string => !!s && !isEncryptedPlaceholder(s);
@@ -81,7 +82,7 @@ export interface LoadOptions {
   live: (rule: keyof ProactivePrefs["rules"]) => boolean;
   sent?: () => Promise<SentThread[]>;
   /** A live journey planner (netlify/lib/proactive/directions.ts liveRoute); null falls back to the estimate. */
-  route?: (from: { lat: number; lng: number }, to: { lat: number; lng: number }, arriveBy: Date, key: string, mode: TravelMode) => Promise<{ minutes: number; mode: TravelMode; source: "tfl" | "google"; rechecked?: boolean } | null | "no_key">;
+  route?: (from: { lat: number; lng: number }, to: { lat: number; lng: number }, arriveBy: Date, key: string, mode: TravelMode) => Promise<{ minutes: number; mode: TravelMode; source: string; rechecked?: boolean } | null | "no_key">;
   closed?: Set<string>;
   /** Already read by the caller (reminders.ts), declined ones left out. */
   events?: AthenaEvent[];
@@ -186,7 +187,7 @@ export async function loadProactiveInput(o: LoadOptions): Promise<ProactiveInput
       // A drive is only ever timed by Google with traffic: without a key it has no estimate (and is never timed as public transport).
       const noKey = answer === "no_key" || (mode === "drive" && !o.route);
       const est = !route && !noKey && here && there ? estimateFor(mode, here, there) : null;
-      if (route) travel[next.id] = { minutes: route.minutes, mode: route.mode, from, source: route.source, ...(route.rechecked ? { rechecked: true } : {}) };
+      if (route) travel[next.id] = { minutes: route.minutes, mode: route.mode, from, source: route.source, planner: plannerName(route.source) ?? "A journey planner", ...(route.rechecked ? { rechecked: true } : {}) };
       else if (noKey) travel[next.id] = { minutes: 0, mode: "drive", from, source: "none" };
       else if (est) {
         // By public transport, the briefing's own check of the owner's usual TfL lines (their journey history).
@@ -206,12 +207,12 @@ export async function loadProactiveInput(o: LoadOptions): Promise<ProactiveInput
     tonight = { free, picks: free ? await loadTonight().then(({ candidates, taste }) => rankTonight(candidates, taste, { now }), () => []) : [] };
   }
 
-  // The car's MOT and tax dates, as the daily sync left them (lib/car-store.ts). Labels and dates only.
-  const cars = o.live("car") ? await loadCarState().then(carDues, () => []) : [];
+  // Life admin renewals for Due soon: each one's switch is checked in the gate.
+  const dues = await loadDues(today).catch(() => []);
 
   return {
     ...(tonight ? { tonight } : {}),
-    ...(cars.length ? { cars } : {}),
+    ...(dues.length ? { dues } : {}),
     now,
     tz,
     today,
@@ -235,4 +236,15 @@ export async function loadProactiveInput(o: LoadOptions): Promise<ProactiveInput
     travel,
     closed: o.closed ?? new Set(),
   };
+}
+
+/**
+ * Renewals with a date from today to a year ahead whose own switch is on, for Due soon. A car's renewals get the
+ * car's label and which date it is (lib/car.ts carDueKinds), from the sealed car row: never the registration.
+ */
+async function loadDues(today: string): Promise<DueInput[]> {
+  const [renewals, cars] = await Promise.all([listRenewals(366, today), loadCarState().then(carDueKinds, () => new Map<string, { due_kind: string; label: string }>())]);
+  return renewals
+    .filter((r) => r.days_until >= 0 && r.asset.notify !== false && r.asset.renews_on && readable(r.asset.name))
+    .map(({ asset: a }) => ({ asset_id: a.id, name: a.name, renews_on: a.renews_on!, remind: a.remind_days_before, source: a.source_id ?? null, ...(cars.get(a.id) ?? {}) }));
 }

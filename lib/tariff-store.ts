@@ -16,7 +16,8 @@ export async function loadTariffStore(): Promise<TariffStore | null> {
   const [row] = await qRaw<{ ciphertext: string }>(`SELECT ciphertext FROM sensitive_blobs WHERE domain = 'home' AND source = $1 AND day = $2::date`, [TARIFF_SOURCE, TARIFF_DAY]);
   if (!row) return null;
   const o = JSON.parse(openStrict(row.ciphertext)) as Partial<TariffStore>;
-  return { fetched_on: o.fetched_on ?? "", account: o.account ?? "", agreements: o.agreements ?? [] };
+  // A store sealed before currency was kept came from Octopus, in pence.
+  return { fetched_on: o.fetched_on ?? "", account: o.account ?? "", currency: o.currency ?? "GBP", agreements: o.agreements ?? [] };
 }
 
 export async function saveTariffStore(store: TariffStore): Promise<void> {

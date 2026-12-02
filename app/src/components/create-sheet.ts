@@ -23,20 +23,22 @@ import { isSampleMode } from "../db/api";
 import { createEvent, undoCreate, type CreateProposal, type CreateResult } from "../db/scheduling";
 import { inviteLine, namesList } from "../lib/create-event";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
+import { PARTS_LOCALE } from "../../../lib/dates";
 
 const first = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
 
 /** "Thu 12 Nov" in `tz`. */
-const dayLabel = (iso: string, tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
+const dayLabel = (iso: string, tz: string) => new Intl.DateTimeFormat(ownerLocale(), { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
 /** "14:00" in `tz`, for a time field's value. What's read is written by lib/clock.ts. */
-const timeLabel = (iso: string, tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+const timeLabel = (iso: string, tz: string) => new Intl.DateTimeFormat(ownerLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 /** YYYY-MM-DD in `tz`. */
 const dateIn = (iso: string, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
 /** A wall-clock date and time in `tz`, as an instant (ISO). */
 export function zonedInstant(date: string, time: string, tz: string): string {
   const guess = new Date(`${date}T${time}:00Z`);
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(guess);
+  const parts = new Intl.DateTimeFormat(PARTS_LOCALE, { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(guess);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
   return new Date(guess.getTime() - (shown - guess.getTime())).toISOString();

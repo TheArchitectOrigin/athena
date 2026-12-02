@@ -11,6 +11,5 @@ export async function homeAccounts(): Promise<Set<string>> {
   return ids;
 }
 
-/** The services Home reads: the sealed banks and meter, and the appliances. */
-export const HOME_PROVIDERS = ["octopus", "monzo", "starling", "home-connect"] as const;
-export const isHomeProvider = (provider: string): boolean => (HOME_PROVIDERS as readonly string[]).includes(provider);
+/** The services Home reads: every source that provides transactions, energy or appliances (lib/capabilities/home.ts). */
+export { isHomeProvider } from "../../../lib/capabilities/home";

@@ -27,6 +27,8 @@
  * and the words never give advice.
  */
 
+import { locale as ownerLocale } from "./region";
+
 export const OUTCOMES = ["sleep", "deep", "mood", "steps", "resting_hr"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export const isOutcome = (v: unknown): v is Outcome => typeof v === "string" && (OUTCOMES as readonly string[]).includes(v);
@@ -401,7 +403,7 @@ export function minutesWords(m: number): string {
   return rest ? `${h}h ${rest}m` : `${h}h`;
 }
 const roundTo = (x: number, step: number) => Math.round(x / step) * step;
-const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
+const thousands = (n: number) => Math.round(n).toLocaleString(ownerLocale());
 
 interface Phrases {
   /** "on days you do yoga" */

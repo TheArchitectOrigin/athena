@@ -16,7 +16,7 @@ import {
   placesLine,
   placesSectionIn,
   readManualVisit,
-  readNominatim,
+  spotFrom,
   readTimelineDays,
   withoutPlaces,
   withPlacesSection,
@@ -24,7 +24,8 @@ import {
   type KnownPlace,
   type Visit,
 } from "./places-visits";
-import { keepImported } from "./youtube-takeout";
+import { readReverse } from "../sources/nominatim/api";
+import { keepImported } from "./keep-imported";
 import type { TimelineVisit } from "./places-timeline";
 
 const TZ = "Europe/London";
@@ -86,14 +87,15 @@ test("names, in the owner's order: Home and Work, a known Place, Swarm, the Take
 });
 
 test("Nominatim's answer: a venue or park is a name, a street gives only its area", () => {
-  assert.deepEqual(readNominatim({ category: "amenity", type: "restaurant", name: "Dishoom", address: { house_number: "12", road: "Upper St Martin's Lane", city: "London", postcode: "WC2H 9FB", suburb: "Covent Garden" } }), {
-    name: "Dishoom",
-    town: "London",
-    address: "12 Upper St Martin's Lane, WC2H 9FB, London",
+  assert.deepEqual(spotFrom(readReverse({ category: "amenity", type: "restaurant", name: "The Example Kitchen", address: { house_number: "12", road: "Example Street", city: "Exampleton", postcode: "AB1 2CD", suburb: "Old Town" } })), {
+    name: "The Example Kitchen",
+    town: "Exampleton",
+    address: "12 Example Street, AB1 2CD, Exampleton",
     category: "food",
   });
-  assert.deepEqual(readNominatim({ category: "highway", type: "residential", name: "Elm Road", address: { road: "Elm Road", suburb: "Highgate", city: "London" } }), { area: "Highgate", town: "London", address: "Elm Road, London" });
-  assert.equal(readNominatim({ error: "Unable to geocode" }), null);
+  assert.deepEqual(spotFrom(readReverse({ category: "highway", type: "residential", name: "Elm Road", address: { road: "Elm Road", suburb: "Northfield", city: "Exampleton" } })), { area: "Northfield", town: "Exampleton", address: "Elm Road, Exampleton" });
+  assert.deepEqual(spotFrom(readReverse({ category: "building", type: "yes", name: "Example House", address: { suburb: "Northfield" } })), { area: "Northfield" });
+  assert.equal(readReverse({ error: "Unable to geocode" }), null);
   assert.equal(categoryOf("Coffee Shop"), "coffee");
   assert.equal(categoryOf("Cocktail Bar"), "drinks");
   assert.equal(categoryOf("Gastropub"), "food");

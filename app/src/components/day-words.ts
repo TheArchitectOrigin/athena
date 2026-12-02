@@ -7,11 +7,15 @@
 
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
 import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
+import { entrySourceName, manifestOf } from "../../../lib/capabilities/plays-registry";
+import { receiptService } from "../../../lib/sources/types";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Dates ----------
 
 const utc = (day: string) => new Date(`${day}T12:00:00Z`);
-const fmt = (day: string, o: Intl.DateTimeFormatOptions) => utc(day).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+const fmt = (day: string, o: Intl.DateTimeFormatOptions) => utc(day).toLocaleDateString(ownerLocale(), { ...o, timeZone: "UTC" });
 
 export function addDays(date: string, n: number): string {
   const d = utc(date);
@@ -40,7 +44,7 @@ export const weekdayShort = (date: string) => fmt(date, { weekday: "short" });
 export const dayNumber = (date: string) => String(Number(date.slice(8, 10)));
 export const shortDate = (date: string) => fmt(date, { day: "numeric", month: "short" });
 export const monthName = (month: string, withYear = true) =>
-  utc(`${month}-15`).toLocaleDateString("en-GB", { month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
+  utc(`${month}-15`).toLocaleDateString(ownerLocale(), { month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
 
 /** "Today", "Yesterday", "Tuesday" this week, else null. */
 export function relativeDay(date: string, today: string): string | null {
@@ -68,7 +72,7 @@ export function weekLabel(monday: string, today: string): string {
 const SMALL = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 /** Small counts as words ("two"), larger ones as figures ("14", "9,412"). */
-export const count = (n: number) => (n <= 10 && n >= 0 && Number.isInteger(n) ? SMALL[n] : Math.round(n).toLocaleString("en-GB"));
+export const count = (n: number) => (n <= 10 && n >= 0 && Number.isInteger(n) ? SMALL[n] : Math.round(n).toLocaleString(ownerLocale()));
 
 export const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -93,9 +97,9 @@ export function hoursMinutes(minutes: number): string {
 }
 
 /** 9412 → "9,400"; 812 → "812". */
-export const roughSteps = (n: number) => (n >= 1000 ? (Math.round(n / 100) * 100).toLocaleString("en-GB") : String(Math.round(n)));
+export const roughSteps = (n: number) => (n >= 1000 ? (Math.round(n / 100) * 100).toLocaleString(ownerLocale()) : String(Math.round(n)));
 
-export const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString("en-GB")} km`;
+export const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString(ownerLocale())} km`;
 
 // ---------- Mood ----------
 
@@ -139,57 +143,29 @@ export const KIND_FILTER: Partial<Record<EntryKind, string>> = {
   saved: "Saved",
 };
 
-const SOURCE_NAMES: Record<string, string> = {
-  home_connect: "Home Connect",
-  netflix: "Netflix",
-  trakt: "Trakt",
-  letterboxd: "Letterboxd",
-  plex: "Plex",
-  jellyfin: "Jellyfin",
-  youtube: "YouTube",
-  spotify: "Spotify",
-  lastfm: "Last.fm",
-  listenbrainz: "ListenBrainz",
-  goodreads: "Goodreads",
-  readwise: "Readwise",
-  kindle: "Kindle",
-  steam: "Steam",
-  lichess: "Lichess",
-  chesscom: "Chess.com",
+/**
+ * Names for entry sources that aren't a source in sources/: the Apple Health Shortcut, entries added by hand and
+ * older spellings. Every other name comes from the source's manifest, and a receipt's from its sender's line.
+ */
+const OTHER_NAMES: Record<string, string> = {
   "chess.com": "Chess.com",
-  reddit: "Reddit",
-  mastodon: "Mastodon",
-  bluesky: "Bluesky",
   pocket: "Pocket",
-  raindrop: "Raindrop.io",
-  eventbrite: "Eventbrite",
-  strava: "Strava",
   apple_health: "Apple Health",
-  swarm: "Swarm",
-  loop: "Loop",
-  daylio: "Daylio",
-  bearable: "Bearable",
-  overcast: "Overcast",
-  tfl: "TfL",
-  uber: "Uber",
-  bolt: "Bolt",
-  ubereats: "Uber Eats",
-  deliveroo: "Deliveroo",
-  justeat: "Just Eat",
   manual: "Added by hand",
 };
 
-export const sourceName = (s: string) => SOURCE_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
+/** Every receipt sender sources declare, by the service its entries are from ("ubereats"). */
+const RECEIPT_SENDERS = new Map(SOURCE_MANIFESTS.flatMap((m) => m.receipts?.senders ?? []).map((r) => [receiptService(r), r] as const));
 
-/** What an "Also" entry is: a TfL journey, a ride (Uber, Bolt), a takeaway (Uber Eats, Deliveroo, Just Eat), or something else. */
+export const sourceName = (s: string) => entrySourceName(s.toLowerCase()) ?? RECEIPT_SENDERS.get(s.toLowerCase())?.name ?? OTHER_NAMES[s.toLowerCase()] ?? capital(s.replace(/[-_]/g, " "));
+
+/** What an "Also" entry is: a TfL journey, a ride or a takeaway (from a receipt sender's kind), or something else. */
 export type AlsoSort = "journey" | "ride" | "takeaway" | "other";
-const RIDES = new Set(["uber", "bolt"]);
-const TAKEAWAYS = new Set(["ubereats", "deliveroo", "justeat"]);
 
 export function alsoSort(e: Pick<DayEntry, "source" | "group">): AlsoSort {
-  if (RIDES.has(e.source)) return "ride";
-  if (TAKEAWAYS.has(e.source)) return "takeaway";
-  if (e.source === "tfl" || e.group === "commute") return "journey";
+  const kind = RECEIPT_SENDERS.get(e.source)?.kind;
+  if (kind === "ride" || kind === "takeaway") return kind;
+  if (manifestOf(e.source)?.capabilities["transit.route"] || e.group === "commute") return "journey";
   return "other";
 }
 
@@ -249,7 +225,7 @@ export function kindSummary(kind: EntryKind, entries: DayEntry[]): string {
       const shows = [...new Set(eps.map((e) => e.group!))];
       const epCount = eps.reduce((a, e) => a + (e.count ?? 1), 0);
       const epPart = eps.length ? (shows.length === 1 ? `${plural(epCount, "episode")} of ${shows[0]}` : `${plural(epCount, "episode")} across ${count(shows.length)} shows`) : "";
-      const filmPart = films.length ? plural(films.length, films.every((f) => f.source === "youtube") ? "video" : "film") : "";
+      const filmPart = films.length ? plural(films.length, films.every((f) => manifestOf(f.source)?.capabilities.library?.kinds?.every((k) => k === "video")) ? "video" : "film") : "";
       return capital(list([filmPart, epPart]));
     }
     case "listened": {
@@ -571,7 +547,7 @@ export function healthSentences(h: HealthFigures, before: HealthFigures[]): Heal
       aside: diff === null ? undefined : Math.abs(diff) < 2 ? "Steady" : `${Math.round(Math.abs(diff))} ${diff > 0 ? "higher" : "lower"} than usual`,
     });
   }
-  if (h.weight_kg !== undefined) out.push({ id: "weight", text: `Weighed ${(Math.round(h.weight_kg * 10) / 10).toLocaleString("en-GB")} kg` });
+  if (h.weight_kg !== undefined) out.push({ id: "weight", text: `Weighed ${(Math.round(h.weight_kg * 10) / 10).toLocaleString(ownerLocale())} kg` });
   return out;
 }
 

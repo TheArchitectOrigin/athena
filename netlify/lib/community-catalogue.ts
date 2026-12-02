@@ -49,6 +49,7 @@ import type { UpdateCheck } from "../../lib/community-api";
 import type { FlowStep } from "../../lib/flow-types";
 import { readSharedTheme, themeSwatches, THEME_FILE, type ThemeSwatches } from "../../lib/theme-share";
 import { verifyIndexSignature } from "../../lib/catalogue-signature";
+import { locale as ownerLocale } from "../../lib/region";
 
 /** How long a copy of the index is used before it's read again. */
 export const INDEX_TTL_MS = 24 * 60 * 60 * 1000;
@@ -205,7 +206,7 @@ async function getText(root: string, path: string, maxBytes: number): Promise<{ 
     }
     if (Number(res.headers.get("content-length") ?? 0) > maxBytes) {
       await res.body.cancel().catch(() => undefined);
-      throw new CatalogueError(`${path} is over ${maxBytes.toLocaleString("en-GB")} bytes.`);
+      throw new CatalogueError(`${path} is over ${maxBytes.toLocaleString(ownerLocale())} bytes.`);
     }
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -221,7 +222,7 @@ async function getText(root: string, path: string, maxBytes: number): Promise<{ 
       size += part.value.byteLength;
       if (size > maxBytes) {
         await reader.cancel().catch(() => undefined);
-        throw new CatalogueError(`${path} is over ${maxBytes.toLocaleString("en-GB")} bytes.`);
+        throw new CatalogueError(`${path} is over ${maxBytes.toLocaleString(ownerLocale())} bytes.`);
       }
       chunks.push(part.value);
     }

@@ -3,6 +3,8 @@
  * 2 books, 1 workout" (netlify/lib/connectors/media-sync.ts writes it, the
  * app reads it back from the run's stats). Shared so both say it the same way.
  */
+
+import { locale as ownerLocale } from "./region";
 export const WORDS = [
   ["play", "plays"],
   ["watch", "watches"],
@@ -29,7 +31,7 @@ export const statKey = (w: Word): string => `${WORDS.find(([one]) => one === w)!
 export function activityLineFromStats(stats: Record<string, unknown>): string {
   const parts = WORDS.flatMap(([one, many]) => {
     const n = stats[statKey(one)];
-    return typeof n === "number" && n > 0 ? [`${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`] : [];
+    return typeof n === "number" && n > 0 ? [`${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`] : [];
   });
   return parts.length ? parts.join(", ") : "Nothing new";
 }

@@ -1,0 +1,2 @@
+// A play button in a soft ring, pink into violet on near-black: something on iPlayer, not its logo.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-iplayer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4c98"/><stop offset="1" stop-color="#8a4cf0"/></linearGradient></defs><rect x="5" y="5" width="38" height="38" rx="9" fill="#17131c"/><circle cx="24" cy="24" r="11.5" fill="none" stroke="url(#lg-iplayer)" stroke-width="3"/><path d="M21.3 18.8v10.4l8.6-5.2z" fill="url(#lg-iplayer)"/></svg>`;

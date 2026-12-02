@@ -11,6 +11,7 @@ import type { AvatarSpec } from "../../../lib/team-types";
 import type { Flow, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "../../../lib/flow-types";
 import { stepTone, valueColour, type FlowBadge, type Tone } from "./words";
 import { walk } from "./tree";
+import { connectorForKind } from "../team/trigger-editor-words";
 
 const base = (inner: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
@@ -76,8 +77,8 @@ export function triggerIconName(t: FlowTrigger): AnyIcon {
     case "event":
       if (t.event.source === "saved") return t.event.savedAction?.startsWith("gift") ? "gift" : "bookmark";
       if (t.event.source === "note") return "note";
-      if (t.event.connector === "linear") return "project";
-      if (t.event.connector === "google-calendar") return "calendar";
+      if (t.event.connector && t.event.connector === connectorForKind("issue")) return "project";
+      if (t.event.connector && t.event.connector === connectorForKind("event")) return "calendar";
       if (t.event.kind === "delivery") return "parcel";
       return "mail";
   }

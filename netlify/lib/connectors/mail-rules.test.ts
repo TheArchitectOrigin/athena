@@ -4,11 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FILTERED_NOTE, REFUSED_NOTE, readRules, senderSkipped, withGmailRules, gmailGroup, type MailRules } from "../../../lib/mail-rules";
-import { GMAIL_TOOLS, gmailPreview } from "./google-gmail";
-import { OUTLOOK_MAIL_TOOLS, firstPageUrl, outlookPreview, parseGmailQuery, withOutlookRules } from "./microsoft-mail";
-import { guardedMcpGmail, mailGuard, type MailGuard } from "./mail-guard";
-import { ToolInputError, type GoogleContext } from "./google-api";
-import type { GraphContext } from "./microsoft-graph";
+import { GMAIL_TOOLS, gmailPreview } from "../../../sources/_shared/google/gmail";
+import { OUTLOOK_MAIL_TOOLS, firstPageUrl, outlookPreview, parseGmailQuery, withOutlookRules } from "../../../sources/_shared/microsoft/mail";
+import { guardMail, mailGuard, type MailGuard } from "./mail-guard";
+import { type GoogleContext } from "../../../sources/_shared/google/rest";
+import { ToolInputError } from "./tool-kit";
+import type { GraphContext } from "../../../sources/_shared/microsoft/graph";
 
 const rules = (r: Partial<MailRules>): MailRules => readRules({ inbox_only: false, ...r });
 const NAME_COM: MailRules = rules({ inbox_only: true, skip_senders: ["name.com", "@Namecheap.com"], skip_subjects: ["Your receipt"], skip_labels: [{ id: "Label_7", name: "Newsletters" }] });
@@ -293,16 +294,16 @@ test("Outlook preview: what arrived, checked here from sender, subject and folde
 
 test("Gmail on Google's MCP server: the query is rewritten and the reply checked; unreadable replies refused", async () => {
   const sent: Array<Record<string, unknown>> = [];
-  const reply = (text: string) => async (a: Record<string, unknown>) => (sent.push(a), { text, isError: false });
+  const reply = (text: string) => async (_name: string, a: Record<string, unknown>) => (sent.push(a), { text, isError: false });
   const threads = {
     threads: [
       { id: "t1", messages: [{ sender: "orders@name.com", subject: "Domain purchase", labelIds: [] }] },
       { id: "t2", messages: [{ sender: "priya@example.com", subject: "Lunch", labelIds: ["INBOX"] }] },
     ],
   };
-  const r = await guardedMcpGmail(NAME_COM, "search_threads", { query: "from:name.com" }, reply(JSON.stringify(threads)));
+  const r = await guardMail(guard(NAME_COM), "search_threads", { query: "from:name.com" }, reply(JSON.stringify(threads)), { pushDown: withGmailRules });
   assert.ok(String(sent[0].query).includes("-from:name.com"));
   assert.deepEqual(JSON.parse(r.text).threads.map((t: { id: string }) => t.id), ["t2"]);
-  assert.equal((await guardedMcpGmail(NAME_COM, "get_thread", { threadId: "t1" }, reply(JSON.stringify(threads.threads[0])))).text, REFUSED_NOTE);
-  assert.equal((await guardedMcpGmail(NAME_COM, "get_message", { messageId: "x" }, reply("not json"))).isError, true);
+  assert.equal((await guardMail(guard(NAME_COM), "get_thread", { threadId: "t1" }, reply(JSON.stringify(threads.threads[0])))).text, REFUSED_NOTE);
+  assert.equal((await guardMail(guard(NAME_COM), "get_message", { messageId: "x" }, reply("not json"))).isError, true);
 });

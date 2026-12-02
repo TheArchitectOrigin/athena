@@ -12,6 +12,7 @@ import { deviceZone, localToday } from "../lib/time";
 import { sampleTrainTime } from "./sample-trips";
 import type { AthenaEvent, MetricPoint, Note, Organisation, Person, Place } from "../types";
 import type { NoteFolder } from "../../../lib/note-folder-rules";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const now = () => new Date();
 
@@ -22,7 +23,7 @@ export const SAMPLE_IDS = {
   elena: "5a3e0000-0000-4000-8000-000000000103",
   mum: "5a3e0000-0000-4000-8000-000000000104",
   tom: "5a3e0000-0000-4000-8000-000000000105",
-  dishoom: "5a3e0000-0000-4000-8000-000000000201",
+  kesari: "5a3e0000-0000-4000-8000-000000000201",
   barbican: "5a3e0000-0000-4000-8000-000000000202",
   netlify: "5a3e0000-0000-4000-8000-000000000301",
   dentist: "5a3e0000-0000-4000-8000-000000000401",
@@ -85,10 +86,10 @@ function sampleNoteList(): Note[] {
   return [
     {
       id: SAMPLE_IDS.briefing,
-      title: `Today, ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}`,
+      title: `Today, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date())}`,
       body: [
         // The writer's own line opens the note, as lib/briefing-run.ts saves it (bodyWithLead); Home's card shows it.
-        `> Morning, Alex. The ${sampleTrainTime()} to Heathrow is 12 minutes late, BA 432 leaves T5 at 10:40, and Priya turns 35 on ${new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date(Date.now() + 3 * 86_400_000))}.`,
+        `> Morning, Alex. The ${sampleTrainTime()} to Heathrow is 12 minutes late, BA 432 leaves T5 at 10:40, and Priya turns 35 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long" }).format(new Date(Date.now() + 3 * 86_400_000))}.`,
         "",
         // Matches the sample trips and parcels (sample-trips.ts), worded as lib/trip-text.ts and
         // lib/live-travel-text.ts and lib/flight-text.ts word them: the train to the airport and the flight with their live times, then the owner's line that isn't running well.
@@ -148,7 +149,7 @@ function sampleNoteList(): Note[] {
     {
       id: "5a3e0000-0000-4000-8000-000000000002",
       title: "Call with Priya: mentorship structure",
-      body: `${link("person", SAMPLE_IDS.priya, "@Priya Shah")} wants a lighter cadence, biweekly instead of weekly, focused on career framing rather than tactics. Next one over lunch at ${link("place", SAMPLE_IDS.dishoom, "@Dishoom King's Cross")}.\n\nShe swears by the ${link("record", "5a3e0000-0000-4000-8000-000000001101", "@Château Musar 2017")}. Pick up a bottle for her birthday.`,
+      body: `${link("person", SAMPLE_IDS.priya, "@Priya Shah")} wants a lighter cadence, biweekly instead of weekly, focused on career framing rather than tactics. Next one over lunch at ${link("place", SAMPLE_IDS.kesari, "@Kesari House King's Cross")}.\n\nShe swears by the ${link("record", "5a3e0000-0000-4000-8000-000000001101", "@Château Cèdre Bleu 2017")}. Pick up a bottle for her birthday.`,
       type: "capture",
       source: "manual",
       tags: ["people", "mentorship"],
@@ -229,7 +230,7 @@ function sampleNoteList(): Note[] {
       // Priya's gift list, as Ask or a Saved item's "Gift idea" makes it: Home's birthday sheet reads its open lines.
       id: "5a3e0000-0000-4000-8000-000000000011",
       title: "Priya Shah · Gift ideas",
-      body: `For ${link("person", SAMPLE_IDS.priya, "@Priya Shah")}.\n\n- [ ] Château Musar 2017\n- [x] Dishoom cookbook`,
+      body: `For ${link("person", SAMPLE_IDS.priya, "@Priya Shah")}.\n\n- [ ] Château Cèdre Bleu 2017\n- [x] Kesari House cookbook`,
       type: "note",
       source: "assistant",
       tags: ["gift ideas"],
@@ -254,7 +255,7 @@ export function samplePeople(): Person[] {
       birthday: priyaBirthday(),
       birthday_event_id: SAMPLE_IDS.priyaBirthday,
       organisation: { id: SAMPLE_IDS.netlify, name: "Netlify" },
-      // Lunch at Dishoom this week (db/sample-week.ts), so This week's catch-ups and Your people agree.
+      // Lunch at Kesari House this week (db/sample-week.ts), so This week's catch-ups and Your people agree.
       last_contacted_at: priyaLunch(),
       created_at: daysAgo(400),
       updated_at: daysAgo(21),
@@ -326,10 +327,10 @@ function priyaBirthday(): string {
 export function samplePlaces(): Place[] {
   return [
     {
-      id: SAMPLE_IDS.dishoom,
-      name: "Dishoom King's Cross",
-      address: "5 Stable St, London N1C 4AB",
-      url: "https://www.dishoom.com",
+      id: SAMPLE_IDS.kesari,
+      name: "Kesari House King's Cross",
+      address: "5 Example Road, London N1C 9ZZ",
+      url: "https://kesarihouse.example",
       notes: "Good for mentoring lunches. Book the upstairs tables.",
       archived_at: null,
       created_at: daysAgo(120),
@@ -337,9 +338,9 @@ export function samplePlaces(): Place[] {
     },
     {
       id: SAMPLE_IDS.barbican,
-      name: "Barbican Centre",
-      address: "Silk St, London EC2Y 8DS",
-      url: "https://www.barbican.org.uk",
+      name: "Bastion Arts Centre",
+      address: "Sample Street, London EC2Y 9ZZ",
+      url: "https://bastionarts.example",
       notes: "",
       archived_at: null,
       created_at: daysAgo(200),

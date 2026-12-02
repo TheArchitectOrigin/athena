@@ -154,7 +154,7 @@ export function sampleActivity(): ActivityEntry[] {
   return [
     e(1, 12, "plan", RECEIPTS[0]),
     e(2, 12, "plan", RECEIPTS[2]),
-    e(3, 95, "ask", { kind: "reading", id: id(957), action: "created", title: "Dune: Part Two", detail: "Film · To watch", label: "Dune: Part Two: Film · To watch", open: { kind: "reading", id: id(957) }, undo: { op: "sample" } }),
+    e(3, 95, "ask", { kind: "reading", id: id(957), action: "created", title: "Salt Meridian: Part Two", detail: "Film · To watch", label: "Salt Meridian: Part Two: Film · To watch", open: { kind: "reading", id: id(957) }, undo: { op: "sample" } }),
     e(4, 60 * 26, "routine", { kind: "commitment", id: id(990013), action: "updated", title: "Send Priya the hiring plan draft", detail: "To do · due Mon", label: "Send Priya the hiring plan draft: due Mon", open: null, undo: { op: "sample" } }),
     e(5, 60 * 30, "nudge", { kind: "commitment", id: id(990014), action: "updated", title: "Renew the car insurance", detail: "Tue", label: "Renew the car insurance: Tue", open: null, undo: { op: "sample" } }, "undone"),
     e(6, 60 * 50, "ask", { kind: "person", id: SAMPLE_IDS.elena, action: "updated", title: "Elena Rossi", detail: "Works at Brightwater", label: "Elena Rossi: Works at Brightwater", open: { kind: "person", id: SAMPLE_IDS.elena }, undo: { op: "sample" } }, "undo_failed"),
@@ -165,8 +165,8 @@ export function sampleActivity(): ActivityEntry[] {
 
 export function samplePicks(): WatchPick[] {
   return [
-    { id: id(956), title: "Severance", kind: "tv", why: "You're part-way through: episode 14 of 19.", from: "Watch & read", score: 5 },
-    { id: id(965), title: "Slow Horses", kind: "tv", why: "You rate slow-burn spy dramas highly.", from: "Trakt watchlist", score: 3 },
-    { id: id(957), title: "Dune: Part Two", kind: "film", why: "You gave Arrival 5 stars, and this is also Denis Villeneuve's.", from: "Watch & read", score: 2 },
+    { id: id(956), title: "Clean Desk", kind: "tv", why: "You're part-way through: episode 14 of 19.", from: "Watch & read", score: 5 },
+    { id: id(965), title: "Grey Station", kind: "tv", why: "You rate slow-burn spy dramas highly.", from: "Trakt watchlist", score: 3 },
+    { id: id(957), title: "Salt Meridian: Part Two", kind: "film", why: "You gave Lowfield 5 stars, and this is also Ines Calloway's.", from: "Watch & read", score: 2 },
   ];
 }

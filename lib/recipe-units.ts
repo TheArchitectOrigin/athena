@@ -7,6 +7,8 @@
  * Pure and shared with the app: no network, no DOM.
  */
 
+import { regionPack } from "./region";
+
 export type Dimension = "mass" | "volume" | "count";
 export type UnitSystem = "metric" | "imperial";
 
@@ -35,7 +37,10 @@ export const UNITS: Record<string, UnitDef> = {
   tbsp: U("tbsp", "volume", 15, "both", true, "tbsp"),
   cup: U("cup", "volume", 240, "imperial", true, "cup", "cups"),
   floz: U("floz", "volume", 29.5735, "imperial", true, "fl oz"),
-  pint: U("pint", "volume", 568, "imperial", true, "pint", "pints"),
+  // The owner's pint: imperial (568 ml) in the United Kingdom, US (473 ml) in the United States.
+  get pint() {
+    return U("pint", "volume", regionPack().units.pintMl, "imperial", true, "pint", "pints");
+  },
   // Counted things: only ever summed with the same unit.
   clove: U("clove", "count", 1, "both", true, "clove", "cloves"),
   can: U("can", "count", 1, "both", true, "can", "cans"),

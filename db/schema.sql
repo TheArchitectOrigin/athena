@@ -190,8 +190,15 @@ CREATE TABLE sensitive_blobs (
   day DATE,
   source TEXT,
   CONSTRAINT sensitive_blobs_day_sealed CHECK (day IS NULL OR (source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%')),
-  -- Money and home days (migration 0035, lib/money.ts): always a day, always sealed, never an amount in the label.
-  CONSTRAINT sensitive_blobs_money_sealed CHECK (domain NOT IN ('money', 'home') OR (day IS NOT NULL AND source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%' AND label !~ '[0-9]+\.[0-9]{2}|£|\$|€'))
+  -- Money and home days (migrations 0035 and 0101, lib/money.ts): always a day, always sealed, never an amount in the label, in any currency.
+  CONSTRAINT sensitive_blobs_money_sealed CHECK (domain NOT IN ('money', 'home') OR (
+    day IS NOT NULL AND source ~ '^[a-z_]{2,30}$' AND ciphertext LIKE 'enc:v1:%'
+    AND label !~ '[0-9][.,][0-9]'
+    AND label !~ '[$£€¥¢¤฿₠-⃀﷼]'
+    AND label !~ '\m[A-Z]{3}\s*[0-9]|[0-9]\s*[A-Z]{3}\M'
+    AND label !~* '[0-9]\s*(kr|zł|ft|kč|lei|yen|yuan|rupees?|euros?|pounds?|dollars?|pence|cents?)\M'
+    AND label !~* '\m(kr|zł|ft|kč|lei|rp|rm|rs)\s*[0-9]'
+  ))
 );
 CREATE INDEX sensitive_blobs_domain_idx ON sensitive_blobs (domain, recorded_at DESC);
 CREATE UNIQUE INDEX sensitive_blobs_day_idx ON sensitive_blobs (domain, source, day) WHERE day IS NOT NULL;
@@ -331,19 +338,27 @@ CREATE INDEX facts_archived_idx ON facts (archived_at DESC) WHERE archived_at IS
 
 -- ---------- Identities: how to recognise a person in other systems ----------
 -- Values are normalised on write (emails lowercased, phones digits only, names
--- trimmed + lowercased) so agents can resolve "priya@acme.example" or a Slack
+-- trimmed + lowercased) so agents can resolve "priya@acme.example" or a chat
 -- handle to one person. people.email/phone are also checked when resolving.
+-- A chat handle is kind 'chat' with its service's storage key in source (0105);
+-- one saved before 0105 has that key as its kind too.
 CREATE TABLE identities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   person_id UUID NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('email', 'phone', 'slack', 'alias', 'other')),
+  kind TEXT NOT NULL,
   value TEXT NOT NULL,                       -- encrypted (0012); matched via value_bidx
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   value_bidx TEXT,                           -- blind index (0012): an alias like a name, a phone by its last ten digits
-  UNIQUE (kind, value)
+  source TEXT,                               -- a chat handle's service, by storage key (0105)
+  UNIQUE (kind, value),
+  CONSTRAINT identities_kind_check CHECK (
+    (kind IN ('email', 'phone', 'alias', 'other') AND source IS NULL)
+    OR (kind NOT IN ('email', 'phone', 'alias', 'other') AND source IS NOT NULL AND source ~ '^[a-z_]{2,30}$')
+  )
 );
 CREATE INDEX identities_person_idx ON identities (person_id);
 CREATE INDEX identities_value_bidx_idx ON identities (kind, value_bidx);
+CREATE INDEX identities_source_bidx_idx ON identities (source, value_bidx) WHERE source IS NOT NULL;
 
 -- ---------- Suggestions: the review inbox ----------
 -- What an agent wasn't sure enough to write directly. Accepting applies
@@ -382,6 +397,10 @@ CREATE TABLE assets (
   remind_days_before INT[] NOT NULL DEFAULT '{30,7,0}',
   notes TEXT NOT NULL DEFAULT '',
   sensitive_blob_id UUID REFERENCES sensitive_blobs(id) ON DELETE SET NULL,
+  -- Which source wrote it (0099): its storage key ("dvla", "dvsa_mot"), plain like connectors.provider. NULL: by hand.
+  source_id TEXT CONSTRAINT assets_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  -- Its own switch (0099): off, Due soon says nothing about it.
+  notify BOOLEAN NOT NULL DEFAULT true,
   archived_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -572,6 +591,9 @@ CREATE TABLE connectors (
   -- Notion: "Let Athena create pages" under this page (0047). The title is sealed.
   write_parent_id TEXT,
   write_parent_title TEXT NOT NULL DEFAULT '',
+  -- Off, Ask me first or Allow per write capability (0104): { "mail.drafts": "allow", ... }.
+  -- No value: the switch decides, on is "ask" and off is "off" (lib/capabilities/writes.ts).
+  write_policy JSONB NOT NULL DEFAULT '{}'::jsonb,
   -- Custom MCP servers (0060): each allowed tool's text hash (description +
   -- input schema) when the owner allowed it, { "<tool>": "<sha256>" }; a tool
   -- whose text changed is kept from the model until approved again. NULL on
@@ -627,10 +649,11 @@ CREATE TABLE collections (
 CREATE INDEX collections_due_idx ON collections (next_run_at) WHERE enabled AND schedule <> 'manual';
 
 -- ---------- Runs: one per execution, kept as history ----------
--- Your work, counted (migration 0067, lib/work.ts): the owner's own Linear issues and GitHub PRs,
+-- Your work, counted (migrations 0066 and 0102, lib/work.ts): the owner's own issues and pull requests from any work source,
 -- read by the work sync with no model. One sealed value per item; the key is a hash of its id.
 CREATE TABLE work_items (
-  source TEXT NOT NULL CHECK (source IN ('linear', 'github')),
+  -- Any work source's storage key (migration 0102).
+  source TEXT NOT NULL CHECK (source ~ '^[a-z_]{2,30}$'),
   item_key TEXT NOT NULL CHECK (item_key ~ '^[A-Za-z0-9_-]{16,64}$'),
   kind TEXT NOT NULL CHECK (kind IN ('issue', 'pr')),
   sealed TEXT NOT NULL CHECK (sealed LIKE 'enc:v1:%'),
@@ -1128,7 +1151,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS note_templates_starter_idx ON note_templates (
 CREATE TABLE IF NOT EXISTS document_exports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   note_id UUID REFERENCES notes(id) ON DELETE SET NULL,
-  provider TEXT NOT NULL CHECK (provider IN ('google-docs', 'notion')),
+  -- Any documents provider's id (migration 0103).
+  provider TEXT NOT NULL CHECK (provider ~ '^[a-z][a-z0-9-]{1,39}$'),
   connector_id UUID NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
   -- 'doc' or 'page'; 'folder' for the Athena folder in Drive.
   kind TEXT NOT NULL DEFAULT 'doc' CHECK (kind IN ('doc', 'page', 'folder')),
@@ -1402,7 +1426,8 @@ CREATE INDEX IF NOT EXISTS team_triggers_kind_idx ON team_triggers (kind) WHERE 
 -- unprocessed rows to triggers; rows are kept for 7 days.
 CREATE TABLE IF NOT EXISTS team_events (
   id BIGSERIAL PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('collected', 'saved', 'note')),
+  -- 'signal' (0100): a source's or capability's signal (lib/proactive/signals.ts), kept in its sealed facets.
+  kind TEXT NOT NULL CONSTRAINT team_events_kind_check CHECK (kind IN ('collected', 'saved', 'note', 'signal')),
   ref_id TEXT,
   ref_kind TEXT,
   facets JSONB NOT NULL DEFAULT '{}',

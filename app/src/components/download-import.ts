@@ -1,12 +1,12 @@
 /**
  * The flow the Apple Music and BBC iPlayer imports share
- * (apple-music-import.ts, iplayer-import.ts): how to get the file, a
+ * (sources/apple-music/sheet.ts, sources/iplayer/sheet.ts): how to get the file, a
  * picker, reading it in steps, a preview, the import, a summary with Undo.
  * Each import brings its own words, parser and preview; this holds the
- * steps between, in the look of the Amazon import (amazon-import.ts), whose
+ * steps between, in the look of the Amazon import (sources/amazon/sheet.ts), whose
  * styles it reuses.
  *
- * Everything is read on the device. Days go to /api/days/import/<format> in
+ * Everything is read on the device. Days go to /api/import/<source> in
  * whole-day batches, each safe to repeat; the summary's Undo archives what
  * this import added. In sample mode there's no server: the made-up export
  * is read here and the server's answers are worked out here too.
@@ -17,6 +17,7 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
 import { plural } from "../lib/format";
 import { isSampleMode, request } from "../db/api";
+import { importPath, readZone, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { blobSource, findExportFiles, isZipSource, ZipError } from "../../../lib/apple-music-export";
 import type { SetupStep } from "./setup-steps";
@@ -25,20 +26,17 @@ import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/amazon-import.css";
 import "../styles/download-import.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
-export const n = (x: number) => x.toLocaleString("en-GB");
+export const n = (x: number) => x.toLocaleString(ownerLocale());
 export const count = (x: number, one: string, many: string) => `${n(x)} ${plural(x, one, many)}`;
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
-export const monthYear = (day: string) => at(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-export const shortMonth = (day: string) => at(day).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-export const longDay = (day: string) => at(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const monthYear = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+export const shortMonth = (day: string) => at(day).toLocaleDateString(ownerLocale(), { month: "short", year: "numeric", timeZone: "UTC" });
+export const longDay = (day: string) => at(day).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 /** "45 minutes", "3 hours", "120 hours". */
 export const duration = (minutes: number) => (minutes < 90 ? count(minutes, "minute", "minutes") : count(Math.round(minutes / 60), "hour", "hours"));
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 export const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 const MAX_LOOSE_CSV = 200 * 2 ** 20;
@@ -46,9 +44,12 @@ const MAX_LOOSE_CSV = 200 * 2 ** 20;
 export interface Target {
   collection: { id: string; name: string } | null;
   source: string;
+  /** The owner's zone and today: the file is read in them. */
+  tz?: string;
+  today?: string;
 }
 
-/** What the server answers for a batch of days (netlify/lib/days/import-routes.ts DownloadResult). */
+/** What the server answers for a batch of days (netlify/lib/days/importer.ts ImportResult). */
 export interface DaysResult {
   days_created: number;
   days_updated: number;
@@ -78,7 +79,8 @@ export interface Batch {
 }
 
 export interface DownloadImport<X> {
-  format: "apple_music" | "iplayer" | "spotify_history";
+  /** The format its manifest's importer names ("apple_music"), which picks the import route. */
+  format: string;
   title: string;
   /** The service's mark, large, for the preview. */
   mark: () => HTMLElement;
@@ -159,7 +161,7 @@ export function chips(label: string, names: Array<{ text: string; title?: string
 
 export function openDownloadImport<X>(cfg: DownloadImport<X>, changed?: () => void): void {
   const sample = isSampleMode();
-  const PATH = `/days/import/${cfg.format}`;
+  const PATH = importPath(sourceOfFormat(cfg.format));
   const MEMO = `file-${cfg.format}`;
   const body = h("div", { class: `ytimp grimp nfimp amzimp dlimp dlimp--${cfg.format}` });
   let target: Target | null = null;
@@ -317,7 +319,7 @@ export function openDownloadImport<X>(cfg: DownloadImport<X>, changed?: () => vo
   async function read(texts: Array<{ name: string; text: string }>, busy: ReturnType<typeof busyView>) {
     let parsed: X;
     try {
-      parsed = await cfg.parse(texts, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, today: todayIso(), pause: breathe, progress: (f) => busy.say(cfg.readingLine, 0.5 + f * 0.5) });
+      parsed = await cfg.parse(texts, { ...readZone(await loadTarget()), pause: breathe, progress: (f) => busy.say(cfg.readingLine, 0.5 + f * 0.5) });
     } catch {
       stepsView(PROBLEM.unreadable);
       return;

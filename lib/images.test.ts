@@ -169,7 +169,7 @@ test("failures in the owner's words: not set up, busy, refused, gone, slow, noth
 test("a model that doesn't make pictures is refused before anything is sent", async () => {
   answer(200, {});
   const e = (await makeImage({ prompt: "x", ref: { provider: "openai", model: "gpt-5.5" }, threadId: T }).catch((x) => x)) as PictureError;
-  assert.equal(e.message, "GPT-5.5 doesn't make pictures. Choose a picture model in Settings, AI models.");
+  assert.equal(e.message, "GPT-5.5 doesn't make pictures. Choose a picture model in Settings → AI models.");
   assert.equal(sent.length, 0);
   assert.equal(makesPictures(GEMINI), true);
   assert.equal(makesPictures(OPENAI), true);

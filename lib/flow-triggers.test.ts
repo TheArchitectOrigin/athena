@@ -212,6 +212,14 @@ test("before/date: eventKind filters; renewals only when asked for; nothing befo
   assert.equal(dueBeforeDate({ ...any, eventKind: "renewal" }, { created_at: "2026-11-20T09:01:00Z" }, [renewal], now, TZ).length, 0);
 });
 
+test("before/date: a source filter keeps to the renewals that source wrote", () => {
+  const now = new Date("2026-11-20T09:05:00Z");
+  const t: Extract<FlowTrigger, { kind: "before"; what: "date" }> = { kind: "before", what: "date", days: 7, at: "09:00", eventKind: "renewal", source: "dvla" };
+  const mot: DatedItem = { ...renewal, id: "as-2", title: "Ford Focus MOT", source_id: "dvla" };
+  assert.deepEqual(dueBeforeDate(t, { created_at: OLD }, [renewal, mot], now, TZ).map((h) => h.item.id), ["as-2"]);
+  assert.equal(dueBeforeDate({ ...t, source: undefined }, { created_at: OLD }, [renewal, mot], now, TZ).length, 2);
+});
+
 test("before/date: reads only the days it needs, and gives a renewal's company and date", async () => {
   const now = new Date("2026-11-20T09:05:00Z");
   const f = flow("c", { kind: "before", what: "date", days: 7, at: "09:00", eventKind: "renewal" });

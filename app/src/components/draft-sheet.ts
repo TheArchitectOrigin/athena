@@ -1,6 +1,6 @@
 /**
- * A message Athena wrote for you, in a sheet: an email, a text, a WhatsApp
- * or a Slack DM, switched with the row at the top. Who it's to, the subject
+ * A message Athena wrote for you, in a sheet: an email, a text, a WhatsApp,
+ * a Telegram or a chat message, switched with the row at the top. Who it's to, the subject
  * (email) and the words are all editable. Ask for another go ("Shorter",
  * "Warmer", "More formal", or say what to change), then take it out
  * yourself:
@@ -9,7 +9,8 @@
  *    on, under Sources) or open it in your mail app.
  *  - Text: open Messages with it filled in (sms:).
  *  - WhatsApp: open WhatsApp with it filled in (wa.me).
- *  - Slack: copy it and open the DM.
+ *  - A chat service (lib/capabilities/chat.ts): copy it and open the chat,
+ *    as its manifest says.
  *  - Copy, everywhere.
  *
  * Athena never sends. Links are built on tap, so your edits go with them.
@@ -26,21 +27,23 @@ import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { autoTextarea, choiceChips, field, input } from "./fields";
 import { ApiError, composeDraft, fetchConnectors, isSampleMode, saveDraftToMail } from "../db/api";
-import { canDraft } from "../../../lib/connector-presets";
-import { diallingCode, mailtoLink, slackDmLink, smsLink, SLACK_OPEN, telegramLink, whatsappLink } from "../../../lib/draft-links";
+import { canDraft, draftScopeOf, draftsUrlOf, mailName } from "../../../lib/capabilities/mail";
+import { diallingCode, mailtoLink, smsLink, telegramLink, whatsappLink } from "../../../lib/draft-links";
+import { channelLabel, chatDraftsOf, chatKeyOf, chatSources, draftWhat, type CoreChannel } from "../../../lib/capabilities/chat";
 import { DRAFT_CHANNEL_ORDER, draftChannels } from "./draft-settings";
 import type { AssistantChange, Commitment, DraftAccount, DraftChannel, MessageDraft, PersonRef } from "../types";
 
 const TWEAKS = ["Shorter", "Warmer", "More formal"];
 const CHANNELS = DRAFT_CHANNEL_ORDER;
-const LABEL: Record<DraftChannel, string> = { email: "Email", text: "Text", whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
-/** "Email to Priya", "Text to Mum". */
-const NOUN: Record<DraftChannel, string> = { email: "Email", text: "Text", whatsapp: "WhatsApp", telegram: "Telegram message", slack: "Slack message" };
+const LABEL = channelLabel;
+/** "Email to Priya", "Text to Mum", and a chat service's noun. */
+const NOUN = draftWhat;
+const CORE_A_NOUN: Record<CoreChannel, string> = { email: "an email", text: "a text", whatsapp: "a WhatsApp", telegram: "a Telegram message" };
 /** "an email", "a text": for "Writing it as …" and Ask's sample replies. */
-const A_NOUN: Record<DraftChannel, string> = { email: "an email", text: "a text", whatsapp: "a WhatsApp", telegram: "a Telegram message", slack: "a Slack message" };
+export const aDraftNoun = (c: DraftChannel): string => CORE_A_NOUN[c as CoreChannel] ?? `${/^[aeiou]/i.test(NOUN(c)) ? "an" : "a"} ${NOUN(c)}`;
+const CORE_APP: Record<CoreChannel, string> = { email: "your mail app", text: "Messages", whatsapp: "WhatsApp", telegram: "Telegram" };
 /** The app you press Send in. */
-const APP: Record<DraftChannel, string> = { email: "your mail app", text: "Messages", whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
-const PROVIDER: Record<DraftAccount["provider"], string> = { gmail: "Gmail", "outlook-mail": "Outlook", fastmail: "Fastmail" };
+const APP = (c: DraftChannel): string => CORE_APP[c as CoreChannel] ?? chatDraftsOf(c)?.name ?? "the app";
 
 const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
 const errorText = (error: unknown, fallback: string) =>
@@ -51,8 +54,11 @@ const country = () => diallingCode(typeof navigator === "undefined" ? undefined 
 
 type SampleWords = [subject: string, middle: string, signOff: string];
 
-/** What sample mode's to-dos would say (db/sample-memory.ts), as Claude might write them, by email and as a short message. */
-const SAMPLES: Record<string, { email: SampleWords; chat: string; usual: DraftChannel }> = {
+/**
+ * What sample mode's to-dos would say (db/sample-memory.ts), as Claude might write them, by email and as a short
+ * message. `usual` "chat" is the first chat service you use.
+ */
+const SAMPLES: Record<string, { email: SampleWords; chat: string; usual: DraftChannel | "chat" }> = {
   "Signed contract back from Marcus": {
     email: ["Contract", "Hope the week's going well. Have you had a chance to sign the contract? Send it back whenever it's ready and I'll get things moving.", "Thanks,"],
     chat: "Hi Marcus, any news on the contract? Send it back when it's signed and I'll get things moving.",
@@ -66,17 +72,17 @@ const SAMPLES: Record<string, { email: SampleWords; chat: string; usual: DraftCh
   "Intro Priya to the design agency": {
     email: ["Intro: the design agency", "As promised, here's the design agency I mentioned. [add their name and email] They did the onboarding work I showed you, and I think you'd get on well.", "Best,"],
     chat: "Hi Priya, here's the design agency I mentioned: [add their name and email]. They did the onboarding work I showed you. Happy to make the intro by email if that's easier.",
-    usual: "slack",
+    usual: "chat",
   },
   "Read Elena's pricing memo and reply": {
     email: ["Your pricing memo", "Thanks for sending the pricing memo. I've read it and the tiers make sense to me. [add your thoughts on the enterprise tier]", "Best,"],
     chat: "Hi Elena, read the pricing memo. The tiers make sense to me. One question on enterprise: [add your question]",
-    usual: "slack",
+    usual: "chat",
   },
 };
 
-/** Sample people's numbers and Slack, so every channel has somewhere to go. */
-const SAMPLE_REACH = { phone: "+44 7700 900123", slack: "U04SAMPLE1" };
+/** Sample people's numbers and chat handles, so every channel has somewhere to go. */
+const SAMPLE_REACH = { phone: "+44 7700 900123", chat: Object.fromEntries(chatSources().map((s) => [s.key, s.chat.sampleHandle])) };
 
 function shorten(text: string): string {
   return text.replace(/\s+[^.?!\]]+[.?!]$/, "");
@@ -88,12 +94,13 @@ function sampleDraft(opts: { c?: Commitment; person: PersonRef | null; channel?:
   const known = opts.c ? SAMPLES[opts.c.title] : undefined;
   // Their usual app when you use it; otherwise the first of yours that isn't Telegram (it can't pick the chat).
   const enabled = draftChannels();
-  const channel = opts.channel ?? (known && enabled.includes(known.usual) ? known.usual : enabled.find((c) => c !== "telegram") ?? enabled[0]);
+  const usual = known?.usual === "chat" ? enabled.find((c) => chatKeyOf(c)) : known?.usual;
+  const channel = opts.channel ?? (usual && enabled.includes(usual) ? usual : enabled.find((c) => c !== "telegram") ?? enabled[0]);
   const [subject, middle, signOff] = known?.email ?? opts.sample ?? [opts.c?.title ?? "Catching up", "Following up from our chat. [add the details]", "Best,"];
   // "Shorter" drops the last sentence; anything else keeps the words as they are.
   const cut = (s: string) => (opts.instruction === "Shorter" ? shorten(s) : s);
   const chat = known?.chat ?? `Hi ${first}, ${middle.charAt(0).toLowerCase()}${middle.slice(1)}`;
-  const body = channel === "email" ? [`Hi ${first},`, cut(middle), signOff].join("\n\n") : cut(channel === "slack" ? chat : chat.replace(/^Hi \w+, /, (m) => (channel === "text" ? "" : m)).replace(/^./, (c) => c.toUpperCase()));
+  const body = channel === "email" ? [`Hi ${first},`, cut(middle), signOff].join("\n\n") : cut(chatKeyOf(channel) ? chat : chat.replace(/^Hi \w+, /, (m) => (channel === "text" ? "" : m)).replace(/^./, (c) => c.toUpperCase()));
   return {
     channel,
     available: [channel, ...enabled.filter((c) => c !== channel)],
@@ -102,7 +109,7 @@ function sampleDraft(opts: { c?: Commitment; person: PersonRef | null; channel?:
     subject: channel === "email" ? subject : "",
     body,
     phone: SAMPLE_REACH.phone,
-    slack: SAMPLE_REACH.slack,
+    chat: SAMPLE_REACH.chat,
     reply: null,
     accounts: [
       { id: "sample-gmail", label: "Personal", provider: "gmail" },
@@ -114,13 +121,14 @@ function sampleDraft(opts: { c?: Commitment; person: PersonRef | null; channel?:
   };
 }
 
-/** "text Mum about…", "draft an email to Priya", "Slack Elena…": a drafting request in Ask, and the channel it names. */
+/** "text Mum about…", "draft an email to Priya", or a chat service by name: a drafting request in Ask, and the channel it names. */
 export function draftRequestChannel(q: string): DraftChannel | null {
   const s = q.toLowerCase();
-  if (!/\b(draft|write|text|message|whatsapp|telegram|slack|email|e-mail|reply|chase)\b/.test(s)) return null;
+  const named = CHANNELS.find((c) => chatKeyOf(c) && new RegExp(`\\b${LABEL(c).toLowerCase()}\\b`).test(s));
+  if (!named && !/\b(draft|write|text|message|whatsapp|telegram|email|e-mail|reply|chase)\b/.test(s)) return null;
   if (/\bwhatsapp\b/.test(s)) return "whatsapp";
   if (/\btelegram\b/.test(s)) return "telegram";
-  if (/\bslack\b/.test(s)) return "slack";
+  if (named) return named;
   if (/\btext\b|\bsms\b/.test(s)) return "text";
   if (/\be-?mail\b|\breply\b/.test(s)) return "email";
   return /\b(draft|write|chase|message)\b/.test(s) ? "email" : null;
@@ -142,14 +150,14 @@ export function sampleDraftChange(q: string, people: PersonRef[]): { change: Ass
   // The sample to-do for this person, when there is one, has its own words.
   const known = Object.keys(SAMPLES).find((t) => new RegExp(`\\b${first}\\b`, "i").test(t));
   const draft = sampleDraft({ c: known ? ({ title: known } as Commitment) : undefined, person, channel, sample: ["Catching up", about && about !== q ? `Quick one about ${about}. [add the details]` : "Following up from our chat. [add the details]", "Best,"] });
-  const what = NOUN[channel];
+  const what = NOUN(channel);
   // An email by its subject; anything else by how it starts, as Ask's receipts do.
   const start = draft.body.replace(/\s+/g, " ").trim();
   const title = draft.subject || (start.length <= 60 ? start : `${start.slice(0, 60).replace(/\s+\S*$/, "")}…`);
   const detail = `${what} to ${first} · ready to send`;
   return {
     change: { kind: "draft", id: `sample-draft-${person.id}`, action: "created", title, detail, label: `${title}. ${detail}`, open: { kind: "draft", draft }, undo: null },
-    text: `Here's ${channel === "email" ? "a draft email" : A_NOUN[channel]} to ${first}. Open it to check the words and send it yourself. In sample mode nothing is saved.`,
+    text: `Here's ${channel === "email" ? "a draft email" : aDraftNoun(channel)} to ${first}. Open it to check the words and send it yourself. In sample mode nothing is saved.`,
   };
 }
 
@@ -160,8 +168,8 @@ export interface DraftRecipient {
   name?: string;
   email?: string;
   phone?: string;
-  /** A Slack member ID (U…), "T…/U…" with the workspace, or a handle. */
-  slack?: string;
+  /** Their handle on each chat service, by storage key. */
+  chat?: Record<string, string>;
   personId?: string;
 }
 
@@ -206,7 +214,11 @@ function readyDraft(r: ReadyDraft): { draft: MessageDraft; person: PersonRef | n
   const to = recipientOf(r.to);
   const name = to.name ?? to.email ?? to.phone ?? "";
   const enabled = draftChannels();
-  const can = CHANNELS.filter((c) => enabled.includes(c) && (c === "email" ? !!to.email : c === "slack" ? !!to.slack : c === "telegram" ? true : !!to.phone));
+  const reaches = (c: DraftChannel) => {
+    const key = chatKeyOf(c);
+    return key ? !!to.chat?.[key] : c === "email" ? !!to.email : c === "telegram" ? true : !!to.phone;
+  };
+  const can = CHANNELS.filter((c) => enabled.includes(c) && reaches(c));
   return {
     name,
     person: to.personId ? { id: to.personId, name: to.name ?? name } : null,
@@ -218,7 +230,7 @@ function readyDraft(r: ReadyDraft): { draft: MessageDraft; person: PersonRef | n
       subject: r.channel === "email" ? (r.subject ?? "") : "",
       body: r.body,
       phone: to.phone ?? null,
-      slack: to.slack ?? null,
+      chat: to.chat ?? {},
       reply: null,
       accounts: [],
       can_enable_drafts: false,
@@ -232,7 +244,7 @@ function readyDraft(r: ReadyDraft): { draft: MessageDraft; person: PersonRef | n
 async function readyAccounts(): Promise<{ accounts: DraftAccount[]; canEnable: boolean }> {
   if (isSampleMode()) return { accounts: sampleDraft({ person: null }).accounts, canEnable: false };
   const { connectors } = await fetchConnectors();
-  const mail = connectors.filter((c) => (c.provider === "gmail" || c.provider === "outlook-mail" || c.provider === "fastmail") && c.status === "connected");
+  const mail = connectors.filter((c) => !!draftScopeOf(c.provider) && c.status === "connected");
   return {
     accounts: mail.filter(canDraft).map((c) => ({ id: c.id, label: c.account_label ? `${c.account_label.charAt(0).toUpperCase()}${c.account_label.slice(1)}` : c.name, provider: c.provider as DraftAccount["provider"] })),
     canEnable: mail.some((c) => !canDraft(c)),
@@ -258,12 +270,18 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
   let busy = false;
 
   const root = h("div", { class: "draft" });
-  const titleFor = (ch: DraftChannel) => (who ? `${NOUN[ch]} to ${firstName(who)}` : `${NOUN[ch]} draft`);
+  const titleFor = (ch: DraftChannel) => (who ? `${NOUN(ch)} to ${firstName(who)}` : `${NOUN(ch)} draft`);
   const sheet = openSheet({ label: who ? `Message to ${who}` : "Message draft", title: titleFor(channel), body: root });
 
   const toInput = input("text", "", { placeholder: "Add an email address", autocomplete: "off", inputmode: "email", spellcheck: false });
   const phoneInput = input("tel", "", { placeholder: "Add their number", autocomplete: "off", inputmode: "tel" });
-  const slackInput = input("text", "", { placeholder: "Their Slack member ID", autocomplete: "off", spellcheck: false });
+  /** The To field for each chat service, made when it's first shown. */
+  const chatInputs = new Map<string, HTMLInputElement>();
+  const chatInput = (key: string) => {
+    let el = chatInputs.get(key);
+    if (!el) chatInputs.set(key, (el = input("text", "", { placeholder: chatDraftsOf(`chat:${key}`)?.chat.handleHint ?? "", autocomplete: "off", spellcheck: false })));
+    return el;
+  };
   const subjectInput = input("text", "", { placeholder: "Subject", autocomplete: "off" });
   const bodyInput = autoTextarea("", { name: "body", "aria-label": "Message" }, 120);
   bodyInput.classList.add("draft__body");
@@ -281,7 +299,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
   function makeSwitcher() {
     const list = apps();
     shown = list.join();
-    const made = choiceChips<DraftChannel>("Send it by", list.map((c) => ({ value: c, label: LABEL[c] })), channel, (next) => void switchTo(next));
+    const made = choiceChips<DraftChannel>("Send it by", list.map((c) => ({ value: c, label: LABEL(c) })), channel, (next) => void switchTo(next));
     // A segmented control, not chips: equal parts across the sheet.
     made.el.className = "seg draft__channels";
     for (const b of made.el.children) b.className = "seg__item";
@@ -297,7 +315,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
   function fill(d: MessageDraft) {
     if (d.to.length || !toInput.value) toInput.value = d.to.map((t) => t.email).join(", ");
     if (d.phone && !phoneInput.value) phoneInput.value = d.phone;
-    if (d.slack && !slackInput.value) slackInput.value = d.slack;
+    for (const [key, handle] of Object.entries(d.chat ?? {})) if (handle && !chatInput(key).value) chatInput(key).value = handle;
     subjectInput.value = d.subject;
     bodyInput.value = d.body;
     bodyInput.dispatchEvent(new Event("input"));
@@ -365,11 +383,11 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
     paintBusy(from, next);
     try {
       const made = await compose({ channel: next, previous: { subject: from.subject, body: from.body, channel: prevChannel } });
-      draft = { ...made, to: made.to.length ? made.to : from.to, phone: made.phone ?? from.phone, slack: made.slack ?? from.slack };
+      draft = { ...made, to: made.to.length ? made.to : from.to, phone: made.phone ?? from.phone, chat: { ...from.chat, ...made.chat } };
       drafts[next] = draft;
       fill(draft);
     } catch (error) {
-      showToast(errorText(error, `Couldn't write the ${NOUN[next].toLowerCase()}`), { icon: "close", timeoutMs: 5000 });
+      showToast(errorText(error, `Couldn't write the ${NOUN(next).toLowerCase()}`), { icon: "close", timeoutMs: 5000 });
       channel = prevChannel;
       draft = from;
       switcher.set(prevChannel);
@@ -390,7 +408,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
     try {
       const next = await compose({ channel, instruction, previous: { subject: subjectInput.value, body: bodyInput.value, channel } });
       // Your recipients and subject stand; the words are new.
-      draft = { ...next, channel, to: draft.to, phone: draft.phone, slack: draft.slack, reply: draft.reply, subject: subjectInput.value || next.subject };
+      draft = { ...next, channel, to: draft.to, phone: draft.phone, chat: draft.chat, reply: draft.reply, subject: subjectInput.value || next.subject };
       drafts[channel] = draft;
       bodyInput.value = next.body;
       bodyInput.dispatchEvent(new Event("input"));
@@ -408,7 +426,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
     busy = true;
     btn.disabled = true;
     btn.replaceChildren(icons.mail(), "Saving…");
-    const where = PROVIDER[account.provider];
+    const where = mailName(account.provider);
     try {
       draft.saved = isSampleMode()
         ? { connector_id: account.id, account: account.label, url: null, provider: account.provider }
@@ -489,15 +507,15 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
 
   function emailActions(d: MessageDraft): HTMLElement {
     if (d.saved) {
-      const where = PROVIDER[d.saved.provider ?? "gmail"];
-      const fallback = d.saved.provider === "outlook-mail" ? "https://outlook.office.com/mail/drafts" : d.saved.provider === "fastmail" ? "https://app.fastmail.com/mail/Drafts/" : "https://mail.google.com/mail/#drafts";
+      const where = mailName(d.saved.provider ?? "gmail");
+      const fallback = draftsUrlOf(d.saved.provider ?? "gmail") ?? "";
       const open = h("a", { class: "btn btn--primary", href: d.saved.url ?? fallback, target: "_blank", rel: "noopener noreferrer" }, icons.mail(), `Open in ${where}`);
       return h("div", { class: "draft__actions" }, copyButton(), open);
     }
     const mail = linkOut(icons.mail(), "Open in Mail", () => mailtoLink(recipients(), subjectInput.value, words()), { primary: !d.accounts.length });
     if (!d.accounts.length) return h("div", { class: "draft__actions" }, copyButton(), mail);
     const saveBtn = h("button", { class: "btn btn--primary", type: "button" }) as HTMLButtonElement;
-    const label = (a: DraftAccount) => saveBtn.replaceChildren(icons.mail(), `Save to ${PROVIDER[a.provider]} Drafts`);
+    const label = (a: DraftAccount) => saveBtn.replaceChildren(icons.mail(), `Save to ${mailName(a.provider)} Drafts`);
     const byId = (id: string) => d.accounts.find((a) => a.id === id) ?? d.accounts[0];
     const from = d.accounts.length > 1 ? choiceChips("From", d.accounts.map((a) => ({ value: a.id, label: a.label })), d.accounts[0].id, (id) => label(byId(id))) : null;
     label(d.accounts[0]);
@@ -520,20 +538,23 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
         return h("div", { class: "draft__actions" }, copyButton(), linkOut(icons.chat(), "Open WhatsApp", () => whatsappLink(phoneInput.value, words(), country()), { newTab: true }));
       case "telegram":
         return h("div", { class: "draft__actions" }, copyButton(), linkOut(icons.send(), "Open Telegram", () => telegramLink(words()), { newTab: true }));
-      case "slack": {
-        // Slack links can't carry the words, so they're copied on the way.
-        const dm = () => slackDmLink(slackInput.value);
-        return h("div", { class: "draft__actions" }, copyButton(), linkOut(icons.chat(), "Open Slack", () => dm() ?? SLACK_OPEN, { before: () => void copy("Copied. Paste it in Slack") }));
+      default: {
+        const c = chatDraftsOf(d.channel);
+        if (!c) return h("div", { class: "draft__actions" }, copyButton());
+        // A chat service's links can't carry the words, so they're copied on the way.
+        const open = () => c.drafts.link(chatInput(c.key).value) ?? c.drafts.open;
+        return h("div", { class: "draft__actions" }, copyButton(), linkOut(icons.chat(), `Open ${c.name}`, open, { before: () => void copy(`Copied. Paste it in ${c.name}`) }));
       }
     }
   }
 
-  /** Who it's to, per channel: addresses, a number, a Slack member. */
+  /** Who it's to, per channel: addresses, a number, a chat handle. */
   function recipientFields(ch: DraftChannel): HTMLElement | null {
     // Telegram's share picker chooses the chat.
     if (ch === "telegram") return null;
     if (ch === "email") return h("div", { class: "card card--flush fields" }, field("To", toInput), field("Subject", subjectInput));
-    if (ch === "slack") return h("div", { class: "card card--flush fields" }, field("To", slackInput));
+    const key = chatKeyOf(ch);
+    if (key) return h("div", { class: "card card--flush fields" }, field("To", chatInput(key)));
     return h("div", { class: "card card--flush fields" }, field("To", phoneInput));
   }
 
@@ -547,14 +568,14 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
       };
       return h("p", { class: "draft__note" }, "Athena never sends email. ", !d.accounts.length && d.can_enable_drafts ? enable() : "You check it and send it yourself.");
     }
-    const tail =
-      d.channel === "slack" && !slackDmLink(slackInput.value) ? " Add their member ID to open the chat with them." : d.channel === "telegram" ? " You pick the chat there." : "";
-    return h("p", { class: "draft__note" }, `Athena never sends. You press Send in ${APP[d.channel]}.${tail}`);
+    const c = chatDraftsOf(d.channel);
+    const tail = c && !c.drafts.link(chatInput(c.key).value) ? ` ${c.drafts.needsHandle}` : d.channel === "telegram" ? " You pick the chat there." : "";
+    return h("p", { class: "draft__note" }, `Athena never sends. You press Send in ${APP(d.channel)}.${tail}`);
   }
 
   /** Writing it for another channel: the old words stay, faded, under the new fields. */
   function paintBusy(from: MessageDraft, next: DraftChannel) {
-    const caption = h("p", { class: "draft__caption", role: "status" }, icons.sparkle(), `Writing it as ${A_NOUN[next]}…`);
+    const caption = h("p", { class: "draft__caption", role: "status" }, icons.sparkle(), `Writing it as ${aDraftNoun(next)}…`);
     bodyInput.value = from.body;
     root.replaceChildren(...[channelRow(), recipientFields(next), paper, caption].filter((x): x is HTMLElement => !!x));
   }
@@ -597,7 +618,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
         : null,
       recipientFields(d.channel),
       paper,
-      d.saved ? h("p", { class: "draft__saved" }, icons.check(), `In your ${PROVIDER[d.saved.provider ?? "gmail"]} Drafts. Check it there and send it when you're ready.`) : tweaks(),
+      d.saved ? h("p", { class: "draft__saved" }, icons.check(), `In your ${mailName(d.saved.provider ?? "gmail")} Drafts. Check it there and send it when you're ready.`) : tweaks(),
       actions(d),
       note(d),
     ];

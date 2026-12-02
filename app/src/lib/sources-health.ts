@@ -261,7 +261,7 @@ export function sourcesHealth(state: ConnectorsState, now = Date.now()): Sources
 
   if (!collections.some(isActive)) {
     // Accounts, but nothing collecting from them yet.
-    // Live-times accounts (lib/presets/flights.ts) are read by Athena itself: never waiting on a collection.
+    // Live-times accounts (sources/opensky/) are read by Athena itself: never waiting on a collection.
     const waiting = connectors.filter((c) => !presetFor(c.provider).live);
     const ready = !waiting.length ? "Your accounts are connected." : waiting.length === 1 ? `${waiting[0].name} is connected, but nothing collects from it yet.` : "Your accounts are connected, but nothing collects from them yet.";
     return { tone: "good", line: collections.length ? "Everything's paused" : "Ready to collect", sub: collections.length ? "Nothing runs until you turn a collection on." : ready, short: collections.length ? "Paused" : "Ready to collect", count, problems, running };

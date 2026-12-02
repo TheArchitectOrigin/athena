@@ -12,10 +12,13 @@ import type { Config } from "@netlify/functions";
 import { checkBearer } from "../lib/mcp/bearer";
 import { executeRun } from "../lib/connectors/runner";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const unscoped = async (req: Request) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   if (req.method !== "POST" || !checkBearer(req)) {
     console.error("Athena collect-run: rejected an unauthenticated or non-POST call");
     return;

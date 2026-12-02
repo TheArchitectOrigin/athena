@@ -47,6 +47,7 @@ import { newNoteButton } from "../components/new-note-button";
 import "../styles/moments.css";
 import "../styles/first-week.css";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export interface HomeContext {
   openNote: (note: Note) => void;
@@ -426,7 +427,7 @@ export function renderHome(ctx: HomeContext): { el: HTMLElement; destroy: () => 
       return;
     }
     if (gone) return;
-    const label = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    const label = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     fwYesterday.setAttribute("href", dayHref(date));
     fwYesterday.setAttribute("aria-label", `${text} Open ${label}.`);
     fwYesterday.replaceChildren(

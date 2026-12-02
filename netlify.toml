@@ -32,14 +32,15 @@
 #    data: and blob: are pictures and files the app holds on this device.
 #  - connect-src: Athena's own API, the device's own files (blob:), and
 #    Talk's speech-to-text socket.
-#  - frame-src: rich-link players load only from these hosts (lib/embeds.ts
-#    EMBED_FRAME_HOSTS), after a tap. 'self' and blob: keep the attachment
+#  - frame-src: rich-link players load only from these hosts, after a tap:
+#    every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS), written
+#    here by `npm run sources:index`. 'self' and blob: keep the attachment
 #    viewer's PDF frame working.
 #  - frame-ancestors / X-Frame-Options: only Athena may frame Athena.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-fLCF74TGArJWzJ6ZQV4rn0WtNLQ0FKjDCV4knFZ7aus='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self'; connect-src 'self' blob: wss://api.elevenlabs.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://open.spotify.com https://embed.music.apple.com https://embed.figma.com https://*.framer.website https://*.framer.app"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-fLCF74TGArJWzJ6ZQV4rn0WtNLQ0FKjDCV4knFZ7aus='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self'; connect-src 'self' blob: https://api.github.com wss://api.elevenlabs.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://open.spotify.com https://embed.music.apple.com https://embed.figma.com https://*.framer.website https://*.framer.app"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "same-origin"

@@ -32,7 +32,8 @@ import { addDays } from "../../../lib/dates";
 import { localToday, whenLocal } from "../lib/time";
 import { placeStory, type StoryDay, type StoryRow } from "../lib/record-story";
 import { recentSeen, sampleStory } from "./record-timeline";
-import { dayPreview, type PlacesStatus } from "./timeline-import";
+import { dayPreview, type PlacesStatus } from "./places-status";
+import { fileSourceFor, openSourceSheet } from "../lib/source-sheets";
 import { showToast } from "./toast";
 import { duration } from "./day-words";
 import { loadManualVisits, removeManualVisit, type ManualVisit } from "../db/place-visits";
@@ -40,6 +41,7 @@ import type { Place } from "../types";
 import "../styles/places.css";
 import "../styles/manual-entry.css";
 import { clockTime } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 interface Visits {
   count: number;
@@ -50,20 +52,22 @@ interface Visits {
   months: Array<{ month: string; n: number }>;
 }
 
-const n = (x: number) => x.toLocaleString("en-GB");
+const n = (x: number) => x.toLocaleString(ownerLocale());
 const thisYear = () => String(new Date().getFullYear());
 
 /** "3 Nov", or "3 Nov 2025" before this year. */
 function shortDay(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
-  const s = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace(/Sept/, "Sep");
+  const s = d.toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).replace(/Sept/, "Sep");
   return day.slice(0, 4) === thisYear() ? s : `${s} ${day.slice(0, 4)}`;
 }
-const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** Where you went, from a file: the import of the source with no account that gives places (Google Maps Timeline). */
 function openImport(done: () => void) {
-  void import("./timeline-import").then((m) => m.openTimelineImport(done));
+  const source = fileSourceFor("places");
+  if (source) openSourceSheet(source.id, done);
 }
 
 // ---------- The Places page ----------
@@ -197,7 +201,7 @@ const cache = new Map<string, Promise<Visits | null>>();
 /** The last 12 months as a quiet strip of bars, this month last. */
 function monthStrip(months: Visits["months"]): HTMLElement {
   const max = Math.max(1, ...months.map((m) => m.n));
-  const label = months.map((m) => `${new Date(`${m.month}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })} ${m.n}`).join(", ");
+  const label = months.map((m) => `${new Date(`${m.month}-15T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "short", timeZone: "UTC" })} ${m.n}`).join(", ");
   return h(
     "span",
     { class: "where-strip", role: "img", "aria-label": `Visits in the last 12 months: ${label}` },

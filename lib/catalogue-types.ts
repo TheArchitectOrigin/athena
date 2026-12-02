@@ -32,6 +32,7 @@ import { THEME_SHARE_FORMAT } from "./theme-share";
 import { detectKind, KIND_FILES, SHARE_KINDS, type ShareKind } from "./share-kinds";
 import type { Reach } from "./reach";
 import { CATALOGUE_ID } from "./community-site";
+import { locale as ownerLocale } from "./region";
 
 export { COMMUNITY_SITE, submitPageUrl } from "./community-site";
 
@@ -245,7 +246,7 @@ export interface CatalogueBundle {
 const fileSchema = z
   .object({
     path: z.string().max(260).regex(FILE_PATH),
-    text: z.string().max(CATALOGUE_LIMITS.fileBytes).refine((t) => byteLength(t) <= CATALOGUE_LIMITS.fileBytes, `a file is ${CATALOGUE_LIMITS.fileBytes.toLocaleString("en-GB")} bytes at most`),
+    text: z.string().max(CATALOGUE_LIMITS.fileBytes).refine((t) => byteLength(t) <= CATALOGUE_LIMITS.fileBytes, `a file is ${CATALOGUE_LIMITS.fileBytes.toLocaleString(ownerLocale())} bytes at most`),
   });
 
 export const catalogueBundleSchema: z.ZodType<CatalogueBundle> = z
@@ -257,7 +258,7 @@ export const catalogueBundleSchema: z.ZodType<CatalogueBundle> = z
   })
   .superRefine((b, ctx) => {
     const total = b.files.reduce((n, f) => n + byteLength(f.text), 0);
-    if (total > CATALOGUE_LIMITS.totalBytes) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `an item's files are ${CATALOGUE_LIMITS.totalBytes.toLocaleString("en-GB")} bytes at most` });
+    if (total > CATALOGUE_LIMITS.totalBytes) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `an item's files are ${CATALOGUE_LIMITS.totalBytes.toLocaleString(ownerLocale())} bytes at most` });
     if (!b.files.some((f) => f.path === KIND_FILES[b.kind])) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `a ${b.kind} needs ${KIND_FILES[b.kind]} at its top` });
     else if (detectKind(b.files.map((f) => f.path)) !== b.kind) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `its files aren't a ${b.kind}` });
   });
@@ -278,7 +279,7 @@ export const listingSchema: z.ZodType<Listing> = z
 // ---------- reading them ----------
 
 function parse<T>(schema: z.ZodType<T, unknown>, text: string, maxBytes: number, file: string): T {
-  if (text.length > maxBytes || byteLength(text) > maxBytes) throw new CatalogueError(`${file} is over ${maxBytes.toLocaleString("en-GB")} bytes.`);
+  if (text.length > maxBytes || byteLength(text) > maxBytes) throw new CatalogueError(`${file} is over ${maxBytes.toLocaleString(ownerLocale())} bytes.`);
   let raw: unknown;
   try {
     raw = JSON.parse(text);

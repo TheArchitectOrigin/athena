@@ -1,18 +1,20 @@
 /**
- * athena_receipt: the email collection hands Athena a ride or takeaway
- * receipt as it is, and lib/receipts.ts reads it. The model never writes the
+ * athena_receipt: the email collection hands Athena a ride, takeaway or order
+ * receipt as it is, and lib/receipts.ts reads it. The senders it names are
+ * the ones sources declare. The model never writes the
  * fare, the total or an address: Athena takes them from the email and seals
  * them (lib/receipts-save.ts). Offered with the trip tools, to collections
  * that read email.
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { receiptSenderNames } from "../../../lib/receipts";
 
 export const RECEIPT_TOOL: Anthropic.Tool = {
   name: "athena_receipt",
   description:
-    "Save a ride or takeaway receipt: Uber and Bolt rides, Uber Eats, Deliveroo and Just Eat orders, including a takeaway's \"on its way\" and \"delivered\" emails. " +
-    "Pass the email as it is; Athena reads it. A ride goes on its day with where from and to and how long; a takeaway goes on its day with the restaurant and dishes, and into purchases. " +
+    `Save a ride, takeaway or order receipt from one of these senders: ${receiptSenderNames().join(", ")}. A takeaway's "on its way" and "delivered" emails count too. ` +
+    "Pass the email as it is; Athena reads it. A ride goes on its day with where from and to and how long. A takeaway goes on its day with the restaurant and dishes, and into purchases. An order goes into purchases only. " +
     "Athena seals the fare or total and the ride's addresses itself. Saving the same email again changes nothing. " +
     "Returns saved, with what the day shows, or not_a_receipt: then carry on with the email as usual.",
   input_schema: {

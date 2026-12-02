@@ -9,14 +9,18 @@
  *
  *  - Where art comes from (ArtHint, first that works wins): an image address
  *    an adapter returned (Letterboxd's poster in its RSS, Spotify's and
- *    Last.fm's album images), a Steam app id, a thumbnail on the owner's own
- *    Plex or Jellyfin server, an ISBN or a title on Open Library, a film
- *    or show title on TMDB when the owner added a TMDB key, and an album
- *    (or a track, or an artist's best-known album) by name on Deezer.
- *  - What's fetched: https only, from ART_HOSTS (or the owner's own media
- *    server for an `own` hint), every redirect hop checked again and every
- *    host resolved and refused if it's internal. 6 seconds and 6 MB at most;
- *    the bytes must be a JPEG, PNG, WebP or GIF.
+ *    Last.fm's album images), a link's own source's public art (its
+ *    sources/<id>/art.ts: a Steam header, a Spotify cover, a Letterboxd
+ *    poster, a YouTube thumbnail), a thumbnail on the owner's own
+ *    Plex or Jellyfin server, and a lookup by name: an ISBN, a book's
+ *    title, an album, a film or a show (lib/capabilities/art.ts). A lookup
+ *    asks each source with the art capability that finds its kind, lowest
+ *    manifest `order` first; one that isn't ready (no key yet) is skipped.
+ *  - What's fetched: https only, from ART_HOSTS and the art sources' image
+ *    hosts (or the owner's own media server for an `own` hint), every
+ *    redirect hop checked again and every host resolved and refused if it's
+ *    internal. 6 seconds and 6 MB at most; the bytes must be a JPEG, PNG,
+ *    WebP or GIF.
  *  - What's kept: two WebP sizes (sm, 240 px on the long edge; lg, 800 px),
  *    sealed under the data key in Netlify Blobs (store "athena-art"), and an
  *    `art` row (blind-index id, the large size's pixels, a tone (average colour) for
@@ -34,8 +38,20 @@ import sharp, { type Sharp } from "sharp";
 import { assertPublicHost, publicFetch } from "../netlify/lib/connectors/icons";
 import { blindIndex, blindIndexes, currentKeyId, dataKeyConfigured, openBytes, sealBytes } from "./data-box";
 import { qRaw } from "./db";
-import { youtubeId } from "./watch-meta";
 import { NOT_MUSIC, TRACK_SOURCES } from "./music";
+import { VIDEO_SOURCES } from "./capabilities/library-registry";
+import { SOURCE_ART } from "../sources/art";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { artQueryKey, artQueryKind, hostListed, type ArtMeta, type ArtQuery, type LookupKit } from "./capabilities/art";
+import type { CapabilityMeta } from "./sources/types";
+import type { CapabilityImplementations, SourceServer } from "../netlify/lib/sources";
+import type {} from "./capabilities/art.server";
+import type {} from "./capabilities/metadata.server";
+import type {} from "./capabilities/genres.server";
+
+import { musicKey } from "./capabilities/art";
+
+export { musicKey };
 
 // ---------- Shapes ----------
 
@@ -51,20 +67,36 @@ export interface ArtRef {
 /** Where an entry's art might come from. The first that gives an image wins. */
 export type ArtHint =
   | { url: string }
-  | { steam: number }
+  /** A source's own public art for one of its links (sources/<id>/art.ts): `lookup` is the source id, `ref` what it read from the link. */
+  | { lookup: string; ref: string }
   | { own: { url: string; headers?: Record<string, string>; key: string } }
-  | { spotify: string }
-  /** A YouTube video id: its thumbnail. Watch & read only. */
-  | { youtube: string }
-  | { letterboxd: string }
-  | { isbn: string }
-  | { book: { title: string; author?: string } }
-  /** An album by name on Deezer; a track's album when `track`; no title: the artist's best-known album. Always an album cover, never the artist. */
-  | { album: { artist: string; title?: string; track?: boolean } }
-  | { film: { title: string; year?: number } }
-  | { show: { title: string; year?: number } };
+  /** A lookup by name, asked of the art sources (lib/capabilities/art.ts). */
+  | ArtQuery;
 
 export type ArtSize = "sm" | "lg";
+
+/** What a source's art lookup gets to fetch with: the one safe fetch, and the host allowlist. */
+export interface ArtKit {
+  safeFetch: typeof safeFetch;
+  artUrlAllowed: typeof artUrlAllowed;
+  ArtFetchError: typeof ArtFetchError;
+}
+
+/**
+ * A source's own public art for its links, no account needed (sources/<id>/art.ts, listed in sources/art.ts): a
+ * Spotify album's cover, a Letterboxd poster, a Steam header, a YouTube thumbnail. Every host it fetches from is in
+ * ART_HOSTS, LOOKUP_HOSTS or PAGE_HOSTS below.
+ */
+export interface ArtLookup {
+  /** The kinds it gives art for: day entries' ("listened") and Ask's cited sources' ("track"). */
+  kinds: readonly string[];
+  /** What it looks up from a link of its own, or null for any other link. */
+  fromLink(url: string): string | null;
+  /** The ref's identity, kept in art_sources: never change one, or every cover is fetched again. Null when it isn't valid. */
+  key(ref: string): string | null;
+  /** The image's bytes; null when there's none (remembered for a fortnight). Throws to try again later. */
+  fetch(ref: string, kit: ArtKit): Promise<Buffer | null>;
+}
 
 // ---------- Limits ----------
 
@@ -83,7 +115,7 @@ const MAX_REDIRECTS = 3;
 
 // ---------- The allowlist ----------
 
-/** Image hosts Athena fetches art from. Anything else is refused. */
+/** Image hosts Athena fetches art from, besides the art sources' own (artImageHosts). Anything else is refused. */
 export const ART_HOSTS: readonly string[] = [
   "a.ltrbxd.com", // Letterboxd posters
   "i.scdn.co", // Spotify album art
@@ -93,17 +125,12 @@ export const ART_HOSTS: readonly string[] = [
   "shared.fastly.steamstatic.com",
   "cdn.akamai.steamstatic.com",
   "cdn.cloudflare.steamstatic.com",
-  "covers.openlibrary.org", // Open Library covers (redirect to archive.org)
-  "archive.org",
-  "image.tmdb.org", // TMDB posters
   "i.ytimg.com", // YouTube video thumbnails (Watch & read's videos only)
-  "cdn-images.dzcdn.net", // Deezer album covers
-  "e-cdns-images.dzcdn.net",
 ];
-/** Hosts matched by suffix: Open Library's covers are served from numbered archive.org machines. */
-const ART_HOST_SUFFIXES: readonly string[] = [".us.archive.org", ".spotifycdn.com"];
-/** The lookups that turn a title or ISBN into an image address, and MusicBrainz for an artist's genres (netlify/lib/music-genres.ts). JSON only, never shown. */
-export const LOOKUP_HOSTS: readonly string[] = ["openlibrary.org", "api.themoviedb.org", "open.spotify.com", "api.deezer.com", "musicbrainz.org"];
+/** Hosts matched by suffix. */
+const ART_HOST_SUFFIXES: readonly string[] = [".spotifycdn.com"];
+/** Spotify's oEmbed, for a Spotify link's cover. A lookup by name asks only its own source's hosts (lookupKit). JSON only, never shown. */
+export const LOOKUP_HOSTS: readonly string[] = ["open.spotify.com"];
 /** The one page read for its art: a Letterboxd film page names its poster in its structured data. */
 export const PAGE_HOSTS: readonly string[] = ["letterboxd.com"];
 
@@ -118,7 +145,7 @@ export function artUrlAllowed(raw: string | URL, ownHost?: string): boolean {
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443" && !(ownHost && url.host === ownHost))) return false;
   const host = url.hostname.toLowerCase();
   if (ownHost) return url.host.toLowerCase() === ownHost.toLowerCase();
-  return ART_HOSTS.includes(host) || ART_HOST_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length);
+  return ART_HOSTS.includes(host) || ART_HOST_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length) || hostListed(host, artImageHosts());
 }
 
 // ---------- Fetching ----------
@@ -153,15 +180,18 @@ export function sniffImage(b: Uint8Array): "image/jpeg" | "image/png" | "image/w
 /**
  * GET an allowed address with redirects followed by hand (each hop checked
  * against the allowlist and the DNS check), a timeout and a byte cap.
- * `accept: "json"` is for the two lookups; everything else must be an image.
+ * `accept: "json"` is for lookups; everything else must be an image. `hosts`
+ * narrows what's allowed to exactly those hosts (one source's own).
  */
 export async function safeFetch(
   raw: string,
-  opts: { headers?: Record<string, string>; ownHost?: string; accept?: "image" | "json" | "html"; maxBytes?: number } = {},
+  opts: { headers?: Record<string, string>; ownHost?: string; accept?: "image" | "json" | "html"; maxBytes?: number; hosts?: readonly string[] } = {},
 ): Promise<Buffer> {
   const maxBytes = opts.maxBytes ?? MAX_SOURCE_BYTES;
   const allowed = (u: URL) =>
-    opts.accept === "json"
+    opts.hosts
+      ? u.protocol === "https:" && !u.username && !u.password && (!u.port || u.port === "443") && hostListed(u.hostname, opts.hosts)
+      : opts.accept === "json"
       ? u.protocol === "https:" && LOOKUP_HOSTS.includes(u.hostname) && !u.username
       : opts.accept === "html"
         ? u.protocol === "https:" && PAGE_HOSTS.includes(u.hostname) && !u.username
@@ -323,9 +353,11 @@ export function useArtStore(make: () => ReturnType<typeof getStore>): void {
 const ART_ID = /^[A-Za-z0-9_-]{22}$/;
 export const isArtId = (raw: unknown): raw is string => typeof raw === "string" && ART_ID.test(raw);
 
-/** A source's identity before any lookup: what dedupes it. Titles are folded so "The Wager" and "the wager " match. */
+/**
+ * A source's identity before any lookup: what dedupes it. Titles are folded so "The Wager" and "the wager " match. A
+ * lookup by name has one per art source that finds its kind (artTries); this is the first's.
+ */
 export function sourceKey(hint: ArtHint): string | null {
-  const fold = (s: string | undefined) => (s ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
   if ("url" in hint) {
     try {
       const u = new URL(hint.url);
@@ -335,25 +367,9 @@ export function sourceKey(hint: ArtHint): string | null {
       return null;
     }
   }
-  if ("steam" in hint) return Number.isInteger(hint.steam) && hint.steam > 0 ? `steam:${hint.steam}` : null;
-  if ("spotify" in hint) return spotifyPath(hint.spotify) ? `spotify:${spotifyPath(hint.spotify)}` : null;
-  if ("youtube" in hint) return /^[\w-]{11}$/.test(hint.youtube) ? `yt:${hint.youtube}` : null;
-  if ("letterboxd" in hint) return letterboxdFilm(hint.letterboxd) ? `lbx:${letterboxdFilm(hint.letterboxd)}` : null;
+  if ("lookup" in hint) return SOURCE_ART[hint.lookup]?.key(hint.ref) ?? null;
   if ("own" in hint) return hint.own.key ? `own:${hint.own.key}` : null;
-  if ("isbn" in hint) {
-    const isbn = hint.isbn.replace(/[^0-9Xx]/g, "").toUpperCase();
-    return isbn.length === 10 || isbn.length === 13 ? `isbn:${isbn}` : null;
-  }
-  if ("book" in hint) return fold(hint.book.title) ? `book:${fold(hint.book.title)}|${fold(hint.book.author)}` : null;
-  if ("album" in hint) {
-    const artist = musicKey(hint.album.artist);
-    if (!artist) return null;
-    const title = musicKey(hint.album.title ?? "");
-    return title ? `deezer:${hint.album.track ? "track" : "album"}:${artist}|${title}` : `deezer:artist:${artist}`;
-  }
-  if ("film" in hint) return fold(hint.film.title) ? `tmdb:movie:${fold(hint.film.title)}|${hint.film.year ?? ""}` : null;
-  if ("show" in hint) return fold(hint.show.title) ? `tmdb:tv:${fold(hint.show.title)}|${hint.show.year ?? ""}` : null;
-  return null;
+  return artTries(hint)[0]?.key ?? null;
 }
 
 const sourceHash = (key: string) => blindIndex("other", `art-src\u0000${key}`);
@@ -447,264 +463,114 @@ export async function artCount(): Promise<number> {
   }
 }
 
-// ---------- Lookups (title or ISBN → an image address) ----------
+// ---------- Lookups by name (lib/capabilities/art.ts, metadata.ts, genres.ts) ----------
 
-/** Replaceable in tests: the owner's TMDB key, read from Settings (lib/art-settings.ts). */
-export const artKeys = { tmdb: async (): Promise<string | null> => (await import("./art-settings")).tmdbKey() };
+type LookupCapability = "art" | "metadata" | "genres";
 
-/** TMDB takes a v3 API key as a parameter, or a v4 read token as a bearer header. */
-export function tmdbAuth(key: string): { params: Record<string, string>; headers: Record<string, string> } {
-  return key.startsWith("eyJ") ? { params: {}, headers: { Authorization: `Bearer ${key}` } } : { params: { api_key: key }, headers: {} };
+/** A source with a lookup capability: its manifest's entry and, once loaded, its implementation. */
+export interface Lookup<K extends LookupCapability> {
+  id: string;
+  order: number;
+  meta: CapabilityMeta[K];
+  implementation: CapabilityImplementations[K];
 }
 
-/** A film's or show's poster address on TMDB, or null. */
-export async function tmdbPoster(kind: "movie" | "tv", title: string, year: number | undefined, key: string): Promise<string | null> {
-  const auth = tmdbAuth(key);
-  const u = new URL(`https://api.themoviedb.org/3/search/${kind}`);
-  u.searchParams.set("query", title);
-  u.searchParams.set("include_adult", "false");
-  if (year) u.searchParams.set(kind === "movie" ? "primary_release_year" : "first_air_date_year", String(year));
-  for (const [k, v] of Object.entries(auth.params)) u.searchParams.set(k, v);
-  const body = JSON.parse((await safeFetch(u.toString(), { accept: "json", headers: auth.headers, maxBytes: 512 * 1024 })).toString("utf8")) as { results?: Array<{ poster_path?: string | null }> };
-  const path = body.results?.find((r) => typeof r.poster_path === "string" && /^\/[\w.-]+$/.test(r.poster_path))?.poster_path;
-  return path ? `https://image.tmdb.org/t/p/w780${path}` : null;
+/** The sources that declare a capability, lowest order first. Read from the registry each time, so a source added in a test counts. */
+function declaring<K extends LookupCapability>(cap: K) {
+  return SOURCE_MANIFESTS.filter((m) => m.capabilities[cap]).sort((a, b) => a.order - b.order);
 }
 
-/** A title compared loosely: case, accents, punctuation and a leading "The" don't count. */
-const titleKey = (t: string) =>
-  t
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^(the|a|an) /, "");
+/** Every art source's image hosts. */
+export const artImageHosts = (): string[] => declaring("art").flatMap((m) => (m.capabilities.art as ArtMeta).images);
 
-/**
- * A book's cover on Open Library by title (and author), or null. A plain
- * query finds covers the structured title search misses (it can match an
- * edition without one). Only a result whose title matches is used, so "A
- * Summary of The Wager" never wins over The Wager.
- */
-export async function openLibraryCover(title: string, author?: string): Promise<string | null> {
-  const u = new URL("https://openlibrary.org/search.json");
-  u.searchParams.set("q", [title, author].filter(Boolean).join(" "));
-  u.searchParams.set("limit", "5");
-  u.searchParams.set("fields", "cover_i,title");
-  const body = JSON.parse((await safeFetch(u.toString(), { accept: "json", maxBytes: 512 * 1024 })).toString("utf8")) as { docs?: Array<{ cover_i?: number; title?: string }> };
-  const want = titleKey(title);
-  const doc = body.docs?.find((d) => Number.isInteger(d.cover_i) && (d.cover_i as number) > 0 && typeof d.title === "string" && titleKey(d.title) === want);
-  return doc ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null;
+let servers: Promise<readonly SourceServer[]> | null = null;
+/** Every source's server half, loaded on first use: the registry imports all of them. */
+const sourceServers = () => (servers ??= import("../sources/server").then((m) => m.SOURCE_SERVERS));
+
+/** The sources with this capability and their implementations, lowest order first. */
+export async function lookups<K extends LookupCapability>(cap: K): Promise<Array<Lookup<K>>> {
+  const all = await sourceServers();
+  return declaring(cap).flatMap((m) => {
+    const implementation = all.find((s) => s.id === m.id)?.capabilities?.[cap] as CapabilityImplementations[K] | undefined;
+    return implementation ? [{ id: m.id, order: m.order, meta: m.capabilities[cap] as CapabilityMeta[K], implementation }] : [];
+  });
 }
 
-// ---------- Deezer: album covers by name ----------
-
-/** An artist or album name compared loosely: case, accents, "&", punctuation and a leading "The" don't count. */
-export const musicKey = (t: string) =>
-  t
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^the /, "");
-
-/** An album title without the edition it is: "(Deluxe)", "[Remastered 2011]", " - EP", " - Single". */
-const bareTitle = (t: string) =>
-  musicKey(
-    t
-      .replace(/\s*[([][^)\]]*\b(deluxe|edition|remaster(ed)?|expanded|anniversary|bonus|version|explicit|clean|mono|stereo)\b[^)\]]*[)\]]/gi, "")
-      .replace(/\s+-\s+(ep|single)\s*$/i, ""),
-  );
-
-export interface DeezerAlbum {
-  title?: string;
-  artist?: { name?: string };
-  cover_xl?: string;
-  cover_big?: string;
-}
-
-/** A Deezer cover address, unless it's the blank one Deezer gives an album without a cover. */
-const deezerImage = (a: DeezerAlbum | undefined) => [a?.cover_xl, a?.cover_big].find((u): u is string => typeof u === "string" && /^https:\/\//.test(u) && !/\/images\/cover\/\//.test(u)) ?? null;
-
-/**
- * The cover of the album that is this one: the same artist (exactly, as
- * musicKey has it), then the same title, else the same without its edition,
- * else one that starts with the other ("Carrie & Lowell" for "Carrie &
- * Lowell (10th Anniversary Edition)"). No title: the artist's first, which
- * Deezer ranks by how much it's played. Null when nothing matches.
- */
-export function deezerCoverOf(albums: DeezerAlbum[] | undefined, artist: string, title?: string): string | null {
-  const who = musicKey(artist);
-  const theirs = (albums ?? []).filter((a) => typeof a.artist?.name === "string" && musicKey(a.artist.name) === who && deezerImage(a));
-  if (!title) return deezerImage(theirs[0]);
-  const want = musicKey(title);
-  const bare = bareTitle(title);
-  const score = (a: DeezerAlbum) => {
-    const t = musicKey(a.title ?? "");
-    if (!t) return 0;
-    if (t === want) return 3;
-    if (bareTitle(a.title ?? "") === bare) return 2;
-    return t.startsWith(bare) || bare.startsWith(t) ? 1 : 0;
+/** What a source's lookup fetches with: JSON from its own hosts, minus its image hosts. */
+export function lookupKit(sourceId: string): LookupKit {
+  const m = SOURCE_MANIFESTS.find((x) => x.id === sourceId);
+  const images = (m?.capabilities.art as ArtMeta | undefined)?.images ?? [];
+  const hosts = (m?.hosts ?? []).filter((h) => !images.includes(h));
+  return {
+    async json<T>(url: string | URL, o: { headers?: Record<string, string>; maxBytes?: number } = {}): Promise<T> {
+      return JSON.parse((await safeFetch(String(url), { accept: "json", hosts, headers: o.headers, maxBytes: o.maxBytes ?? 512 * 1024 })).toString("utf8")) as T;
+    },
+    fail: (status) => new ArtFetchError("http", String(status)),
   };
-  let best: DeezerAlbum | undefined;
-  let top = 0;
-  for (const a of theirs) {
-    const s = score(a);
-    if (s > top) [best, top] = [a, s];
+}
+
+/** One way to try a hint: its key in art_sources and, for a lookup by name, the art source asked. */
+export interface ArtTry {
+  hint: ArtHint;
+  key: string;
+  via?: string;
+}
+
+/** The ways to try a hint, best first: one for an address or a link's own art; for a lookup, one per art source that finds its kind. */
+export function artTries(hint: ArtHint): ArtTry[] {
+  const kind = artQueryKind(hint);
+  if (!kind) {
+    const key = sourceKey(hint);
+    return key ? [{ hint, key }] : [];
   }
-  return deezerImage(best);
+  const base = artQueryKey(hint as ArtQuery);
+  if (!base) return [];
+  return declaring("art").flatMap((m) => {
+    const meta = m.capabilities.art as ArtMeta;
+    return meta.kinds.includes(kind) ? [{ hint, key: `${meta.keyPrefix ?? `${m.id}:`}${base}`, via: m.id }] : [];
+  });
 }
 
-/** Deezer says it's busy with a 200 and an error body: thrown as a 429, so it's asked again later. */
-async function deezerSearch<T>(path: string, q: string): Promise<T[]> {
-  const u = new URL(`https://api.deezer.com/search/${path}`);
-  u.searchParams.set("q", q);
-  u.searchParams.set("limit", "10");
-  const body = JSON.parse((await safeFetch(u.toString(), { accept: "json", maxBytes: 512 * 1024 })).toString("utf8")) as { data?: T[]; error?: { code?: number } };
-  if (body.error) throw new ArtFetchError("http", body.error.code === 4 ? "429" : "503");
-  return Array.isArray(body.data) ? body.data : [];
-}
-
-/** A quoted term for Deezer's advanced search. */
-const dq = (s: string) => `"${s.replace(/"/g, " ").trim()}"`;
-
-/**
- * The cover for an album, a track's album, or (no title) the artist's
- * best-known album, by name on Deezer. Its field search ("artist:… album:…")
- * first; when that finds nothing (it misses some tracks), the plain words,
- * held to the same match.
- */
-export async function deezerCover(album: { artist: string; title?: string; track?: boolean }): Promise<string | null> {
-  if (!musicKey(album.artist)) return null;
-  const title = album.title && musicKey(album.title) ? album.title : undefined;
-  const search = async <T>(path: string, fields: string, words: string) => {
-    const found = await deezerSearch<T>(path, fields);
-    return found.length ? found : deezerSearch<T>(path, words);
-  };
-  if (album.track && title) {
-    const tracks = await search<{ title?: string; artist?: { name?: string }; album?: DeezerAlbum }>("track", `artist:${dq(album.artist)} track:${dq(title)}`, `${album.artist} ${title}`);
-    // A track's album: matched on the track's own title and artist, its album's cover.
-    const hit = tracks.find((t) => typeof t.artist?.name === "string" && musicKey(t.artist.name) === musicKey(album.artist) && bareTitle(t.title ?? "") === bareTitle(title) && deezerImage(t.album));
-    return deezerImage(hit?.album);
-  }
-  const albums = title ? await search<DeezerAlbum>("album", `artist:${dq(album.artist)} album:${dq(title)}`, `${album.artist} ${title}`) : await search<DeezerAlbum>("album", `artist:${dq(album.artist)}`, album.artist);
-  return deezerCoverOf(albums, album.artist, title);
-}
-
-/** "album/1EoDsNmgTLtmwe1BDAVxV5" from a Spotify link to an album, track, episode or show; null otherwise. */
-export function spotifyPath(raw: string): string | null {
+/** One try's image. Null: this source has no art (remembered); throws: try again later. */
+export async function fetchTry(x: ArtTry, art: ReadonlyMap<string, Lookup<"art">>): Promise<Buffer | null> {
+  const hint = x.hint;
   try {
-    const u = new URL(raw);
-    if (u.hostname !== "open.spotify.com") return null;
-    const m = /^\/(?:intl-[a-z-]+\/)?(album|track|episode|show)\/([A-Za-z0-9]{10,40})\/?$/.exec(u.pathname);
-    return m ? `${m[1]}/${m[2]}` : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Album art for a Spotify link, through Spotify's public oEmbed (no key). */
-export async function spotifyArt(link: string): Promise<string | null> {
-  const path = spotifyPath(link);
-  if (!path) return null;
-  const u = new URL("https://open.spotify.com/oembed");
-  u.searchParams.set("url", `https://open.spotify.com/${path}`);
-  const body = JSON.parse((await safeFetch(u.toString(), { accept: "json", maxBytes: 64 * 1024 })).toString("utf8")) as { thumbnail_url?: string };
-  return typeof body.thumbnail_url === "string" && artUrlAllowed(body.thumbnail_url) ? body.thumbnail_url : null;
-}
-
-/** "past-lives" from a Letterboxd film or diary link (letterboxd.com/film/x/ or letterboxd.com/<member>/film/x/…). */
-export function letterboxdFilm(raw: string): string | null {
-  try {
-    const u = new URL(raw);
-    if (u.hostname !== "letterboxd.com" && u.hostname !== "www.letterboxd.com") return null;
-    const m = /^\/(?:[A-Za-z0-9_]+\/)?film\/([a-z0-9-]{1,120})(?:\/|$)/.exec(u.pathname);
-    return m ? m[1] : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The poster a Letterboxd film page names in its structured data (JSON-LD "image"), or null. */
-export function letterboxdPagePoster(html: string): string | null {
-  for (const m of html.matchAll(/"image"\s*:\s*"(https:\/\/a\.ltrbxd\.com\/resized\/film-poster\/[^"]+)"/g)) {
-    const src = m[1].replace(/\\\//g, "/");
-    if (artUrlAllowed(src)) return src;
-  }
-  return null;
-}
-
-/** Steam's header image for an app. */
-export const steamHeader = (appId: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
-
-/** Letterboxd's diary RSS puts the poster in the item's description: its address, or null. */
-export function letterboxdPoster(descriptionHtml: string | null | undefined): string | null {
-  const m = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(descriptionHtml ?? "");
-  if (!m) return null;
-  const src = m[1].replace(/&amp;/g, "&");
-  return artUrlAllowed(src) ? src : null;
-}
-
-/** The widescreen thumbnails YouTube keeps for a video, sharpest first. Not every video has the first two. */
-export const youtubeThumbnails = (id: string): string[] => ["maxresdefault", "hq720", "mqdefault"].map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`);
-
-/** A video's thumbnail: the sharpest size it has. A missing size is a 404; anything else is thrown for later. */
-async function youtubeThumbnail(id: string): Promise<Buffer | null> {
-  for (const url of youtubeThumbnails(id)) {
-    try {
-      return await safeFetch(url);
-    } catch (error) {
-      if (error instanceof ArtFetchError && error.reason === "http" && error.message === "404") continue;
-      throw error;
+    if (x.via) {
+      const l = art.get(x.via);
+      if (!l) return null;
+      const url = await l.implementation.image(hint as ArtQuery, lookupKit(x.via));
+      return url ? await safeFetch(url, { hosts: l.meta.images }) : null;
     }
-  }
-  return null;
-}
-
-/** Fetch one hint's image. Null: this source has no art (remembered); throws: try again later. */
-async function fetchHint(hint: ArtHint): Promise<Buffer | null> {
-  try {
     if ("url" in hint) return await safeFetch(hint.url);
-    if ("steam" in hint) return await safeFetch(steamHeader(hint.steam));
-    if ("spotify" in hint) {
-      const url = await spotifyArt(hint.spotify);
-      return url ? await safeFetch(url) : null;
-    }
-    if ("youtube" in hint) return await youtubeThumbnail(hint.youtube);
-    if ("letterboxd" in hint) {
-      const slug = letterboxdFilm(hint.letterboxd);
-      if (!slug) return null;
-      const page = (await safeFetch(`https://letterboxd.com/film/${slug}/`, { accept: "html", maxBytes: 1024 * 1024 })).toString("utf8");
-      const url = letterboxdPagePoster(page);
-      return url ? await safeFetch(url) : null;
+    if ("lookup" in hint) {
+      const l = SOURCE_ART[hint.lookup];
+      return l ? await l.fetch(hint.ref, ART_KIT) : null;
     }
     if ("own" in hint) {
       const u = new URL(hint.own.url);
       return await safeFetch(hint.own.url, { ownHost: u.host, headers: hint.own.headers });
     }
-    if ("isbn" in hint) {
-      const isbn = sourceKey(hint)!.slice(5);
-      return await safeFetch(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
-    }
-    if ("book" in hint) {
-      const url = await openLibraryCover(hint.book.title, hint.book.author);
-      return url ? await safeFetch(url) : null;
-    }
-    if ("album" in hint) {
-      const url = await deezerCover(hint.album);
-      return url ? await safeFetch(url) : null;
-    }
-    const key = await artKeys.tmdb();
-    if (!key) return null;
-    const url = "film" in hint ? await tmdbPoster("movie", hint.film.title, hint.film.year, key) : await tmdbPoster("tv", hint.show.title, hint.show.year, key);
-    return url ? await safeFetch(url) : null;
+    return null;
   } catch (error) {
     // A 404, a refused host or something that isn't an image: this source has none. A timeout or a 5xx: later.
     if (error instanceof ArtFetchError && (error.reason === "timeout" || error.reason === "failed" || (error.reason === "http" && /^(5\d\d|429)$/.test(error.message)))) throw error;
     return null;
   }
+}
+
+/** The art sources these tries ask that can be asked now, by id. One whose `ready` says no (no key yet) is left out. */
+async function readyArt(tries: ArtTry[]): Promise<Map<string, Lookup<"art">>> {
+  const asked = new Set(tries.flatMap((x) => (x.via ? [x.via] : [])));
+  if (!asked.size) return new Map();
+  const isReady = async (l: Lookup<"art">) => {
+    try {
+      return l.implementation.ready ? await l.implementation.ready() : true;
+    } catch {
+      return false;
+    }
+  };
+  const ready = await Promise.all((await lookups("art")).filter((l) => asked.has(l.id)).map(async (l) => ((await isReady(l)) ? l : null)));
+  return new Map(ready.flatMap((l) => (l ? [[l.id, l] as const] : [])));
 }
 
 // ---------- The hook ----------
@@ -725,7 +591,7 @@ interface Known {
  * Put art on entries. Art already kept comes from one query; new art is
  * fetched for up to `budgetMs` (4 at a time, each source once even when
  * many entries share it), and anything left is fetched on a later call.
- * Hints with no key (a TMDB title without a TMDB key) are skipped. Without
+ * Lookups from a source that isn't ready (no key yet) are skipped. Without
  * the data key nothing is fetched (art is only kept sealed). Never throws:
  * an entry without art comes back as it was.
  */
@@ -733,7 +599,7 @@ export async function attachArt<E extends { id: string; art?: ArtRef }>(items: A
   const out = items.map((i) => i.entry);
   if (!items.length || !dataKeyConfigured()) return out;
   try {
-    const keyed = items.map((i) => i.hints.map((h) => ({ hint: h, key: sourceKey(h) })).filter((x): x is { hint: ArtHint; key: string } => !!x.key));
+    const keyed = items.map((i) => i.hints.flatMap(artTries));
     const allKeys = [...new Set(keyed.flat().map((x) => x.key))];
     const byHash = new Map<string, string>();
     for (const k of allKeys) for (const hsh of sourceHashes(k)) byHash.set(hsh, k);
@@ -753,11 +619,11 @@ export async function attachArt<E extends { id: string; art?: ArtRef }>(items: A
 
     const now = artDeps.now();
     const deadline = now + (opts.budgetMs ?? DEFAULT_BUDGET_MS);
-    const tmdb = keyed.some((ks) => ks.some((x) => "film" in x.hint || "show" in x.hint)) ? await artKeys.tmdb().catch(() => null) : null;
-    const usable = (x: { hint: ArtHint }) => !(("film" in x.hint || "show" in x.hint) && !tmdb);
+    const art = await readyArt(keyed.flat());
+    const usable = (x: ArtTry) => !x.via || art.has(x.via);
 
     // First pass: art already kept. What's left needs a fetch, in hint order.
-    const pending: Array<{ index: number; rest: Array<{ hint: ArtHint; key: string }> }> = [];
+    const pending: Array<{ index: number; rest: ArtTry[] }> = [];
     keyed.forEach((ks, index) => {
       const list = ks.filter(usable);
       for (let j = 0; j < list.length; j++) {
@@ -776,14 +642,14 @@ export async function attachArt<E extends { id: string; art?: ArtRef }>(items: A
 
     // Second pass: fetch, each source once.
     const inflight = new Map<string, Promise<ArtRef | null | undefined>>();
-    const fetchOnce = (x: { hint: ArtHint; key: string }): Promise<ArtRef | null | undefined> => {
+    const fetchOnce = (x: ArtTry): Promise<ArtRef | null | undefined> => {
       let p = inflight.get(x.key);
       if (!p) {
         p = (async () => {
           const k = known.get(x.key);
           if (k && (k.art || now - k.checked <= MISS_RETRY_MS)) return k.art;
           try {
-            const bytes = await fetchHint(x.hint);
+            const bytes = await fetchTry(x, art);
             if (!bytes) {
               const src = sourceHash(x.key);
               if (src) await linkSource(src, null);
@@ -841,19 +707,6 @@ function withDeadline<T>(p: Promise<T>, deadline: number): Promise<T | undefined
   });
 }
 
-/** For Settings' test: the key works if TMDB finds a well-known film's poster. */
-export async function testTmdbKey(key: string): Promise<{ ok: true; poster: Buffer } | { ok: false; reason: "rejected" | "unreachable" }> {
-  try {
-    const url = await tmdbPoster("movie", "Paddington 2", 2017, key);
-    if (!url) return { ok: false, reason: "unreachable" };
-    const bytes = await safeFetch(url);
-    const p = await sharp(bytes, { limitInputPixels: MAX_DECODE_PIXELS }).resize({ width: 240, height: 240, fit: "inside" }).webp({ quality: 76 }).toBuffer();
-    return { ok: true, poster: p };
-  } catch (error) {
-    return { ok: false, reason: error instanceof ArtFetchError && error.reason === "http" && /^40[13]$/.test(error.message) ? "rejected" : "unreachable" };
-  }
-}
-
 /** Whether new art can be kept on this deploy (the data key seals it). */
 export const artStorable = () => dataKeyConfigured() && !!currentKeyId();
 
@@ -875,10 +728,9 @@ export interface ArtExtras {
   /** An image address the source returned (Letterboxd's poster, Spotify's or Last.fm's album art). */
   image?: string;
   isbn?: string;
-  steamAppId?: number;
   /** A Plex or Jellyfin thumbnail through the owner's server. */
   own?: { url: string; headers?: Record<string, string>; key: string };
-  /** Release year, for a better TMDB match. */
+  /** Release year, for a better match by title. */
   year?: number;
   /** When the source knows: a film or a show. */
   type?: "film" | "show";
@@ -886,8 +738,20 @@ export interface ArtExtras {
 
 /** Kinds that have artwork. Posts, saves, chess, workouts and the rest never get any: they could be people's photos. */
 export const ART_KINDS: readonly string[] = ["watched", "listened", "read", "highlight", "played"];
-/** Sources whose "watched" isn't a film or a show, so TMDB isn't asked. */
-const NOT_TMDB = new Set(["youtube", "youtube_music"]);
+/** Sources whose "watched" isn't a film or a show, so no poster is looked up by title. */
+const NOT_FILMS = new Set([...VIDEO_SOURCES, "youtube_music"]);
+
+const ART_KIT: ArtKit = { safeFetch: (...a) => safeFetch(...a), artUrlAllowed, ArtFetchError };
+
+/** A link's art from its own source (sources/<id>/art.ts), for a thing of this kind: a Spotify track's album, a Letterboxd film's poster. */
+export function linkHints(url: string | null | undefined, kind: string): ArtHint[] {
+  if (!url) return [];
+  return Object.entries(SOURCE_ART).flatMap(([lookup, l]) => {
+    if (!l.kinds.includes(kind)) return [];
+    const ref = l.fromLink(url);
+    return ref ? [{ lookup, ref }] : [];
+  });
+}
 
 /** The hints for one day entry, best first. */
 export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[] {
@@ -895,21 +759,16 @@ export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[]
   const hints: ArtHint[] = [];
   if (extra.own?.url && extra.own.key) hints.push({ own: extra.own });
   if (extra.image && artUrlAllowed(extra.image)) hints.push({ url: extra.image });
-  // From the entry's own link, no key needed: Spotify's oEmbed, a Letterboxd film page.
-  if (e.url && e.kind === "listened" && spotifyPath(e.url)) hints.push({ spotify: e.url });
-  if (e.url && e.kind === "watched" && letterboxdFilm(e.url)) hints.push({ letterboxd: e.url });
-  if (e.kind === "played") {
-    const steam = extra.steamAppId ?? Number(/store\.steampowered\.com\/app\/(\d+)/.exec(e.url ?? "")?.[1]);
-    if (Number.isInteger(steam) && steam > 0) hints.push({ steam });
-  }
+  // From the entry's own link, no key needed: Spotify's oEmbed, a Letterboxd film page, a Steam header.
+  hints.push(...linkHints(e.url, e.kind));
   if (e.kind === "read" || e.kind === "highlight") {
     if (extra.isbn) hints.push({ isbn: extra.isbn });
     if (e.title.trim()) hints.push({ book: { title: e.title, ...(e.subtitle ? { author: e.subtitle } : {}) } });
   }
-  // Music without a cover from its source: the album by name on Deezer (a track's album for Apple Music's tracks).
+  // Music without a cover from its source: the album by name (a track's album for Apple Music's tracks).
   const album = e.kind === "listened" ? albumHint(e) : null;
   if (album) hints.push(album);
-  if (e.kind === "watched" && !NOT_TMDB.has(e.source) && e.title.trim()) {
+  if (e.kind === "watched" && !NOT_FILMS.has(e.source) && e.title.trim()) {
     const show = extra.type ? extra.type === "show" : /\bS\d+\s*·?\s*E\d+\b|\bepisode\b|\bseason\b/i.test(e.subtitle ?? "");
     hints.push(show ? { show: { title: e.title, ...(extra.year ? { year: extra.year } : {}) } } : { film: { title: e.title, ...(extra.year ? { year: extra.year } : {}) } });
   }
@@ -923,7 +782,7 @@ export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[]
  * audiobooks never.
  */
 export function albumHint(e: { source: string; title: string; subtitle?: string }): ArtHint | null {
-  if ((NOT_MUSIC as readonly string[]).includes(e.source)) return null;
+  if (NOT_MUSIC.includes(e.source)) return null;
   const artist = e.subtitle?.trim();
   if (!artist || !musicKey(artist)) return null;
   const title = e.title.trim();
@@ -1001,10 +860,10 @@ export async function readingArt<R extends { id: string; title: string; kind: st
   const todo = items
     .map((entry, i) => {
       const hints: ArtHint[] = [];
-      const video = youtubeId(entry.url);
-      if (video) hints.push({ youtube: video });
+      const video = linkHints(entry.url, "video");
+      hints.push(...video);
       const m = READING_AS_ENTRY[entry.kind];
-      if (m && !video) hints.push(...dayEntryHints({ id: entry.id, kind: m.kind, source: entry.source ?? "manual", title: entry.title, subtitle: entry.author || undefined, url: entry.url || undefined }, m.type ? { type: m.type } : {}));
+      if (m && !video.length) hints.push(...dayEntryHints({ id: entry.id, kind: m.kind, source: entry.source ?? "manual", title: entry.title, subtitle: entry.author || undefined, url: entry.url || undefined }, m.type ? { type: m.type } : {}));
       return { i, entry, hints: entry.art ? [] : hints };
     })
     .filter((x) => x.hints.length);

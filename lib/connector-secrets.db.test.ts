@@ -74,10 +74,15 @@ test("Retiring v1: every v1 credential sealed again, recorded once, then v1 refu
   const C = await import("./connectors");
   const F = await import("./secret-format");
   const { qRaw } = await import("./db");
-  const { voiceCredentials } = await import("./voice-settings");
-  const { tileCredentials, tmdbKeyForTest } = await import("./art-settings");
+  const { readSourceSettings } = await import("../netlify/lib/source-settings");
+  const { SOURCE_MANIFESTS } = await import("../sources/index");
+  // Any source with a secret setting: its row is the one retiring v1 covers.
+  const keyed = SOURCE_MANIFESTS.find((m) => m.settings?.some((f) => f.kind === "secret"))!;
+  const secretField = keyed.settings!.find((f) => f.kind === "secret")!.id;
+  const SOURCE_ROW = `source:${keyed.id.replace(/-/g, "_")}`;
+  const { open } = await import("./secret-box");
   const key = process.env.CONNECTOR_ENCRYPTION_KEY!;
-  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [[F.FORMAT_KEY, F.VOICE_ROW, F.ART_ROW]]);
+  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [[F.FORMAT_KEY, SOURCE_ROW, F.ART_ROW]]);
   F.resetSecretFormat();
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -102,7 +107,7 @@ test("Retiring v1: every v1 credential sealed again, recorded once, then v1 refu
   // A v1 value no key here opens keeps the pass from finishing.
   await put(a.id, sealV1(key, JSON.stringify({ token: "a-old" })));
   await put(b.id, sealV1("33".repeat(32), JSON.stringify({ token: "b-old" })));
-  await setting(F.VOICE_ROW, { key: sealV1(key, "voice-key"), voice: null, status: "connected", connected_at: at, checked_at: at });
+  await setting(SOURCE_ROW, { values: {}, secrets: { [secretField]: sealV1(key, "voice-key") }, state: { connected_at: at } });
   await setting(F.ART_ROW, { tiles: { provider: "maptiler", key: sealV1(key, "tile-key"), status: "working", added_at: at, checked_at: at }, tmdb: { key: sealV1(key, "tmdb-key"), status: "working", added_at: at, checked_at: at } });
   const first = await F.retireV1Secrets();
   assert.deepEqual(first, { state: "pending", resealed: 4, unreadable: 1 });
@@ -124,9 +129,12 @@ test("Retiring v1: every v1 credential sealed again, recorded once, then v1 refu
 
   // Everything still opens, now as v2, for where it belongs.
   assert.equal((await C.getConnectorWithSecrets(a.id))!.secrets.token, "a-old");
-  assert.equal((await voiceCredentials())?.key, "voice-key");
-  assert.equal((await tileCredentials())?.key, "tile-key");
-  assert.equal(await tmdbKeyForTest(), "tmdb-key");
+  assert.equal(((await readSourceSettings(keyed))?.values as Record<string, unknown> | undefined)?.[secretField], "voice-key");
+  // The tile key from before it moved to its source (migration 0107) is sealed again in place too.
+  const [art] = await qRaw<{ value: { tiles: { key: string }; tmdb: { key: string } } }>(`SELECT value FROM settings WHERE key = $1`, [F.ART_ROW]);
+  assert.match(art.value.tiles.key, /^v2\./);
+  assert.equal(open(art.value.tiles.key, F.artContext("tiles")), "tile-key");
+  assert.equal(open(art.value.tmdb.key, F.artContext("tmdb")), "tmdb-key");
 
   // From now on a v1 value put back into a row is refused: the account reads as signed out.
   await put(a.id, sealV1(key, JSON.stringify({ token: "replayed" })));

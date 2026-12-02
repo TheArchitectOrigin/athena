@@ -6,6 +6,8 @@
 
 import type { IconName } from "../components/icons";
 import type { BookingKind, PurchaseStatus } from "../types";
+import { dateFormat } from "../../../lib/region";
+import { directionsTo } from "./map-app";
 
 export const BOOKING_ICON: Record<BookingKind, IconName> = {
   flight: "plane",
@@ -53,16 +55,16 @@ export function trackIndex(status: PurchaseStatus): number {
 }
 
 const NOON = (date: string) => new Date(`${date}T12:00:00Z`);
-const LONG_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const LONG_DAY = () => dateFormat({ weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+const SHORT_DAY = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const MONTH = () => dateFormat({ month: "short", timeZone: "UTC" });
 
 /** "Thursday 12 Nov" */
-export const longDay = (date: string): string => LONG_DAY.format(NOON(date));
+export const longDay = (date: string): string => LONG_DAY().format(NOON(date));
 /** "Thu 12 Nov" */
-export const shortWeekday = (date: string): string => SHORT_DAY.format(NOON(date));
+export const shortWeekday = (date: string): string => SHORT_DAY().format(NOON(date));
 /** "Nov" and "12", for a date tile. */
-export const monthDay = (date: string): { month: string; day: string } => ({ month: MONTH.format(NOON(date)), day: String(Number(date.slice(8, 10))) });
+export const monthDay = (date: string): { month: string; day: string } => ({ month: MONTH().format(NOON(date)), day: String(Number(date.slice(8, 10))) });
 
 /** "2h 30m", "45m", "3h". */
 export function duration(from: string | null, to: string | null): string | null {
@@ -86,5 +88,5 @@ export function safeLink(raw: string): string | null {
   }
 }
 
-/** Directions to an address, in the phone's maps app. */
-export const mapsLink = (place: string): string => `https://maps.apple.com/?q=${encodeURIComponent(place)}`;
+/** Directions to an address, in the maps app this device uses (Settings → Maps and artwork). */
+export const mapsLink = (place: string): string => directionsTo({ query: place }) ?? "";

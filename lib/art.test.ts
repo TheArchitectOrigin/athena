@@ -4,7 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { ART_SIZES, ArtFetchError, artDeps, artUrlAllowed, letterboxdPoster, MAX_SOURCE_BYTES, prepareArt, safeFetch, sniffImage, sourceKey, steamHeader, tmdbAuth } from "./art";
+import { ART_SIZES, ArtFetchError, artDeps, artUrlAllowed, MAX_SOURCE_BYTES, prepareArt, safeFetch, sniffImage, sourceKey } from "./art";
+import { letterboxdFilm, letterboxdPagePoster, letterboxdPoster as rssPoster } from "../sources/letterboxd/art";
+import { spotifyPath } from "../sources/spotify/art";
+import { steamHeader } from "../sources/steam/art";
+
+const letterboxdPoster = (html: string) => rssPoster(html, (src) => artUrlAllowed(src));
 
 async function png(w: number, h: number, rgb: [number, number, number]): Promise<Buffer> {
   return sharp({ create: { width: w, height: h, channels: 3, background: { r: rgb[0], g: rgb[1], b: rgb[2] } } }).png().toBuffer();
@@ -159,14 +164,11 @@ test("source keys dedupe: the same cover, title or ISBN is one source", () => {
   assert.equal(sourceKey({ book: { title: "The Wager ", author: "David  Grann" } }), sourceKey({ book: { title: "the wager", author: "david grann" } }));
   assert.equal(sourceKey({ film: { title: "Past Lives", year: 2023 } }), "tmdb:movie:past lives|2023");
   assert.notEqual(sourceKey({ film: { title: "Dune" } }), sourceKey({ show: { title: "Dune" } }));
-  assert.equal(sourceKey({ steam: 1145360 }), "steam:1145360");
-  assert.equal(sourceKey({ steam: -1 }), null);
+  assert.equal(sourceKey({ lookup: "steam", ref: "1145360" }), "steam:1145360");
+  assert.equal(sourceKey({ lookup: "steam", ref: "-1" }), null);
+  assert.equal(sourceKey({ lookup: "youtube", ref: "dQw4w9WgXcQ" }), "yt:dQw4w9WgXcQ");
+  assert.equal(sourceKey({ lookup: "nowhere", ref: "x" }), null, "a source with no art lookup");
   assert.equal(sourceKey({ own: { url: "https://plex.example.net/x", key: "plex:m1:123", headers: { "X-Plex-Token": "t" } } }), "own:plex:m1:123", "no token in the key");
-});
-
-test("TMDB: a v3 key goes as a parameter, a v4 token as a bearer header", () => {
-  assert.deepEqual(tmdbAuth("0123456789abcdef0123456789abcdef"), { params: { api_key: "0123456789abcdef0123456789abcdef" }, headers: {} });
-  assert.deepEqual(tmdbAuth("eyJhbGciOiJIUzI1NiJ9.x.y"), { params: {}, headers: { Authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.x.y" } });
 });
 
 test("day entries: hints from what the entry says, never for posts or saves", async () => {
@@ -181,7 +183,7 @@ test("day entries: hints from what the entry says, never for posts or saves", as
     { isbn: "9780385534260" },
     { book: { title: "The Wager", author: "David Grann" } },
   ]);
-  assert.deepEqual(dayEntryHints({ id: "5", kind: "played", source: "steam", title: "Hades", url: "https://store.steampowered.com/app/1145360/" }), [{ steam: 1145360 }]);
+  assert.deepEqual(dayEntryHints({ id: "5", kind: "played", source: "steam", title: "Hades", url: "https://store.steampowered.com/app/1145360/" }), [{ lookup: "steam", ref: "1145360" }]);
   assert.deepEqual(dayEntryHints({ id: "6", kind: "listened", source: "spotify", title: "Blackstar" }, { image: "https://evil.example/x.jpg" }), [], "an image off the allowlist is dropped");
   for (const kind of ["posted", "saved", "chess", "workout", "other"]) {
     assert.ok(!ART_KINDS.includes(kind));
@@ -190,7 +192,7 @@ test("day entries: hints from what the entry says, never for posts or saves", as
 });
 
 test("links that carry art without a key: Spotify and Letterboxd", async () => {
-  const { spotifyPath, letterboxdFilm, letterboxdPagePoster, dayEntryHints, sourceKey } = await import("./art");
+  const { dayEntryHints, sourceKey } = await import("./art");
   assert.equal(spotifyPath("https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5?si=abc"), "album/1EoDsNmgTLtmwe1BDAVxV5");
   assert.equal(spotifyPath("https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC"), "track/4uLU6hMCjMI75M1A2tKUQC");
   assert.equal(spotifyPath("https://open.spotify.com/user/someone"), null, "never a profile");
@@ -198,12 +200,12 @@ test("links that carry art without a key: Spotify and Letterboxd", async () => {
   assert.equal(letterboxdFilm("https://letterboxd.com/jordan/film/past-lives/1/"), "past-lives");
   assert.equal(letterboxdFilm("https://letterboxd.com/film/past-lives/"), "past-lives");
   assert.equal(letterboxdFilm("https://letterboxd.com/jordan/"), null, "never a member page");
-  assert.equal(sourceKey({ letterboxd: "https://letterboxd.com/jordan/film/past-lives/" }), sourceKey({ letterboxd: "https://letterboxd.com/film/past-lives/" }), "the diary link and the film page are one source");
+  assert.equal(sourceKey({ lookup: "letterboxd", ref: "https://letterboxd.com/jordan/film/past-lives/" }), sourceKey({ lookup: "letterboxd", ref: "https://letterboxd.com/film/past-lives/" }), "the diary link and the film page are one source");
   const page = '<script type="application/ld+json">{"image":"https://a.ltrbxd.com/resized/film-poster/5/9/1/0/5/3/591053-past-lives-0-600-0-900-crop.jpg?v=c600b7854e","name":"Past Lives"}</script><meta property="og:image" content="https://a.ltrbxd.com/resized/sm/upload/backdrop.jpg">';
-  assert.equal(letterboxdPagePoster(page), "https://a.ltrbxd.com/resized/film-poster/5/9/1/0/5/3/591053-past-lives-0-600-0-900-crop.jpg?v=c600b7854e", "the poster, not the backdrop");
-  assert.equal(letterboxdPagePoster('"image":"https://evil.example/x.jpg"'), null);
-  assert.deepEqual(dayEntryHints({ id: "1", kind: "listened", source: "spotify", title: "Red", url: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }), [{ spotify: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }]);
-  assert.deepEqual(dayEntryHints({ id: "2", kind: "watched", source: "letterboxd", title: "Past Lives", url: "https://letterboxd.com/jordan/film/past-lives/" }), [{ letterboxd: "https://letterboxd.com/jordan/film/past-lives/" }, { film: { title: "Past Lives" } }]);
+  assert.equal(letterboxdPagePoster(page, (src) => artUrlAllowed(src)), "https://a.ltrbxd.com/resized/film-poster/5/9/1/0/5/3/591053-past-lives-0-600-0-900-crop.jpg?v=c600b7854e", "the poster, not the backdrop");
+  assert.equal(letterboxdPagePoster('"image":"https://evil.example/x.jpg"', (src) => artUrlAllowed(src)), null);
+  assert.deepEqual(dayEntryHints({ id: "1", kind: "listened", source: "spotify", title: "Red", url: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }), [{ lookup: "spotify", ref: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }]);
+  assert.deepEqual(dayEntryHints({ id: "2", kind: "watched", source: "letterboxd", title: "Past Lives", url: "https://letterboxd.com/jordan/film/past-lives/" }), [{ lookup: "letterboxd", ref: "https://letterboxd.com/jordan/film/past-lives/" }, { film: { title: "Past Lives" } }]);
   assert.deepEqual(dayEntryHints({ id: "3", kind: "posted", source: "bluesky", title: "x", url: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }), [], "a post linking an album still gets nothing");
 });
 
@@ -226,19 +228,8 @@ test("the finder: art for entries that can have it, written back through the sto
   assert.deepEqual(await fillDayArt(broken), { looked: 0, eligible: 0, found: 0 });
 });
 
-test("Deezer: the album that is this one, by the same artist; editions and \"The\" aside; never the blank cover", async () => {
-  const { deezerCoverOf, albumHint, sourceKey, dayEntryHints } = await import("./art");
-  const A = (artist: string, title: string, id: string) => ({ artist: { name: artist }, title, cover_xl: `https://cdn-images.dzcdn.net/images/cover/${id}/1000x1000-000000-80-0-0.jpg` });
-  const carrie = [A("Sufjan Stevens", "Carrie & Lowell Live", "live"), A("Sufjan Stevens", "Carrie & Lowell (10th Anniversary Edition)", "tenth")];
-  assert.match(deezerCoverOf(carrie, "Sufjan Stevens", "Carrie & Lowell")!, /\/tenth\//, "the edition over the live album");
-  assert.match(deezerCoverOf([A("Bicep", "Isles (Deluxe)", "deluxe"), A("Bicep", "Isles", "plain")], "Bicep", "Isles")!, /\/plain\//, "the exact title first");
-  assert.match(deezerCoverOf([A("The xx", "xx", "xx")], "xx", "XX")!, /\/xx\//);
-  assert.equal(deezerCoverOf([A("Bicep Tribute Band", "Isles", "nope")], "Bicep", "Isles"), null, "another artist's album never");
-  assert.equal(deezerCoverOf([A("Bicep", "Something Else", "nope")], "Bicep", "Isles"), null);
-  assert.equal(deezerCoverOf([{ artist: { name: "Bicep" }, title: "Isles", cover_xl: "https://cdn-images.dzcdn.net/images/cover//1000x1000-000000-80-0-0.jpg" }], "Bicep", "Isles"), null, "Deezer's blank cover");
-  // No title: the artist's first album, as Deezer ranks them.
-  assert.match(deezerCoverOf([A("Someone", "Theirs", "x"), A("Burial", "Untrue", "untrue"), A("Burial", "Rival Dealer", "rd")], "Burial")!, /\/untrue\//);
-
+test("albums by name: which entries ask, and their keys", async () => {
+  const { albumHint, sourceKey, dayEntryHints } = await import("./art");
   // Which entries ask: an album, a track's album (Apple Music), an artist's best-known album; never a podcast.
   assert.deepEqual(albumHint({ source: "spotify_history", title: "Isles", subtitle: "Bicep" }), { album: { artist: "Bicep", title: "Isles" } });
   assert.deepEqual(albumHint({ source: "apple_music", title: "Glue", subtitle: "Bicep" }), { album: { artist: "Bicep", title: "Glue", track: true } });
@@ -250,5 +241,5 @@ test("Deezer: the album that is this one, by the same artist; editions and \"The
   assert.equal(sourceKey({ album: { artist: "Bicep" } }), "deezer:artist:bicep");
   // Last in line: a source's own image and a Spotify link come first.
   const hints = dayEntryHints({ id: "e", kind: "listened", source: "spotify", title: "Isles", subtitle: "Bicep", url: "https://open.spotify.com/album/1EoDsNmgTLtmwe1BDAVxV5" }, { image: "https://i.scdn.co/image/abc" });
-  assert.deepEqual(hints.map((h) => Object.keys(h)[0]), ["url", "spotify", "album"]);
+  assert.deepEqual(hints.map((h) => ("lookup" in h ? h.lookup : Object.keys(h)[0])), ["url", "spotify", "album"]);
 });

@@ -55,7 +55,7 @@ function state(over: Partial<GateState> = {}, rules: Partial<Record<RuleId, bool
   return {
     now: new Date("2026-11-09T13:50:00Z"),
     tz: TZ,
-    prefs: { ...DEFAULT_PROACTIVE, rules: { meeting_prep: true, after_meeting: true, awaiting_reply: true, leave_by: true, day_plan: true, weekly_plan: true, drift: true, routine: true, watch_tonight: true, car: true, team: true, flow: true, ...rules } },
+    prefs: { ...DEFAULT_PROACTIVE, rules: { meeting_prep: true, after_meeting: true, awaiting_reply: true, leave_by: true, day_plan: true, weekly_plan: true, drift: true, routine: true, watch_tonight: true, due_soon: true, team: true, flow: true, ...rules } },
     working: WORK,
     quiet: null,
     mutes: new Map(),
@@ -194,12 +194,12 @@ test("leave by: disruption on the usual lines means leaving ten minutes earlier"
 });
 
 test("leave by: a live planner's time, and \"Why am I seeing this?\" names it", () => {
-  const tfl = { "e-lunch": { minutes: 25, mode: "transit" as const, from: "around Islington, where you've been today", source: "tfl" as const, disruption: "Elizabeth line: part suspended" } };
+  const tfl = { "e-lunch": { minutes: 25, mode: "transit" as const, from: "around Islington, where you've been today", source: "tfl", planner: "TfL's Journey Planner", disruption: "Elizabeth line: part suspended" } };
   const [n] = leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel: tfl }));
   assert.equal(n.title, "Leave in 10 minutes for the 13:00", "the planner allows for delays: no extra 10");
   assert.ok(n.why.some((w) => w.startsWith("TfL's Journey Planner gives 25 minutes by public transport")));
   assert.ok(!n.why.some((w) => w.includes("estimate")));
-  const g = { "e-lunch": { ...tfl["e-lunch"], source: "google" as const } };
+  const g = { "e-lunch": { ...tfl["e-lunch"], source: "google_routes", planner: "Google Maps" } };
   assert.ok(leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel: g }))[0].why.some((w) => w.startsWith("Google Maps gives 25 minutes")));
   // The estimate says it's one.
   assert.ok(leaveBy(input("2026-11-09T12:20:00Z", { events: [lunch], travel }))[0].why.some((w) => w.startsWith("This is an estimate")));
@@ -323,8 +323,8 @@ test("the daily cap counts across rules, in order", () => {
   assert.deepEqual(r.held.map((h) => [h.nudge.rule, h.reason]), [["awaiting_reply", "cap"]]);
 });
 
-test("defaults: meeting prep, awaiting reply, the owner's own routines, Team, flows and the car on, the rest off (watch tonight too); prefs checked", () => {
-  assert.deepEqual(Object.entries(DEFAULT_PROACTIVE.rules).filter(([, v]) => v).map(([k]) => k), ["meeting_prep", "awaiting_reply", "routine", "car", "team", "flow"]);
+test("defaults: meeting prep, awaiting reply, the owner's own routines, renewals, Team and flows on, the rest off (watch tonight too); prefs checked", () => {
+  assert.deepEqual(Object.entries(DEFAULT_PROACTIVE.rules).filter(([, v]) => v).map(([k]) => k), ["meeting_prep", "awaiting_reply", "routine", "due_soon", "team", "flow"]);
   assert.equal(mergeProactive(DEFAULT_PROACTIVE, { rules: { flow: false } }).rules.flow, false);
   assert.deepEqual(readProactive({ rules: { drift: true, nonsense: true }, cap: 99 }).rules.drift, true);
   assert.equal(readProactive({ cap: 99 }).cap, 4);

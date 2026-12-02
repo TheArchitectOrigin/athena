@@ -4,12 +4,13 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canRsvp, presetFor, RSVP_SCOPE, RSVP_TOOL } from "../../../lib/connector-presets";
+import { canRsvp, presetFor, RSVP_TOOL } from "../../../lib/connector-presets";
+import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
 import { fromCalendar } from "../../../lib/rsvp";
-import { directTools, openGoogle } from "./google-direct";
-import { GoogleSession, isRsvpPatch, retryWaits } from "./google-api";
-import { microsoftTools, openMicrosoft } from "./microsoft-direct";
-import { GraphSession, graphRetryWaits, isRsvpPost } from "./microsoft-graph";
+import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
+import { GoogleSession, isRsvpPatch, retryWaits } from "../../../sources/_shared/google/rest";
+import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
+import { GraphSession, graphRetryWaits, isRsvpPost } from "../../../sources/_shared/microsoft/graph";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 type Call = { method: string; url: URL; body: unknown };
@@ -41,7 +42,7 @@ function account(provider: "google-calendar" | "outlook-calendar", answering: bo
     account_label: "work",
     url: p.url,
     auth_type: "oauth",
-    scope: answering ? `${p.scope} ${RSVP_SCOPE[provider]}` : p.scope,
+    scope: answering ? `${p.scope} ${rsvpScopeOf(provider)!}` : p.scope,
     status: "connected",
     status_detail: "",
     tools: [],
@@ -63,12 +64,12 @@ const writes = () => calls.filter((c) => c.method !== "GET");
 // ---------- the switch ----------
 
 test("the switch is the narrow permission, and only for Google Calendar and Outlook", () => {
-  assert.equal(RSVP_SCOPE["google-calendar"], "https://www.googleapis.com/auth/calendar.events");
-  assert.equal(RSVP_SCOPE["outlook-calendar"], "Calendars.ReadWrite");
+  assert.equal(rsvpScopeOf("google-calendar")!, "https://www.googleapis.com/auth/calendar.events");
+  assert.equal(rsvpScopeOf("outlook-calendar")!, "Calendars.ReadWrite");
   assert.equal(canRsvp(account("google-calendar", false)), false);
   assert.equal(canRsvp(account("google-calendar", true)), true);
   assert.equal(canRsvp(account("outlook-calendar", true)), true);
-  assert.equal(canRsvp({ provider: "gmail", scope: RSVP_SCOPE["google-calendar"] }), false);
+  assert.equal(canRsvp({ provider: "gmail", scope: rsvpScopeOf("google-calendar")! }), false);
   assert.deepEqual(["accepted", "maybe", "declined", "no reply yet", undefined].map(fromCalendar), ["going", "maybe", "declined", "none", "none"]);
 });
 
@@ -78,7 +79,7 @@ test("without the switch the reply tool isn't offered, and calling it is refused
     const names = (provider === "google-calendar" ? directTools(c) : microsoftTools(c)).map((t) => t.name);
     assert.ok(!names.includes(RSVP_TOOL), provider);
     const open: OpenConnector = { connector: c, direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-    await assert.rejects(callTool(open, RSVP_TOOL, { eventId: "e1", answer: "declined" }), /isn't on/);
+    await assert.rejects(callTool(open, RSVP_TOOL, { eventId: "e1", answer: "declined" }), /is Off/);
   }
   assert.equal(writes().length, 0);
 });

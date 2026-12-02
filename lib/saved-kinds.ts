@@ -4,12 +4,19 @@
  * A Goodreads page is a book with an author and ISBN, an IMDb page a film or
  * a show, a shop's page a product with a price, a Maps link a place.
  *
+ * What an address alone says comes from the sources' saved-kind rules (a
+ * manifest's `savedKinds`; most are in sources/general/saved-kinds.ts).
+ *
  * Pure and shared with the app (the card's "Book · Ottessa Moshfegh" line):
  * no network, no DOM library. `detectFromHtml` takes the page's HTML, which
  * saveItem already has from the readable copy's fetch; `detectFromUrl`
  * works from the address alone (an item saved before 0039, a page that
  * couldn't be read, a Maps link).
  */
+
+import { locale as ownerLocale } from "./region";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import type { SavedKindRule } from "./sources/types";
 
 export const SAVED_THINGS = ["book", "film", "show", "product", "recipe", "place", "event", "article", "video", "image"] as const;
 export type SavedThing = (typeof SAVED_THINGS)[number];
@@ -85,42 +92,41 @@ export function cleanIsbn(raw: unknown): string | undefined {
   return undefined;
 }
 
-/** What the address alone says. Null when it says nothing. */
+let rules: SavedKindRule[] | undefined;
+/** Every source's rules, in the registry's order (sources/general/saved-kinds.ts holds most). */
+const savedKindRules = () => (rules ??= SOURCE_MANIFESTS.flatMap((m) => m.savedKinds ?? []));
+
+/** One rule's reading of an address, or null when it doesn't match. */
+function byRule(rule: SavedKindRule, u: URL, h: string, p: string): Detected | null {
+  if (typeof rule.host === "string" ? rule.host !== h : !rule.host.test(h)) return null;
+  const m = rule.path ? rule.path.exec(p) : null;
+  if (rule.path && !m) return null;
+  if (rule.read) return rule.read(u);
+  if (!rule.type) return null;
+  const facts: SavedFacts = { ...rule.facts };
+  if (rule.fact && m?.[1] !== undefined) {
+    const v = rule.fact === "isbn" ? cleanIsbn(m[1]) : m[1];
+    if (!v) return null;
+    facts[rule.fact] = v;
+  }
+  return { type: rule.type, facts };
+}
+
+/** What the address alone says, from the sources' saved-kind rules. Null when it says nothing. */
 export function detectFromUrl(url: string | null | undefined): Detected | null {
   if (!url) return null;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
   const h = host(url);
   const p = pathOf(url);
-  // Maps: Google (and its short links), Apple, OpenStreetMap.
-  if ((/(^|\.)google\.[a-z.]+$/.test(h) && /^\/maps\b/.test(p)) || h === "maps.google.com" || h === "maps.app.goo.gl" || (h === "goo.gl" && p.startsWith("/maps")) || h === "maps.apple.com" || (h === "openstreetmap.org" && /\/(node|way)\//.test(p))) {
-    const place = p.match(/\/maps\/place\/([^/@]+)/)?.[1];
-    let name: string | undefined;
-    try {
-      name = place ? squash(decodeURIComponent(place.replace(/\+/g, " "))) : h === "maps.apple.com" ? squash(new URL(url).searchParams.get("q")) : undefined;
-    } catch {
-      name = undefined;
-    }
-    return { type: "place", facts: name ? { name } : {} };
+  for (const rule of savedKindRules()) {
+    const found = byRule(rule, u, h, p);
+    if (found) return found;
   }
-  if (h === "goodreads.com" && /^\/book\/show\//.test(p)) return { type: "book", facts: {} };
-  if (h === "openlibrary.org" && /^\/(works|books)\//.test(p)) return { type: "book", facts: {} };
-  if ((h === "bookshop.org" || h.endsWith(".bookshop.org")) && /^\/(p\/)?books?\//.test(p)) {
-    const isbn = cleanIsbn(p.match(/\/(\d{13})(?:$|[/?])/)?.[1]);
-    return { type: "book", facts: isbn ? { isbn } : {} };
-  }
-  if (/^amazon\.[a-z.]+$/.test(h)) {
-    // A book's ASIN is its ISBN-10; other products have B0… ASINs.
-    const asin = p.match(/\/(?:dp|gp\/product)\/([0-9A-Z]{10})/i)?.[1];
-    const isbn = cleanIsbn(asin);
-    if (isbn) return { type: "book", facts: { isbn } };
-    if (asin) return { type: "product", facts: { shop: "Amazon" } };
-  }
-  const tt = p.match(/^\/title\/(tt\d{5,10})/)?.[1];
-  if (h === "imdb.com" && tt) return { type: "film", facts: { imdb: tt } };
-  if (h === "letterboxd.com" && /^\/film\//.test(p)) return { type: "film", facts: {} };
-  if (h === "themoviedb.org" && /^\/movie\//.test(p)) return { type: "film", facts: {} };
-  if (h === "themoviedb.org" && /^\/tv\//.test(p)) return { type: "show", facts: {} };
-  if (h === "netflix.com" && /^\/(\w{2}(-\w{2})?\/)?title\//.test(p)) return { type: "show", facts: {} };
-  if ((h === "youtube.com" && /^\/(watch|shorts\/)/.test(p)) || h === "youtu.be" || (h === "vimeo.com" && /^\/\d+/.test(p))) return { type: "video", facts: {} };
   return null;
 }
 
@@ -402,7 +408,7 @@ export function thingDetail(type: SavedThing, facts: SavedFacts): string | undef
       return facts.address;
     case "event": {
       const t = facts.starts ? Date.parse(facts.starts) : NaN;
-      return Number.isNaN(t) ? facts.address : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(t);
+      return Number.isNaN(t) ? facts.address : new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(t);
     }
     default:
       return undefined;

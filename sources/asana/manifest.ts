@@ -1,0 +1,40 @@
+// Asana: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "asana",
+  label: "Asana",
+  tagline: "Tasks and projects",
+  icon: "project",
+  category: "projects",
+  order: 80,
+  regions: "*",
+  hosts: [],
+  url: "https://mcp.asana.com/v2/mcp",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "",
+  needsOwnClient: true,
+  readTools: [
+    "search_objects",
+    "get_task",
+    "get_task_stories",
+    "get_tasks",
+    "get_my_tasks",
+    "search_tasks",
+    "get_project",
+    "get_projects",
+    "get_portfolio",
+    "get_portfolios",
+    "get_items_for_portfolio",
+    "get_status_overview",
+    "get_user",
+    "get_me",
+    "get_users",
+    "get_teams",
+  ],
+  recipes: ["work-activity", "custom"],
+  help:
+    "Asana doesn't let apps register themselves, so Athena uses an app you make in Asana. In Asana's developer console, create an app of type “MCP app”, add the redirect URI above under OAuth, pick your workspace under Manage distribution, then paste the app's client ID and secret.",
+});

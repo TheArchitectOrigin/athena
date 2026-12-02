@@ -12,6 +12,8 @@
  * Pure, no imports.
  */
 
+import { collator as collatorFor } from "./region";
+
 export interface NoteFolder {
   id: string;
   name: string;
@@ -36,8 +38,8 @@ export function cleanFolderName(raw: unknown): { name: string } | { error: strin
   return { name };
 }
 
-const collator = new Intl.Collator("en-GB", { numeric: true, sensitivity: "base" });
-export const byFolderName = (a: Pick<NoteFolder, "name">, b: Pick<NoteFolder, "name">): number => collator.compare(a.name, b.name);
+const collator = () => collatorFor({ numeric: true, sensitivity: "base" });
+export const byFolderName = (a: Pick<NoteFolder, "name">, b: Pick<NoteFolder, "name">): number => collator().compare(a.name, b.name);
 
 /** The folders directly inside `parent` (null: at the top), by name. */
 export function childFolders(folders: NoteFolder[], parent: string | null): NoteFolder[] {
@@ -106,7 +108,7 @@ export function newFolderProblem(folders: NoteFolder[], parent: string | null): 
 
 /** Another folder in the same place already has this name (ignoring case). */
 export function nameTaken(folders: NoteFolder[], name: string, parent: string | null, exceptId?: string): NoteFolder | null {
-  return folders.find((f) => f.parent_id === parent && f.id !== exceptId && collator.compare(f.name, name) === 0) ?? null;
+  return folders.find((f) => f.parent_id === parent && f.id !== exceptId && collator().compare(f.name, name) === 0) ?? null;
 }
 
 /**
@@ -120,7 +122,7 @@ export function findFolder(folders: NoteFolder[], said: string): NoteFolder | nu
     .map((p) => p.trim())
     .filter(Boolean);
   if (!parts.length) return null;
-  const same = (f: NoteFolder, name: string) => collator.compare(f.name, name) === 0;
+  const same = (f: NoteFolder, name: string) => collator().compare(f.name, name) === 0;
   if (parts.length === 1) {
     const hits = folders.filter((f) => same(f, parts[0]));
     return hits.length === 1 ? hits[0] : null;

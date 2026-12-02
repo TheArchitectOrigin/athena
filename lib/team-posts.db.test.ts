@@ -333,7 +333,7 @@ test("typing: a waiting stage gets its answer, “@Name” is a chat turn, the s
   assert.deepEqual(kinds(r), ["said:owner:use the suggestions", `reply:ask:${DESK_NOT_YET}`]);
 
   // An "@Name" reply that proposes changes carries its conversation and waits for Go; Go on its plan settles it.
-  const { savePlan, goPlan } = await import("../lib/ask-plans");
+  const { savePlan, goPlan } = await import("./ask-plans");
   const { settlePlanPosts, listChat, dismissPost } = await import("./team-posts");
   const { randomUUID } = await import("node:crypto");
   const thread = randomUUID();

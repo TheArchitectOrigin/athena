@@ -13,6 +13,8 @@
  */
 import { upcomingOccurrences, zonedParts, zonedToday, zonedToInstant } from "./dates";
 import { isEncryptedPlaceholder } from "./encrypted";
+import { locale as ownerLocale } from "./region";
+import { watchlistName } from "./capabilities/library-registry";
 
 /** One film or show on the owner's list. */
 export interface WatchCandidate {
@@ -26,7 +28,7 @@ export interface WatchCandidate {
   notes: string;
   /** Who recommended it, by name. */
   recommended_by: string | null;
-  /** Where it came from: "trakt" for the Trakt watchlist. */
+  /** Where it came from: a source's storage key for its watchlist. */
   source: string | null;
   /** How far through: "Episode 4 of 8". */
   progress?: string | null;
@@ -51,7 +53,7 @@ export interface WatchPick {
   kind: "film" | "tv";
   /** The taste it matches, as one sentence. */
   why: string;
-  /** "Trakt watchlist" or "Watch & read". */
+  /** The source's watchlist ("Trakt watchlist") or "Watch & read". */
   from: string;
   score: number;
 }
@@ -114,8 +116,8 @@ export function rankTonight(candidates: WatchCandidate[], taste: TasteSignals, o
     const tie = Math.min(waited, 1) * 0.5;
     const best = reasons.sort((a, b) => b.score - a.score)[0];
     const since = new Date(c.added_at);
-    const why = best?.why ?? `On your list since ${since.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}.`;
-    picks.push({ id: c.id, title: c.title, kind: c.kind, why, from: c.source === "trakt" ? "Trakt watchlist" : "Watch & read", score: reasons.reduce((s, r) => s + r.score, 0) + tie });
+    const why = best?.why ?? `On your list since ${since.toLocaleDateString(ownerLocale(), { day: "numeric", month: "short", timeZone: "UTC" })}.`;
+    picks.push({ id: c.id, title: c.title, kind: c.kind, why, from: watchlistName(c.source) ?? "Watch & read", score: reasons.reduce((s, r) => s + r.score, 0) + tie });
   }
   return picks.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
 }

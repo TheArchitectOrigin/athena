@@ -15,9 +15,15 @@ import { daysRange, ownerToday } from "./days";
 import { healthDays, valenceMood, workoutKind } from "./health";
 import { placeDays } from "./places-visits";
 import { eatingOut, eveningShare, loadMoneyPrefs, readHomeDays, readMoneyDays } from "./money";
+import { SOURCE_MANIFESTS } from "../sources/index";
+import { storageKeyOf } from "./sources/types";
+import { PODCAST_SOURCES } from "./capabilities/plays-registry";
 import { digestOf, findPatterns, type Outcome, type Pattern, type PatternDay, type PatternWindow, type WeeklyDigest } from "./patterns";
 
 export * from "./patterns";
+
+/** The sources whose "other" entries are journeys: Patterns' commute. */
+const COMMUTE_SOURCES = SOURCE_MANIFESTS.filter((m) => m.lifeLog?.commute).map((m) => storageKeyOf(m.id));
 
 /** How far back the engine ever reads: the longest window and one day for "the night after". */
 const SPAN = 366;
@@ -57,13 +63,13 @@ export async function loadPatternDays(from: string, to: string, tz: string): Pro
       .catch(() => [] as Array<{ date: string; title: string; done: boolean }>),
     prefs.money ? readMoneyDays(from, to).catch(() => null) : null,
     prefs.home ? readHomeDays(from, to).catch(() => null) : null,
-    // Commute (TfL journeys) and listening (Overcast podcasts, music): minutes per day and source; titles and groups are sealed and stay unread (a TfL entry is always the commute group).
+    // Commute (journeys from a lifeLog.commute source) and listening (Overcast podcasts, music): minutes per day and source; titles and groups are sealed and stay unread (a TfL entry is always the commute group).
     qRaw<{ date: string; source: string; commute: boolean; minutes: number | null; gaps: boolean }>(
       `SELECT to_char(date, 'YYYY-MM-DD') AS date, source, kind = 'other' AS commute, sum(minutes)::int AS minutes, bool_or(minutes IS NULL) AS gaps FROM day_entries
        WHERE date BETWEEN $1::date AND $2::date AND archived_at IS NULL AND folded_into IS NULL AND source <> 'places'
-         AND ((kind = 'other' AND source = 'tfl') OR kind = 'listened')
+         AND ((kind = 'other' AND source = ANY($3::text[])) OR kind = 'listened')
        GROUP BY 1, 2, 3`,
-      [from, to],
+      [from, to, COMMUTE_SOURCES],
     ).catch(() => [] as Array<{ date: string; source: string; commute: boolean; minutes: number | null; gaps: boolean }>),
   ]);
   const out = new Map<string, PatternDay>();
@@ -153,9 +159,9 @@ export async function loadPatternDays(from: string, to: string, tz: string): Pro
   };
   span(timed.filter((r) => r.commute), (day, m) => (day.commute_minutes = m));
   const listened = timed.filter((r) => !r.commute);
-  span(listened.filter((r) => r.source === "overcast"), (day, m) => (day.podcast_minutes = m));
+  span(listened.filter((r) => PODCAST_SOURCES.includes(r.source)), (day, m) => (day.podcast_minutes = m));
   // Listening (music and podcasts) only once music minutes have come in: otherwise it's the podcasts again.
-  if (listened.some((r) => r.source !== "overcast" && (r.minutes ?? 0) > 0)) span(listened, (day, m) => (day.listen_minutes = m));
+  if (listened.some((r) => !PODCAST_SOURCES.includes(r.source) && (r.minutes ?? 0) > 0)) span(listened, (day, m) => (day.listen_minutes = m));
   return [...out.values()];
 }
 

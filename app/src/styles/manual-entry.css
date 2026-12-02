@@ -13,6 +13,43 @@
   font-size: var(--text-body);
 }
 
+/* The sign is the currency picker: the native select lies over it, unseen, so a tap opens the system's list. */
+.manual-amount__currency {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  align-self: center;
+}
+
+.manual-amount__caret {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+
+.manual-amount__caret svg {
+  width: 12px;
+  height: 12px;
+}
+
+.manual-amount__pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: var(--text-body);
+}
+
+.manual-amount__currency:has(.manual-amount__pick:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .manual-amount .prop__input {
   max-width: 10ch;
 }

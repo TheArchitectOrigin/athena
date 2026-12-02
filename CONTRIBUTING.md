@@ -41,6 +41,34 @@ its own. [Run it locally](https://athena-community.netlify.app/docs/start/run-it
 - If you used an AI assistant, that's fine. Read and test everything it
   wrote: you're answerable for it as your own work.
 
+## Add a source
+
+A source is a service or a file format Athena reads, and everything about it
+lives in one folder, `sources/<id>/`. Start one with:
+
+```sh
+npm run new:source
+```
+
+It asks for the id, name, category, regions, how Athena reaches it (OAuth,
+API key, MCP, file import, public or a key set in Settings) and what it gives,
+then writes the folder: a manifest, a server half with a stub for each
+capability, a placeholder mark and a test. Pass the answers as flags to skip
+the questions; `npm run new:source -- --help` lists them.
+
+Keep it all in that folder. Code shared by two sources goes in
+`sources/_shared/`. These checks say what's left:
+
+- `npm run typecheck` says what each stub takes.
+- The test in the folder runs each capability's contract kit. Fill in its
+  made-up answers, then build the stubs until it passes.
+- `npm test` checks the registry, and that every host your code calls is in
+  the manifest's `hosts`. A link for people to open isn't a call: name the
+  variable or function that holds it for what it is (`website`, `postLink`).
+
+The [architecture docs](https://athena-community.netlify.app/docs/architecture/)
+say how sources fit into Athena.
+
 ## Before you open a pull request
 
 ```sh

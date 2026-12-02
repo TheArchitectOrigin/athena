@@ -1,6 +1,7 @@
-/** How nudges say times, days and names. Owner's zone, British English, no model. */
+/** How nudges say times, days and names. Owner's zone and locale, no model. */
 import { zonedParts } from "../dates";
 import { firstNameOf } from "../nudges";
+import { locale as ownerLocale } from "../region";
 
 export { firstNameOf };
 
@@ -21,7 +22,7 @@ const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday
 export const weekdayOf = (date: string) => WEEKDAY[new Date(`${date}T12:00:00Z`).getUTCDay()];
 
 /** "3 November". */
-export const dayMonth = (date: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+export const dayMonth = (date: string) => new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 /** "on Tuesday" within the last six days, else "on 3 November". */
 export function onDay(date: string, today: string): string {

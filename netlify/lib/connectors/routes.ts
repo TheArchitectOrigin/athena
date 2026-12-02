@@ -8,6 +8,7 @@
  *                                               and setup.own_clients (names only)
  *   POST   /api/connectors                      add an account; client_from: <account id> reuses that account's own client;
  *                                               username (iCloud's Apple ID) goes with token, or key_from: <account id> copies both
+ *   PUT    /api/connectors/:id/write-policy     { capability, policy }: Off, Ask me first or Allow for one write
  *   PATCH  /api/connectors/:id                  rename, label, scope, allowed tools, token, username, OAuth client/settings,
  *                                               google_route ("direct" or "mcp": how Gmail or Calendar reaches Google);
  *                                               custom servers: approve_tools: [names] (a changed tool, at its new text),
@@ -22,12 +23,7 @@
  *                                               (PATCH `mail_rules` saves them, sealed)
  *   GET    /api/connectors/:id/mail/labels      the account's labels or folders a rule can name
  *   POST   /api/connectors/:id/mail/preview     { rules } → the last 24 hours under them, and the busiest senders (counts only)
- *   GET    /api/connectors/:id/watch-history    YouTube only: the owner's zone and the Life log the days go into
- *   POST   /api/connectors/:id/watch-history    YouTube only: { days, metrics, file } from a Takeout file, folded into the Life log
- *   GET    /api/connectors/:id/library          Goodreads only: the Life log the books go into, and the last import
- *   POST   /api/connectors/:id/library          Goodreads only: { days, metrics, file } from an Export library CSV, under Read
- *   GET    /api/connectors/:id/viewing          Netflix only: the Life log the days go into, and the last import
- *   POST   /api/connectors/:id/viewing          Netflix only: { days, file } from a viewing activity CSV, under Watched
+ *   (an account's file import, Netflix's, Goodreads' or YouTube's: /api/import/:source?account=<id>, netlify/lib/days/import-route.ts)
  *   GET    /api/connectors/:id/backfill         accounts with history: how far loading it has got (backfill.ts), and a Takeout import that covers more
  *   POST   /api/connectors/:id/backfill         load the account's history again, from the newest page
  *   GET    /api/collections                     list (with current_run and last_run)
@@ -38,7 +34,6 @@
  *   GET    /api/collections/:id/runs            recent runs
  *   GET    /api/collections/:id/runs/:run/items what that run saved (names and dates)
  */
-import { MOT_TOKEN_URL } from "../car-api";
 import {
   approveTools,
   createConnector,
@@ -80,36 +75,37 @@ import {
   presetFor,
   canRsvp,
   MOVE_MARKER,
-  RSVP_SCOPE,
   type ConnectorAuthType,
   type ConnectorOAuthSettings,
   type RecipeId,
   isCustomServer,
 } from "../../../lib/connector-presets";
-import { isMicrosoftProvider } from "../../../lib/presets/microsoft";
+import { isMicrosoftProvider } from "../../../sources/_shared/microsoft/preset";
 import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
 import { forgetBackfill } from "./money-sync";
-import { withoutAccount } from "../../../lib/presets/octopus-meters";
-import { icloudCalendarChoices } from "./icloud-direct";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";
-import { historyTarget, importDays, lastImport, readDays, rememberImport } from "./youtube-history";
+import { lastImport } from "./day-import";
 import { backfillStatus, forgetHistory, getBackfill, startBackfill } from "./backfill";
-import { importBooks, libraryTarget, readBookDays, rememberImportedBooks } from "./goodreads-library";
-import { importViewing, readViewingDays, viewingTarget } from "./netflix-history";
+import { setWritePolicy } from "../../../lib/write-policy";
 import { sendPendingAnswers } from "../../../lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
 import { readRules } from "../../../lib/mail-rules";
+import { isMailSource } from "../../../lib/capabilities/mail";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { DataKeyMissing } from "../../../lib/data-box";
 import { zonedToday } from "../../../lib/dates";
 import { siteOrigin } from "../site-origin";
+import { choiceStorage, isCalendarSource, rsvpScopeOf, sendsPendingOnEnable, type CalendarChoice } from "../../../lib/capabilities/calendar";
+import "../../../lib/capabilities/calendar.server";
+import { SOURCE_SERVERS } from "../../../sources/server";
+import { capabilityOf } from "../sources";
+import { locale as ownerLocale } from "../../../lib/region";
 
-/** Accounts whose email the owner's mail rules govern (lib/mail-rules.ts). */
-const READS_MAIL = new Set(["gmail", "outlook-mail", "fastmail"]);
 
 /** The account opened, for its labels or the rules' preview. A sign-in problem is the owner's to fix, said plainly. */
 async function withMail<T>(id: string, run: (mail: NonNullable<NonNullable<Awaited<ReturnType<typeof openConnector>>["direct"]>["mail"]>) => Promise<T>): Promise<T> {
@@ -133,8 +129,8 @@ async function withMail<T>(id: string, run: (mail: NonNullable<NonNullable<Await
 
 type Json = (data: unknown, status?: number) => Response;
 
-/** Accounts whose calendars the owner picks in `calendars` (iCloud picks in `scope`). */
-const CHOOSES_CALENDARS = new Set(["google-calendar", "outlook-calendar"]);
+/** Accounts whose calendars the owner picks in `calendars`; a "chosen-off" calendar (iCloud) picks in `scope` (lib/capabilities/calendar.ts). */
+const CHOOSES_CALENDARS = { has: (provider: string) => choiceStorage(provider) === "chosen-on" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUTH_TYPES = new Set<ConnectorAuthType>(["oauth", "token", "none"]);
@@ -197,7 +193,7 @@ async function createFromBody(b: Record<string, unknown>) {
   // A key that goes with a username (an Apple ID): both sealed together, or both copied from another account.
   if (authType === "token" && preset.username) Object.assign(secrets, await usernameAndKey(b, preset.id, token));
   // A key with a client and token URL (DVSA's MOT History): all four sealed together.
-  if (authType === "token" && preset.clientCredentials) Object.assign(secrets, clientCredentials(b));
+  if (authType === "token" && preset.clientCredentials) Object.assign(secrets, clientCredentials(b, preset.clientCredentials));
   const clientFrom = str(b, "client_from");
   let clientId = str(b, "client_id")?.trim();
   if (authType === "oauth" && clientId) {
@@ -239,14 +235,14 @@ async function createFromBody(b: Record<string, unknown>) {
   });
 }
 
-/** DVSA's client ID, secret and token URL, beside its API key. The token URL must be Microsoft Entra's, so the secret goes nowhere else. */
-function clientCredentials(b: Record<string, unknown>): Pick<ConnectorSecrets, "ownClient" | "tokenUrl"> {
+/** A client ID, secret and token URL beside an API key (DVSA's). The token URL must match the manifest's pattern, so the secret goes nowhere else. */
+function clientCredentials(b: Record<string, unknown>, spec: { tokenUrl: string; wrong: string }): Pick<ConnectorSecrets, "ownClient" | "tokenUrl"> {
   const client_id = str(b, "client_id")?.trim();
   const client_secret = str(b, "client_secret")?.trim();
   const tokenUrl = str(b, "token_url")?.trim();
   if (!client_id || !client_secret) throw new AthenaInputError("Paste the client ID and client secret");
   if (client_id.length > 200 || client_secret.length > 500) throw new AthenaInputError("That client ID or secret is too long");
-  if (!tokenUrl || !MOT_TOKEN_URL.test(tokenUrl)) throw new AthenaInputError("Paste the token URL from DVSA's email. It starts https://login.microsoftonline.com/");
+  if (!tokenUrl || !new RegExp(spec.tokenUrl).test(tokenUrl)) throw new AthenaInputError(spec.wrong);
   return { ownClient: { client_id, client_secret }, tokenUrl };
 }
 
@@ -289,8 +285,22 @@ async function sharingKey(id: string, pair: Pick<ConnectorSecrets, "token" | "us
   return found.filter((f) => f && f.secrets.token === pair.token && f.secrets.username === pair.username).map((f) => f!.connector.id);
 }
 
-/** Google Calendar or Outlook: every calendar, through the account's own connection, so a refreshed sign-in is kept. */
-async function calendarChoices(id: string) {
+/**
+ * Every calendar on the account, for the picker, from the source's calendar implementation
+ * (lib/capabilities/calendar.server.ts): through the account's own connection when it reads them there (Google
+ * Calendar, Outlook), so a refreshed sign-in is kept; otherwise with the stored sign-in (iCloud).
+ */
+async function calendarChoices(found: { connector: Connector; secrets: ConnectorSecrets }): Promise<CalendarChoice[]> {
+  const calendar = capabilityOf(SOURCE_SERVERS.find((s) => s.id === found.connector.provider), "calendar");
+  if (!calendar) throw new AthenaInputError("This account can't list its calendars");
+  if (!calendar.choicesNeedAccount) {
+    try {
+      return await calendar.choices(found);
+    } catch (error) {
+      throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
+    }
+  }
+  const id = found.connector.id;
   let open;
   try {
     open = await openConnector(id);
@@ -299,8 +309,7 @@ async function calendarChoices(id: string) {
     throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
   }
   try {
-    if (!open.direct?.calendars) throw new AthenaInputError("This account can't list its calendars");
-    return await open.direct.calendars();
+    return await calendar.choices({ ...found, account: open.direct });
   } catch (error) {
     if (error instanceof AthenaInputError) throw error;
     throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach the calendar");
@@ -349,11 +358,12 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   if (username && username.length > 200) throw new AthenaInputError("That username is too long");
   const clientId = str(b, "client_id")?.trim();
   const clientSecret = str(b, "client_secret")?.trim();
-  // DVSA's MOT History: the API key, client ID, secret and token URL are replaced together, checked as when added.
-  const withClient = connector.auth_type === "token" && !!presetFor(connector.provider).clientCredentials;
+  // A key with a client (DVSA's MOT History): the API key, client ID, secret and token URL are replaced together, checked as when added.
+  const clientSpec = connector.auth_type === "token" ? presetFor(connector.provider).clientCredentials : undefined;
+  const withClient = !!clientSpec;
   const anyClient = !!(clientId || clientSecret || str(b, "token_url"));
-  if (withClient && (anyClient || token) && !(anyClient && token)) throw new AthenaInputError("Paste all four from DVSA's email: client ID, client secret, API key and token URL");
-  const creds = withClient && token ? clientCredentials(b) : undefined;
+  if (clientSpec && (anyClient || token) && !(anyClient && token)) throw new AthenaInputError(clientSpec.together);
+  const creds = clientSpec && token ? clientCredentials(b, clientSpec) : undefined;
   // A secret on its own replaces the stored client's secret (rotation), keeping its ID.
   const secretOnly = !withClient && !clientId && !!clientSecret && connector.has_own_client;
   // Only OAuth accounts have OAuth settings; `oauth` replaces them wholesale.
@@ -361,7 +371,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   const oauthChanged = !!oauth && !sameOAuthSettings(oauth, connector.oauth);
   const scope = str(b, "scope");
   // iCloud Calendar keeps the calendars it reads in `scope`: ids only, and its invites switch.
-  if (scope !== undefined && connector.provider === "icloud-calendar" && (scope.length > 4000 || scope.split(/\s+/).filter(Boolean).some((id) => id !== RSVP_SCOPE["icloud-calendar"] && id !== MOVE_MARKER && !/^[\w.@%~+-]{1,200}$/.test(id)))) {
+  if (scope !== undefined && choiceStorage(connector.provider) === "chosen-off" && (scope.length > 4000 || scope.split(/\s+/).filter(Boolean).some((id) => id !== rsvpScopeOf(connector.provider) && id !== MOVE_MARKER && !/^[\w.@%~+-]{1,200}$/.test(id)))) {
     throw new AthenaInputError("Those aren't calendar ids");
   }
   const scopeChanged = connector.auth_type === "oauth" && scope !== undefined && scope.trim() !== connector.scope;
@@ -427,7 +437,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   // Google Calendar and Outlook: the calendars Athena reads, kept apart from their OAuth scopes.
   const calendars = b.calendars !== undefined && CHOOSES_CALENDARS.has(connector.provider) ? readCalendarIds(b.calendars) : undefined;
   // Gmail and Outlook: which emails Athena reads, sealed under the data key.
-  if (b.mail_rules !== undefined && READS_MAIL.has(connector.provider)) {
+  if (b.mail_rules !== undefined && isMailSource(connector.provider)) {
     try {
       await saveMailRules(id, readRules(b.mail_rules));
     } catch (error) {
@@ -437,8 +447,8 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   }
   if (urlChanged) {
     save.url = newUrl;
-    // A meter added later gets its history read too. Octopus's account number alone (for costs) moves no meter.
-    if (connector.provider !== "octopus" || withoutAccount(connector.url) !== withoutAccount(newUrl)) {
+    // A new address reads its history again, unless the adapter says it reads the same (a meter added later is read too).
+    if (!directFor(connector)?.sameHistory?.(connector.url, newUrl)) {
       await forgetBackfill(id);
       await forgetHistory(id);
       // A moved account that needs a key or sign-in already says so.
@@ -453,7 +463,7 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   const updated = await updateConnector(id, { name: str(b, "name"), account_label: str(b, "account_label"), scope, calendars, use_in_ask, share_collections, ...save }, { keepSignIn: !!route });
   if (!updated) throw new AthenaInputError("Account not found", 404);
   // iCloud has no sign-in to finish: answers given while its invites switch was off go out now.
-  if (connector.provider === "icloud-calendar" && canRsvp(updated) && !canRsvp(connector)) await sendPendingAnswers(id, { calendar: calendarPort }).catch(() => 0);
+  if (sendsPendingOnEnable(connector.provider) && canRsvp(updated) && !canRsvp(connector)) await sendPendingAnswers(id, { calendar: calendarPort }).catch(() => 0);
   return updated;
 }
 
@@ -500,7 +510,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 function returnPage(title: string, message: string, target: string, status = 200): Response {
   const href = escapeHtml(target);
   return new Response(
-    `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    `<!DOCTYPE html><html lang=ownerLocale()><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="1; url=${href}"><title>${escapeHtml(title)} · Athena</title>
 <style>body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;font:400 16px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif}
 main{max-width:400px;text-align:center}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 16px;opacity:.8}</style></head>
@@ -598,21 +608,21 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       if (m === "DELETE") return (await disconnectConnector(second)) ? json({ deleted: true }) : json({ error: "Not found" }, 404);
       return json({ error: "Method not allowed" }, 405);
     }
+    // Off, Ask me first or Allow for one of the account's writes (lib/write-policy.ts). The switch itself is PATCHed as before.
+    if (segments.length === 4 && third === "write-policy" && m === "PUT") {
+      const b = await body(req);
+      return json({ write_policy: await setWritePolicy(second, b.capability, b.policy) });
+    }
     // Every calendar on the account, for choosing which ones Athena reads (iCloud saves the choice as `scope`, Google and Outlook as `calendars`).
     if (segments.length === 4 && third === "calendars" && m === "GET") {
       const found = await getConnectorWithSecrets(second).catch(() => null);
-      if (found && CHOOSES_CALENDARS.has(found.connector.provider)) return json({ calendars: await calendarChoices(second) });
-      if (!found || found.connector.provider !== "icloud-calendar") return json({ error: "Not found" }, 404);
-      try {
-        return json({ calendars: await icloudCalendarChoices(found.connector, found.secrets) });
-      } catch (error) {
-        throw new AthenaInputError(error instanceof Error ? error.message : "Couldn't reach iCloud");
-      }
+      if (!found || !isCalendarSource(found.connector.provider)) return json({ error: "Not found" }, 404);
+      return json({ calendars: await calendarChoices(found) });
     }
     // Gmail and Outlook: the owner's mail rules, the labels they can name, and what they'd skip.
     if (third === "mail" && (segments.length === 4 || segments.length === 5)) {
       const c = await getConnector(second);
-      if (!c || !READS_MAIL.has(c.provider)) return json({ error: "Not found" }, 404);
+      if (!c || !isMailSource(c.provider)) return json({ error: "Not found" }, 404);
       const fourth = segments[4];
       if (segments.length === 4 && m === "GET") {
         const today = zonedToday(new Date(), await getOwnerTimeZone());
@@ -625,58 +635,17 @@ export async function handleConnectorRoutes(req: Request, url: URL, segments: st
       }
       return json({ error: "Not found" }, 404);
     }
-    if (segments.length === 4 && third === "watch-history") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "youtube") return json({ error: "Not found" }, 404);
-      const target = await historyTarget(c);
-      if (m === "GET") return json({ tz: target.tz, collection: target.collection, metric: target.metric, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const r = await importDays(target, readDays(b.days), { metrics: b.metrics !== false });
-        await rememberImport(c.id, b.file);
-        return json(r);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
     if (segments.length === 4 && third === "backfill") {
       const c = await getConnector(second);
       if (!c) return json({ error: "Not found" }, 404);
       const status = await backfillStatus(c);
       if (!status.supported) return json({ error: "Not found" }, 404);
-      // YouTube: watch history isn't in the API, so a Takeout import is the rest of it.
-      const takeout = c.provider === "youtube" ? await lastImport(c.id) : null;
+      // A file import that adds to the account (YouTube's Takeout: watch history isn't in the API) is the rest of it.
+      const takeout = SOURCE_MANIFESTS.find((s) => s.id === c.provider)?.importer?.attach === "account" ? await lastImport(c.id) : null;
       if (m === "GET") return json({ ...status, takeout });
       if (m === "POST") {
         await startBackfill(c.id, siteOrigin(origin), { again: true });
         return json({ ...(await backfillStatus(c)), takeout }, 202);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
-    if (segments.length === 4 && third === "library") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "goodreads") return json({ error: "Not found" }, 404);
-      const target = await libraryTarget(c);
-      if (m === "GET") return json({ tz: target.tz, collection: target.collection, metric: target.metric, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const days = readBookDays(b.days);
-        const r = await importBooks(target, days, { metrics: b.metrics !== false });
-        await rememberImportedBooks(c.id, days);
-        await rememberImport(c.id, b.file);
-        return json(r);
-      }
-      return json({ error: "Method not allowed" }, 405);
-    }
-    if (segments.length === 4 && third === "viewing") {
-      const c = await getConnector(second);
-      if (!c || c.provider !== "netflix") return json({ error: "Not found" }, 404);
-      const target = await viewingTarget(c);
-      if (m === "GET") return json({ collection: target.collection, source: target.source, last_import: await lastImport(c.id) });
-      if (m === "POST") {
-        const b = await body(req);
-        const r = await importViewing(target, readViewingDays(b.days));
-        await rememberImport(c.id, b.file);
-        return json(r);
       }
       return json({ error: "Method not allowed" }, 405);
     }

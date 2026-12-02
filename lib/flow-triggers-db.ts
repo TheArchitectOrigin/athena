@@ -116,7 +116,7 @@ export function dbFlowCalendar(tz: string): FlowCalendar {
       }
       for (const a of await listAssets(1000).catch(() => [])) {
         if (!a.renews_on || !want.has(a.renews_on) || !readable(a.name)) continue;
-        out.push({ source: "renewal", id: a.id, title: a.name, kind: "renewal", date: a.renews_on, company: readable(a.provider) ? a.provider : null });
+        out.push({ source: "renewal", id: a.id, title: a.name, kind: "renewal", date: a.renews_on, company: readable(a.provider) ? a.provider : null, source_id: a.source_id ?? null });
       }
       return out;
     },

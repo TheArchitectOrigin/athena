@@ -7,12 +7,19 @@
  * /api/documents). Nothing leaves Athena from a model turn alone, the way
  * move_event and create_event already work (lib/assistant-scheduling.ts).
  *
+ * An account the owner set to Allow (lib/write-policy.ts) skips the card:
+ * the tool acts through the same code and checks, and leaves a receipt with
+ * Undo where the write has one. Only when Ask's guard would let the change
+ * run now (TurnGuard.mustWait); otherwise the card shows as on Ask me first.
+ *
  * Logging from a sentence waits the same way:
  * spending, health figures, a day's entry or a meter reading is saved only
  * when the owner taps Add or Save (lib/ask-logging.ts LogCard).
  */
 import type { MessageDraft } from "./drafts";
+import { documentsName, documentsProvider } from "./capabilities/documents";
 import { logWords, type LogCard } from "./ask-logging";
+import { locale as ownerLocale } from "./region";
 
 /**
  * `Draft` is the draft as the holder sees it: the server's MessageDraft here, the app's own (which allows
@@ -35,8 +42,8 @@ export type ConfirmCard<Draft = MessageDraft> =
     }
   /** draft_message, an email with a Drafts account: written, not saved anywhere. The owner reads it and saves it. */
   | { kind: "draft"; draft: Draft; title: string; to: string; drafts_in: string }
-  /** send_note: nothing is made in Google Docs or Notion until the owner taps Send. */
-  | { kind: "send_note"; note_id: string; title: string; to: "google-docs" | "notion"; updates: boolean }
+  /** send_note: nothing is made in Google Docs, Notion or any documents provider until the owner taps Send. `to` is its provider id. */
+  | { kind: "send_note"; note_id: string; title: string; to: string; updates: boolean }
   /** log_spending, log_health, log_day_entry, log_meter_reading: nothing is saved until the owner taps it. */
   | LogCard;
 
@@ -44,14 +51,13 @@ export type ConfirmCard<Draft = MessageDraft> =
 export const WAITING = "Ready for the owner to confirm in the app. Nothing has been sent or saved yet: say it's ready to confirm, never that it's done.";
 
 const firstName = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
-const DOCS = { "google-docs": "Google Docs", notion: "Notion" } as const;
 
 /** "Fri 13 Nov, 10:00" for a timed event (in `tz`, or the device's zone), "Fri 13 Nov" for a day. */
 function when(card: Extract<ConfirmCard<unknown>, { kind: "rsvp" }>, tz?: string): string {
-  const day = (d: Date, timeZone?: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone }).format(d).replace(",", "");
+  const day = (d: Date, timeZone?: string) => new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone }).format(d).replace(",", "");
   if (card.starts_at) {
     const d = new Date(card.starts_at);
-    return `${day(d, tz)}, ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d)}`;
+    return `${day(d, tz)}, ${new Intl.DateTimeFormat(ownerLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d)}`;
   }
   return /^\d{4}-\d{2}-\d{2}$/.test(card.date) ? day(new Date(`${card.date}T12:00:00Z`), "UTC") : "";
 }
@@ -67,6 +73,6 @@ export function confirmWords(card: ConfirmCard<unknown>, tz?: string): { title: 
   if (card.kind === "draft") {
     return { title: card.title, meta: `Email to ${firstName(card.to)} · not in ${card.drafts_in} Drafts yet`, action: "Read…", label: `Email to ${card.to}, waiting for you` };
   }
-  const where = DOCS[card.to];
-  return { title: card.title, meta: card.updates ? `Updates the copy in ${where}` : `Makes a new ${card.to === "notion" ? "page" : "doc"} in ${where}`, action: card.updates ? "Update" : "Send", label: `Send ${card.title} to ${where}` };
+  const where = documentsName(card.to);
+  return { title: card.title, meta: card.updates ? `Updates the copy in ${where}` : `Makes a new ${documentsProvider(card.to)?.noun ?? "doc"} in ${where}`, action: card.updates ? "Update" : "Send", label: `Send ${card.title} to ${where}` };
 }

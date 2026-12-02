@@ -18,100 +18,100 @@ export { at, calls, stub, unstub } from "./reading-social-recorded";
 export const LISTENS = [
   {
     "listened_at": 1771414109,
-    "recording_msid": "fd0cad33-ea33-453b-8155-1292379277db",
+    "recording_msid": "ab989c4c-2897-0c14-2ae4-7343eaf26981",
     "track_metadata": {
-      "artist_name": "Röyksopp",
-      "track_name": "Some Resolve",
-      "release_name": "Profound Mysteries II",
+      "artist_name": "Skögen",
+      "track_name": "Some Patience",
+      "release_name": "Hidden Rooms II",
       "additional_info": {
         "duration_ms": 402390,
-        "recording_mbid": "30d08f4c-d825-4ae1-b79c-44242cddd7c0",
+        "recording_mbid": "f98d6ee7-29d8-c963-0820-b60f24180a25",
         "submission_client": "navidrome"
       },
       "mbid_mapping": {
-        "recording_mbid": "30d08f4c-d825-4ae1-b79c-44242cddd7c0",
-        "release_mbid": "e96c2e7b-94fd-4fbe-9c44-1a27d8664825",
-        "recording_name": "Some Resolve"
+        "recording_mbid": "f98d6ee7-29d8-c963-0820-b60f24180a25",
+        "release_mbid": "64c3ce6f-6052-122f-7e15-32457198961a",
+        "recording_name": "Some Patience"
       }
     },
     "user_name": "someone"
   },
   {
     "listened_at": 1771413706,
-    "recording_msid": "e0f102e3-e1ea-4b24-8fa7-f7df48f80afc",
+    "recording_msid": "c3b2f168-88aa-4a13-60ad-35f554f5ba2a",
     "track_metadata": {
-      "artist_name": "Röyksopp feat. Susanne Sundfør",
-      "track_name": "Tell Him",
-      "release_name": "Profound Mysteries II",
+      "artist_name": "Skögen feat. Selma Lund",
+      "track_name": "Ask Her",
+      "release_name": "Hidden Rooms II",
       "additional_info": {
         "duration_ms": 326560,
-        "recording_mbid": "46f0b53f-6731-457c-93e7-57cff0e5b0c2",
+        "recording_mbid": "0629a62c-ae32-35d3-94ba-a9eb69c51fea",
         "submission_client": "navidrome"
       },
       "mbid_mapping": {
-        "recording_mbid": "46f0b53f-6731-457c-93e7-57cff0e5b0c2",
-        "release_mbid": "e96c2e7b-94fd-4fbe-9c44-1a27d8664825",
-        "recording_name": "Tell Him"
+        "recording_mbid": "0629a62c-ae32-35d3-94ba-a9eb69c51fea",
+        "release_mbid": "64c3ce6f-6052-122f-7e15-32457198961a",
+        "recording_name": "Ask Her"
       }
     },
     "user_name": "someone"
   },
   {
     "listened_at": 1771413380,
-    "recording_msid": "067530cc-6dff-4981-8753-ebd1cb76d185",
+    "recording_msid": "d728f88c-cbed-a435-cc1c-9d5340c895ca",
     "track_metadata": {
-      "artist_name": "Röyksopp",
-      "track_name": "Remembering the Departed",
-      "release_name": "Profound Mysteries II",
+      "artist_name": "Skögen",
+      "track_name": "Recalling the Gone",
+      "release_name": "Hidden Rooms II",
       "additional_info": {
         "duration_ms": 229690,
-        "recording_mbid": "a8eb2940-b706-4e35-afd2-f15feec4eb20",
+        "recording_mbid": "c2ed10c0-f2c3-e22d-34fd-766c4042785f",
         "submission_client": "navidrome"
       },
       "mbid_mapping": {
-        "recording_mbid": "a8eb2940-b706-4e35-afd2-f15feec4eb20",
-        "release_mbid": "e96c2e7b-94fd-4fbe-9c44-1a27d8664825",
-        "recording_name": "Remembering the Departed"
+        "recording_mbid": "c2ed10c0-f2c3-e22d-34fd-766c4042785f",
+        "release_mbid": "64c3ce6f-6052-122f-7e15-32457198961a",
+        "recording_name": "Recalling the Gone"
       }
     },
     "user_name": "someone"
   },
   {
     "listened_at": 1771413150,
-    "recording_msid": "6767e940-2c06-4a15-aa4f-bccf03fca8b5",
+    "recording_msid": "172b60a6-95cd-f772-8275-c9155fb971b0",
     "track_metadata": {
-      "artist_name": "Röyksopp feat. Pixx",
-      "track_name": "It Was a Good Thing",
-      "release_name": "Profound Mysteries II",
+      "artist_name": "Skögen feat. Ivy",
+      "track_name": "It Was a Fine Thing",
+      "release_name": "Hidden Rooms II",
       "additional_info": {
         "duration_ms": 253000,
-        "recording_mbid": "100bdac3-db86-41ba-b987-6f639914834c",
+        "recording_mbid": "4ca9e140-cdc0-d16d-d07f-556bf14bf888",
         "submission_client": "navidrome"
       },
       "mbid_mapping": {
-        "recording_mbid": "100bdac3-db86-41ba-b987-6f639914834c",
-        "release_mbid": "e96c2e7b-94fd-4fbe-9c44-1a27d8664825",
-        "recording_name": "It Was a Good Thing"
+        "recording_mbid": "4ca9e140-cdc0-d16d-d07f-556bf14bf888",
+        "release_mbid": "64c3ce6f-6052-122f-7e15-32457198961a",
+        "recording_name": "It Was a Fine Thing"
       }
     },
     "user_name": "someone"
   },
   {
     "listened_at": 1771412897,
-    "recording_msid": "3965d2b1-b4ec-4a54-aff9-3c60af548941",
+    "recording_msid": "8c19c26c-6278-d5f6-ceec-ccc3406e3652",
     "track_metadata": {
-      "artist_name": "Röyksopp",
-      "track_name": "Control",
-      "release_name": "Profound Mysteries II",
+      "artist_name": "Skögen",
+      "track_name": "Steady",
+      "release_name": "Hidden Rooms II",
       "additional_info": {
         "duration_ms": 373830,
-        "recording_mbid": "0228a5f7-fd54-4b8c-8d7c-7c6f2d0163b8",
+        "recording_mbid": "3131da50-427b-aa4d-e17b-353add8c4845",
         "submission_client": "navidrome"
       },
       "mbid_mapping": {
-        "recording_mbid": "0228a5f7-fd54-4b8c-8d7c-7c6f2d0163b8",
-        "release_mbid": "e96c2e7b-94fd-4fbe-9c44-1a27d8664825",
-        "recording_name": "Control"
+        "recording_mbid": "3131da50-427b-aa4d-e17b-353add8c4845",
+        "release_mbid": "64c3ce6f-6052-122f-7e15-32457198961a",
+        "recording_name": "Steady"
       }
     },
     "user_name": "someone"
@@ -121,12 +121,12 @@ export const LISTENS = [
 /** One more, the evening before (17 Feb 2026, 21:40 UTC). */
 export const LISTEN_DAY_BEFORE = {
   listened_at: 1771364400,
-  recording_msid: "0b9c2a51-5c66-4a8e-9f1e-2d7a1b3c4d5e",
-  track_metadata: { artist_name: "Röyksopp", track_name: "The Ladder", release_name: "The Understanding", additional_info: { duration_ms: 395000, submission_client: "navidrome" }, mbid_mapping: null },
+  recording_msid: "b77319fe-0345-aa46-0e7a-a8f4c7ce8877",
+  track_metadata: { artist_name: "Skögen", track_name: "The Stair", release_name: "The Accord", additional_info: { duration_ms: 395000, submission_client: "navidrome" }, mbid_mapping: null },
   user_name: "someone",
 };
 
-export const LISTEN_COUNT = { payload: { count: 220287 } };
+export const LISTEN_COUNT = { payload: { count: 1287 } };
 /** The real reply for a username ListenBrainz doesn't know (404). */
 export const LISTENBRAINZ_NO_USER = { code: 404, error: "Cannot find user: nosuchuser-zz9q8" };
 
@@ -197,7 +197,7 @@ const order = (id: string, status: string, name: string, local: string, utc: str
 export const EVENTBRITE_ORDERS_1 = {
   pagination: { object_count: 4, page_number: 1, page_size: 2, page_count: 2, continuation: "dGhlIG5leHQgcGFnZQ", has_more_items: true },
   orders: [
-    order("5001", "placed", "Late night at the museum", "2026-10-24T19:00:00", "2026-10-24T18:00:00Z", "2026-10-24T22:00:00Z", { name: "Natural History Museum", address: { city: "London", address_1: "Cromwell Road", postal_code: "SW7 5BD" } }),
+    order("5001", "placed", "Late night at the museum", "2026-10-24T19:00:00", "2026-10-24T18:00:00Z", "2026-10-24T22:00:00Z", { name: "Museum of Deep Time", address: { city: "London", address_1: "Cromwell Road", postal_code: "SW7 9ZZ" } }),
     order("5002", "refunded", "A cancelled gig", "2026-10-10T20:00:00", "2026-10-10T19:00:00Z", "2026-10-10T23:00:00Z", { name: "Somewhere", address: { city: "London" } }),
   ],
 };

@@ -8,7 +8,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { picturePrice, providerOf, tokenCost, tokenPrice, TOKEN_PRICES } from "./model-prices";
-import { due, rateFrom, readRates, STALE_MS } from "./fx";
+import { due, rateFrom, STALE_MS } from "./fx";
+import { readRates } from "../sources/er-api/api";
 import { allowStep, areaName, budgetReplyText, budgetState, GUARD_HEADROOM_USD, money, overLimits, spentWords } from "./spend-types";
 import { failCode, failLine } from "./team-run";
 

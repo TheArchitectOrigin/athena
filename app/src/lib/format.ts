@@ -1,6 +1,5 @@
 import { clockTime } from "./clock";
-const LOCALE = "en-GB";
-const RTF = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+import { dateFormat, locale as ownerLocale } from "../../../lib/region";
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 31536000],
   ["month", 2592000],
@@ -14,7 +13,7 @@ const DAY = 86_400_000;
 export function relativeTime(iso: string): string {
   const diffSec = (Date.parse(iso) - Date.now()) / 1000;
   for (const [unit, secs] of UNITS) {
-    if (Math.abs(diffSec) >= secs) return RTF.format(Math.round(diffSec / secs), unit);
+    if (Math.abs(diffSec) >= secs) return new Intl.RelativeTimeFormat(ownerLocale(), { numeric: "auto" }).format(Math.round(diffSec / secs), unit);
   }
   return "just now";
 }
@@ -32,8 +31,8 @@ export function compactTime(iso: string, now = new Date()): string {
   const today = startOfDay(now);
   if (t >= today) return `${Math.round(mins / 60)}h`;
   if (t >= today - DAY) return "Yesterday";
-  if (t >= today - 6 * DAY) return new Intl.DateTimeFormat(LOCALE, { weekday: "short" }).format(t);
-  return new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" }).format(t);
+  if (t >= today - 6 * DAY) return dateFormat({ weekday: "short" }).format(t);
+  return dateFormat({ day: "numeric", month: "short" }).format(t);
 }
 
 export type DayBucket = "Today" | "Yesterday" | "Previous 7 days" | "Previous 30 days" | "Older";
@@ -49,11 +48,11 @@ export function dayBucket(iso: string, now = new Date()): DayBucket {
 }
 
 export function longDateTime(iso: string): string {
-  return `${new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" }).format(Date.parse(iso))}, ${clockTime(iso)}`;
+  return `${dateFormat({ day: "numeric", month: "short", year: "numeric" }).format(Date.parse(iso))}, ${clockTime(iso)}`;
 }
 
 export function shortDate(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" }).format(Date.parse(iso));
+  return dateFormat({ day: "numeric", month: "short" }).format(Date.parse(iso));
 }
 
 export function daysSince(iso: string | null): number | null {
@@ -111,7 +110,7 @@ export function followDayPart(root: HTMLElement = document.documentElement): voi
 // Every view greets or dates through this module, so the aurora starts following the day as the app loads.
 
 export function formatDateHeading(date = new Date()): string {
-  return new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" }).format(date);
+  return dateFormat({ weekday: "long", day: "numeric", month: "long" }).format(date);
 }
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -135,9 +134,9 @@ export function cadenceLabel(days: number): string {
   return `every ${named[days] ?? `${days} days`}`;
 }
 
-const MONTHS_LONG = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long" });
-const WITH_YEAR = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric" });
-const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long" });
+const MONTHS_LONG = () => dateFormat({ day: "numeric", month: "long" });
+const WITH_YEAR = () => dateFormat({ day: "numeric", month: "long", year: "numeric" });
+const WEEKDAY = () => dateFormat({ weekday: "long" });
 
 const utc = (date: string) => {
   const [y, m, d] = date.split("-").map(Number);
@@ -146,14 +145,14 @@ const utc = (date: string) => {
 
 /** "4 March" / "4 March 1992" from a local "YYYY-MM-DD" (no time zone shifts). */
 export function calendarDate(date: string, withYear = false): string {
-  return (withYear ? WITH_YEAR : MONTHS_LONG).format(utc(date));
+  return (withYear ? WITH_YEAR : MONTHS_LONG)().format(utc(date));
 }
 
 /** "Today", "Tomorrow", "Thursday" (within a week), else "12 March". */
 export function dayLabel(daysUntil: number, date: string): string {
   if (daysUntil === 0) return "Today";
   if (daysUntil === 1) return "Tomorrow";
-  if (daysUntil < 7) return WEEKDAY.format(utc(date));
+  if (daysUntil < 7) return WEEKDAY().format(utc(date));
   return calendarDate(date);
 }
 

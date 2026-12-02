@@ -51,6 +51,7 @@ import {
   type SeenItem,
 } from "../lib/home-personal";
 import "../styles/home-personal.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- loading ----------
 
@@ -323,7 +324,7 @@ const acceptedOf = (facts: Fact[]) => facts.filter((f) => !f.superseded_at && (!
 /** What it's about, for the draft: the owner's words, with the last thing you talked about. */
 function draftAbout(m: PersonMoment, topic: string | null): { about: string; sample: [string, string, string] } {
   const days = m.birthday?.days ?? 0;
-  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `on ${new Date(`${m.birthday!.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}`;
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `on ${new Date(`${m.birthday!.date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" })}`;
   const about = `wish ${m.name} a happy birthday (it's ${when})${topic ? `, and ask how ${topic} is going` : ""}. Short and warm.`;
   const hello = days === 0 ? "Happy birthday! I hope you're having a lovely day." : `Happy birthday for ${when === "tomorrow" ? "tomorrow" : when.replace(/^on /, "")}! I hope you get to make a day of it.`;
   const middle = `${hello}${topic ? ` How are you feeling about ${topic}?` : ""}`;
@@ -389,7 +390,7 @@ export function openThinkingOf(id: string, c: Pick<OwnerContext, "seen" | "recor
         h(
           "div",
           { class: "moment__heading" },
-          m.birthday ? h("p", { class: "moment__date" }, new Date(`${m.birthday.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })) : null,
+          m.birthday ? h("p", { class: "moment__date" }, new Date(`${m.birthday.date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })) : null,
           h("h2", { class: "moment__title" }, m.birthday?.line ?? m.name)
         )
       ),

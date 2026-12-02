@@ -27,6 +27,7 @@ import { plural } from "../lib/format";
 import { localToday } from "../lib/time";
 import type { RecordKind } from "../types";
 import { pageHead } from "../components/page-head";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** What each section is for, shown until (or instead of) its live summary. */
 const ABOUT: Partial<Record<ViewId, string>> = {
@@ -64,7 +65,7 @@ const RECORD_KIND: Partial<Record<ViewId, [RecordKind, string, string]>> = {
   events: ["event", "event", "events"],
 };
 
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => n.toLocaleString(ownerLocale());
 
 const DONE_PURCHASE = new Set(["delivered", "returned", "refunded", "cancelled"]);
 

@@ -4,7 +4,8 @@
  * components/knows-page.ts), #/settings/fields,
  * #/settings/notifications (components/notification-settings.ts),
  * #/settings/types (its name and address come from lib/custom-kind-words.ts),
- * #/settings/sources, …/voice, …/iphone and #/settings/api-keys (SECTIONS),
+ * #/settings/sources, …/services (and …/services/<source>: components/services-settings.ts,
+ * components/source-settings.ts), …/iphone and #/settings/api-keys (SECTIONS),
  * in groups. #/settings/accounts and …/collections, the old pages, open
  * Sources. On desktop the sections run down
  * the left and the chosen one fills the rest; on a phone #/settings lists
@@ -17,7 +18,7 @@
  * have tabs here too, after the built-in ones, with the same list and editor.
  *
  * The owner's own kinds of record: components/kinds-settings.ts.
- * Sources, Voice and From your iPhone: components/connector-settings.ts.
+ * Sources and From your iPhone: components/connector-settings.ts. #/settings/voice, the old page, opens Services.
  * Sources' row carries its health ("All working", "2 need you") from
  * components/status.ts, which lib/sources-health.ts keeps current. API keys: components/api-keys.ts.
  */
@@ -247,7 +248,7 @@ function fieldsSection(ctx: { go: (view: ViewId) => void }): { el: HTMLElement; 
   };
 }
 
-export type SettingsSection = "about" | "appearance" | "fields" | "tags" | typeof KIND_WORD.slug | ConnectorSection | "health" | "maps" | "days" | "checkins" | "todo" | "drafts" | "recipes" | "notifications" | "reminders" | "knows" | "api-keys" | "ask" | "ask-activity" | "skills" | "models" | "spend" | "athena";
+export type SettingsSection = "services" | "about" | "appearance" | "fields" | "tags" | typeof KIND_WORD.slug | ConnectorSection | "health" | "maps" | "days" | "checkins" | "todo" | "drafts" | "recipes" | "notifications" | "reminders" | "knows" | "api-keys" | "ask" | "ask-activity" | "skills" | "models" | "spend" | "athena";
 
 interface SectionInfo {
   id: SettingsSection;
@@ -281,6 +282,7 @@ const GROUPS: Array<{ label: string | null; sections: SectionInfo[] }> = [
     label: "Your sources",
     sections: [
       SOURCES_SECTION,
+      { id: "services", label: "Services", detail: "Voice, maps, search and exchange rates", icon: "headphones" },
       { id: "health", label: "Health", detail: "Where sleep, steps, workouts and weight come from", icon: "heart" },
       { id: "maps", label: "Maps and artwork", detail: "Day maps, posters and covers", icon: "pin" },
     ],
@@ -295,7 +297,7 @@ const SECTIONS: SectionInfo[] = GROUPS.flatMap((g) => g.sections);
 const SUBPAGES: Partial<Record<SettingsSection, SettingsSection>> = { reminders: "notifications", knows: "about", "ask-activity": "ask" };
 
 /** The old Accounts and Collections pages are Sources now; sign-ins still come back to #/settings/accounts. */
-const ALIASES: Record<string, SettingsSection> = { accounts: "sources", collections: "sources" };
+const ALIASES: Record<string, SettingsSection> = { accounts: "sources", collections: "sources", voice: "services" };
 
 /** Sources' row: its health in words, and an amber count when something needs you. */
 function sourcesBadge(): { detail: string | null; count: number; stale: boolean } {
@@ -309,7 +311,16 @@ function countPill(n: number): HTMLElement {
   return h("span", { class: "src-pill", "aria-label": `${n} ${plural(n, "needs", "need")} you` }, String(n));
 }
 
-function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (id: SettingsSection) => void; connected: string | null; /** A phone page of its own: its heading is the page's h1. */ page?: boolean; /** Appearance: a theme to open in its editor (#/settings/appearance/<id>). */ theme?: string | null }): { el: HTMLElement; destroy: () => void } {
+function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (id: SettingsSection | `services/${string}` | `models/${string}`) => void; connected: string | null; /** A phone page of its own: its heading is the page's h1. */ page?: boolean; /** Appearance: a theme to open in its editor (#/settings/appearance/<id>). */ theme?: string | null; /** Services or AI models: a source's page (#/settings/services/<id>, #/settings/models/<id>). */ source?: string | null }): { el: HTMLElement; destroy: () => void } {
+  if (id === "services") {
+    // Loaded with its own code, so Settings stays light.
+    const source = ctx.source;
+    return lazySection(() =>
+      source
+        ? import("../components/source-settings").then((m) => m.sourcePage(source, { back: () => ctx.open("services"), page: ctx.page }))
+        : import("../components/services-settings").then((m) => m.servicesSection({ open: (to) => ctx.open(`services/${to}`), page: ctx.page }))
+    );
+  }
   if (id === "fields") return fieldsSection({ go: ctx.go });
   if (id === "about") {
     // What Athena knows, from Ask and everywhere else, is one step in from here.
@@ -334,7 +345,7 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
   if (id === KIND_WORD.slug) return kindsSection({ go: ctx.go });
   if (id === "health") return healthSection({ open: ctx.open, go: ctx.go });
   if (id === "todo") return todoContextsSection();
-  if (id === "maps") return mapsArtSection();
+  if (id === "maps") return mapsArtSection({ open: (source) => ctx.open(`services/${source}`) });
   if (id === "drafts") return draftSettingsSection();
   if (id === "appearance") return appearanceSection({ open: ctx.theme });
   if (id === "recipes") {
@@ -349,12 +360,17 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
     void import("../components/day-settings").then((m) => slot.append(m.daysSettingsSection().el));
     return { el: slot, destroy: () => undefined };
   }
+  if (id === "models" && ctx.source) {
+    // An AI source's page, inside AI models (#/settings/models/<id>).
+    const source = ctx.source;
+    return lazySection(() => import("../components/source-settings").then((m) => m.sourcePage(source, { back: () => ctx.open("models"), backLabel: "AI models", page: ctx.page })));
+  }
   if (id === "models") {
     // Loaded with the picker, so Settings stays light (components/models-settings.ts).
     const slot = h("div", { style: "display:contents" });
     let done = () => undefined as void;
     void import("../components/models-settings").then((m) => {
-      const c = m.modelsSettingsSection({ page: ctx.page });
+      const c = m.modelsSettingsSection({ page: ctx.page, open: (to) => ctx.open(`models/${to}`) });
       slot.append(c.el);
       done = c.destroy;
     });
@@ -459,12 +475,15 @@ export function renderSettings(ctx: {
   if (ctx.section === "skills" || ctx.section?.startsWith("skills/")) return skillsPage(ctx.section, (id) => ctx.go("settings", { noteId: id }));
   // #/settings/appearance/<id>: Appearance, with that theme's editor open (a theme added through Community lands here).
   const themeAt = ctx.section?.startsWith("appearance/") ? decodeURIComponent(ctx.section.slice("appearance/".length)) : null;
-  const plain = themeAt !== null ? "appearance" : ctx.section;
+  // #/settings/services/<id>: a source's page, inside Services; #/settings/models/<id>: an AI source's, inside AI models.
+  const sourceHome = ctx.section?.startsWith("services/") ? "services" : ctx.section?.startsWith("models/") ? "models" : null;
+  const sourceAt = sourceHome ? decodeURIComponent(ctx.section!.slice(sourceHome.length + 1)) : null;
+  const plain = themeAt !== null ? "appearance" : sourceHome ?? ctx.section;
   const asked = plain ? ALIASES[plain] ?? plain : null;
   const chosen = SECTIONS.find((s) => s.id === asked)?.id ?? (asked && asked in SUBPAGES ? (asked as SettingsSection) : null);
-  const open = (id: SettingsSection | null) => ctx.go("settings", { noteId: id });
+  const open = (id: SettingsSection | `services/${string}` | `models/${string}` | null) => ctx.go("settings", { noteId: id });
   const go = (view: ViewId) => ctx.go(view);
-  const sectionCtx = { go, open, connected: ctx.connected, theme: themeAt };
+  const sectionCtx = { go, open, connected: ctx.connected, theme: themeAt, source: sourceAt };
   const head = () => pageHead({ title: "Settings", lede: "Make Athena fit how you keep track of things." });
 
   if (ctx.isDesktop()) {
@@ -532,7 +551,8 @@ export function renderSettings(ctx: {
   }
 
   const body = section(chosen, { ...sectionCtx, page: true });
-  const parent = SUBPAGES[chosen] ?? null;
+  // A source's page goes back to Services, or to AI models for an AI source.
+  const parent = sourceHome ?? (SUBPAGES[chosen] ?? null);
   const back = h("button", { class: "settings__back", type: "button" }, icons.back(), parent ? SECTIONS.find((s) => s.id === parent)!.label : "Settings");
   back.addEventListener("click", () => open(parent));
   return { el: h("div", { class: "view settings settings--page" }, h("div", { class: "settings__page-head" }, back), body.el), destroy: body.destroy };

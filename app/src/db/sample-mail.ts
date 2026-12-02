@@ -13,7 +13,7 @@ const LABELS: MailLabel[] = [
   { id: "CATEGORY_SOCIAL", name: "Social" },
   { id: "CATEGORY_UPDATES", name: "Updates" },
   { id: "CATEGORY_FORUMS", name: "Forums" },
-  { id: "Label_3", name: "Name.com orders" },
+  { id: "Label_3", name: "Domainly orders" },
   { id: "Label_4", name: "Newsletters" },
   { id: "Label_5", name: "Receipts" },
   { id: "Label_6", name: "Travel" },
@@ -26,11 +26,11 @@ function day(): RuleMessage[] {
     for (let i = 0; i < n; i++) out.push(m(i));
   };
   // A filter files every customer order under a label and skips the inbox.
-  add(280, (i) => ({ from: "Name.com <orders@name.com>", subject: `Domain purchase: order ${48210 + i}`, labels: ["Label_3"] }));
-  add(18, (i) => ({ from: ["Uniqlo <news@uniqlo.com>", "Patagonia <hello@patagonia.com>", "Sonos <offers@sonos.com>"][i % 3], subject: "This week only", labels: ["INBOX", "CATEGORY_PROMOTIONS"] }));
-  add(8, () => ({ from: "Namecheap <billing@namecheap.com>", subject: "Your domain renews soon", labels: ["INBOX", "CATEGORY_UPDATES"] }));
-  add(6, (i) => ({ from: ["The Browser <editors@thebrowser.com>", "Stratechery <email@stratechery.com>"][i % 2], subject: "Weekly digest", labels: ["INBOX", "Label_4"] }));
-  add(14, (i) => ({ from: "LinkedIn <messages-noreply@linkedin.com>", subject: i % 2 ? "You appeared in 9 searches" : "New message from Ana", labels: ["INBOX", "CATEGORY_SOCIAL"] }));
+  add(280, (i) => ({ from: "Domainly <orders@domainly.example>", subject: `Domain purchase: order ${48210 + i}`, labels: ["Label_3"] }));
+  add(18, (i) => ({ from: ["Plainweave <news@plainweave.example>", "Ridgeline Outdoor <hello@ridgeline.example>", "Fieldhouse Audio <offers@fieldhouse.example>"][i % 3], subject: "This week only", labels: ["INBOX", "CATEGORY_PROMOTIONS"] }));
+  add(8, () => ({ from: "Hostmoor <billing@hostmoor.example>", subject: "Your domain renews soon", labels: ["INBOX", "CATEGORY_UPDATES"] }));
+  add(6, (i) => ({ from: ["The Reading List <editors@readinglist.example.com>", "Lateral Notes <email@lateralnotes.example.com>"][i % 2], subject: "Weekly digest", labels: ["INBOX", "Label_4"] }));
+  add(14, (i) => ({ from: "Workfolk <messages@workfolk.example>", subject: i % 2 ? "You appeared in 9 searches" : "New message from Ana", labels: ["INBOX", "CATEGORY_SOCIAL"] }));
   add(14, (i) => ({ from: ["Priya <priya@mail.example>", "Sam Okafor <sam@okafor.example>", "Mum <mum@example.com>", "Tom <tom@brightwater.example>"][i % 4], subject: ["Lunch Friday?", "Draft for review", "Sunday", "1:1 notes"][i % 4], labels: ["INBOX"] }));
   return out;
 }

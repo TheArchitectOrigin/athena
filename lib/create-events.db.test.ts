@@ -21,8 +21,8 @@ test("add events from each entry point, open them, and take one back", { skip: !
   const { MOVE_MARKER, presetFor } = await import("./connector-presets");
   const { runSchedulingTool } = await import("./assistant-scheduling");
   const { schedulingPort } = await import("../netlify/lib/connectors/calendar-scheduling");
-  const { retryWaits } = await import("../netlify/lib/connectors/google-api");
-  const { graphRetryWaits } = await import("../netlify/lib/connectors/microsoft-graph");
+  const { retryWaits } = await import("../sources/_shared/google/rest");
+  const { graphRetryWaits } = await import("../sources/_shared/microsoft/graph");
   retryWaits.ms = [1, 1];
   graphRetryWaits.ms = [1, 1];
 

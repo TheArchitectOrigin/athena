@@ -8,16 +8,16 @@
 
 /** Artist, then songs as [title, minutes]. Weighted: earlier artists come up more. */
 const ARTISTS: Array<[string, Array<[string, number]>]> = [
-  ["Arlo Parks", [["Black Dog", 4], ["Hurt", 3.5], ["Caroline", 4], ["Softly", 3]]],
-  ["Radiohead", [["Weird Fishes/Arpeggi", 5.3], ["Reckoner", 4.8], ["Nude", 4.3], ["No Surprises", 3.8]]],
-  ["Little Simz", [["Venom", 3.2], ["Introvert", 6.2], ["Gorilla", 3.3]]],
-  ["Phoebe Bridgers", [["Motion Sickness", 3.8], ["Kyoto", 3.1], ["Garden Song", 3.6]]],
-  ["Khruangbin", [["Maria También", 3.3], ["Time (You and I)", 4.3], ["August 10", 4.2]]],
-  ["Florence + the Machine", [["Dog Days Are Over", 4.2], ["Shake It Out", 4.6]]],
-  ["Bon Iver", [["Holocene", 5.6], ["Skinny Love", 3.9]]],
-  ["Fred again..", [["Delilah (pull me out of this)", 4.3], ["Marea (we've lost dancing)", 4.6]]],
-  ["Nina Simone", [["Feeling Good", 2.9], ["Sinnerman", 10.3]]],
-  ["Self Esteem", [["I Do This All The Time", 5], ["Prioritise Pleasure", 4.1]]],
+  ["Juno Banks", [["Grey Dog", 4], ["Ache", 3.5], ["Coraline Road", 4], ["Gently", 3]]],
+  ["Pale Antenna", [["Odd Currents/Echoes", 5.3], ["Reckoning Song", 4.8], ["Bare", 4.3], ["Quiet Rooms", 3.8]]],
+  ["Tiny Vale", [["Sting", 3.2], ["Homebody", 6.2], ["Silverback", 3.3]]],
+  ["Fern Calloway", [["Car Sick", 3.8], ["Osaka", 3.1], ["Seed Song", 3.6]]],
+  ["Saltmarsh", [["Rosa También", 3.3], ["Time (Us Two)", 4.3], ["October 12", 4.2]]],
+  ["Marigold + the Engine", [["Bright Days Are Here", 4.2], ["Shake It Loose", 4.6]]],
+  ["Cedar Lake", [["Hollowell", 5.6], ["Thin Love", 3.9]]],
+  ["Ned again..", [["Delphine (lift me out of here)", 4.3], ["Tide (we've stopped dancing)", 4.6]]],
+  ["Nora Sloane", [["Feeling Fine", 2.9], ["Riverman", 10.3]]],
+  ["Self Regard", [["I Do This Every Day", 5], ["Pleasure First", 4.1]]],
 ];
 
 function rng(seed: number) {

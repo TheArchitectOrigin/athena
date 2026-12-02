@@ -14,7 +14,7 @@ import { AthenaInputError, archiveEntity, q } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { athenaLinkRegex, unescapeLabel } from "./links";
 import { addFact, listFacts, type Fact } from "./memory";
-import { readRegion, REGION_KEY, type Region } from "./region";
+import { readRegion, REGION_KEY, setOwnerRegion, type Region } from "./region";
 
 // ---------- the catalogue ----------
 
@@ -265,6 +265,8 @@ export async function saveOwnerProfile(edits: ProfileEdit[]): Promise<ProfileSec
     }
     for (const f of current.filter((c) => c.key.trim().toLowerCase() === e.key.toLowerCase())) await archiveEntity("fact", f.id);
   }
+  // A new Region answer counts straight away.
+  if (edits.some((e) => e.key.toLowerCase() === REGION_KEY.toLowerCase() || e.key.toLowerCase() === "home town")) await primeOwnerRegion({ force: true });
   return getOwnerProfile();
 }
 
@@ -437,4 +439,16 @@ export async function loadOwnerRegion(): Promise<Region | null> {
   } catch {
     return null;
   }
+}
+
+let primed = 0;
+/**
+ * Read the owner's region into this process (lib/region.ts setOwnerRegion), so dates, money, units and words follow
+ * it. At most once a minute; never throws. Every function calls it before it writes anything for the owner.
+ */
+export async function primeOwnerRegion(opts: { force?: boolean } = {}): Promise<void> {
+  const now = Date.now();
+  if (!opts.force && now - primed < 60_000) return;
+  primed = now;
+  setOwnerRegion(await loadOwnerRegion());
 }

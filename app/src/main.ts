@@ -42,9 +42,12 @@ import { watchStickyHeads } from "./lib/sticky-head";
 import { followDayPart } from "./lib/format";
 import { watchAppearance } from "./lib/appearance";
 import { syncTheme, watchTheme } from "./lib/theme";
+import { bootRegion, syncRegion } from "./lib/region-boot";
 import { setAppOpenLink } from "./lib/app-links";
 import type { AnyRecord, CustomRecord, EntityKind, Note, RecordKind } from "./types";
 
+// The owner's formats from last time, before anything is drawn.
+bootRegion();
 const root = document.getElementById("app")!;
 const desktop = window.matchMedia("(min-width: 1024px)");
 const coarse = window.matchMedia("(pointer: coarse)");
@@ -712,6 +715,8 @@ function mountShell() {
   void syncMoodStyle();
   // So is the theme, with the owner's own themes (lib/theme.ts).
   void syncTheme();
+  // And where they are: dates, money and units follow it (lib/region-boot.ts).
+  void syncRegion();
 
   // ---------- Where am I? ----------
   // The server runs the 07:30 briefing and collections' "daily at" times in the

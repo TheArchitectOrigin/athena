@@ -12,6 +12,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["lib/**/*.ts", "netlify/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["app", "node_modules"]
+  "include": ["lib/**/*.ts", "netlify/**/*.ts", "scripts/**/*.ts", "sources/**/*.ts", "regions/**/*.ts"],
+  "exclude": ["app", "node_modules", "sources/sheets.ts", "sources/*/sheet.ts"]
 }

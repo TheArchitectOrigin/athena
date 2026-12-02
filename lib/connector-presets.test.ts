@@ -32,20 +32,19 @@ test("no known-read tool is named like a write", () => {
       if (!allowed.has(`${p.id}:${t}`)) assert.notEqual(classifyTool("custom", t), "write", `${p.id}: ${t} looks like a write`);
 });
 
-// ---------- Work presets (lib/presets/work.ts) ----------
-import { WORK_PRESETS } from "./presets/work";
-import { WORK_MARKS } from "../app/src/components/brand-marks/work";
+// ---------- Work presets (projects, engineering and design: sources/<id>/) ----------
+const WORK_PRESETS = ["atlassian", "asana", "clickup", "monday", "trello", "todoist", "gitlab", "sentry", "netlify", "supabase", "posthog", "neon", "buildkite", "datadog", "miro"].map(presetFor);
+import { SOURCE_MARKS } from "../sources/marks";
 
 test("work presets: right categories, a mark each, and a read-only default allowlist", () => {
   assert.ok(WORK_PRESETS.length >= 10, "at least ten work services");
   for (const p of WORK_PRESETS) {
     assert.ok(["projects", "engineering", "design"].includes(p.category), `${p.id}: category ${p.category}`);
-    assert.ok(WORK_MARKS[p.id], `${p.id}: no mark in brand-marks/work.ts`);
+    assert.ok(SOURCE_MARKS[p.id], `${p.id}: no sources/${p.id}/mark.ts`);
     assert.ok(p.readTools.length > 0, `${p.id}: empty allowlist`);
     assert.ok(p.recipes.length > 0, `${p.id}: no recipes`);
     for (const t of p.readTools) assert.equal(classifyTool(p.id, t), "read", `${p.id}: ${t}`);
   }
-  for (const id of Object.keys(WORK_MARKS)) assert.ok(WORK_PRESETS.some((p) => p.id === id), `mark ${id} has no preset`);
 });
 
 test("work presets: issue trackers and code hosts feed work activity", () => {
@@ -66,13 +65,12 @@ test("work presets: Asana uses your own client and says where the redirect URI g
 test("work presets: requested scopes are read-only and marks fetch nothing", () => {
   for (const p of WORK_PRESETS) {
     for (const s of p.scope.split(/\s+/).filter(Boolean)) assert.doesNotMatch(s, /write|delete|manage|admin/, `${p.id}: scope ${s}`);
-    assert.doesNotMatch(WORK_MARKS[p.id], /https?:|href=|<image|<script/i, `${p.id}: mark must be self-contained`);
+    assert.doesNotMatch(SOURCE_MARKS[p.id], /https?:|href=|<image|<script/i, `${p.id}: mark must be self-contained`);
   }
 });
 
-// ---- Business services (lib/presets/business.ts) ----
-import { BUSINESS_PRESETS } from "./presets/business";
-import { BUSINESS_MARKS } from "../app/src/components/brand-marks/business";
+// ---- Business services (meetings, chat, docs, sales and automation: sources/<id>/) ----
+const BUSINESS_PRESETS = ["zoom", "fireflies", "tldv", "fellow", "krisp", "circleback", "otter", "fathom", "readai", "calendly", "front", "missive", "dropbox", "box", "airtable", "coda", "hubspot", "attio", "close", "intercom", "gorgias", "helpscout", "zapier", "make", "activepieces"].map(presetFor);
 import { ICON_FALLBACK } from "../app/src/components/brand-logo";
 
 test("business: ten or more services, each with a mark, category, tagline, help and recipes", () => {
@@ -82,8 +80,8 @@ test("business: ten or more services, each with a mark, category, tagline, help 
     assert.ok(allowed.has(p.category), `${p.id}: category ${p.category} isn't a business one`);
     // No official vector to draw: its category icon instead (connectors audit, brand-logo.test.ts).
     if (!ICON_FALLBACK.includes(p.id)) {
-      assert.match(BUSINESS_MARKS[p.id] ?? "", /^<svg viewBox="[^"]+" aria-hidden="true">.*<\/svg>$/s, `${p.id}: no mark`);
-      assert.doesNotMatch(BUSINESS_MARKS[p.id], /https?:|href|<image|<script/i, `${p.id}: mark must not fetch anything`);
+      assert.match(SOURCE_MARKS[p.id] ?? "", /^<svg viewBox="[^"]+" aria-hidden="true">.*<\/svg>$/s, `${p.id}: no mark`);
+      assert.doesNotMatch(SOURCE_MARKS[p.id], /https?:|href|<image|<script/i, `${p.id}: mark must not fetch anything`);
     }
     assert.ok(p.tagline.length <= 44 && !/\n/.test(p.tagline), `${p.id}: tagline should be one short line`);
     assert.ok(!/\n/.test(p.help), `${p.id}: help should be one paragraph`);
@@ -91,7 +89,6 @@ test("business: ten or more services, each with a mark, category, tagline, help 
     if (p.category === "meetings") assert.ok(p.recipes.includes("calendar-meetings"), `${p.id}: meeting tools feed Meetings`);
     if (p.category === "chat" || p.category === "sales-support") assert.ok(p.recipes.includes("work-activity"), `${p.id}: feeds Work activity`);
   }
-  for (const id of Object.keys(BUSINESS_MARKS)) assert.ok(BUSINESS_PRESETS.some((p) => p.id === id), `mark ${id} has no preset`);
 });
 
 // No published tool names: listed with nothing allowed by default.

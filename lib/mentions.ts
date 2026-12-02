@@ -9,6 +9,7 @@
  */
 
 import { formatAthenaLink, parseAthenaLinks, replaceAthenaLinks, type AthenaLink, type LinkKind } from "./links";
+import { locale as ownerLocale } from "./region";
 
 export type MentionKind = LinkKind;
 
@@ -106,7 +107,7 @@ export function rankMentions(rows: MentionResult[], query: string, opts: { now?:
 /** "Mon 9 Nov" for a calendar date ("YYYY-MM-DD"), as a to-do's due date reads. */
 export function shortDate(date: string): string {
   const d = new Date(`${date.slice(0, 10)}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(ownerLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 /** The label a chip carries: "@" then the title, on one line, kept short. */

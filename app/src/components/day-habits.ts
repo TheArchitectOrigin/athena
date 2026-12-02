@@ -14,12 +14,14 @@ import "../styles/own-habits.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { habitTick } from "./habit-tick";
+import { entrySourceName } from "../../../lib/capabilities/plays-registry";
 import { loadHabitsOn, onHabitsChange, type HabitsOn } from "../db/habits";
 import { isDone, progressOf } from "../../../lib/habit-rules";
 import type { DayEntry } from "../db/days-app";
 
 const SHORT_NOTE = /^(\d+(?:\.\d+)?) of (\d+(?:\.\d+)?)\b/;
-const APP: Record<string, string> = { athena: "Athena", habitify: "Habitify", todoist: "Todoist", loop: "Loop", daylio: "Daylio", bearable: "Bearable" };
+/** Where a habit came from: Athena, or a habits source by its name. */
+const appName = (source: string) => (source === "athena" ? "Athena" : (entrySourceName(source) ?? source));
 const doneEntry = (e: DayEntry) => (e.count ?? 1) > 0;
 
 function staticChip(e: DayEntry): HTMLElement {
@@ -32,7 +34,7 @@ function staticChip(e: DayEntry): HTMLElement {
     isDone_ ? h("span", { class: "habit-chip__tick", "aria-hidden": "true" }, icons.check()) : null,
     h("span", { class: "habit-chip__name" }, e.title),
     extra ? h("span", { class: "habit-chip__note" }, extra) : null,
-    h("span", { class: "visually-hidden" }, `${isDone_ ? ", done" : e.note ? `, ${e.note}` : ", not done"}, from ${APP[e.source] ?? e.source}`)
+    h("span", { class: "visually-hidden" }, `${isDone_ ? ", done" : e.note ? `, ${e.note}` : ", not done"}, from ${appName(e.source)}`)
   );
 }
 
@@ -78,7 +80,7 @@ export function habitSection(entries: DayEntry[], date?: string): HTMLElement {
       if (doneEntry(e)) done++;
     }
     if (ticks.length) groups.push(h("div", { class: "habit-day-group" }, h("ul", { class: "habit-chips", role: "list", "aria-label": "Your habits" }, ...ticks)));
-    const sources = [...new Set(imported.map((e) => e.source))].sort((a, b) => (APP[a] ?? a).localeCompare(APP[b] ?? b));
+    const sources = [...new Set(imported.map((e) => e.source))].sort((a, b) => appName(a).localeCompare(appName(b)));
     for (const src of sources) {
       const xs = imported.filter((e) => e.source === src).sort(byDone);
       all += xs.length;
@@ -87,7 +89,7 @@ export function habitSection(entries: DayEntry[], date?: string): HTMLElement {
         h(
           "div",
           { class: "habit-day-group" },
-          ticks.length || sources.length > 1 ? h("p", { class: "habit-day-group__label" }, `From ${APP[src] ?? src}`) : null,
+          ticks.length || sources.length > 1 ? h("p", { class: "habit-day-group__label" }, `From ${appName(src)}`) : null,
           h("ul", { class: "habit-chips", role: "list" }, ...xs.map(staticChip))
         )
       );

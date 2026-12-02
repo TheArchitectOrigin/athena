@@ -6,8 +6,9 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { mediaServerNet, openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "./plex-direct";
-import { jellyfinAddress, jellyfinAdapter, openJellyfin, ownerUser } from "./jellyfin-direct";
+import { mediaServerNet } from "../../../sources/_shared/media-server/net";
+import { openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "../../../sources/plex/adapter";
+import { jellyfinAddress, jellyfinAdapter, openJellyfin, ownerUser } from "../../../sources/jellyfin/adapter";
 import * as M from "./fixtures/media-servers";
 
 type Reply = { status?: number; body?: unknown };
@@ -96,7 +97,7 @@ test("Plex: finds the owned server's public https address (not the home one, not
   const r = JSON.parse((await acct.call("watch_history", { date: "2026-11-06" })).text);
   assert.deepEqual(r.items[0], {
     kind: "film",
-    title: "Paddington in Peru",
+    title: "Bramble in the Hills",
     year: 2024,
     date: "2026-11-06",
     time: "22:10",
@@ -106,10 +107,10 @@ test("Plex: finds the owned server's public https address (not the home one, not
   });
   assert.deepEqual(r.items[1], {
     kind: "episode",
-    show: "Slow Horses",
+    show: "Grey Station",
     season: 4,
     episode: 2,
-    title: "Hello Goodbye",
+    title: "Dead Drop",
     date: "2026-11-06",
     time: "20:20",
     at: "2026-11-06T20:20:00Z",
@@ -139,7 +140,7 @@ test("Plex paging: next_cursor walks the window with no repeats; music is left o
     cursor = r.next_cursor;
     if (!cursor) break;
   }
-  assert.deepEqual(seen, ["Paddington in Peru", "Hello Goodbye", "Identity Theft", "Conclave"]);
+  assert.deepEqual(seen, ["Bramble in the Hills", "Dead Drop", "Paper Trail", "The Vestry"]);
 });
 
 test("Plex: the relay when the direct address doesn't answer; a server that can't be reached at all says how to fix it", async () => {
@@ -182,13 +183,13 @@ test("Jellyfin: the administrator's plays, last played first, in a window, with 
   assert.deepEqual(
     r.items.map((i: Record<string, unknown>) => [i.kind, i.show ?? i.title, i.season, i.episode, i.time, i.plays]),
     [
-      ["episode", "Shōgun", 1, 3, "21:45", undefined],
-      ["episode", "Shōgun", 1, 2, "20:50", undefined],
-      ["film", "Past Lives", undefined, undefined, "18:00", 2],
+      ["episode", "Fūrin", 1, 3, "21:45", undefined],
+      ["episode", "Fūrin", 1, 2, "20:50", undefined],
+      ["film", "Second Harbour", undefined, undefined, "18:00", 2],
     ],
   );
-  assert.equal(r.items[0].show_id, "s-shogun");
-  assert.equal(r.items[0].show_link, `${M.JELLYFIN_BASE}/web/#/details?id=s-shogun&serverId=${M.JELLYFIN_SERVER_ID}`);
+  assert.equal(r.items[0].show_id, "s-furin");
+  assert.equal(r.items[0].show_link, `${M.JELLYFIN_BASE}/web/#/details?id=s-furin&serverId=${M.JELLYFIN_SERVER_ID}`);
   assert.deepEqual([r.films, r.episodes, r.next_cursor], [1, 2, undefined]);
   const items = calls.find((c) => c.url.pathname === "/Items")!;
   assert.equal(items.url.searchParams.get("SortBy"), "DatePlayed");
@@ -203,8 +204,8 @@ test("Jellyfin paging: limit and next_cursor across the window, stopping at the 
   const first = JSON.parse((await acct.call("watch_history", { after: "2026-11-01", limit: 2 })).text);
   assert.equal(first.items.length, 2);
   const second = JSON.parse((await acct.call("watch_history", { after: "2026-11-01", limit: 2, cursor: first.next_cursor })).text);
-  assert.deepEqual(second.items.map((i: { title: string }) => i.title), ["Past Lives", "Heat"]);
-  // Arrival (30 Oct) is before the window: no third page.
+  assert.deepEqual(second.items.map((i: { title: string }) => i.title), ["Second Harbour", "Ember"]);
+  // Lowfield (30 Oct) is before the window: no third page.
   assert.equal(second.next_cursor, undefined);
 });
 
@@ -218,7 +219,7 @@ test("Jellyfin: a refused key is needs_auth; a 10.8 server is read through /User
     (url, init) => (url.pathname === "/Items" ? { status: 404, body: null } : url.pathname === "/Users/u-jordan/Items" ? { body: M.jellyfinItemsReply(url) } : JF(url, init)),
   ];
   const acct = await openJellyfin(jellyfin(), jfSecrets, "UTC");
-  assert.equal(JSON.parse((await acct.call("watch_history", { date: "2026-11-04" })).text).items[0].title, "Heat");
+  assert.equal(JSON.parse((await acct.call("watch_history", { date: "2026-11-04" })).text).items[0].title, "Ember");
 });
 
 test("Jellyfin: whose viewing is read", () => {

@@ -2,7 +2,7 @@
 // Run: npx tsx --test lib/availability.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { busyFromEvents, busyFromTravel, DEFAULT_HOURS, findSlots, LEAD_MINUTES, readWorkingHours, TRAVEL_BUFFER, type FindInput } from "./availability";
+import { busyFromEvents, busyFromTravel, defaultHours, findSlots, LEAD_MINUTES, readWorkingHours, TRAVEL_BUFFER, type FindInput } from "./availability";
 import { zonedParts } from "./dates";
 
 const at = (iso: string) => Date.parse(iso);
@@ -11,7 +11,7 @@ const LON = "Europe/London";
 const MON = at("2026-11-09T08:00:00Z");
 
 function base(over: Partial<FindInput> = {}): FindInput {
-  return { from: MON, to: at("2026-11-14T00:00:00Z"), minutes: 30, tz: LON, hours: DEFAULT_HOURS, busy: [], now: MON, ...over };
+  return { from: MON, to: at("2026-11-14T00:00:00Z"), minutes: 30, tz: LON, hours: defaultHours(), busy: [], now: MON, ...over };
 }
 const local = (ms: number, tz = LON) => {
   const p = zonedParts(new Date(ms), tz);
@@ -19,11 +19,11 @@ const local = (ms: number, tz = LON) => {
 };
 
 test("readWorkingHours: defaults, and each field checked on its own", () => {
-  assert.deepEqual(readWorkingHours(null), DEFAULT_HOURS);
+  assert.deepEqual(readWorkingHours(null), defaultHours());
   assert.deepEqual(readWorkingHours({ days: [1, 2, 9, 2, "x"], start: "08:30", end: "16:00", buffer: 5 }), { days: [1, 2], start: "08:30", end: "16:00", buffer: 5 });
   // An end before the start, a bad time, a buffer out of range: the defaults for those.
-  assert.deepEqual(readWorkingHours({ start: "17:00", end: "09:00", buffer: 600 }), DEFAULT_HOURS);
-  assert.deepEqual(readWorkingHours({ start: "25:00", days: [] }), DEFAULT_HOURS);
+  assert.deepEqual(readWorkingHours({ start: "17:00", end: "09:00", buffer: 600 }), defaultHours());
+  assert.deepEqual(readWorkingHours({ start: "25:00", days: [] }), defaultHours());
 });
 
 test("findSlots: three slots, inside working hours, on quarter hours, one per day", () => {
@@ -64,7 +64,7 @@ test("findSlots: keeps the buffer around meetings", () => {
   const slots = findSlots(base({ ...day, busy, count: 5 }));
   assert.ok(slots.every((s) => s.start >= at("2026-11-10T17:10:00Z")), slots.map((s) => local(s.start)).join());
   // With no buffer, 12:00 fits.
-  const tight = findSlots(base({ ...day, busy, hours: { ...DEFAULT_HOURS, buffer: 0 }, count: 5 }));
+  const tight = findSlots(base({ ...day, busy, hours: { ...defaultHours(), buffer: 0 }, count: 5 }));
   assert.ok(tight.some((s) => local(s.start) === "2026-11-10 12:00"));
 });
 
@@ -151,7 +151,7 @@ test("findSlots: nothing fits, nothing comes back", () => {
   assert.deepEqual(findSlots(base({ minutes: 10 * 60 })), []);
   assert.deepEqual(findSlots(base({ minutes: 0 })), []);
   assert.deepEqual(findSlots(base({ to: MON - 1 })), []);
-  assert.deepEqual(findSlots(base({ hours: { ...DEFAULT_HOURS, days: [6] }, to: at("2026-11-13T23:00:00Z") })), []);
+  assert.deepEqual(findSlots(base({ hours: { ...defaultHours(), days: [6] }, to: at("2026-11-13T23:00:00Z") })), []);
 });
 
 test("findSlots: prefers late morning on the hour to the first thing", () => {

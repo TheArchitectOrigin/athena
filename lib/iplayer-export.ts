@@ -1,7 +1,7 @@
 /**
  * BBC iPlayer viewing history, from the copy of your BBC account data the
  * BBC sends (a handful of CSVs, sometimes zipped). Pure, shared by the app
- * (components/iplayer-import.ts), the server and the tests.
+ * (sources/iplayer/sheet.ts), the server and the tests.
  *
  * The BBC doesn't publish the file's layout and has changed its wording
  * over the years, so columns are found by header, from a list of the names
@@ -24,8 +24,9 @@
  * episode, so the same file again gives the same ids. Watches under a minute
  * (a trailer, autoplay) are left out.
  */
-import { zonedParts } from "./dates";
-import { readDate, titleKey, type DateOrder } from "./netflix-csv";
+import { DEFAULT_TZ, zonedParts } from "./dates";
+import { readDate, type DateOrder } from "./csv";
+import { titleKey } from "./title-key";
 import { norm, tidy } from "./amazon-export";
 import { Columns, cellOf, eachCsvRow, headerOf, withUnit } from "./apple-music-export";
 
@@ -73,11 +74,11 @@ const PRODUCT = ["product", "service", "platform", "productname", "application"]
 
 const any = (h: Set<string>, names: string[]) => names.some((n) => h.has(n) || [...h].some((k) => withUnit(k, n)));
 
-/** Is this CSV iPlayer viewing history? */
-export function sniffIplayer(header: string[]): "iplayer" | null {
+/** Is this CSV iPlayer viewing history? "viewing" when it is: the kind of file the download picker looks for. */
+export function sniffIplayer(header: string[]): "viewing" | null {
   const h = new Set(header.map(norm));
   if (!any(h, PROGRAMME) || !any(h, WHEN)) return null;
-  return any(h, EPISODE) || any(h, PID) || any(h, DURATION) ? "iplayer" : null;
+  return any(h, EPISODE) || any(h, PID) || any(h, DURATION) ? "viewing" : null;
 }
 
 // ---------- Cells ----------
@@ -163,7 +164,7 @@ export interface IplayerParseOptions {
 }
 
 export async function parseIplayer(files: Array<{ name: string; text: string }>, opts: IplayerParseOptions = {}): Promise<IplayerExport> {
-  const tz = opts.tz ?? "Europe/London";
+  const tz = opts.tz ?? DEFAULT_TZ;
   const today = opts.today ?? zonedParts(new Date(), tz).date;
   const order = opts.order ?? "dmy";
   const pause = opts.pause ?? (async () => undefined);

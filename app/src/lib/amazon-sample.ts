@@ -1,12 +1,12 @@
 /**
- * A made-up Amazon export for sample mode (components/amazon-import.ts): CSVs
+ * A made-up Amazon export for sample mode (sources/amazon/sheet.ts): CSVs
  * shaped like Amazon's, about two years of orders, returns, Kindle sessions,
  * Audible listening and Prime Video, ending yesterday. Seeded, so the
  * preview and screenshots are the same every time.
  */
 
 const ORDERS: Array<[string, number]> = [
-  ["Russell Hobbs Kettle, 1.7L", 24.99],
+  ["Electric Kettle, 1.7L", 24.99],
   ["Merino Walking Socks, Grey", 17.0],
   ["Enamel Camping Mug", 12.0],
   ["Bamboo Chopping Board Set", 21.5],
@@ -29,25 +29,25 @@ const ORDERS: Array<[string, number]> = [
 ];
 
 const BOOKS: Array<[string, string, string]> = [
-  ["B0SAMPLEK1", "Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin"],
-  ["B0SAMPLEK2", "The Salt Path", "Raynor Winn"],
-  ["B0SAMPLEK3", "Piranesi", "Susanna Clarke"],
-  ["B0SAMPLEK4", "Small Things Like These", "Claire Keegan"],
-  ["B0SAMPLEK5", "Prophet Song", "Paul Lynch"],
+  ["B0SAMPLEK1", "Then, and Then, and Then", "Hollis Brae"],
+  ["B0SAMPLEK2", "The Coast Road", "Rhian Webb"],
+  ["B0SAMPLEK3", "Halls of Tide", "Imogen Clay"],
+  ["B0SAMPLEK4", "Small Kindnesses", "Aoife Keane"],
+  ["B0SAMPLEK5", "Storm Warning", "Peter Lyle"],
 ];
 
 const LISTENS: Array<[string, string, string, number]> = [
-  ["B0SAMPLEA1", "Project Hail Mary", "Andy Weir", 16 * 60],
-  ["B0SAMPLEA2", "The Thursday Murder Club", "Richard Osman", 12 * 60],
-  ["B0SAMPLEA3", "Educated", "Tara Westover", 12 * 60],
+  ["B0SAMPLEA1", "Project Long Shot", "Andrew Wells", 16 * 60],
+  ["B0SAMPLEA2", "The Tuesday Puzzle Club", "Robert Osgood", 12 * 60],
+  ["B0SAMPLEA3", "Schooled", "Tamsin Weston", 12 * 60],
 ];
 
 const SHOWS: Array<[string, number, string[]]> = [
-  ["Slow Horses", 3, ["Strange Games", "Negotiating with Tigers", "Footprints", "Hello Goodbye", "Uncivil Partnership", "Tall Tales"]],
-  ["The Boys", 2, ["The Big Ride", "Proper Preparation and Planning", "Over the Hill with the Swords of a Thousand Men", "Nothing Like It in the World"]],
-  ["Clarkson's Farm", 3, ["Little Piggies", "Ploughing On", "Baby Love", "Rain Check"]],
+  ["Grey Station", 3, ["Odd Games", "Talking to Tigers", "Footsteps", "Dead Drop", "Uncivil Union", "Tall Stories"]],
+  ["The Capes", 2, ["The Long Ride", "Plans Within Plans", "Over the Hill with a Thousand Swords", "Nowhere Like Home"]],
+  ["Hedley's Farm", 3, ["Little Piglets", "Ploughing Through", "Baby Steps", "Rain Check"]],
 ];
-const FILMS = ["Knives Out", "Saltburn", "The Holdovers", "Past Lives"];
+const FILMS = ["The Locked Study", "Seaburn", "The Long Term", "Second Harbour"];
 
 /** A tiny seeded generator, so the sample is the same every time. */
 function rng(seed: number) {

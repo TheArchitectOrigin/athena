@@ -6,58 +6,14 @@
  */
 
 import { isSampleMode, request } from "./api";
+import { CAN_SEND, DEFAULT_PREFS, type HealthChoice, type HealthFigures, type HealthPrefs, type HealthSource } from "../../../lib/capabilities/health";
 
-export type HealthSource = "apple_health" | "strava" | "oura" | "withings" | "whoop" | "polar" | "manual" | "athena_checkin";
-export type HealthChoice = "sleep" | "steps" | "weight" | "workouts" | "nutrition" | "mind";
-export type HealthPrefs = Record<HealthChoice, HealthSource>;
+export { HEALTH, SOURCE_NAMES } from "../../../lib/capabilities/health";
+export type { HealthChoice, HealthPrefs, HealthSource, Workout } from "../../../lib/capabilities/health";
+export type { SleepStages } from "../../../lib/health-line";
 
-export const SOURCE_NAMES: Record<HealthSource, string> = { apple_health: "Apple Health", strava: "Strava", oura: "Oura", withings: "Withings", whoop: "Whoop", polar: "Polar", manual: "Added by hand", athena_checkin: "Check-ins" };
-
-export interface Workout {
-  type: string;
-  minutes: number;
-  distance_m?: number;
-  kcal?: number;
-  start?: string;
-  name?: string;
-  elevation_m?: number;
-  route?: string;
-}
-
-export interface SleepStages {
-  deep?: number;
-  core?: number;
-  rem?: number;
-  awake?: number;
-  in_bed?: number;
-  asleep_unspecified?: number;
-}
-
-export interface HealthDay {
-  date: string;
-  sleep_minutes?: number;
-  sleep_stages?: SleepStages;
-  steps?: number;
-  active_minutes?: number;
-  resting_hr?: number;
-  recovery?: number;
-  recharge?: number;
-  workouts?: Workout[];
-  weight_kg?: number;
-  kcal?: number;
-  protein_g?: number;
-  carbs_g?: number;
-  fat_g?: number;
-  water_ml?: number;
-  caffeine_mg?: number;
-  caffeine_last?: string;
-  caffeine_after_14_mg?: number;
-  alcohol_drinks?: number;
-  last_meal?: string;
-  mindful_minutes?: number;
-  mood_valence?: number;
-  mood_labels?: string[];
-}
+/** One day, merged across sources, as the Health page shows it. */
+export type HealthDay = { date: string } & HealthFigures;
 
 export interface HealthDays {
   today: string;
@@ -68,18 +24,10 @@ export interface HealthDays {
 export interface HealthSources {
   prefs: HealthPrefs;
   connected: HealthSource[];
-  can_send: Record<HealthChoice, HealthSource[]>;
+  can_send: Record<HealthChoice, readonly HealthSource[]>;
 }
 
-export const DEFAULT_PREFS: HealthPrefs = { sleep: "oura", steps: "apple_health", weight: "withings", workouts: "apple_health", nutrition: "apple_health", mind: "apple_health" };
-const CAN_SEND: HealthSources["can_send"] = {
-  sleep: ["oura", "whoop", "polar", "withings", "apple_health"],
-  steps: ["apple_health", "oura", "polar", "withings"],
-  weight: ["withings", "apple_health"],
-  workouts: ["apple_health", "strava", "whoop", "polar", "oura"],
-  nutrition: ["apple_health", "oura"],
-  mind: ["apple_health", "oura"],
-};
+export { DEFAULT_PREFS };
 
 let samplePrefs: HealthPrefs = { ...DEFAULT_PREFS };
 

@@ -1,0 +1,2 @@
+// A smile on Daylio's green.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#3bb08f"/><circle cx="24" cy="24" r="11.5" fill="#fff"/><circle cx="20" cy="21.5" r="1.7" fill="#2c7f68"/><circle cx="28" cy="21.5" r="1.7" fill="#2c7f68"/><path d="M19 26.6c1.4 2.3 3 3.3 5 3.3s3.6-1 5-3.3" fill="none" stroke="#2c7f68" stroke-width="2.2" stroke-linecap="round"/></svg>`;

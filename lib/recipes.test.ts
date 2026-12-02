@@ -23,7 +23,7 @@ test("BBC Good Food: JSON-LD in a list of blocks, a whole-number yield, ISO tota
   const d = r.draft;
   assert.equal(d.title, "Chicken & leek pie");
   assert.equal(d.url, "https://www.bbcgoodfood.com/recipes/chicken-leek-pie", "the canonical link, not the shared address");
-  assert.equal(d.by, "Mary Cadogan");
+  assert.equal(d.by, "Jean Castell");
   assert.equal(d.servings, 6);
   assert.equal(d.total_minutes, 180);
   assert.match(d.photo ?? "", /^https:\/\/images\.immediate\.co\.uk\/.*Chicken-leek-pie/);
@@ -41,8 +41,8 @@ test("RecipeTin Eats: @graph, author by @id, sections, the abbreviated method dr
   const r = parseRecipePage(page("recipetin-eats"), "https://www.recipetineats.com/chicken-chasseur/");
   assert.ok(r);
   const d = r.draft;
-  assert.equal(d.title, "JB's Chicken Chasseur");
-  assert.equal(d.by, "Chef JB (RecipeTin)");
+  assert.equal(d.title, "Kit's Chicken Chasseur");
+  assert.equal(d.by, "Chef Kit (RecipeTin)");
   assert.deepEqual([d.servings, d.prep_minutes, d.cook_minutes, d.total_minutes], [4, 15, 45, 60]);
   assert.ok(!d.steps.some((s) => /abbreviated/i.test(s.section ?? "")), "the short version isn't a step");
   assert.equal(d.steps[0].section, "Chicken");

@@ -5,8 +5,7 @@
  */
 import type { Anthropic } from "../ai";
 import type { Adapter, Round, RoundBlock, RoundEvent } from "./round";
-import { type Params, credentials, documentText, effortOf, plainTools, post, readJson, resultParts, safeId, sseData, streamError, systemText, usage, webResultText, type PlainTool } from "./shared";
-import { ProviderUnavailable } from "./errors";
+import { type Params, type Target, documentText, effortOf, plainTools, post, readJson, resultParts, safeId, sseData, streamError, systemText, usage, webResultText, type PlainTool } from "./shared";
 
 /** Sampling fields older models took; the SDK's types no longer list them, but a caller may still send them. */
 const loose = (p: Params) => p as Params & { temperature?: number; top_p?: number; top_k?: number };
@@ -210,22 +209,22 @@ export function geminiRound(json: unknown): Round {
   return { content, stop: stopReason(c?.finishReason, content.filter((b) => b.type === "tool_use").length, !!j?.promptFeedback?.blockReason), usage: geminiUsage(j?.usageMetadata) };
 }
 
-export function geminiAdapter(): Adapter {
-  const target = (model: string, stream: boolean) => {
-    const c = credentials("gemini");
-    if (!c) throw new ProviderUnavailable("gemini");
+/** generateContent, at the address and with the key `endpoint` gives for each call (lib/capabilities/ai.server.ts). */
+export function geminiAdapter(endpoint: Target): Adapter {
+  const target = async (model: string, stream: boolean) => {
+    const c = await endpoint();
     const path = `${c.base}/v1beta/models/${encodeURIComponent(bareModel(model))}`;
-    return { url: stream ? `${path}:streamGenerateContent?alt=sse` : `${path}:generateContent`, headers: { "x-goog-api-key": c.key } };
+    return { url: stream ? `${path}:streamGenerateContent?alt=sse` : `${path}:generateContent`, headers: (c.key ? { "x-goog-api-key": c.key } : {}) as Record<string, string> };
   };
   return {
     async send(params, signal) {
-      const t = target(params.model, false);
+      const t = await target(params.model, false);
       const tools = plainTools(params.tools);
       const res = await post(t.url, t.headers, geminiBody(params, tools), signal, geminiRewrite(tools));
       return geminiRound(await readJson(res));
     },
     async stream(params, signal, on) {
-      const t = target(params.model, true);
+      const t = await target(params.model, true);
       const tools = plainTools(params.tools);
       const res = await post(t.url, { ...t.headers, accept: "text/event-stream" }, geminiBody(params, tools), signal, geminiRewrite(tools));
       if (!res.body) return geminiRound(await readJson(res));

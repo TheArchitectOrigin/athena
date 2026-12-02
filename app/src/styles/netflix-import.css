@@ -1,4 +1,4 @@
-/* Import your viewing history (components/netflix-import.ts). Shares the
+/* Import your viewing history (sources/netflix/sheet.ts). Shares the
    YouTube and Goodreads imports' styles; only the busiest months live here. */
 
 .nfimp-months {

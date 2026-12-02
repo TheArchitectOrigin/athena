@@ -124,7 +124,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: "s-gift", days: 2, time: "13:02", kind: "note", source: "shortcut",
-    quote: "Gift idea for Ana: the Ottolenghi cookbook, and a bottle of the good olive oil from Borough.",
+    quote: "Gift idea for Ana: the Sunday Larder cookbook, and a bottle of the good olive oil from Borough.",
   },
   {
     id: "s-shelf", days: 3, time: "11:48", kind: "image", source: "app",
@@ -132,7 +132,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: "s-durant", days: 3, time: "22:10", kind: "quote", source: "share-target",
-    quote: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", title: "The Story of Philosophy", author: "Will Durant", site: "Kindle",
+    quote: "We become what we do most days. Getting good is a habit, not a moment.", title: "A Short Walk Through Philosophy", author: "Walter Dunmore", site: "Kindle",
   },
   {
     id: "s-ride", days: 5, time: "17:20", kind: "link", source: "shortcut",
@@ -151,13 +151,13 @@ const SEEDS: Seed[] = [
   },
   {
     id: "s-hills", days: 8, time: "20:44", kind: "image", source: "share-target",
-    note: "Print for the spare room?", image: ["hills.webp", 1200, 900, "#c47a72"], source_url: "https://www.etsy.com/listing/1520",
+    note: "Print for the spare room?", image: ["hills.webp", 1200, 900, "#c47a72"], source_url: "https://printhouse.example/listing/1520",
   },
   {
     id: "5a3e5a7e-0000-4000-8000-00000000b001", days: 0, time: "01:05", kind: "link", source: "extension",
-    url: "https://www.goodreads.com/book/show/59808223-lapvona", title: "Lapvona", site: "Goodreads", author: "Ottessa Moshfegh",
+    url: "https://www.goodreads.com/book/show/90000001-marrowby", title: "Marrowby", site: "Goodreads", author: "Odile Marsh",
     excerpt: "A fable of a village in a medieval fiefdom, and the lamb-herding boy at its centre.", image: ["book.webp", 900, 1200, "#8f3b2e"], fetch_status: "preview",
-    note: "Ana's recommendation", thing: "book", facts: { name: "Lapvona", by: "Ottessa Moshfegh", isbn: "9780593300268" },
+    note: "Ana's recommendation", thing: "book", facts: { name: "Marrowby", by: "Odile Marsh", isbn: "9780000000002" },
   },
   {
     id: "5a3e5a7e-0000-4000-8000-00000000b002", days: 1, time: "21:40", kind: "link", source: "share-target",
@@ -168,11 +168,11 @@ const SEEDS: Seed[] = [
   {
     id: "5a3e5a7e-0000-4000-8000-00000000b003", days: 2, time: "18:12", kind: "link", source: "shortcut",
     url: "https://maps.app.goo.gl/towpathcafe", title: "Towpath Café", site: "Google Maps", fetch_status: "failed",
-    note: "Breakfast by the canal, Sunday?", thing: "place", facts: { name: "Towpath Café", address: "42 De Beauvoir Crescent, London N1 5SB" },
+    note: "Breakfast by the canal, Sunday?", thing: "place", facts: { name: "Towpath Café", address: "42 Example Lane, London N1 9ZZ" },
   },
   {
     id: "s-beck", days: 12, time: "10:00", kind: "quote", source: "extension",
-    quote: "Make it work, make it right, make it fast.", author: "Kent Beck", site: "wiki.c2.com", source_url: "https://wiki.c2.com/?MakeItWorkMakeItRightMakeItFast",
+    quote: "Make it work, then make it clear, then make it quick.", author: "Ruth Kemble", site: "notes.example.com", source_url: "https://notes.example.com/make-it-work",
   },
   // Gift ideas with a price history (db/sample-trackers.ts): last, so no other sample id moves.
   ...PRICED_SEEDS,

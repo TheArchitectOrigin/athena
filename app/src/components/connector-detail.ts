@@ -10,6 +10,7 @@
  * details folded, and a quiet footer.
  */
 
+import { importPath } from "../lib/import-target";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
@@ -32,13 +33,17 @@ import {
   toolTitle,
   trail,
 } from "../lib/connectors-ui";
-import { canDraft, canMove, canRsvp, directApi, DRAFT_SCOPE, EVENTS_SWITCH, GMAIL_READ_SCOPE, isCustomServer, MOVE_PROVIDERS, presetFor, RSVP_SCOPE } from "../../../lib/connector-presets";
+import { draftScopeOf } from "../../../lib/capabilities/mail";
+import { canDraft, canMove, canRsvp, directApi, EVENTS_SWITCH, FASTMAIL_DRAFT_MARKER, GMAIL_READ_SCOPE, isCustomServer, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../../lib/connector-presets";
 import { setAnswering } from "../lib/rsvp-switch";
 import { setMoving } from "../lib/move-switch";
 import "../styles/scheduling.css";
-import { notionWriteGroup } from "./notion-write";
+import { documentsWriteGroup } from "./documents-write";
+import { policyControl, shownPolicy } from "./write-policy";
 import { carVehiclesGroup } from "./car-vehicles";
-import { historyRow, loadsHistory } from "./history-load";
+import { historyRow } from "./history-load";
+import { fileSourceFor, openSourceSheet } from "../lib/source-sheets";
+import { accountPanels, accountSource, importOnly as fileOnly, type PanelId } from "./account-panels";
 import type { Connector, ConnectorsState, ConnectorTool } from "../types";
 
 export interface DetailContext {
@@ -68,9 +73,6 @@ type PinnedTool = ConnectorTool & { changed?: boolean };
 type CustomSwitches = { use_in_ask?: boolean; share_collections?: boolean };
 
 /** A read-only label/value row. */
-/** Calendar accounts with the calendar picker (calendar-picker.ts). */
-const PICKS_CALENDARS = new Set(["google-calendar", "outlook-calendar", "icloud-calendar"]);
-
 const fact = (label: string, value: string | HTMLElement) =>
   h("div", { class: "prop prop--fact" }, h("span", { class: "prop__label" }, label), h("span", { class: "prop__value" }, value));
 
@@ -143,8 +145,6 @@ function workingText(c: Connector): string {
 
 export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   const preset = presetFor(c.provider);
-  // Netflix: nothing to sign in to, read or check; its page is the import (lib/presets/netflix.ts).
-  const importOnly = c.provider === "netflix";
   const where = signInWhere(c);
   const cc = c.auth_type === "oauth" && c.oauth?.grant === "client_credentials";
   // iCloud: the other accounts a new password reaches too (the server updates the ones that shared the old one).
@@ -166,6 +166,10 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   const changedTools = () => (c.tools as PinnedTool[]).filter((t) => t.changed && allowed.has(t.name));
   const usedBy = ctx.state().collections.filter((col) => col.connector_ids.includes(c.id));
   const problem = accountProblem(c, usedBy.map((col) => col.name));
+  // What its source provides, through this account's connection: which panels the page draws (account-panels.ts).
+  const source = accountSource(c, !!problem);
+  // Every connection is a file (Netflix): nothing to sign in to, read or check, so the page is the import.
+  const importOnly = fileOnly(source);
 
   async function saveAllowed(next: Set<string>, undo: () => void) {
     try {
@@ -458,35 +462,31 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
    * itself only ever calls create_draft.
    */
   function draftsGroup(): HTMLElement {
-    const outlook = c.provider === "outlook-mail";
-    const fastmail = c.provider === "fastmail";
-    const scope = DRAFT_SCOPE[c.provider];
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": "Let Athena save drafts" }) as HTMLInputElement;
-    sw.checked = drafting;
-    sw.addEventListener("change", async () => {
-      const on = sw.checked;
-      sw.disabled = true;
+    // The panel only shows for a source with drafts (account-panels.ts), so it has a permission to ask for.
+    const scope = draftScopeOf(c.provider)!;
+    // What the permission for drafts also covers decides the wording: Microsoft's, Google's, or a key's (Fastmail).
+    const outlook = scope === OUTLOOK_DRAFT_SCOPE;
+    const fastmail = scope === FASTMAIL_DRAFT_MARKER;
+    // The switch: the drafts permission in the account's scope. Leaving Off asks for it (a sign-in), except on Fastmail.
+    async function turn(on: boolean): Promise<void> {
       const scopes = new Set(c.scope.split(/\s+/).filter(Boolean));
       if (on) scopes.add(scope);
       else scopes.delete(scope);
       // Fastmail has no scopes of its own: its account's is just Athena's switch ("read" when drafts are off).
       if (!scopes.size) scopes.add(fastmail ? "read" : GMAIL_READ_SCOPE);
-      try {
-        await updateConnector(c.id, { scope: [...scopes].join(" ") });
-        if (on && fastmail) {
-          showToast("Drafts on for this account", { icon: "mail" });
-          await ctx.reload();
-        } else if (on) await signIn();
-        else {
-          showToast("Drafts off for this account", { icon: "mail" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !on;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+      await updateConnector(c.id, { scope: [...scopes].join(" ") });
+      if (on && !fastmail) return signIn();
+      showToast(on ? "Drafts on for this account" : "Drafts off for this account", { icon: "mail" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "mail.drafts",
+      label: "Let Athena save drafts",
+      current: shownPolicy(drafting, c.write_policy, "mail.drafts"),
+      turn,
+      said: (p) => (p === "allow" ? "Drafts are saved without asking" : "Athena asks before saving each draft"),
+      done: () => ctx.reload(),
     });
     const off = fastmail
       ? "Fastmail's token needs Make changes ticked as well as Read data, which also covers moving and deleting mail. Athena only saves drafts: it never sends, moves or deletes. If your token is read-only, make a new one and paste it under Edit. Leave Send email off."
@@ -502,11 +502,12 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.mail()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena save drafts"), h("span", { class: "row__meta" }, "Emails Athena writes for you go into this account's Drafts")),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena save drafts"), h("span", { class: "row__meta" }, "Emails Athena writes for you go into this account's Drafts"))
+        ),
+        control.el
       ),
-      h("p", { class: "form__hint" }, drafting ? "Athena only ever saves drafts here. You check and send them yourself." : off)
+      // On, the line under the control says it; Off, what the permission covers.
+      drafting ? null : h("p", { class: "form__hint" }, off)
     );
   }
 
@@ -519,29 +520,23 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
    */
   function invitesGroup(): HTMLElement {
     const on = canRsvp(c);
-    const icloud = c.provider === "icloud-calendar";
-    const where = c.provider === "outlook-calendar" ? "Outlook" : icloud ? "iCloud Calendar" : "Google Calendar";
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": "Let Athena answer invites" }) as HTMLInputElement;
-    sw.checked = on;
-    sw.addEventListener("change", async () => {
-      const next = sw.checked;
-      sw.disabled = true;
-      try {
-        await setAnswering(c, next);
-        if (next && icloud) {
-          showToast("Answers go to iCloud Calendar now", { icon: "calendar" });
-          await ctx.reload();
-        } else if (next) await signIn();
-        else {
-          showToast("Answers stay in Athena now", { icon: "calendar" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !next;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+    // A key-based calendar (iCloud) needs no new sign-in to answer.
+    const keyed = c.auth_type === "token";
+    const where = preset.label;
+    async function turn(next: boolean): Promise<void> {
+      await setAnswering(c, next);
+      if (next && !keyed) return signIn();
+      showToast(next ? `Answers go to ${where} now` : "Answers stay in Athena now", { icon: "calendar" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "calendar.rsvp",
+      label: "Let Athena answer invites",
+      current: shownPolicy(on, c.write_policy, "calendar.rsvp"),
+      turn,
+      said: (p) => (p === "allow" ? `Answers go to ${where} without asking` : "Athena asks before sending each answer"),
+      done: () => ctx.reload(),
     });
     return group(
       "Invites",
@@ -552,20 +547,20 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.calendar()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena answer invites"), h("span", { class: "row__meta" }, `Your Going, Maybe or Declined goes to ${where}`)),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Let Athena answer invites"), h("span", { class: "row__meta" }, `Your Going, Maybe or Declined goes to ${where}`))
+        ),
+        control.el
       ),
       h(
         "p",
         { class: "form__hint" },
         on
           ? canMove(c)
-            ? "Answering only ever sends your answer. Adding and moving events is its own switch, below."
+            ? "Answering only ever sends your answer. Adding and updating events has its own setting, below."
             : "Athena only sends your answer. It never adds, changes, moves or deletes events."
-          : icloud
-            ? "Your answers stay in Athena until this is on. Athena never changes anything else in iCloud."
-            : `${where} will say Athena could change your events. Athena only ever sends your answer. You'll sign in again to turn this on.`
+          : keyed
+            ? `Your answers stay in Athena until this is on. Answering sends only your answer.`
+            : `${where} will say Athena could change your events. Answering only ever sends your answer. You'll sign in again to turn this on.`
       )
     );
   }
@@ -580,28 +575,23 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
    */
   function movingGroup(): HTMLElement {
     const on = canMove(c);
-    const where = c.provider === "outlook-calendar" ? "Outlook" : c.provider === "icloud-calendar" ? "iCloud" : "Google Calendar";
-    const sw = h("input", { type: "checkbox", role: "switch", class: "switch", "aria-label": EVENTS_SWITCH }) as HTMLInputElement;
-    sw.checked = on;
-    sw.addEventListener("change", async () => {
-      const next = sw.checked;
-      sw.disabled = true;
-      try {
-        const needsSignIn = await setMoving(c, next);
-        if (needsSignIn) await signIn();
-        else {
-          showToast(next ? "Athena can add and move events now, after you confirm each one" : "Athena won't add or move events now", { icon: "calendar" });
-          await ctx.reload();
-        }
-      } catch (err) {
-        sw.checked = !next;
-        showToast(errorText(err, "Couldn't change that"), { icon: "close", timeoutMs: 6000 });
-      } finally {
-        sw.disabled = false;
-      }
+    const where = preset.label;
+    async function turn(next: boolean): Promise<void> {
+      if (await setMoving(c, next)) return signIn();
+      showToast(next ? "Athena can add and update events now" : "Athena won't add or update events now", { icon: "calendar" });
+      await ctx.reload();
+    }
+    const control = policyControl({
+      connectorId: c.id,
+      cap: "calendar.write",
+      label: EVENTS_SWITCH,
+      current: shownPolicy(on, c.write_policy, "calendar.write"),
+      turn,
+      said: (p) => (p === "allow" ? "Athena adds and updates events without asking" : "Athena asks before adding or updating each event"),
+      done: () => ctx.reload(),
     });
     return group(
-      "Adding and moving events",
+      "Adding and updating events",
       h(
         "div",
         { class: "card card--flush list" },
@@ -609,16 +599,16 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
           "div",
           { class: "row tool-row" },
           h("span", { class: "tile tile--sm" }, icons.calendar()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title row__title--wrap" }, EVENTS_SWITCH), h("span", { class: "row__meta" }, "New events with invites, and new times for yours. You confirm each one.")),
-          sw
-        )
+          h("span", { class: "row__body" }, h("span", { class: "row__title row__title--wrap" }, EVENTS_SWITCH), h("span", { class: "row__meta" }, "New events with invites, and new times for yours"))
+        ),
+        control.el
       ),
       h(
         "p",
         { class: "form__hint" },
         on
           ? "Athena sends a new event's title, time, place, notes and guests, and moves only the start and end of events you organise. Undo removes only events Athena added."
-          : c.provider === "icloud-calendar" || canRsvp(c)
+          : c.auth_type === "token" || canRsvp(c)
             ? `Athena adds only events you confirm, and moves only events you organise in ${where}. It never deletes anything you made.`
             : `${where} will say Athena could change your events. It only adds events you confirm and moves ones you organise. You'll sign in again to turn this on.`
       )
@@ -673,13 +663,13 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
 
   function historyGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import watch history" }, "Import");
-    b.addEventListener("click", () => void import("./youtube-import").then((m) => m.openYouTubeImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Watch history",
       h(
         "div",
         { class: "card card--flush list" },
-        importRow(icons.clock(), b, "/watch-history", ["video", "videos"], "From a Google Takeout file", "YouTube doesn't share it, so it comes from a file")
+        importRow(icons.clock(), b, ["video", "videos"], "From a Google Takeout file", "YouTube doesn't share it, so it comes from a file")
       )
     );
   }
@@ -687,31 +677,34 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   /** Goodreads only: finish dates aren't on its public shelves, but they are in its Export library file. */
   function libraryGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your library" }, "Import");
-    b.addEventListener("click", () => void import("./goodreads-import").then((m) => m.openGoodreadsImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Reading history",
-      h("div", { class: "card card--flush list" }, importRow(icons.book(), b, "/library", ["book", "books"], "From your Goodreads export", "Puts each book on the day you finished it"))
+      h("div", { class: "card card--flush list" }, importRow(icons.book(), b, ["book", "books"], "From your Goodreads export", "Puts each book on the day you finished it"))
     );
   }
 
   /** Netflix only: no API for what you watched, but Viewing activity downloads it, one file per profile. */
   function viewingGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your viewing history" }, "Import");
-    b.addEventListener("click", () => void import("./netflix-import").then((m) => m.openNetflixImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Viewing history",
       h(
         "div",
         { class: "card card--flush list" },
-        importRow(icons.tv(), b, "/viewing", ["episode or film", "episodes and films"], "Import your viewing history", "From a file Netflix lets you download", "Add a newer file or another profile")
+        importRow(icons.tv(), b, ["episode or film", "episodes and films"], "Import your viewing history", "From a file Netflix lets you download", "Add a newer file or another profile")
       )
     );
   }
 
-  /** Swarm only: the days without a check-in come from a Google Maps Timeline file (components/timeline-import.ts). */
+  /** Swarm only: the days without a check-in come from a file, the import of the source with no account that gives places (Google Maps Timeline). */
   function timelineGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your Timeline" }, "Import");
-    b.addEventListener("click", () => void import("./timeline-import").then((m) => m.openTimelineImport(() => void ctx.reload())));
+    b.addEventListener("click", () => {
+      const source = fileSourceFor("places");
+      if (source) openSourceSheet(source.id, () => void ctx.reload());
+    });
     return group(
       "Everywhere else",
       h("div", { class: "card card--flush list" }, h("div", { class: "row acct-used" }, h("span", { class: "tile tile--sm" }, icons.pin()), h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Google Maps Timeline"), h("span", { class: "row__meta" }, "Fills in the places you didn't check in")), b))
@@ -719,7 +712,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   }
 
   /** "Imported 7 November · 39,251 videos": this device's copy first, then the server's (the same on every device). */
-  function importRow(icon: SVGElement, button: HTMLElement, path: string, unit: [string, string], idle: string, idleMeta: string, again = "Import a newer export to add what's new"): HTMLElement {
+  function importRow(icon: SVGElement, button: HTMLElement, unit: [string, string], idle: string, idleMeta: string, again = "Import a newer export to add what's new"): HTMLElement {
     const title = h("span", { class: "row__title" });
     const meta = h("span", { class: "row__meta" });
     const paint = (t: ImportLine | null) => {
@@ -727,7 +720,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       meta.textContent = t ? `${t.count} · ${again}` : idleMeta;
     };
     paint(lastImportTitle(c.id, unit));
-    void serverImportTitle(c.id, `/connectors/${encodeURIComponent(c.id)}${path}`, unit).then((t) => t !== undefined && paint(t));
+    void serverImportTitle(c.id, importPath(c.provider, c.id), unit).then((t) => t !== undefined && paint(t));
     return h("div", { class: "row acct-used" }, h("span", { class: "tile tile--sm" }, icon), h("span", { class: "row__body" }, title, meta), button);
   }
 
@@ -749,6 +742,39 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     }
   }
 
+  // ----- Panels: chosen by account-panels.ts from the source's manifest -----
+
+  function panel(id: PanelId): HTMLElement {
+    switch (id) {
+      case "calendars":
+        return calendarsGroup(c, { onSaved: () => void ctx.reload() });
+      case "mail-rules":
+        return mailRulesGroup(c.provider, accountMailPort(c));
+      case "history":
+        return group("Your history", h("div", { class: "card card--flush list" }, historyRow(c, { again: true })));
+      case "watch-history":
+        return historyGroup();
+      case "reading-history":
+        return libraryGroup();
+      case "viewing-history":
+        return viewingGroup();
+      case "timeline":
+        return timelineGroup();
+      case "playlists":
+        return playlistsGroup();
+      case "drafts":
+        return draftsGroup();
+      case "invites":
+        return invitesGroup();
+      case "moving":
+        return movingGroup();
+      case "documents-write":
+        return documentsWriteGroup(c, group, c.write_policy) ?? h("div", {});
+      case "vehicles":
+        return carVehiclesGroup(group);
+    }
+  }
+
   // ----- Technical details -----
 
   const authLabel = c.auth_type === "token" ? "Key" : c.auth_type === "none" ? "None" : cc ? "OAuth · client credentials" : c.has_own_client ? "OAuth · your own client" : "OAuth";
@@ -761,7 +787,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   };
   // Entered by hand (the server doesn't publish its OAuth settings).
   const oauthServer = c.auth_type === "oauth" && c.oauth?.token_endpoint ? hostOf(c.oauth.token_endpoint) : null;
-  const hasSettings = c.auth_type === "token" || (c.auth_type === "oauth" && (c.has_own_client || preset.needsOwnClient || c.provider === "custom"));
+  const hasSettings = c.auth_type === "token" || (c.auth_type === "oauth" && (c.has_own_client || preset.needsOwnClient || custom));
   const settingsBtn = hasSettings ? h("button", { class: "acct-link", type: "button" }, "Sign-in settings") : null;
   settingsBtn?.addEventListener("click", settings);
   const technical = h(
@@ -830,29 +856,15 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       h("h2", { class: "page-title profile__name" }, c.name),
       h("p", { class: "profile__sub" }, [serviceLabel(c), label.toLowerCase()].filter(Boolean).join(" · ")),
       problem || importOnly ? null : statusLine("good", workingText(c)),
-      c.provider === "custom" && c.server_info.description ? h("p", { class: "conn-hero__about" }, c.server_info.description) : null
+      custom && c.server_info.description ? h("p", { class: "conn-hero__about" }, c.server_info.description) : null
     ),
     problem ? problemBox(problem) : null,
     importOnly ? null : usedByGroup(),
-    PICKS_CALENDARS.has(c.provider) && directApi(c) && !problem ? calendarsGroup(c, { onSaved: () => void ctx.reload() }) : null,
-    ((c.provider === "gmail" || c.provider === "outlook-mail") && c.auth_type === "oauth" || (c.provider === "fastmail" && c.auth_type === "token")) && !problem ? mailRulesGroup(c.provider, accountMailPort(c)) : null,
-    // History loaded when it was connected (components/history-load.ts), and "Load history again".
-    loadsHistory(c.provider) && !problem ? group("Your history", h("div", { class: "card card--flush list" }, historyRow(c, { again: true }))) : null,
-    c.provider === "youtube" ? historyGroup() : null,
-    c.provider === "goodreads" ? libraryGroup() : null,
-    c.provider === "netflix" ? viewingGroup() : null,
-    c.provider === "swarm" ? timelineGroup() : null,
-    c.provider === "spotify" && !problem ? playlistsGroup() : null,
-    // A live source (OpenSky, Google Maps routes, TfL, National Rail: lib/presets/flights.ts, live-travel.ts) has no tools: say what it's for.
+    ...accountPanels(source, "reads").map(panel),
+    // A live source (OpenSky, Google Maps routes, TfL, National Rail: their manifests) has no tools: say what it's for.
     importOnly ? null : preset.live ? (problem ? null : liveUse(preset.live)) : permissions,
     custom ? sharingGroup() : null,
-    DRAFT_SCOPE[c.provider] && (c.auth_type === "oauth" || c.provider === "fastmail") ? draftsGroup() : null,
-    RSVP_SCOPE[c.provider] && directApi(c) && (c.auth_type === "oauth" || (c.provider === "icloud-calendar" && !problem)) ? invitesGroup() : null,
-    (MOVE_PROVIDERS as readonly string[]).includes(c.provider) && directApi(c) && (c.auth_type === "oauth" || (c.provider === "icloud-calendar" && !problem)) ? movingGroup() : null,
-    // Notion: "Let Athena create pages" under a page the owner picks (components/notion-write.ts).
-    c.provider === "notion" && !problem ? notionWriteGroup(c.id, group) : null,
-    // DVLA and DVSA MOT history: the cars Athena looks up (components/car-vehicles.ts).
-    (c.provider === "dvla" || c.provider === "dvsa-mot") && !problem ? carVehiclesGroup(group) : null,
+    ...accountPanels(source, "writes").map(panel),
     importOnly ? null : technical,
     foot,
     h("p", { class: "conn-foot" }, icons.shield(), importOnly ? "Athena reads your files on this device. Only titles and dates leave it." : preset.live && c.auth_type === "token" ? "Your key is kept encrypted on Athena's server. This device never holds it." : c.auth_type === "none" ? "There's no sign-in. Athena keeps only your profile link." : "Your sign-in is kept encrypted on Athena's server. This device never holds it.")

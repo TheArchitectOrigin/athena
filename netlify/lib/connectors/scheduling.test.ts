@@ -5,15 +5,16 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor, RSVP_SCOPE } from "../../../lib/connector-presets";
-import { directTools, openGoogle } from "./google-direct";
-import { FREEBUSY_URL, GoogleSession, isFreeBusyPost, isMovePatch, isRsvpPatch, retryWaits } from "./google-api";
-import { parseFreeBusy } from "./google-calendar";
-import { microsoftTools, openMicrosoft } from "./microsoft-direct";
-import { allowedWrite, GraphSession, graphRetryWaits, isMovePatch as isGraphMove, isRsvpPost, isSchedulePost, SCHEDULE_URL } from "./microsoft-graph";
-import { parseSchedule } from "./microsoft-calendar";
-import { onlyTimesChanged, rewriteTimes } from "./icloud-move";
-import { icloudTools } from "./icloud-direct";
+import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor } from "../../../lib/connector-presets";
+import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
+import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
+import { FREEBUSY_URL, GoogleSession, isFreeBusyPost, isMovePatch, isRsvpPatch, retryWaits } from "../../../sources/_shared/google/rest";
+import { parseFreeBusy } from "../../../sources/_shared/google/calendar";
+import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
+import { allowedWrite, GraphSession, graphRetryWaits, isMovePatch as isGraphMove, isRsvpPost, isSchedulePost, SCHEDULE_URL } from "../../../sources/_shared/microsoft/graph";
+import { parseSchedule } from "../../../sources/_shared/microsoft/calendar";
+import { onlyTimesChanged, rewriteTimes } from "../../../sources/_shared/apple/move";
+import { icloudTools } from "../../../sources/_shared/apple/adapter";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 type Call = { method: string; url: URL; body: unknown };
@@ -39,7 +40,7 @@ afterEach(() => {
 
 function account(provider: "google-calendar" | "outlook-calendar" | "icloud-calendar", opts: { move?: boolean; rsvp?: boolean } = {}): Connector {
   const p = presetFor(provider);
-  const scope = [p.scope, opts.rsvp ? RSVP_SCOPE[provider] : "", opts.move ? MOVE_MARKER : ""].filter(Boolean).join(" ");
+  const scope = [p.scope, opts.rsvp ? rsvpScopeOf(provider)! : "", opts.move ? MOVE_MARKER : ""].filter(Boolean).join(" ");
   return {
     id: "00000000-0000-4000-8000-0000000000c1",
     name: p.label,
@@ -75,11 +76,11 @@ test("the move switch is its own marker: it doesn't turn on answering, and never
   assert.equal(canMove(account("google-calendar")), false);
   assert.equal(canMove({ provider: "gmail", scope: MOVE_MARKER }), false);
   // Google and Outlook: the marker comes out, the write permission goes in.
-  assert.equal(oauthScope(g), `${presetFor("google-calendar").scope} ${RSVP_SCOPE["google-calendar"]}`);
+  assert.equal(oauthScope(g), `${presetFor("google-calendar").scope} ${rsvpScopeOf("google-calendar")!}`);
   assert.equal(oauthScope(account("outlook-calendar", { move: true })).split(" ").includes("Calendars.ReadWrite"), true);
   assert.ok(!oauthScope(account("outlook-calendar", { move: true })).includes("athena:"));
   // Both on: the permission once.
-  assert.equal(oauthScope(account("google-calendar", { move: true, rsvp: true })).split(" ").filter((s) => s === RSVP_SCOPE["google-calendar"]).length, 1);
+  assert.equal(oauthScope(account("google-calendar", { move: true, rsvp: true })).split(" ").filter((s) => s === rsvpScopeOf("google-calendar")!).length, 1);
   // Off: what it was.
   assert.equal(oauthScope(account("google-calendar")), presetFor("google-calendar").scope);
 });
@@ -98,7 +99,7 @@ test("move_event is only offered with the switch on, and is classed as a write",
 
 test("callTool refuses move_event without the switch, and on an MCP server, before anything is sent", async () => {
   const open: OpenConnector = { connector: account("google-calendar"), direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-  await assert.rejects(callTool(open, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /isn't on/);
+  await assert.rejects(callTool(open, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /is Off/);
   const mcp = { connector: account("google-calendar", { move: true }), client: {} as never, close: async () => undefined } as unknown as OpenConnector;
   await assert.rejects(callTool(mcp, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /can't change events through/);
   assert.equal(calls.length, 0);

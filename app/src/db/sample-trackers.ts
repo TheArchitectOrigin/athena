@@ -4,17 +4,17 @@
  * /api/trackers would, so the app is built against the contract alone.
  *
  * The sample's story, from Moss's runs (db/sample-team.ts):
- *  - the LEGO Ferrari, saved at £42, now £34 at Smyths after 12 checks at 4
- *    shops, with a target of £30; and its stock at John Lewis, out for a
+ *  - the wooden train set, saved at £42, now £34 at Toybox & Co after 12 checks at 4
+ *    shops, with a target of £30; and its stock at Hartley & Lane, out for a
  *    fortnight and back in since Tuesday;
- *  - the Aesop balm, saved at £31 at Boots, now £27 at John Lewis: under the
- *    £28 you asked for;
- *  - the Moleskine at £18 at Waterstones, checked last, but £15 at WHSmith on
+ *  - the rosemary balm, saved at £31 at Fernley Pharmacy, now £27 at Hartley &
+ *    Lane: under the £28 you asked for;
+ *  - the linen diary at £18 at Pageturn Books, checked last, but £15 at Quire & Co on
  *    Friday: under the £16 you asked for, reached at another shop; the dress
  *    checked once more by Ask;
  *  - the Kindle with only its saved price (Amazon didn't answer);
  *  - the linen dress, checked once by Ask, that nobody checks yet;
- *  - the Fellow kettle, a shop's page with nothing tracked yet;
+ *  - the pour-over kettle, a shop's page with nothing tracked yet;
  *  - on their own: the Octopus tariff's unit rate, read by Wren each Friday,
  *    and a passport renewal you check by hand ("Just me"), approved yesterday.
  *
@@ -26,40 +26,40 @@ import type { SavedItem } from "../../../lib/saved-rules";
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { cleanNumber, currencyAffix, readTracker, sourceOf, summaryOf } from "../lib/tracker-words";
 
-const LEGO = "https://www.lego.com/en-gb/product/ferrari-daytona-sp3-42143";
-const AESOP = "https://www.boots.com/aesop-resurrection-aromatique-hand-balm-75ml";
-const MOLESKINE = "https://www.waterstones.com/book/moleskine-2027-weekly-diary";
+const TRAIN = "https://timberlinetoys.example/products/wooden-train-set";
+const BALM = "https://fernleypharmacy.example/rosemary-hand-balm-75ml";
+const DIARY = "https://pageturnbooks.example/linen-2027-weekly-diary";
 const KINDLE = "https://www.amazon.co.uk/dp/B0CFPJYX7P";
 const DRESS = "https://marlowandfinch.example/products/sage-linen-wrap-dress";
-const JOHN_LEWIS_LEGO = "https://www.johnlewis.com/lego-technic-42143-ferrari-daytona-sp3";
-const SMYTHS = "https://www.smyths.co.uk/uk/en-gb/toys/lego/lego-technic/42143";
-const ARGOS = "https://www.argos.co.uk/product/1325411";
+const HARTLEY_TRAIN = "https://hartleyandlane.example/wooden-train-set";
+const TOYBOX = "https://toybox.example.com/wooden-train-set";
+const SHOPWELL = "https://shopwell.example/product/1325411";
 const OCTOPUS = "https://octopus.energy/smart/tracker/";
 const PASSPORT = "https://www.gov.uk/track-passport-application";
 
 /** The gift ideas, as Saved seeds (db/sample-saved.ts Seed): appended after its own, so no other sample id moves. */
 export const PRICED_SEEDS = [
   {
-    id: "s-lego", days: 40, time: "20:14", kind: "link" as const, source: "share-target" as const,
-    url: LEGO, title: "LEGO Technic Ferrari Daytona SP3", site: "LEGO", fetch_status: "preview" as const,
-    excerpt: "A 1:8 replica with a working gearbox and butterfly doors.", note: "Rowan's birthday?",
-    thing: "product" as const, facts: { name: "LEGO Technic Ferrari Daytona SP3", price: "42", currency: "GBP", shop: "LEGO" },
+    id: "s-train", days: 40, time: "20:14", kind: "link" as const, source: "share-target" as const,
+    url: TRAIN, title: "Wooden train set", site: "Timberline Toys", fetch_status: "preview" as const,
+    excerpt: "Beech engine, three carriages and a figure-of-eight track.", note: "Rowan's birthday?",
+    thing: "product" as const, facts: { name: "wooden train set", price: "42", currency: "GBP", shop: "Timberline Toys" },
   },
   {
-    id: "s-aesop", days: 0, time: "01:35", kind: "link" as const, source: "extension" as const,
-    url: AESOP, title: "Aesop Resurrection Aromatique Hand Balm 75ml", site: "Boots", fetch_status: "preview" as const,
-    thing: "product" as const, facts: { name: "Aesop hand balm", price: "31", currency: "GBP", shop: "Boots" },
+    id: "s-balm", days: 0, time: "01:35", kind: "link" as const, source: "extension" as const,
+    url: BALM, title: "Rosemary Hand Balm 75ml", site: "Fernley Pharmacy", fetch_status: "preview" as const,
+    thing: "product" as const, facts: { name: "rosemary hand balm", price: "31", currency: "GBP", shop: "Fernley Pharmacy" },
   },
   {
-    id: "s-moleskine", days: 9, time: "19:32", kind: "link" as const, source: "share-target" as const,
-    url: MOLESKINE, title: "Moleskine 2027 Weekly Diary, Large, Black", site: "Waterstones", fetch_status: "preview" as const,
-    thing: "product" as const, facts: { name: "Moleskine 2027 diary", price: "18", currency: "GBP", shop: "Waterstones" },
+    id: "s-diary", days: 9, time: "19:32", kind: "link" as const, source: "share-target" as const,
+    url: DIARY, title: "Linen 2027 Weekly Diary, Large, Black", site: "Pageturn Books", fetch_status: "preview" as const,
+    thing: "product" as const, facts: { name: "linen 2027 diary", price: "18", currency: "GBP", shop: "Pageturn Books" },
   },
   {
     id: "s-kettle", days: 3, time: "21:48", kind: "link" as const, source: "share-target" as const,
-    url: "https://fellowproducts.com/products/stagg-ekg-electric-pour-over-kettle", title: "Stagg EKG Electric Pour-Over Kettle", site: "Fellow", fetch_status: "preview" as const,
+    url: "https://kettleworks.example/products/pour-over-kettle", title: "Electric Pour-Over Kettle", site: "Kettleworks", fetch_status: "preview" as const,
     excerpt: "A variable-temperature kettle with a precision pour spout.",
-    thing: "product" as const, facts: { name: "Fellow Stagg EKG kettle", shop: "Fellow" },
+    thing: "product" as const, facts: { name: "pour-over kettle", shop: "Kettleworks" },
   },
   {
     id: "s-kindle", days: 1, time: "18:05", kind: "link" as const, source: "share-target" as const,
@@ -86,47 +86,47 @@ interface Seed {
 
 const SEEDS: Seed[] = [
   {
-    key: "lego-price", item: LEGO, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
+    key: "train-price", item: TRAIN, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
     checks: [
-      [36, 8, "42", "LEGO", LEGO, M],
-      [31, 8, "39.99", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [27, 8, "42", "LEGO", LEGO, M],
-      [23, 8, "37.50", "Argos", ARGOS, M],
-      [19, 12, "39.99", "John Lewis", JOHN_LEWIS_LEGO, "ask"],
-      [15, 8, "36", "Smyths", SMYTHS, M],
-      [12, 8, "38", "Smyths", SMYTHS, M],
-      [8, 21, "35.99", "Argos", ARGOS, "owner"],
-      [5, 8, "36", "Smyths", SMYTHS, M],
-      [2, 8, "35", "Smyths", SMYTHS, M],
-      [0, -1, "34", "Smyths", SMYTHS, M],
+      [36, 8, "42", "Timberline Toys", TRAIN, M],
+      [31, 8, "39.99", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [27, 8, "42", "Timberline Toys", TRAIN, M],
+      [23, 8, "37.50", "Shopwell", SHOPWELL, M],
+      [19, 12, "39.99", "Hartley & Lane", HARTLEY_TRAIN, "ask"],
+      [15, 8, "36", "Toybox & Co", TOYBOX, M],
+      [12, 8, "38", "Toybox & Co", TOYBOX, M],
+      [8, 21, "35.99", "Shopwell", SHOPWELL, "owner"],
+      [5, 8, "36", "Toybox & Co", TOYBOX, M],
+      [2, 8, "35", "Toybox & Co", TOYBOX, M],
+      [0, -1, "34", "Toybox & Co", TOYBOX, M],
     ],
     target: { op: "lte", value: "30", daysBack: 6 },
   },
   {
-    key: "lego-stock", item: LEGO, tracker: { label: "stock", kind: "state", direction: "change", preset: "stock", states: ["in stock", "sold out"], assistant_id: SAMPLE_TEAM_IDS.moss, url: JOHN_LEWIS_LEGO },
+    key: "train-stock", item: TRAIN, tracker: { label: "stock", kind: "state", direction: "change", preset: "stock", states: ["in stock", "sold out"], assistant_id: SAMPLE_TEAM_IDS.moss, url: HARTLEY_TRAIN },
     checks: [
-      [20, 8, "sold out", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [16, 8, "sold out", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [12, 8, "sold out", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [9, 8, "sold out", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [6, 8, "in stock", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [3, 8, "in stock", "John Lewis", JOHN_LEWIS_LEGO, M],
-      [0, -1, "in stock", "John Lewis", JOHN_LEWIS_LEGO, M],
+      [20, 8, "sold out", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [16, 8, "sold out", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [12, 8, "sold out", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [9, 8, "sold out", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [6, 8, "in stock", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [3, 8, "in stock", "Hartley & Lane", HARTLEY_TRAIN, M],
+      [0, -1, "in stock", "Hartley & Lane", HARTLEY_TRAIN, M],
     ],
   },
   {
-    key: "aesop-price", item: AESOP, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
-    checks: [[0, -1, "27", "John Lewis", "https://www.johnlewis.com/aesop-resurrection-aromatique-hand-balm-75ml", M]],
+    key: "balm-price", item: BALM, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
+    checks: [[0, -1, "27", "Hartley & Lane", "https://hartleyandlane.example/rosemary-hand-balm-75ml", M]],
     target: { op: "lte", value: "28", daysBack: 0 },
   },
   {
-    key: "moleskine-price", item: MOLESKINE, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
+    key: "diary-price", item: DIARY, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss },
     checks: [
-      [8, 8, "18", "Waterstones", MOLESKINE, M],
-      [3, 10, "15", "WHSmith", "https://www.whsmith.co.uk/products/moleskine-2027-weekly-diary-large-black", M],
-      [1, 19, "18", "Waterstones", MOLESKINE, M],
+      [8, 8, "18", "Pageturn Books", DIARY, M],
+      [3, 10, "15", "Quire & Co", "https://quireandco.example/linen-2027-weekly-diary", M],
+      [1, 19, "18", "Pageturn Books", DIARY, M],
     ],
-    // Reached at another shop: Waterstones checked last, WHSmith's £15 meets the £16.
+    // Reached at another shop: Pageturn Books checked last, Quire & Co's £15 meets the £16.
     target: { op: "lte", value: "16", daysBack: 4 },
   },
   { key: "kindle-price", item: KINDLE, tracker: { label: "price", kind: "number", direction: "lower", preset: "price", assistant_id: SAMPLE_TEAM_IDS.moss }, checks: [] },
@@ -363,7 +363,7 @@ export function withSamplePricesNow<T extends SavedItem>(items: T[]): T[] {
 
 // ---------- Ask, in sample mode ----------
 
-/** "Has the Lego ever been cheaper?", "which gift ideas have dropped in price?": sample mode answers these from the checks above. */
+/** "Has the train set ever been cheaper?", "which gift ideas have dropped in price?": sample mode answers these from the checks above. */
 export const isPriceHistoryQuestion = (question: string): boolean => /\b(cheaper|price history|prices? (?:moved|changed|dropped)|dropped in price|ever been (?:cheap|less))\b/i.test(question);
 
 export const SAMPLE_PRICE_QUESTION = "Which gift ideas have dropped in price?";
@@ -398,6 +398,6 @@ export async function samplePriceAnswer(): Promise<import("../../../lib/answer-t
     skipped: [],
     found: true,
     flagged: false,
-    next: ["Has the Ferrari ever been cheaper?", "Tell me when one drops again"],
+    next: ["Has the train set ever been cheaper?", "Tell me when one drops again"],
   };
 }

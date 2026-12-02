@@ -4,15 +4,16 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, directApi, presetFor } from "../../../lib/connector-presets";
-import { categoryOf, dayHome, homeDays, homeLine, homeMonths, isMoneyQuestion, mergeMoney, moneyDays, moneyLine, sameShop, eatingOut } from "../../../lib/money";
+import { dayHome, homeDays, homeLine, homeMonths, isMoneyQuestion, mergeMoney, moneyDays, moneyLine, sameShop, eatingOut } from "../../../lib/money";
 import * as F from "./fixtures/life-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { habitsOn, openHabitify, progressNote } from "./habitify-direct";
-import { MONZO_FULL_HISTORY_MS, exchangeMonzoCode, monzoAuthorizationUrl, openMonzo, readableWindow } from "./monzo-direct";
-import { openStarling } from "./starling-direct";
-import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "./octopus-direct";
-import { openTodoist } from "./todoist-direct";
+import { habitsOn, openHabitify, progressNote } from "../../../sources/habitify/adapter";
+import { categoryFrom } from "../../../lib/capabilities/transactions";
+import { MONZO_CATEGORIES, MONZO_FULL_HISTORY_MS, exchangeMonzoCode, monzoAuthorizationUrl, openMonzo, readableWindow } from "../../../sources/monzo/adapter";
+import { STARLING_CATEGORIES, openStarling } from "../../../sources/starling/adapter";
+import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "../../../sources/octopus/adapter";
+import { openTodoist } from "../../../sources/todoist/adapter";
 import { AthenaInputError } from "../../../lib/db";
 
 const conn = (provider: string, auth_type: "token" | "oauth", extra: Partial<Connector> = {}) => ({ id: `${provider}1`, name: provider, provider, auth_type, url: presetFor(provider).url, scope: "", oauth: {}, ...extra }) as Connector;
@@ -349,7 +350,7 @@ test("Octopus: half hours by local day, following next; the line says when most 
 
 // ---------- lib/money.ts ----------
 
-test("money days: grouped by the owner's local day across zones, one currency, transfers never spending", () => {
+test("money days: grouped by the owner's local day across zones, each currency apart, transfers never spending", () => {
   const txns = [
     { id: "a", at: "2026-11-07T00:30:00Z", amount: 650, currency: "GBP", category: "transport" as const },
     { id: "b", at: "2026-11-06T12:40:00Z", amount: 1800, currency: "GBP", category: "eating_out" as const, merchant: "Dishoom" },
@@ -358,13 +359,14 @@ test("money days: grouped by the owner's local day across zones, one currency, t
   ];
   const london = moneyDays(txns, "Europe/London");
   assert.deepEqual([...london.keys()].sort(), ["2026-11-06", "2026-11-07"]);
-  assert.equal(london.get("2026-11-06")!.spent, 1800); // the same id twice counts once; euros left out
+  assert.equal(london.get("2026-11-06")!.spent, 1800); // the same id twice counts once
+  assert.deepEqual(london.get("2026-11-06")!.also, [{ currency: "EUR", spent: 500, count: 1, categories: { shopping: 500 }, payments: [{ time: "13:00", amount: 500, category: "shopping" }] }]); // euros kept apart, never added to pounds
   const ny = moneyDays(txns, "America/New_York");
   assert.equal(ny.get("2026-11-06")!.spent, 2450); // 00:30 London is 19:30 the day before in New York
-  assert.equal(categoryOf("monzo", "transfers"), null);
-  assert.equal(categoryOf("starling", "INCOME"), null);
-  assert.equal(categoryOf("monzo", "eating_out", "Uber Eats"), "takeaway");
-  assert.equal(categoryOf("starling", "SOMETHING_NEW"), "general");
+  assert.equal(categoryFrom(MONZO_CATEGORIES, "transfers"), null);
+  assert.equal(categoryFrom(STARLING_CATEGORIES, "INCOME"), null);
+  assert.equal(categoryFrom(MONZO_CATEGORIES, "eating_out", "Uber Eats"), "takeaway");
+  assert.equal(categoryFrom(STARLING_CATEGORIES, "SOMETHING_NEW"), "general");
 });
 
 test("money and home lines read as one short sentence", () => {

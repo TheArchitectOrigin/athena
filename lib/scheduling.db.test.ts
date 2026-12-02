@@ -19,7 +19,7 @@ test("find times with a guest, move an event there, and undo it", { skip: !url &
   const { createConnector, setConnectorStatus } = await import("./connectors");
   const { MOVE_MARKER, presetFor } = await import("./connector-presets");
   const { zonedParts } = await import("./dates");
-  const { retryWaits } = await import("../netlify/lib/connectors/google-api");
+  const { retryWaits } = await import("../sources/_shared/google/rest");
   retryWaits.ms = [1, 1];
 
   await q(`DELETE FROM connectors WHERE provider = 'google-calendar'`);

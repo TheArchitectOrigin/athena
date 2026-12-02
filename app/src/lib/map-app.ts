@@ -1,19 +1,19 @@
 /**
- * Which maps app "Open map" opens on this device (Settings → Maps and
+ * Which maps app "Open map" and "Directions" open on this device (Settings → Maps and
  * artwork). It's kept on the device, in localStorage, not on the server: a
  * phone and a computer often want different apps. Before the owner picks,
  * Apple devices open Apple Maps and everything else OpenStreetMap
  * (lib/embeds.ts defaultMapApp). Whatever is picked, nothing loads from it
  * inside a note: the map in a note is always Athena's still.
  */
-import { defaultMapApp, isMapApp, mapAppUrl, mapPlatform, type MapApp, type MapPlatform } from "../../../lib/embeds";
+import { defaultMapApp, directionsUrl, isMapApp, MAP_APP_NAMES, mapAppUrl, mapPlatform, type MapApp, type MapPlatform } from "../../../lib/embeds";
 
 export type { MapApp };
 
 export const MAP_APP_KEY = "athena.mapApp";
 
-/** Names for the choice, in the order Settings offers them. */
-export const MAP_APP_LABELS: Readonly<Record<MapApp, string>> = { apple: "Apple Maps", google: "Google Maps", osm: "OpenStreetMap" };
+/** Names for the choice, from each maps app's line. */
+export const MAP_APP_LABELS: Readonly<Record<MapApp, string>> = MAP_APP_NAMES;
 
 const userAgent = () => (typeof navigator === "undefined" ? "" : navigator.userAgent);
 
@@ -43,4 +43,9 @@ export function setMapApp(app: MapApp): void {
 /** "Open map" for a spot or an address, in the app this device uses. Null with nothing to show. */
 export function openMapUrl(spot: { at?: { lat: number; lng: number } | null; query?: string | null }, ua: string = userAgent()): string | null {
   return mapAppUrl(spot, getMapApp(ua), devicePlatform(ua));
+}
+
+/** "Directions" to a spot or an address, in the app this device uses. Null with nothing to show. */
+export function directionsTo(spot: { at?: { lat: number; lng: number } | null; query?: string | null }, ua: string = userAgent()): string | null {
+  return directionsUrl(spot, getMapApp(ua), devicePlatform(ua));
 }

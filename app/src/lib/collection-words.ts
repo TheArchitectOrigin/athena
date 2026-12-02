@@ -14,11 +14,15 @@
  * missing, which reads as "not running" and "no history yet".
  */
 
+import { activityOf } from "../../../lib/capabilities/plays-registry";
 import { plural } from "./format";
 import { CONNECTOR_PRESETS, RECIPES, presetFor } from "../../../lib/connector-presets";
 import { activityLineFromStats, activityTotal } from "../../../lib/activity-words";
 import type { Collection, CollectionRun, Connector, RecipeId } from "../types";
 import { clockOfDay, clockTime, uses12Hour } from "./clock";
+import { locale as ownerLocale } from "../../../lib/region";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { connectionFor } from "../../../lib/sources/types";
 
 // ---------- Server fields that land with slice D (read as optional) ----------
 
@@ -75,34 +79,19 @@ const RECIPE_LINE: Record<RecipeId, string> = {
 };
 export const recipeLine = (id: RecipeId): string => RECIPE_LINE[id];
 
-/** What Your activity reads from a service, as the offer says it: "the games you played". */
-const ACTIVITY_NOUN: Record<string, string> = {
-  goodreads: "the books on your shelves",
-  readwise: "how many highlights you made",
-  steam: "the games you played",
-  lichess: "your chess games",
-  chesscom: "your chess games",
-  raindrop: "what you bookmarked",
-  eventbrite: "the events you went to",
-  habitify: "your habits",
-  todoist: "your routines",
-  reddit: "what you posted and saved",
-  bluesky: "what you posted",
-  mastodon: "what you posted",
-  strava: "your workouts",
-  oura: "your sleep and workouts",
-  withings: "your sleep, weight and steps",
-  whoop: "your sleep and workouts",
-  polar: "your sleep and workouts",
-};
-export const activityNoun = (provider: string): string => ACTIVITY_NOUN[provider] ?? "what you played and watched";
+/** What Your activity reads from a service, as the offer says it: "the games you played" (its manifest's `activity`). */
+export const activityNoun = (provider: string): string => activityOf(provider) ?? "what you played and watched";
 
 /** Whether an account's service feeds this recipe. Custom reads anything. */
 export function fits(c: Pick<Connector, "provider"> & { auth_type?: Connector["auth_type"] }, recipe: RecipeId): boolean {
   // A custom server could feed anything, so it's never assumed to fit a named recipe; it stays under "Show other accounts".
   if (recipe === "custom") return true;
-  // Todoist's habits are read by Athena itself only with an API token; signed in, they're Todoist's own server's.
-  if (recipe === "plays-watches" && c.provider === "todoist" && c.auth_type && c.auth_type !== "token") return false;
+  // Your activity reads an account itself, through what its connection provides: one that provides nothing that way
+  // (Todoist signed in to its own server, where only a token reads habits) doesn't feed it.
+  if (recipe === "plays-watches" && c.auth_type) {
+    const m = SOURCE_MANIFESTS.find((x) => x.id === c.provider);
+    if (m && !connectionFor(m, { auth_type: c.auth_type })?.provides.length) return false;
+  }
   return c.provider !== "custom" && presetFor(c.provider).recipes.includes(recipe);
 }
 
@@ -378,21 +367,21 @@ export function playsWatchesLine(s: Record<string, unknown>): string {
 
 /** A Your work, counted run: "3 issues, 2 pull requests", or "Nothing new" (work-sync.ts says it the same way). */
 export function workSyncLine(s: { issues_new?: number; prs_new?: number }): string {
-  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString("en-GB")} ${plural(count, one, many)}` : "");
+  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString(ownerLocale())} ${plural(count, one, many)}` : "");
   const parts = [n(s.issues_new, "issue", "issues"), n(s.prs_new, "pull request", "pull requests")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Nothing new";
 }
 
 /** A Calendar run: "2 new, 1 changed, 1 cancelled", or "Up to date" (calendar-sync.ts says it the same way). */
 export function calendarSyncLine(s: { events_created?: number; events_changed?: number; archived?: number }): string {
-  const n = (count: number | undefined, word: string) => (count ? `${count.toLocaleString("en-GB")} ${word}` : "");
+  const n = (count: number | undefined, word: string) => (count ? `${count.toLocaleString(ownerLocale())} ${word}` : "");
   const parts = [n(s.events_created, "new"), n(s.events_changed, "changed"), n(s.archived, "cancelled")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }
 
 /** A Home run: "3 days updated, 1 programme finished", or "Up to date" (home-run.ts keeps the per-account detail in its summary). */
 export function homeLine(s: { days_updated?: number; programmes_finished?: number }): string {
-  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString("en-GB")} ${plural(count, one, many)}` : "");
+  const n = (count: number | undefined, one: string, many: string) => (count ? `${count.toLocaleString(ownerLocale())} ${plural(count, one, many)}` : "");
   const parts = [n(s.days_updated, "day updated", "days updated"), n(s.programmes_finished, "programme finished", "programmes finished")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Up to date";
 }

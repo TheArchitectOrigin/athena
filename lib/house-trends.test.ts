@@ -269,9 +269,11 @@ test("gas allowing for the weather: the fit from the owner's history, the line o
 
 test("takeaways: the forecast in £ when everything is priced, in kWh when not, else this month against the last", () => {
   const days = range("2026-09-01", "2026-11-09", (d) => ({ kwh: d < "2026-11-01" ? 10 : 9, gas_kwh: d < "2026-11-01" ? 20 : 18 }));
-  const priced = energyTrends({ days, costs: priceAll(days) })!;
+  const priced = energyTrends({ days, costs: priceAll(days), currency: "GBP" })!;
   // November: (9×25+50)+(18×6+30) = 413p a day × 30; October 450p a day.
   assert.equal(priced.takeaway, "November is on course for about £124 of energy, 8% less a day than October.");
+  // The same prices in cents, from a supplier that lists them in euros.
+  assert.equal(energyTrends({ days, costs: priceAll(days), currency: "EUR" })!.takeaway, "November is on course for about €124 of energy, 8% less a day than October.");
   // One fuel at a time, for the card's switch: each names its own fuel.
   assert.match(priced.fuel_takeaways.electricity!, /^November is on course for about £\d+ of electricity, \d+% less a day than October\.$/);
   assert.match(priced.fuel_takeaways.gas!, /^November is on course for about £\d+ of gas, \d+% less a day than October\.$/);

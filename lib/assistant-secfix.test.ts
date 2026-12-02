@@ -188,14 +188,19 @@ test("M6: nothing a model can call writes a link choice", () => {
 
 // ---------- M7 ----------
 
-test("M7: nothing in Ask's assistant answers an invite, saves a draft or sends a note itself", () => {
+test("M7: Ask's assistant answers an invite, saves a draft or sends a note itself only behind Allow", () => {
+  // Each call sits right under the owner's setting for that account (lib/write-policy.ts): Ask me first shows the card.
   const dir = new URL("./", import.meta.url);
+  let gated = 0;
   for (const file of readdirSync(dir).filter((f) => /^assistant.*\.ts$/.test(f) && !f.endsWith(".test.ts"))) {
-    const src = readFileSync(new URL(file, dir), "utf8");
-    assert.doesNotMatch(src, /\bsaveDraft\(/, `${file} saves a draft`);
-    assert.doesNotMatch(src, /\bsendNote\(/, `${file} sends a note`);
-    assert.doesNotMatch(src, /\banswerEvent\(/, `${file} answers an invite`);
+    const lines = readFileSync(new URL(file, dir), "utf8").split("\n");
+    lines.forEach((line, i) => {
+      if (!/\b(saveDraft|sendNote|answerEvent|createEvent)\(/.test(line) || /^\s*(import|\*|\/\/)/.test(line) || /\bfunction\b/.test(line)) return;
+      assert.match(lines.slice(Math.max(0, i - 3), i).join("\n"), /allows(WithoutCard)?\??\.?\(/, `${file}:${i + 1} writes without the owner's Allow`);
+      gated++;
+    });
   }
+  assert.equal(gated, 4, "drafts, invites, notes and new events each have one gated call");
 });
 
 test("M7: the tools and guidance tell the model it's waiting for the owner", () => {

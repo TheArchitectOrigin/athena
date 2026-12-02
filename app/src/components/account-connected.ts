@@ -7,6 +7,7 @@
  * Built only with h() and text nodes.
  */
 
+import { openSourceSheet } from "../lib/source-sheets";
 import "../styles/accounts.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
@@ -19,6 +20,9 @@ import { runCollection, saveCollection } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import { activityNoun, collectionTitle, fits, whatItSaves, whenPhrase } from "../lib/collection-words";
 import { directApi, presetFor, RECIPES } from "../../../lib/connector-presets";
+import { fileAccount } from "../../../lib/sources/types";
+import { sourceOf } from "./account-panels";
+import { workCountsWords, workKindsOf } from "../../../lib/capabilities/work";
 import type { Collection, ConnectorsState, RecipeId } from "../types";
 
 export interface ConnectedContext {
@@ -73,7 +77,7 @@ const titleFor = (recipe: RecipeId, label: string) => collectionTitle({ recipe, 
 function cantDo(provider: string): string {
   const p = presetFor(provider);
   if (p.recipes.includes("email-digest")) return "It can't send or delete anything.";
-  if (p.id === "icloud-contacts") return "It can't change your contacts.";
+  if (sourceOf(p.id)?.capabilities.contacts) return "It can't change your contacts.";
   if (p.recipes.includes("calendar-meetings") && p.category === "email-calendar") return "It can't change your calendar.";
   return "It can't change anything there.";
 }
@@ -150,7 +154,7 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
       "section",
       { class: "acct-offer", "aria-labelledby": "acct-ws-title" },
       h("p", { class: "acct-offer__title", id: "acct-ws-title" }, into ? `Add it to ${title(into)}?` : OFFER["work-sync"]),
-      h("p", { class: "acct-offer__sentence" }, `Athena counts ${offered.provider === "github" ? "the pull requests you opened, merged and reviewed" : "the issues you closed"} on ${offered.name} for the Work page. Only your own work is kept.`),
+      h("p", { class: "acct-offer__sentence" }, `Athena counts ${workCountsWords(workKindsOf(offered.provider))} on ${offered.name} for the Work page. Only your own work is kept.`),
       go
     );
     go.addEventListener("click", async () => {
@@ -206,6 +210,8 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
   const c = state.connectors.find((x) => x.id === connectorId);
   if (!c) return;
   const preset = presetFor(c.provider);
+  // A contacts account (iCloud Contacts) only adds to a Meetings collection.
+  const contacts = !!sourceOf(c.provider)?.capabilities.contacts;
   const recipeId = preset.recipes.find((r) => r !== "custom") ?? null;
   const recipe = recipeId ? RECIPES.find((r) => r.id === recipeId) ?? null : null;
   const sameKind = recipeId ? state.collections.filter((col) => col.recipe === recipeId) : [];
@@ -235,7 +241,7 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
 
   // An account with history: Athena is loading it already (components/history-load.ts).
   const history = loadsHistory(c.provider) ? h("div", { class: "card card--flush list hist-card" }, historyRow(c)) : null;
-  const notNow = h("button", { class: "btn btn--ghost btn--block", type: "button" }, recipeId && !already && !(preset.id === "icloud-contacts" && !twin) ? "Not now" : "Done");
+  const notNow = h("button", { class: "btn btn--ghost btn--block", type: "button" }, recipeId && !already && !(contacts && !twin) ? "Not now" : "Done");
   notNow.addEventListener("click", finish);
   const live = h("p", { class: "visually-hidden", role: "status" });
 
@@ -278,12 +284,12 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
   }
 
   let offer: HTMLElement;
-  // Netflix: nothing to read on a schedule; what you watched comes from its file (netflix-import.ts).
-  if (preset.id === "netflix") {
+  // Netflix: nothing to read on a schedule; what you watched comes from its file (sources/<id>/sheet.ts).
+  if (fileAccount(sourceOf(preset.id))) {
     hero.querySelector(".acct-done__title")!.textContent = `${c.name} is added`;
-    hero.querySelector(".acct-done__sub")!.textContent = "What you've watched comes from a file you download from Netflix.";
+    hero.querySelector(".acct-done__sub")!.textContent = `What you've watched comes from a file you download from ${preset.label}.`;
     const go = h("button", { class: "btn btn--primary btn--block", type: "button" }, "Import it now") as HTMLButtonElement;
-    go.addEventListener("click", () => closeThen(sheet.close, () => void import("./netflix-import").then((m) => m.openNetflixImport(c, () => void ctx.reload?.()))));
+    go.addEventListener("click", () => closeThen(sheet.close, () => openSourceSheet(c.provider, () => void ctx.reload?.(), c)));
     notNow.textContent = "Later";
     offer = h(
       "section",
@@ -295,7 +301,7 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
     body.append(hero, offer, notNow, live);
     return;
   }
-  // Live flight times (lib/presets/flights.ts): nothing to collect; Athena asks it on the day you fly.
+  // Live flight times (sources/opensky/): nothing to collect; Athena asks it on the day you fly.
   if (preset.live) {
     offer = h("section", { class: "acct-offer acct-offer--quiet" }, h("p", { class: "acct-offer__title" }, preset.live.added.title), h("p", { class: "acct-offer__sentence" }, preset.live.added.sentence));
     body.append(hero, offer, notNow, live);
@@ -326,9 +332,9 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
     return;
   }
   // Contacts only adds to a Meetings collection that's already there: on its own it has no meetings to read.
-  const contactsAlone = preset.id === "icloud-contacts" && !twin && !already;
+  const contactsAlone = contacts && !twin && !already;
   if (!recipeId || !recipe || contactsAlone) {
-    offer = h("section", { class: "acct-offer acct-offer--quiet" }, h("p", { class: "acct-offer__title" }, "Ask can use it now"), h("p", { class: "acct-offer__sentence" }, preset.id === "icloud-contacts" ? "Try asking for someone's number or birthday." : `Try asking what's new in ${preset.id === "custom" ? c.name : preset.label}.`));
+    offer = h("section", { class: "acct-offer acct-offer--quiet" }, h("p", { class: "acct-offer__title" }, "Ask can use it now"), h("p", { class: "acct-offer__sentence" }, contacts ? "Try asking for someone's number or birthday." : `Try asking what's new in ${preset.id === "custom" ? c.name : preset.label}.`));
   } else if (already) {
     offer = h("section", { class: "acct-offer acct-offer--quiet" }, h("p", { class: "acct-offer__title" }, `${titleFor(already.recipe, already.label)} reads it`), h("p", { class: "acct-offer__sentence" }, "Nothing else to do. It's picked up on the next run."));
   } else if (twin) {
@@ -338,10 +344,10 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
       "section",
       { class: "acct-offer", "aria-labelledby": "acct-offer-title" },
       h("p", { class: "acct-offer__title", id: "acct-offer-title" }, `Add it to ${titleFor(twin.recipe, twin.label)}?`),
-      preset.id === "icloud-contacts"
+      contacts
         ? h("p", { class: "acct-offer__sentence" }, `${whenText(twin)}, it'll look up who was there in ${c.name} and add their phone, birthday and company to People.`)
         : h("p", { class: "acct-offer__sentence" }, `${whenText(twin)}, it'll read ${c.name} too, and save:`),
-      preset.id === "icloud-contacts" ? null : savesList(recipeId, preset.saves),
+      contacts ? null : savesList(recipeId, preset.saves),
       add
     );
   } else {
@@ -384,5 +390,5 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
   const calendarOffer = calendarSyncOffer();
   if (calendarOffer && !calendarOffer.classList.contains("acct-offer--quiet")) for (const b of offer.querySelectorAll(".btn--primary")) b.classList.replace("btn--primary", "btn--soft");
   // iCloud Calendar: choose the calendars before turning anything on (iCloud has no single main one).
-  body.append(hero, history ?? "", ["google-calendar", "outlook-calendar", "icloud-calendar"].includes(c.provider) && directApi(c) ? calendarsGroup(c, { onSaved: () => (changed = true) }) : "", calendarOffer ?? "", offer, playsWatchesOffer() ?? "", workSyncOffer() ?? "", notNow, live);
+  body.append(hero, history ?? "", sourceOf(c.provider)?.capabilities.calendar && directApi(c) ? calendarsGroup(c, { onSaved: () => (changed = true) }) : "", calendarOffer ?? "", offer, playsWatchesOffer() ?? "", workSyncOffer() ?? "", notNow, live);
 }

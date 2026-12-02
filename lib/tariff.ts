@@ -3,12 +3,12 @@
  * tariff that applied, with its standing charge. Pure, so the server (House,
  * GET /api/life/house) and the app's sample mode price the same way.
  *
- * Where the tariff comes from. The Octopus account number (an optional part
- * of the meters' address, lib/presets/octopus-meters.ts) gives the account's
- * agreements: which tariff each meter point was on, from when to when. Each
- * tariff's unit rates and standing charges are public prices, read once a
- * day during the meter sync (netlify/lib/connectors/octopus-direct.ts
- * readOctopusTariffs) and kept sealed (lib/tariff-store.ts).
+ * Where the tariff comes from. A source that provides `energy` with a tariff
+ * (lib/capabilities/energy.ts tariff()) gives the account's agreements: which
+ * tariff each meter was on, from when to when, with its unit rates and
+ * standing charges and their currency. Octopus reads them from the account
+ * number in the meters' address (sources/octopus/adapter.ts). The meter sync
+ * reads them once a day and keeps them sealed (lib/tariff-store.ts).
  *
  * How a day is priced.
  *  - Electricity: each local half hour at the unit rate in force at its
@@ -19,13 +19,17 @@
  *  - Gas: the day's kWh at the rate in force at local noon. Gas has no
  *    time-of-use tariffs, and Athena keeps only its daily total.
  *  - The standing charge: the one in force at local noon, a whole day's worth.
- * Prices are pence including VAT, as the tariff lists them.
+ * Prices are the currency's minor units (pence, cents) including tax, as the
+ * tariff lists them.
  */
 import { zonedToInstant } from "./dates";
 
 export type Fuel = "electricity" | "gas";
 
-/** One price: from (epoch seconds), to (epoch seconds, 0 when open-ended), pence inc VAT. Tuples keep a year of half-hourly prices small. */
+/** How far back prices are read: 25 months, so House can price both sides of 12 months against the 12 before (lib/house-data.ts HOUSE_DAYS). */
+export const TARIFF_HISTORY_DAYS = 762;
+
+/** One price: from (epoch seconds), to (epoch seconds, 0 when open-ended), minor units inc tax. Tuples keep a year of half-hourly prices small. */
 export type Rate = [from: number, to: number, p: number];
 
 export interface TariffAgreement {
@@ -47,34 +51,16 @@ export interface TariffAgreement {
 /** What's kept, sealed: the account's agreements with their prices, as of a day. */
 export interface TariffStore {
   fetched_on: string;
+  /** What it was read for (EnergyImplementation.tariffKey): Octopus's account number. */
   account: string;
+  /** ISO 4217: every price below is in its minor units. */
+  currency: string;
   agreements: TariffAgreement[];
 }
 
-/** "E-1R-AGILE-FLEX-22-11-25-C" → "AGILE-FLEX-22-11-25". */
-export function productOf(tariff: string): string {
-  return tariff.replace(/^[EG]-\dR-/, "").replace(/-[A-P]$/, "");
-}
 
-export const isTwoRate = (tariff: string): boolean => /^E-2R-/.test(tariff);
-
-const sec = (iso: string | null | undefined): number => (iso ? Math.floor(Date.parse(iso) / 1000) : 0);
-
-/** Octopus's rate rows → Rates, oldest first. Where a price is listed for both, direct debit wins (Athena can't tell how the owner pays; most pay that way). */
-export function ratesOf(rows: Array<{ value_inc_vat?: number; valid_from?: string; valid_to?: string | null; payment_method?: string | null }>): Rate[] {
-  const ok = rows.filter((r) => typeof r.value_inc_vat === "number" && r.valid_from && Number.isFinite(Date.parse(r.valid_from)));
-  const dd = ok.some((r) => r.payment_method === "DIRECT_DEBIT");
-  const kept = ok.filter((r) => !dd || !r.payment_method || r.payment_method === "DIRECT_DEBIT");
-  const seen = new Set<number>();
-  const out: Rate[] = [];
-  for (const r of kept.sort((a, b) => sec(a.valid_from) - sec(b.valid_from))) {
-    const from = sec(r.valid_from);
-    if (seen.has(from)) continue;
-    seen.add(from);
-    out.push([from, sec(r.valid_to), Math.round(r.value_inc_vat! * 10000) / 10000]);
-  }
-  return out;
-}
+/** An ISO time in epoch seconds; 0 for none. */
+export const sec = (iso: string | null | undefined): number => (iso ? Math.floor(Date.parse(iso) / 1000) : 0);
 
 /** The price in force at t (epoch seconds), or null. Rates are oldest first. */
 export function rateAt(rates: Rate[] | undefined, t: number): number | null {
@@ -257,16 +243,4 @@ export function cheapSlots(rates: number[]): boolean[] {
   if (hi - lo <= 0.5) return rates.map(() => false);
   const avg = rates.reduce((s, v) => s + v, 0) / rates.length;
   return rates.map((p) => p <= avg * 0.75);
-}
-
-/** "£1.42", "38p": pence for people. */
-export function pence(p: number): string {
-  if (Math.abs(p) < 100) return `${Math.round(p)}p`;
-  return `£${(p / 100).toFixed(2)}`;
-}
-
-/** "24.5p" a unit price, one decimal where it has one. */
-export function unitPrice(p: number): string {
-  const r = Math.round(p * 10) / 10;
-  return `${Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1)}p`;
 }

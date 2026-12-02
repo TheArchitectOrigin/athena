@@ -11,6 +11,7 @@ import type { ConnectorOAuthSettings } from "../../lib/connector-presets";
 import type { FieldValue } from "../../lib/custom-field-rules";
 import type { MailRules } from "../../lib/mail-rules";
 import type { TodoLink, TodoPriority, TodoStep } from "../../lib/todo-details";
+import type { MessageChannel } from "../../lib/capabilities/chat";
 
 export type NoteType = "note" | "daily" | "project" | "area" | "capture";
 
@@ -352,12 +353,15 @@ export interface Fact extends Provenance {
   updated_at: string;
 }
 
-export type IdentityKind = "email" | "phone" | "slack" | "alias" | "other";
+/** "chat": a handle on a chat service, which `source` names by storage key (lib/capabilities/chat.ts). */
+export type IdentityKind = "email" | "phone" | "chat" | "alias" | "other";
 
 export interface Identity {
   id: string;
   person_id: string;
   kind: IdentityKind;
+  /** A chat handle's service, by storage key; null for every other kind. */
+  source: string | null;
   value: string;
   created_at: string;
 }
@@ -394,6 +398,10 @@ export interface Asset {
   renews_on: string | null;
   remind_days_before: number[];
   notes: string;
+  /** Its own Due soon switch (lib/memory.ts): off, only the morning briefing lists it. */
+  notify?: boolean;
+  /** The source that keeps its date, by storage key (dvla), or null when added by hand. */
+  source_id?: string | null;
   archived_at?: string | null;
   created_at: string;
   updated_at: string;
@@ -684,6 +692,8 @@ export interface Connector {
   /** Google Calendar and Outlook: the calendar ids Athena reads; null = only the main one. */
   calendars?: string[] | null;
   /** Gmail and Outlook: which emails Athena reads; null = no rules. */
+  /** Off, Ask me first or Allow per write (lib/capabilities/writes.ts). */
+  write_policy?: import("../../lib/capabilities/writes").WritePolicies;
   mail_rules?: MailRules | null;
   has_token: boolean;
   has_own_client: boolean;
@@ -832,17 +842,18 @@ export interface AssistantTurn {
 }
 
 /** One thing the assistant changed, with how to open it and how to undo it. */
-/** Where a draft goes out: the owner sends it themselves (lib/drafts.ts). */
-export type DraftChannel = "email" | "text" | "whatsapp" | "telegram" | "slack";
+/** Where a draft goes out: the owner sends it themselves (lib/drafts.ts). A chat service's is `chat:<storage key>`. */
+export type DraftChannel = MessageChannel;
 
-/** A Gmail or Outlook account drafts can be saved to (one with drafts turned on). */
+/** A mail account drafts can be saved to (one with drafts turned on). */
 export interface DraftAccount {
   id: string;
   label: string;
-  provider: "gmail" | "outlook-mail" | "fastmail";
+  /** A mail.drafts source (lib/capabilities/mail.ts DRAFT_SOURCES). */
+  provider: string;
 }
 
-/** A message Athena wrote for you to send (lib/drafts.ts): an email, a text, a WhatsApp or a Slack DM. */
+/** A message Athena wrote for you to send (lib/drafts.ts): an email, a text, a WhatsApp, a Telegram or a chat message. */
 export interface MessageDraft {
   channel: DraftChannel;
   /** The channels Athena can reach them on, among the apps the owner uses, the usual one first. */
@@ -854,8 +865,8 @@ export interface MessageDraft {
   subject: string;
   body: string;
   phone: string | null;
-  /** Their Slack member ID or handle. */
-  slack: string | null;
+  /** Their handle on each chat service Athena knows one for, by storage key. */
+  chat: Record<string, string>;
   /** A reply inside the email thread the to-do came from. */
   reply: { connector_id: string; message_id: string } | null;
   accounts: DraftAccount[];
@@ -921,7 +932,7 @@ export interface AssistantChange {
     | { kind: "note" | "person" | "commitment" | "place" | "organisation" | "event" | "project" | "reading" | "goal" | "asset" | "trip" | "purchase" | "fields" | "kind" | "record" | "recipe" | "routine" | "skill" | "saved"; id: string }
     | { kind: "draft"; draft: EmailDraft }
     /** A Google Doc or Notion page Athena made: opens outside Athena. */
-    | { kind: "doc"; provider: "google-docs" | "notion"; url: string }
+    | { kind: "doc"; provider: string; url: string }
     | null;
   /** Opaque to the app: sent back as is to undo the change. null = nothing to undo (an email draft). */
   undo: Record<string, unknown> | null;

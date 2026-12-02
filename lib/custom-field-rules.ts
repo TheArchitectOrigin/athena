@@ -10,6 +10,8 @@
 
 import { isValidDate } from "./dates";
 import { KIND_WORD } from "./custom-kind-words";
+import { ALL_PACKS } from "../regions/index";
+import { dateFormat, numberFormat, locale as ownerLocale } from "./region";
 
 // ---------- kinds ----------
 
@@ -301,8 +303,13 @@ export const sameLabel = (a: string, b: string) => labelKey(a) === labelKey(b);
  * security/encryption), so fields don't become a way around it: a field can't be named for a
  * bank, card, password or medical detail.
  */
-const SENSITIVE =
-  /\b(passwords?|passcodes?|pins?|pin (number|code)|cvv|cvc|card (numbers?|no|details)|bank (details|account|accounts|balance)|account (numbers?|no)|sort codes?|iban|swift code|salary|salaries|income|net worth|credit score|national insurance|ni number|nhs number|passport number|policy number|licence number|diagnosis|diagnoses|medications?|prescriptions?|medical (conditions?|history|details)|blood (type|group))\b/i;
+const SENSITIVE_CORE = [
+  "passwords?", "passcodes?", "pins?", "pin (number|code)", "cvv", "cvc", "card (numbers?|no|details)", "bank (details|account|accounts|balance)", "account (numbers?|no)", "iban", "swift code",
+  "salary", "salaries", "income", "net worth", "credit score", "passport number", "policy number", "licence number", "diagnosis", "diagnoses", "medications?", "prescriptions?",
+  "medical (conditions?|history|details)", "blood (type|group)",
+];
+/** Every region pack's words too, whichever the owner's is: a field that could hold one is refused anywhere. */
+const SENSITIVE = new RegExp(`\\b(${[...SENSITIVE_CORE, ...ALL_PACKS.flatMap((p) => p.sensitiveWords)].join("|")})\\b`, "i");
 
 export function sensitiveLabel(label: string): boolean {
   return SENSITIVE.test(label);
@@ -361,12 +368,12 @@ export function cleanUnit(raw: unknown): string {
 type FieldShape = Pick<CustomField, "label" | "type" | "options" | "unit">;
 
 const CURRENCY = /^[£$€¥₹]$/;
-const NUMBER = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const NUMBER = () => numberFormat({ maximumFractionDigits: 2 });
+const DATE = () => dateFormat({ day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** A number as it reads with its unit: "6 UK", "180 cm", "£45". */
 export function numberWithUnit(n: number, unit: string): string {
-  const text = NUMBER.format(n);
+  const text = NUMBER().format(n);
   if (!unit) return text;
   return CURRENCY.test(unit) ? `${unit}${text}` : `${text} ${unit}`;
 }
@@ -412,7 +419,7 @@ export function normaliseValue(field: FieldShape, raw: unknown): Normalised {
       const long = field.type === "long_text";
       const text = long ? String(raw).replace(/\r\n?/g, "\n").trim() : tidy(String(raw));
       const max = long ? LIMITS.longText : LIMITS.text;
-      if (text.length > max) throw new FieldError(`Keep ${label.toLowerCase()} under ${max.toLocaleString("en-GB")} characters`);
+      if (text.length > max) throw new FieldError(`Keep ${label.toLowerCase()} under ${max.toLocaleString(ownerLocale())} characters`);
       return { value: text, newOptions: [] };
     }
     case "number": {
@@ -517,7 +524,7 @@ export function formatValue(field: Pick<CustomField, "type" | "unit">, value: Fi
     case "boolean":
       return value ? "Yes" : "No";
     case "date":
-      return typeof value === "string" && isValidDate(value) ? DATE.format(new Date(`${value}T12:00:00Z`)) : String(value);
+      return typeof value === "string" && isValidDate(value) ? DATE().format(new Date(`${value}T12:00:00Z`)) : String(value);
     case "link":
       return String(value).replace(/^https?:\/\//, "").replace(/\/$/, "");
     case "choices":

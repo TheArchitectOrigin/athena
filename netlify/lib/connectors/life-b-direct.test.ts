@@ -1,5 +1,6 @@
 // Run: npx tsx --test netlify/lib/connectors/life-b-direct.test.ts
 // ListenBrainz, Raindrop.io and Eventbrite, with fetch stubbed and recorded replies (fixtures/life-b-recorded.ts).
+import { backfillFor } from "./backfill";
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
@@ -7,10 +8,12 @@ import { CONNECTOR_PRESETS, HISTORY_LOADS, classifyTool, directApi } from "../..
 import * as F from "./fixtures/life-b-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "./listenbrainz-direct";
-import { openRaindrop, raindropAdapter } from "./raindrop-direct";
-import { eventbriteAdapter, openEventbrite } from "./eventbrite-direct";
-import { eventbriteRows, lastfmStream, raindropRows } from "./backfill-tools";
+import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "../../../sources/listenbrainz/adapter";
+import { openRaindrop, raindropAdapter } from "../../../sources/raindrop/adapter";
+import { eventbriteAdapter, openEventbrite } from "../../../sources/eventbrite/adapter";
+import { listensStream } from "./backfill-tools";
+import { eventbriteRows } from "../../../sources/eventbrite/backfill";
+import { raindropRows } from "../../../sources/raindrop/backfill";
 import type { BackfillPage } from "./backfill";
 
 const TZ = "Europe/London";
@@ -45,7 +48,7 @@ test("presets: three Life log sources, read-only tools only, called directly, hi
     }
     assert.equal(directFor(conn(id, auth)), adapter, id);
     assert.ok(directApi(conn(id, auth)), id);
-    assert.ok(adapter.backfill, id);
+    assert.ok(backfillFor(conn(id, auth)), id);
     assert.ok((HISTORY_LOADS as readonly string[]).includes(id), id);
     assert.ok(!/monzo|starling|octopus|barclays|hsbc|lloyds|natwest|edf|british gas|ovo/i.test(`${p.help} ${JSON.stringify(p.setup ?? {})}`), `${id} copy names a bank or energy company`);
   }
@@ -78,16 +81,16 @@ test("ListenBrainz: listens for one day, newest first, with the window's end as 
   assert.equal(out.count, 5);
   assert.equal(out.next_cursor, undefined);
   assert.deepEqual(out.items[0], {
-    track: "Some Resolve",
-    artist: "Röyksopp",
-    album: "Profound Mysteries II",
+    track: "Some Patience",
+    artist: "Skögen",
+    album: "Hidden Rooms II",
     date: "2026-02-18",
     time: "11:28",
     played_at: "2026-02-18T11:28:29Z",
     minutes: 7,
-    link: "https://musicbrainz.org/recording/30d08f4c-d825-4ae1-b79c-44242cddd7c0",
+    link: "https://musicbrainz.org/recording/f98d6ee7-29d8-c963-0820-b60f24180a25",
   });
-  assert.deepEqual(out.top_artists[0], { artist: "Röyksopp", plays: 3 });
+  assert.deepEqual(out.top_artists[0], { artist: "Skögen", plays: 3 });
 });
 
 test("ListenBrainz paging: a full page gives a cursor, which becomes the next call's max_ts", async () => {
@@ -102,7 +105,7 @@ test("ListenBrainz paging: a full page gives a cursor, which becomes the next ca
   const two = await parse(acct.call("list_listens", { limit: 3, cursor: one.next_cursor }));
   const last = F.calls.at(-1)!;
   assert.equal(last.url.searchParams.get("max_ts"), String(F.LISTENS[2].listened_at));
-  assert.deepEqual(two.items.map((i: { track: string }) => i.track), ["It Was a Good Thing", "Control"]);
+  assert.deepEqual(two.items.map((i: { track: string }) => i.track), ["It Was a Fine Thing", "Steady"]);
   assert.equal(two.next_cursor, undefined);
 });
 
@@ -121,7 +124,7 @@ test("ListenBrainz backfill: listens folded per album per day, a day split over 
     }),
   );
   const acct = await openListenbrainz({ url: "someone" }, TZ);
-  const stream = lastfmStream(acct, { tool: "list_listens", source: "listenbrainz", limit: 3 });
+  const stream = listensStream(acct, { tool: "list_listens", source: "listenbrainz", label: "ListenBrainz", limit: 3 });
   assert.deepEqual(stream.tools, ["list_listens"]);
   const first = await stream.page(undefined);
   // 18 Feb may go on into the next page: nothing written yet.
@@ -138,10 +141,10 @@ test("ListenBrainz backfill: listens folded per album per day, a day split over 
   assert.deepEqual(
     rest.map((e) => [e.date, e.entry.title, e.entry.subtitle, e.entry.count]),
     [
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp", 3],
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp feat. Susanne Sundfør", undefined],
-      ["2026-02-18", "Profound Mysteries II", "Röyksopp feat. Pixx", undefined],
-      ["2026-02-17", "The Understanding", "Röyksopp", undefined],
+      ["2026-02-18", "Hidden Rooms II", "Skögen", 3],
+      ["2026-02-18", "Hidden Rooms II", "Skögen feat. Selma Lund", undefined],
+      ["2026-02-18", "Hidden Rooms II", "Skögen feat. Ivy", undefined],
+      ["2026-02-17", "The Accord", "Skögen", undefined],
     ],
   );
   for (const e of rest) assert.equal(e.entry.kind, "listened"), assert.equal(e.entry.source, "listenbrainz");
@@ -243,7 +246,7 @@ test("Eventbrite: orders with the event and venue expanded, refunds left out, ne
     date: "2026-10-24",
     time: "19:00",
     minutes: 240,
-    venue: "Natural History Museum",
+    venue: "Museum of Deep Time",
     town: "London",
     link: "https://www.eventbrite.co.uk/e/5001",
     start_utc: "2026-10-24T18:00:00Z",
@@ -280,12 +283,12 @@ test("Eventbrite: a bad token is the owner's to fix", async () => {
 
 test("Eventbrite backfill: an other entry per event on its day, the venue in the subtitle", () => {
   const { entries } = eventbriteRows([
-    { order_id: "5001", event: "Late night at the museum", date: "2026-10-24", time: "19:00", minutes: 240, venue: "Natural History Museum", town: "London", link: "https://www.eventbrite.co.uk/e/5001" },
+    { order_id: "5001", event: "Late night at the museum", date: "2026-10-24", time: "19:00", minutes: 240, venue: "Museum of Deep Time", town: "London", link: "https://www.eventbrite.co.uk/e/5001" },
     { order_id: "5003", event: "Talk: the history of maps", date: "2026-09-30", time: "18:30", venue: "Online" },
   ]);
   assert.deepEqual(entries[0], {
     date: "2026-10-24",
-    entry: { kind: "other", source: "eventbrite", external_id: "eventbrite:5001", title: "Late night at the museum", subtitle: "19:00 · Natural History Museum, London", url: "https://www.eventbrite.co.uk/e/5001", minutes: 240, group: "Events" },
+    entry: { kind: "other", source: "eventbrite", external_id: "eventbrite:5001", title: "Late night at the museum", subtitle: "19:00 · Museum of Deep Time, London", url: "https://www.eventbrite.co.uk/e/5001", minutes: 240, group: "Events" },
   });
   assert.equal(entries[1].entry.subtitle, "18:30 · Online");
 });

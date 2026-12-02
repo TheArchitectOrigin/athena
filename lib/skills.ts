@@ -18,6 +18,8 @@
  * that matter (plans and Go, the money switch, never sending) are in code.
  */
 
+import { locale as ownerLocale } from "./region";
+
 export const SKILL_LIMITS = {
   name: 64,
   description: 1024,
@@ -97,14 +99,14 @@ export class SkillFormatError extends Error {
 
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const XML_TAG = /<\/?[a-z][^>]*>/i;
-const RESERVED = ["anthropic", "claude"];
+const RESERVED = /anthropic|claude/;
 
 /** Why a name won't do, or null when it's fine. Claude's rules. */
 export function nameProblem(name: string): string | null {
   if (!name) return "A skill needs a name.";
   if (name.length > SKILL_LIMITS.name) return `The name is over ${SKILL_LIMITS.name} characters.`;
   if (!NAME_RE.test(name)) return "The name can only have lowercase letters, numbers and hyphens, like weekly-review.";
-  if (RESERVED.some((w) => name.includes(w))) return "The name can't contain “anthropic” or “claude”.";
+  if (RESERVED.test(name)) return "The name can't contain “anthropic” or “claude”.";
   return null;
 }
 
@@ -136,7 +138,7 @@ export function checkDoc(doc: SkillDoc): SkillDoc {
   const problem = nameProblem(name) ?? descriptionProblem(description);
   if (problem) throw new SkillFormatError(problem);
   const body = doc.body.replace(/\r\n?/g, "\n").trim();
-  if (body.length > SKILL_LIMITS.body) throw new SkillFormatError(`The instructions are over ${SKILL_LIMITS.body.toLocaleString("en-GB")} characters.`);
+  if (body.length > SKILL_LIMITS.body) throw new SkillFormatError(`The instructions are over ${SKILL_LIMITS.body.toLocaleString(ownerLocale())} characters.`);
   return { name, description, body, extra: doc.extra };
 }
 

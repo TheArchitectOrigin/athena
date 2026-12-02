@@ -1,7 +1,7 @@
 /**
  * /api/talk/* — Talk's listening tokens and spoken replies. 30 requests a
- * minute per credential (../shared.ts countRequest): every call spends the
- * owner's ElevenLabs credits. A session socket counts against the
+ * minute per credential (../shared.ts countRequest): every call can spend
+ * the owner's credits with the speaking or listening source. A session socket counts against the
  * credential its ticket was issued to.
  *
  *   POST /api/talk/ticket    (bearer) → { ticket, expires_in } for the socket below
@@ -13,7 +13,7 @@
 import { onShutdown, upgradeWebSocket, type Context } from "@netlify/server";
 import api from "../../functions/api";
 import { NOT_CONNECTED } from "../../lib/voice/routes";
-import { setVoiceKeyStatus, voiceCredentials } from "../../../lib/voice-settings";
+import { useService } from "../../lib/source-settings";
 import { ANON_LIMIT, countRequest, isFull, jsonResponse, limitKey, rateLimit } from "../shared";
 import { attachTalkSession, closeTalkSessions, type TalkSocket } from "../talk/session";
 import { issueTicket, ticketHolder, TICKET_TTL_MS } from "../talk/ticket";
@@ -35,16 +35,21 @@ export async function handleTalk(req: Request, context: Context): Promise<Respon
     const limited = rateLimit(key, holder ? LIMIT : ANON_LIMIT);
     if (limited) return limited;
     if (!holder) return jsonResponse({ error: "Unauthorized" }, 401);
-    const creds = await voiceCredentials();
-    if (!creds) return jsonResponse(NOT_CONNECTED, 503);
+    // The source picked for speaking in Settings → Services, with its settings opened here; nothing of it reaches the app.
+    const [speaker] = await useService("voice.speak");
+    if (!speaker) return jsonResponse(NOT_CONNECTED, 503);
+    const { impl, settings } = speaker;
     // A ping every 30 s; a client that doesn't answer one is closed.
     const { socket, response } = upgradeWebSocket(req, { idleTimeout: 30 });
     attachTalkSession(socket as unknown as TalkSocket, {
-      key: creds.key,
-      voiceId: creds.voice?.id ?? null,
+      voiceId: impl.voice(settings),
+      voiceShape: impl.voiceShape,
+      sampleRate: impl.sampleRate,
+      open: impl.warm ? (voiceId, opts) => impl.warm!(settings, voiceId, opts) : undefined,
+      speakOnce: (voiceId, text, signal) => impl.speak(settings, voiceId, text, signal),
       // Each spoken reply counts against the same limit a POST /api/talk/speak would.
       allow: () => rateLimit(key, LIMIT) === null,
-      refused: () => setVoiceKeyStatus("key_rejected"),
+      refused: () => settings.note({ problem: "bad_key" }),
     });
     return response;
   }

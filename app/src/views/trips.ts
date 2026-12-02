@@ -30,8 +30,8 @@ import { BOOKING_LABEL, bookingEnd, bookingName, bookingStart, dayWord, previous
 import { daysBetween } from "../../../lib/dates";
 import { openBookingForm, openTripForm } from "./trip-forms";
 import { loadFlightStatus, loadTrainStatus, wantsFlightStatus, wantsLiveStatus } from "../db/live-travel";
-import { trainChip, type TrainStatus } from "../../../lib/live-travel-text";
-import { flightChip, PROVIDER_NAME, type FlightStatus } from "../../../lib/flight-text";
+import { boardSourceName, trainChip, type TrainStatus } from "../../../lib/live-travel-text";
+import { flightChip, flightSourceName, type FlightStatus } from "../../../lib/flight-text";
 import type { Booking, BookingKind, Trip } from "../types";
 import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
@@ -170,7 +170,7 @@ function moment(m: LocalMoment, label: string, opts: { showDay: boolean; showPla
 
 // ---------- a train's live times ----------
 
-/** National Rail's reason, without its preamble: "Delayed by a fault with the signalling system". */
+/** The board's reason, without its preamble: "Delayed by a fault with the signalling system". */
 function reasonText(s: TrainStatus): string | null {
   const r = s.reason?.trim().replace(/^this train (?:has been|is being|is) /i, "").replace(/\.$/, "");
   return r ? r.charAt(0).toUpperCase() + r.slice(1) : null;
@@ -182,20 +182,20 @@ function liveChip(s: TrainStatus): HTMLElement {
   const checked = clockTime(s.checked_at);
   return h(
     "span",
-    { class: "live-chip", "data-tone": c.tone, title: `National Rail, checked at ${checked}` },
+    { class: "live-chip", "data-tone": c.tone, title: `${boardSourceName(s.source)}, checked at ${checked}` },
     h("span", { class: "live-chip__dot", "aria-hidden": "true" }),
     h("span", { class: "live-chip__state" }, c.label),
     c.platform ? h("span", { class: "live-chip__platform" }, h("span", { class: "live-chip__label" }, "Platform"), c.platform) : null
   );
 }
 
-/** A flight's chip: how it's running, as OpenSky sees it (no gates; the terminal is on the card already). */
+/** A flight's chip: how it's running, as its source sees it, with the gate when the source knows gates (the terminal is on the card already). */
 function flightLiveChip(s: FlightStatus): HTMLElement {
   const c = flightChip(s);
   const checked = clockTime(s.checked_at);
   return h(
     "span",
-    { class: "live-chip", "data-tone": c.tone, title: `${PROVIDER_NAME[s.provider]}, checked at ${checked}` },
+    { class: "live-chip", "data-tone": c.tone, title: `${flightSourceName(s.provider)}, checked at ${checked}` },
     h("span", { class: "live-chip__dot", "aria-hidden": "true" }),
     h("span", { class: "live-chip__state" }, c.label),
     s.gate ? h("span", { class: "live-chip__platform" }, h("span", { class: "live-chip__label" }, "Gate"), s.gate) : null
@@ -303,7 +303,7 @@ function bookingCard(b: Booking, ctx: { onArchive: (b: Booking) => void; onEdit:
   if (email && email !== cancelEmail) links.push(h("a", { class: "link-btn booking__link", href: email, target: "_blank", rel: "noopener noreferrer" }, icons.mail(), cancelEmail ? "Booking email" : "Open the email"));
 
   const was = b.status === "changed" ? previousTime(b) : null;
-  // A train leaving in the next 3 hours, or a flight in its window: room for its live times, filled in once the board or OpenSky answers.
+  // A train leaving in the next 3 hours, or a flight in its window: room for its live times, filled in once a source answers.
   const live = wantsLiveStatus(b) || wantsFlightStatus(b) ? h("span", { class: "live-slot", role: "status", "aria-live": "polite", hidden: true }) : null;
   const card = h(
     "article",

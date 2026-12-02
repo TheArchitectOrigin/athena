@@ -1,0 +1,2 @@
+// A pulse through a soft heart, on Bearable's violet.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#6c4fd8"/><path d="M24 34.5s-10.5-6.3-10.5-13.4c0-3.4 2.6-6.1 5.8-6.1 2.1 0 3.8 1.1 4.7 2.8.9-1.7 2.6-2.8 4.7-2.8 3.2 0 5.8 2.7 5.8 6.1 0 7.1-10.5 13.4-10.5 13.4z" fill="#f2ecff"/><path d="M15.5 23.5h5l2-3.5 3 7 2-3.5h5" fill="none" stroke="#6c4fd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

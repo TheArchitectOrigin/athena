@@ -10,6 +10,7 @@
  */
 
 import type { MetricPoint } from "../types";
+import { dateFormat } from "../../../lib/region";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -19,7 +20,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return node;
 }
 
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const DATE = () => dateFormat({ day: "numeric", month: "short" });
 
 export interface SparklineOptions {
   points: MetricPoint[];
@@ -53,7 +54,7 @@ export function sparkline(opts: SparklineOptions): HTMLDivElement {
   for (const p of points) {
     const tr = document.createElement("tr");
     const d = document.createElement("td");
-    d.textContent = DATE.format(Date.parse(p.recorded_at));
+    d.textContent = DATE().format(Date.parse(p.recorded_at));
     const v = document.createElement("td");
     v.textContent = fmt(p.value);
     tr.append(d, v);
@@ -118,7 +119,7 @@ export function sparkline(opts: SparklineOptions): HTMLDivElement {
       tip.textContent = fmt(c.p.value);
       const meta = document.createElement("span");
       meta.className = "meta";
-      meta.textContent = DATE.format(Date.parse(c.p.recorded_at));
+      meta.textContent = DATE().format(Date.parse(c.p.recorded_at));
       tip.append(meta);
       const tw = tip.offsetWidth;
       const left = Math.min(Math.max(c.x - tw / 2, -4), W - tw + 4);
@@ -153,7 +154,7 @@ export function sparkline(opts: SparklineOptions): HTMLDivElement {
     e.preventDefault();
     const i = Math.max(0, Math.min(points.length - 1, next));
     showAt(i);
-    live.textContent = `${DATE.format(Date.parse(points[i].recorded_at))}: ${fmt(points[i].value)}`;
+    live.textContent = `${DATE().format(Date.parse(points[i].recorded_at))}: ${fmt(points[i].value)}`;
   });
 
   let currentW = 0;

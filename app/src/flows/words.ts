@@ -4,7 +4,7 @@
  * a flow's state for its card, and a run's headline. Pure, so it's tested.
  */
 import type { CatalogEntry, CheckOp, Flow, FlowCondition, FlowRun, FlowStep, FlowText, FlowTrigger, FlowValue, ValueKind, ValueRef } from "../../../lib/flow-types";
-import { clockWords, daysWords, EMAIL_KINDS, eventWords as teamEventWords, prefers12h } from "../team/trigger-editor-words";
+import { clockWords, connectorForKind, daysWords, EMAIL_KINDS, eventWords as teamEventWords, prefers12h } from "../team/trigger-editor-words";
 import type { EventFilter } from "../../../lib/team-types";
 import { countSteps } from "./tree";
 import { isDraftTool } from "./steps";
@@ -14,7 +14,7 @@ import { isDraftTool } from "./steps";
 /** Team's words for an event, with a kind of email standing on its own (any mail account). */
 export function eventWords(e: EventFilter): string {
   const mailKind = e.source === "collected" && !e.connector && e.kind && EMAIL_KINDS.some((k) => k.kind === e.kind);
-  return teamEventWords(mailKind ? { ...e, connector: "gmail" } : e);
+  return teamEventWords(mailKind ? { ...e, connector: connectorForKind("email") } : e);
 }
 
 function minutesWords(m: number): string {

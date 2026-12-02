@@ -11,6 +11,7 @@ import { calendarName } from "../../../lib/rsvp";
 import { AthenaInputError } from "../../../lib/db";
 import { CREATE_TOOL, FREE_BUSY_TOOL, MOVE_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
 import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
+import { choiceStorage } from "../../../lib/capabilities/calendar";
 
 /** At most this many pages of events per account and search. */
 const MAX_PAGES = 6;
@@ -81,7 +82,7 @@ export const schedulingPort: SchedulingPort = {
       const list = ((parse(r.text) as { calendars?: Array<{ id?: string; summary?: string; primary?: boolean; accessRole?: string }> } | null)?.calendars ?? []).filter(
         (c) => typeof c?.id === "string" && (c.accessRole === undefined || c.accessRole === "owner" || c.accessRole === "writer"),
       );
-      const out = list.map((c) => ({ id: c.primary && open.connector.provider !== "icloud-calendar" ? "primary" : c.id!, name: c.summary ?? "", primary: !!c.primary }));
+      const out = list.map((c) => ({ id: c.primary && choiceStorage(open.connector.provider) === "chosen-on" ? "primary" : c.id!, name: c.summary ?? "", primary: !!c.primary }));
       return [...out.filter((c) => c.primary), ...out.filter((c) => !c.primary)];
     });
   },

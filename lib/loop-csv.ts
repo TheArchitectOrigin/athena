@@ -15,7 +15,8 @@
  * Checkmarks.csv (Date, then a column per habit) does, which is also what the
  * owner may pick on its own.
  */
-import { parseCsv } from "./netflix-csv";
+import { parseCsv } from "./csv";
+import { habitKey, habitName } from "./capabilities/habits";
 
 /** One habit on one day. `done: false` is a day the owner marked as skipped. */
 export interface HabitMark {
@@ -47,18 +48,10 @@ export class ImportFileError extends Error {
 }
 
 /** A habit's or activity's name: one line, no "·" (the Day's separator), capped. */
-export const habitName = (s: string) =>
-  s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim().slice(0, 120);
+export { habitName };
 
-/** A habit's key for ids: case and spacing ignored. */
-export const habitKey = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80) || "habit";
+/** A habit's key for ids: case and spacing ignored (the habits contract, lib/capabilities/habits.ts). */
+export { habitKey };
 
 /** YYYY-MM-DD, a real date from 2000 on; null otherwise. */
 export function isoDay(raw: string): string | null {

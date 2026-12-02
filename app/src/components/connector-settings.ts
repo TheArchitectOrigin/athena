@@ -7,8 +7,6 @@
  *   two lists sit side by side. A sign-in comes back to
  *   #/settings/accounts?connected=<id>, which opens the connected sheet
  *   (components/account-connected.ts) with its collection offer.
- * - Voice (#/settings/voice): ElevenLabs, Athena's voice in Ask's Talk
- *   (components/voice-connection.ts), shown in full on its page.
  * - From your iPhone (#/settings/iphone): the Siri and share-sheet Shortcut
  *   (components/shortcut-panel.ts), shown in full on its page.
  *
@@ -38,7 +36,6 @@ import { shortcutPanel } from "./shortcut-panel";
 import { habitShortcutPanel } from "./habit-shortcut";
 import { fileImportsGroup, sampleImportsGroup } from "../views/connect";
 import { healthShortcutPanel, iphoneSection } from "./health-shortcut";
-import { voiceDetail } from "./voice-connection";
 import { healthTime, markSourcesStale, sourcesStatus } from "./status";
 import { plural } from "../lib/format";
 import { fetchConnectors, fetchRunItems, fetchRuns, isSampleMode } from "../db/api";
@@ -47,9 +44,11 @@ import { collectionTitle, quietDays, whenPhrase, type RunLike } from "../lib/col
 import { agoShort, publishSources, type Problem, type SourcesHealth } from "../lib/sources-health";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, isCustomServer, presetFor, RECIPES } from "../../../lib/connector-presets";
 import { takeSourcesAsk } from "../lib/sources-ask";
+import { fileAccount } from "../../../lib/sources/types";
+import { sourceOf } from "./account-panels";
 import type { Collection, Connector, ConnectorsState, RecipeId } from "../types";
 
-export type ConnectorSection = "sources" | "voice" | "iphone";
+export type ConnectorSection = "sources" | "iphone";
 
 export const SOURCES_SECTION: { id: "sources"; label: string; detail: string; icon: IconName } = {
   id: "sources",
@@ -58,17 +57,15 @@ export const SOURCES_SECTION: { id: "sources"; label: string; detail: string; ic
   icon: "plug",
 };
 
-export const TALK_SECTIONS: Array<{ id: "voice" | "iphone"; label: string; detail: string; icon: IconName }> = [
-  { id: "voice", label: "Voice", detail: "ElevenLabs, for talking with Athena in Ask", icon: "mic" },
+export const TALK_SECTIONS: Array<{ id: "iphone"; label: string; detail: string; icon: IconName }> = [
   { id: "iphone", label: "From your iPhone", detail: "Siri, the share sheet, Health and habits", icon: "phone" },
 ];
 
 const SECTIONS = [SOURCES_SECTION, ...TALK_SECTIONS];
 
-/** Under each heading. Voice has none: its ElevenLabs card says it all. */
+/** Under each heading. */
 const LEDE: Record<ConnectorSection, string | null> = {
   sources: "Where Athena reads from, and what it saves. Anything it writes, like a draft, a moved meeting or a new doc, is something you switched on for that account, and you can undo it.",
-  voice: null,
   iphone: "Tell Siri, or share a link from any app, and Athena files it the way Ask does: a to-do, a reminder, a gift idea, a film to watch. It replies with what it did. If it isn't sure, it saves it to your notes to sort later.",
 };
 
@@ -93,7 +90,6 @@ function sectionShell(id: ConnectorSection, body: HTMLElement, extra: { lede?: H
 /** Why a section can't be set up in sample mode, in that section's own terms. */
 const SAMPLE_WHY: Record<ConnectorSection, string> = {
   sources: "Sources run on your own Athena server, so they need a connection rather than sample data.",
-  voice: "Athena's voice talks through your own Athena server, so it needs a connection rather than sample data.",
   iphone: "Siri and the share sheet send to your own Athena server, so they need a connection rather than sample data.",
 };
 
@@ -504,8 +500,8 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
   }
 
   /** The recipe an unused account would start ("Use it"). */
-  // Netflix is import-only: nothing to start on a schedule (lib/presets/netflix.ts).
-  const recipeFor = (c: Connector): RecipeId | null => (c.provider === "custom" || c.provider === "netflix" || presetFor(c.provider).live ? null : presetFor(c.provider).recipes.find((r) => r !== "custom") ?? null);
+  // A file account (Netflix) is import-only: nothing to start on a schedule.
+  const recipeFor = (c: Connector): RecipeId | null => (c.provider === "custom" || fileAccount(sourceOf(c.provider)) || presetFor(c.provider).live ? null : presetFor(c.provider).recipes.find((r) => r !== "custom") ?? null);
 
   function accountRow(c: Connector): HTMLElement {
     const s = state!;
@@ -518,8 +514,8 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
       e.stopPropagation();
       openForm({ recipe: recipe!, connectorIds: [c.id], label: c.account_label });
     });
-    // Live times (lib/presets/flights.ts): read by Athena itself, never a collection.
-    const meta = presetFor(c.provider).live?.meta ?? (c.provider === "netflix" ? "Viewing history, from a file" : feeds.length ? `Feeds ${feeds.map((col) => collectionTitle(col)).join(", ")}` : recipe || (isCustomServer(c.provider) && (c as { use_in_ask?: boolean }).use_in_ask !== true) ? "Not used yet" : "Ask can read it");
+    // Live times (sources/opensky/): read by Athena itself, never a collection.
+    const meta = presetFor(c.provider).live?.meta ?? (fileAccount(sourceOf(c.provider)) ? "Viewing history, from a file" : feeds.length ? `Feeds ${feeds.map((col) => collectionTitle(col)).join(", ")}` : recipe || (isCustomServer(c.provider) && (c as { use_in_ask?: boolean }).use_in_ask !== true) ? "Not used yet" : "Ask can read it");
     const row = h(
       "div",
       { class: "src-row-wrap" },
@@ -765,10 +761,6 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
 export function connectorSection(id: ConnectorSection, opts: { connected: string | null; go: (section: ConnectorSection | "api-keys") => void }): { el: HTMLElement; destroy: () => void } {
   if (id === "sources") return sourcesSection(opts);
   if (isSampleMode()) return { el: sectionShell(id, h("div", { class: "settings__body" }, sampleNotice(id))), destroy: () => undefined };
-  if (id === "voice") {
-    const detail = voiceDetail({ changed: () => undefined });
-    return { el: sectionShell(id, h("div", { class: "settings__body settings__voice" }, detail.el)), destroy: detail.destroy };
-  }
   const manageKeys = () => opts.go("api-keys");
   const page = iphoneSection(shortcutPanel({ manageKeys }), () => healthShortcutPanel({ manageKeys }), () => habitShortcutPanel({ manageKeys }), () => savedShortcutPanel({ manageKeys }));
   return { el: sectionShell(id, h("div", { class: "settings__body" }, page.el), { lede: page.lede }), destroy: () => undefined };

@@ -7,6 +7,8 @@
  * Pure.
  */
 
+import { PARTS_LOCALE } from "./dates";
+
 export const HOURS = 24;
 
 /** 24 whole counts with at least one play, or undefined for anything else. */
@@ -72,7 +74,7 @@ export function playHour(p: string | number | Date | null | undefined, tz?: stri
   if (typeof p === "string" && /^\d{1,2}:\d{2}/.test(p.trim())) return hourOf(p);
   const t = p instanceof Date ? p.getTime() : typeof p === "number" ? p : Date.parse(p);
   if (!Number.isFinite(t)) return undefined;
-  const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: tz ?? "UTC" }).format(new Date(t));
+  const hour = new Intl.DateTimeFormat(PARTS_LOCALE, { hour: "2-digit", hourCycle: "h23", timeZone: tz ?? "UTC" }).format(new Date(t));
   const h = Number(hour);
   return h >= 0 && h < HOURS ? h : undefined;
 }

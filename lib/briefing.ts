@@ -12,6 +12,7 @@ import { formatAthenaLink, type LinkKind } from "./links";
 import { bookingLine, deliveriesComingUp, deliveryLine, travelComingUp, type BookingLike, type PurchaseLike, type TripLike } from "./trip-text";
 import { lineLine, trainBriefingLine, type LineStatus, type TrainStatus } from "./live-travel-text";
 import { flightBriefingLine, type FlightStatus } from "./flight-text";
+import { dateFormat } from "./region";
 
 /** A to-do or something you're waiting on (lib/memory.ts Commitment, trimmed). */
 export interface BriefingLoop {
@@ -122,11 +123,11 @@ export const BRIEFING_AT = { hour: 7, minute: 30 };
 /** Timed events are pushed this long before they start. */
 export const TIMED_LEAD_MINUTES = 30;
 
-const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const LONG_DATE = () => dateFormat({ weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 function longDate(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
-  return LONG_DATE.format(new Date(Date.UTC(y, m - 1, d, 12)));
+  return LONG_DATE().format(new Date(Date.UTC(y, m - 1, d, 12)));
 }
 
 function whenText(days: number): string {
@@ -195,10 +196,10 @@ function comingUpLines<O extends { occurs_on: string; event: BriefingEvent }>(it
   return lines.length <= 12 ? lines : [...lines.slice(0, 11), `- …and more this week`];
 }
 
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const SHORT_DAY = () => dateFormat({ weekday: "long", timeZone: "UTC" });
 function shortDay(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
-  return SHORT_DAY.format(new Date(Date.UTC(y, m - 1, d, 12)));
+  return SHORT_DAY().format(new Date(Date.UTC(y, m - 1, d, 12)));
 }
 
 /**

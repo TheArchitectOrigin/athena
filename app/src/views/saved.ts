@@ -44,6 +44,7 @@ import { kindMark, trackerHref, trackingFor, trackingPanel, untilGone } from "..
 import { openTrackSheet } from "../components/track-sheet";
 import { getTracker, listTrackers, onTrackersChange, stopTracking, updateTracker, type TrackerView } from "../db/trackers";
 import { checkedLine, readTracker, trackerGlance, trackerGlanceParts } from "../lib/tracker-words";
+import { locale as ownerLocale } from "../../../lib/region";
 
 type Go = (view: ViewId, opts?: { noteId?: string | null }) => void;
 
@@ -77,7 +78,7 @@ function bucketOf(day: string, today: string): string {
   if (diff < 7) return "Earlier this week";
   if (day.slice(0, 7) === today.slice(0, 7)) return "Earlier this month";
   const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  return new Intl.DateTimeFormat("en-GB", { month: "long", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" }).format(Date.parse(`${day}T12:00:00Z`));
+  return new Intl.DateTimeFormat(ownerLocale(), { month: "long", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" }).format(Date.parse(`${day}T12:00:00Z`));
 }
 
 /** A site's mark: its first letter on a tint of its own. */
@@ -534,13 +535,13 @@ function renderItem(id: string, ctx: { go: Go; isDesktop: () => boolean }): { el
     actions.append(h("span", { class: "sv-actions__spacer" }), archive, del);
     const doPanel = savedActionsPanel(item, (next) => alive && paint({ ...item, ...next, readable: item.readable }));
 
-    const savedLine = h("p", { class: "sv-saved-on" }, `Saved ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(Date.parse(item.saved_at))}`, " · ");
+    const savedLine = h("p", { class: "sv-saved-on" }, `Saved ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long" }).format(Date.parse(item.saved_at))}`, " · ");
     const dayLink = h("a", { href: `#/days/${item.saved_on}` }, "Open the day");
     savedLine.append(dayLink);
 
     let main: HTMLElement;
     if (item.kind === "link") {
-      const byline = [item.author, item.published_at ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${item.published_at}T12:00:00Z`)) : null, readingTime(item.words)].filter(Boolean).join(" · ");
+      const byline = [item.author, item.published_at ? new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${item.published_at}T12:00:00Z`)) : null, readingTime(item.words)].filter(Boolean).join(" · ");
       const text = item.readable ? h("div", { class: "sv-reader__text" }, ...readableNodes(item.readable)) : h("div", { class: "sv-reader__none" }, h("p", {}, item.excerpt ?? "No article text on this page."), h("p", { class: "sv-reader__none-sub" }, item.fetch_status === "failed" ? "Athena couldn't read the page when you saved it. Try Read again, or open the original." : item.thing && !["article", "video"].includes(item.thing) ? "Athena kept the page's summary." : "It looks like a video or a post, so Athena kept the preview."));
       main = h(
         "article",
@@ -641,7 +642,7 @@ function renderTracker(id: string, ctx: { go: Go }): { el: HTMLElement; destroy:
       showToast("Renamed", { icon: "check" });
     });
     // Who checks it is said on its block (components/tracking.ts), with a way to change it.
-    const started = `Started ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(Date.parse(view.created_at))}`;
+    const started = `Started ${new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long" }).format(Date.parse(view.created_at))}`;
     const actions = h("div", { class: "sv-actions" });
     if (page) actions.append(h("a", { class: "btn btn--primary btn--sm", href: page, target: "_blank", rel: "noopener noreferrer" }, "Open page", icons.external()));
     const askAbout = h("button", { class: "btn btn--soft btn--sm", type: "button" }, icons.chat(), "Ask about this");

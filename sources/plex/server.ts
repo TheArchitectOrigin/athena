@@ -1,0 +1,11 @@
+// Plex's adapter (./adapter.ts).
+// Plays and Watch & read titles come from the same streams: the hourly check and the history load (lib/capabilities/plays.server.ts).
+import { defineServer } from "../../netlify/lib/sources";
+import { plexAdapter } from "./adapter";
+import { plexRecent } from "./recent";
+import { plexBackfill } from "./backfill";
+import manifest from "./manifest";
+
+const streams = { recent: plexRecent, backfill: plexBackfill };
+
+export default defineServer(manifest, { adapter: plexAdapter, capabilities: { plays: streams, library: streams } });

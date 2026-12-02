@@ -22,8 +22,10 @@ import { pictureModelFor } from "../db/ask-pictures";
 import { notesSnapshot } from "../db/data";
 import { DEFAULT_MODELS, sameRef, type ModelRef } from "../../../lib/model-types";
 import { fellBackLine, modelLabel } from "../../../lib/model-label";
+import { SAMPLE_GEMINI } from "../db/sample-models";
 import type { AskFile } from "../types";
 import "../styles/ask-picture.css";
+import { locale as ownerLocale } from "../../../lib/region";
 
 /** A picture in a reply (lib/images.ts MadePicture), and where the owner has put it since. */
 export interface ShownPicture {
@@ -276,7 +278,7 @@ function relative(iso: string): string {
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short" }).format(new Date(iso));
 }
 
 // ---------- Which model answered ----------
@@ -305,7 +307,7 @@ export function modelLine(reply: ModelNote | null | undefined): HTMLElement | nu
  * follows the sample's AI models settings (db/sample-models.ts): Settings, AI models, Pictures.
  * Staging for screenshots, like ask-sample-faults.ts:
  *
- *   sessionStorage.setItem("athena.ask.sampleFellBack", "gemini")    // the next reply fell back from Gemini to Claude
+ *   sessionStorage.setItem("athena.ask.sampleFellBack", "1")    // the next reply fell back from Gemini to Claude
  */
 const PICTURE_WORDS = /\b(draw|paint|sketch|illustrat\w*|picture|image|drawing|painting)\b/i;
 const CHANGE_WORDS = /\b(make it|change it|turn it|now make|same (?:one|picture)|instead|at night|night ?time|darker|brighter|add (?:a|some|the))\b/i;
@@ -321,7 +323,7 @@ export function takeSampleFellBack(): ModelNote | null {
     const from = sessionStorage.getItem("athena.ask.sampleFellBack");
     if (!from) return null;
     sessionStorage.removeItem("athena.ask.sampleFellBack");
-    return { model: DEFAULT_MODELS.think, fell_back: true, tried: { provider: "gemini", model: "gemini-3.5-flash" } };
+    return { model: DEFAULT_MODELS.think, fell_back: true, tried: SAMPLE_GEMINI };
   } catch {
     return null;
   }

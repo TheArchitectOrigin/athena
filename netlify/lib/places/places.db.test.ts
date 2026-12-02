@@ -27,7 +27,8 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
   const { qRaw, getNote } = await import("../../../lib/db");
   const C = await import("../../../lib/connectors");
   const P = await import("../../../lib/places-visits");
-  const { parseTimeline, groupVisitsByDay } = await import("../../../lib/places-timeline");
+  const { groupVisitsByDay } = await import("../../../lib/places-timeline");
+  const { parseTimeline } = await import("../../../sources/google-timeline/parse");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
 
   for (const t of ["collected_items", "collection_runs", "collections", "connectors", "place_geo", "location_cache", "location_todo"]) await qRaw(`DELETE FROM ${t}`);
@@ -95,7 +96,7 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.equal(r.json.tz, "Europe/London");
 
     // ---- the Timeline import, as the browser sends it ----
-    const parsed = parseTimeline(readFileSync(new URL("../../../lib/fixtures/timeline-android.json", import.meta.url), "utf8"));
+    const parsed = parseTimeline(readFileSync(new URL("../../../sources/google-timeline/fixtures/timeline-android.json", import.meta.url), "utf8"));
     const days = groupVisitsByDay(parsed.visits, "Europe/London");
     assert.equal((await call("POST", "/places/timeline", { days: [{ date: DAY, visits: [{ ...days[0].visits[0], address: "1 Example Road" }] }] })).status, 400, "only visit fields");
     r = await call("POST", "/places/timeline", { days });
@@ -133,7 +134,8 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.ok(seen.swarm.some((u) => u.pathname === "/v2/users/self/checkins"));
     assert.ok(seen.nominatim.length >= 1, "the run named what was waiting");
     for (const u of seen.nominatim) assert.deepEqual([...u.searchParams.keys()].sort(), ["accept-language", "addressdetails", "format", "lat", "lon", "zoom"]);
-    assert.ok(seen.agent.every((a) => a === P.NOMINATIM_AGENT && !/@|jordan/i.test(a)));
+    const { NOMINATIM_AGENT } = await import("../../../sources/nominatim/api");
+    assert.ok(seen.agent.every((a) => a === NOMINATIM_AGENT && !/@|jordan/i.test(a)));
 
     // One Day: lunch is one visit named by Swarm, the heath by the map, the weather for where most of the day was. No note.
     const { getDay } = await import("../../../lib/days");
@@ -154,10 +156,10 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
 
     // ---- a Life log run writes the day's entries: the places stay where they are ----
     const writer = new AthenaWriter(collection, "00000000-0000-0000-0000-000000000000", { notes_created: 0, notes_updated: 0, restored: 0, metrics: 0 } as never, new Date(), "Europe/London");
-    await writer.run("athena_day_entry", { date: DAY, entries: [{ kind: "watched", source: "trakt", external_id: "h-1", title: "Severance", subtitle: "S2E1" }] });
+    await writer.run("athena_day_entry", { date: DAY, entries: [{ kind: "watched", source: "trakt", external_id: "h-1", title: "Clean Desk", subtitle: "S2E1" }] });
     day = await dayOf();
     assert.deepEqual([day.places_line, day.weather], LINES);
-    assert.deepEqual(day.entries.filter((e) => e.source !== "places").map((e) => e.title), ["Severance"]);
+    assert.deepEqual(day.entries.filter((e) => e.source !== "places").map((e) => e.title), ["Clean Desk"]);
     assert.deepEqual(day.entries.filter((e) => e.source === "places").map((e) => e.title), ["Home", "Work", "Dishoom", "Hampstead Heath"], "the stops as entries");
 
     // ---- the Place page's line ----

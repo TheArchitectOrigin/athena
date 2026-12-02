@@ -11,7 +11,7 @@
  * ("[London Overground]") are dropped from the stations. Charges, credit and
  * balance are never read: money lives elsewhere.
  */
-import { parseCsv } from "./netflix-csv";
+import { parseCsv } from "./csv";
 import { ImportFileError, isoDay } from "./loop-csv";
 import { clock } from "./daylio-csv";
 

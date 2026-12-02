@@ -49,7 +49,7 @@ import { ownerWroteNote } from "../../../lib/links";
 import { loadLinkChoices, saveLinkChoice } from "../db/link-choices";
 import type { Connection, EntityKind, EntityRef, Note, NotePatch, NoteType } from "../types";
 import type { NoteEditorHandle } from "../editor/editor";
-import { noteDocuments } from "./note-documents";
+import { noteDocuments, sendMenu } from "./note-documents";
 import { downloadIcons, noteDownload } from "./note-download";
 import { openTemplateEditor, openTemplatePicker } from "./templates";
 import { onTagColours, tagHueStyle } from "../db/tag-colours";
@@ -333,8 +333,7 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
     // What it held before each change. Needs the server, so not in sample data or on a locked note.
     isSampleMode() || locked ? "" : menuItem("clock", "Earlier versions", versions),
     h("div", { class: "menu__sep" }),
-    menuItem("external", "Send to Google Docs", () => void docs.send("google-docs")),
-    menuItem("external", "Send to Notion", () => void docs.send("notion")),
+    ...sendMenu().map((s) => menuItem("external", s.label, () => void docs.send(s.provider))),
     // As a file, or on paper (components/note-download.ts). Not for a note this copy can't read.
     locked ? "" : menuItem(downloadIcons.download, "Download as Markdown", () => void files.download("md")),
     locked ? "" : menuItem(downloadIcons.download, "Download as Word", () => void files.download("docx")),

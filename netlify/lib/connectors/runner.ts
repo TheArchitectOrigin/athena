@@ -77,34 +77,40 @@ import {
   type ArchivableKind,
   type PageType,
 } from "../../../lib/db";
+import { createHash } from "node:crypto";
+import { signal } from "../../../lib/proactive/signals";
 import { addFact, ASSET_KINDS, findAsset, logInteraction, propose, upsertAsset, upsertCommitment, type AssetKind } from "../../../lib/memory";
 import { emailIdOf, mailFrom, type SuggestionEmail } from "../../../lib/suggestion-similar";
-import { MAIL_PROVIDERS } from "../../../lib/suggestion-ignore";
+import { isMailSource } from "../../../lib/capabilities/mail";
+import { isCalendarSource } from "../../../lib/capabilities/calendar";
 import { saveBooking, savePurchase } from "../../../lib/trips";
 import { saveReceipt } from "../../../lib/receipts-save";
 import { RECEIPT_TOOL, receiptInput } from "./receipt-tool";
 import { BOOKING_LABEL, PURCHASE_LABEL, purchaseName, tripLabel } from "../../../lib/trip-text";
 import { collectionSource, presetFor } from "../../../lib/connector-presets";
-import { addDays, isValidDate, zonedParts, zonedToday } from "../../../lib/dates";
+import { addDays, isValidDate, zonedParts, zonedToInstant, zonedToday } from "../../../lib/dates";
 import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../../lib/push";
 import { inQuietHours } from "../../../lib/nudges";
 import { BASE_PROMPT, lifeLogPrompt, RECIPE_PROMPTS } from "./recipes";
 import { metricsFor, writeActivityMetrics } from "./activity-metrics";
 export { WATCH_READ_RULE } from "./recipes";
 import { styleProblems } from "../../../lib/writing-style";
+import { fillRegionWords } from "../../../lib/region";
+import { carrierExamples } from "../../../lib/carriers";
 import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "../../../lib/todo-details";
 import { withoutPlaces } from "../../../lib/places-line";
-import { syncPlaces } from "./swarm-sync";
+import { syncPlaces } from "../../../sources/swarm/sync";
 import { syncMoneyHome } from "./money-sync";
 import { runHome } from "../home/home-run";
 import { homeAccounts } from "../home/home-accounts";
-import { syncPlaylists } from "./playlist-sync";
-import { isSealedSync } from "../../../lib/presets/life";
+import { syncPlaylists } from "../../../sources/spotify/playlists";
+import { isSealedSync } from "../../../lib/capabilities/home";
 import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
+import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
 import { DAY_ENTRY_KINDS, entriesWithoutArt, getDay, readEntry, setEntryArt, setRunLine, writeEntries, type EntryInput } from "../../../lib/days";
 import { runWorkSync } from "./work-sync";
 import { runCalendarSync, withoutCoveredSync } from "./calendar-sync";
-import { activitySources, addRatings, applyTraktRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
+import { activitySources, addRatings, applyRatings, checkedSources, dropRepeats, hourlyAccounts, hourlyChangedSince, hourlyNote, notFromRuns, runPlaysWatches, syncRecent } from "./media-sync";
 import { artStorable, fillDayArt } from "../../../lib/art";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { contactsDirectory, type ContactsDirectory } from "./icloud-people";
@@ -112,9 +118,13 @@ import { lastGoodRun, precheck } from "./precheck";
 import { fromCalendar, syncAnswerOnly, syncRsvp, type CalendarInvite } from "../../../lib/rsvp";
 import { calibrated, guardText } from "../../../lib/jev";
 import { SYNC_KINDS, SYNC_SOURCES, syncWatchRead } from "../../../lib/watch-read-sync";
-import { copyTripItAccounts } from "./tripit-trips";
+import { copyTripItAccounts } from "../../../sources/tripit/trips";
 import { checkBudget, isBudgetUnchecked, recordUsage } from "../../../lib/spend";
 import { errorDetail, stackLines } from "../../../lib/error-detail";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+
+/** Read by Athena's own syncs and sealed, never by Claude: a manifest that says `sealed`, and the banks and the meter. */
+const readByAthena = (provider: string): boolean => SOURCE_MANIFESTS.some((m) => m.id === provider && m.sealed) || isSealedSync(provider);
 
 const MAX_TURNS = 40;
 /** Background functions stop at 15 minutes; leave room to record the run. */
@@ -202,7 +212,7 @@ export interface RunStats {
   /** Trips and purchases from booking and order emails: new ones, and ones a later email changed. */
   bookings_created?: number;
   bookings_updated?: number;
-  /** Of those, copied from TripIt before Claude (tripit-trips.ts): not counted against Claude's booking limit. */
+  /** Of those, copied from TripIt before Claude (sources/tripit/trips.ts): not counted against Claude's booking limit. */
   tripit_bookings?: number;
   purchases_created?: number;
   purchases_updated?: number;
@@ -583,7 +593,13 @@ const TRIP_TOOLS: Anthropic.Tool[] = [
         status: { type: "string", enum: ["ordered", "dispatched", "out_for_delivery", "delivered", "delayed", "returned", "refunded", "cancelled"] },
         status_at: { type: "string", description: "When this happened: the email's time, ISO 8601 with its offset or Z." },
         expected_on: { type: "string", description: "The delivery day it's expected, YYYY-MM-DD, when the email says." },
-        carrier: { type: "string", description: "\"Royal Mail\", \"DPD\", \"UPS\"." },
+        // A getter: the owner's carriers ("Royal Mail", "DPD", "Evri" in the United Kingdom).
+        carrier: {
+          type: "string",
+          get description() {
+            return carrierExamples();
+          },
+        },
         tracking_number: { type: "string" },
         tracking_url: { type: "string", description: "The carrier's tracking link, if there is one." },
         detail: { type: "string", description: "One short line for the timeline, if useful: \"Left with a neighbour\", \"New delivery day Thursday\"." },
@@ -626,7 +642,7 @@ const EMAIL_TOOLS: Anthropic.Tool[] = [
   {
     name: "athena_email_date",
     description:
-      "Save an appointment or a deadline an email sets, that isn't travel: the dentist, a GP or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. " +
+      "Save an appointment or a deadline an email sets, that isn't travel: the dentist, a {{doctor}} or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. " +
       "It goes on Athena's events, so Coming up, the briefing and reminders show it. Saving again for the same thread (and part) updates it: a moved time, a new place; cancelled: true archives it. " +
       "An appointment already on the owner's calendar with the same title and time is joined, not doubled. confidence below 0.8 goes to the Inbox.",
     input_schema: {
@@ -650,16 +666,16 @@ const EMAIL_TOOLS: Anthropic.Tool[] = [
   {
     name: "athena_renewal",
     description:
-      "Record that something renews or expires, from a renewal or expiry notice: insurance, MOT, car tax, a passport, a licence, a warranty, a domain, a subscription. " +
+      "Record that something renews or expires, from a renewal or expiry notice: insurance, {{inspection}}, {{vehicleTax}}, a passport, a licence, a warranty, a domain, a subscription. " +
       "It goes in Life admin, and Athena reminds the owner before the date (30, 7 and 0 days by default). The same thing again (by name, or the only one of its kind with that provider) moves its date on instead of adding another. " +
       "Never a policy, licence, passport or account number, and never a price. Returns created / updated / unchanged, or skipped when the owner archived it. Only for a clear date: below 0.8 confidence nothing is saved.",
     input_schema: {
       type: "object",
       properties: {
         external_id: { type: "string", description: "The email thread id it came from." },
-        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"MOT\", \"Netflix\", \"athena.dev domain\"." },
+        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"{{Inspection}}\", \"Netflix\", \"example.com domain\"." },
         kind: { type: "string", enum: [...ASSET_KINDS] },
-        provider: { type: "string", description: "Who it's with: \"Direct Line\", \"DVLA\", \"Namecheap\"." },
+        provider: { type: "string", description: "Who it's with: \"{{insurer}}\", \"{{vehicleAgency}}\", \"Namecheap\"." },
         renews_on: { type: "string", description: "The renewal or expiry date, YYYY-MM-DD." },
         quote: { type: "string", description: "The line that gives the date, e.g. \"Your policy renews on 3 January 2027\"." },
         confidence: { type: "number", minimum: 0, maximum: 1 },
@@ -686,6 +702,11 @@ const EMAIL_TOOLS: Anthropic.Tool[] = [
     },
   },
 ];
+
+/** EMAIL_TOOLS with the owner's region's examples filled in ("MOT", "DVLA" in the United Kingdom). */
+export function emailTools(): Anthropic.Tool[] {
+  return JSON.parse(fillRegionWords(JSON.stringify(EMAIL_TOOLS))) as Anthropic.Tool[];
+}
 
 const MAX_WATCH_READ_PER_RUN = 300;
 
@@ -716,7 +737,7 @@ const WATCH_READ_TOOL: Anthropic.Tool = {
 };
 
 
-/** Health figures: only from a health account (Strava, Oura, Withings, Whoop, Polar), and only through this tool (lib/health.ts). */
+/** Health figures: only from a health account (a source that provides `health`) or the Shortcut, and only through this tool (lib/health.ts). */
 const HEALTH_DAY_TOOL: Anthropic.Tool = {
   name: "athena_health_day",
   description:
@@ -725,7 +746,7 @@ const HEALTH_DAY_TOOL: Anthropic.Tool = {
     type: "object",
     properties: {
       date: { type: "string", description: "The day, YYYY-MM-DD in the owner's time zone." },
-      source: { type: "string", enum: ["apple_health", "strava", "oura", "withings", "whoop", "polar"], description: "The account the figures come from." },
+      source: { type: "string", enum: [...HEALTH_DAY_SOURCES], description: "The account the figures come from." },
       sleep_minutes: { type: "number", description: "Minutes asleep the night that ended this morning." },
       sleep_stages: {
         type: "object",
@@ -1030,7 +1051,7 @@ export class AthenaWriter {
 
   /** Read what a calendar tool returned (list_events, search_events, get_event) for each event's account, calendar and answer. */
   noteCalendarResult(connector: { id: string; provider: string }, args: Record<string, unknown>, text: string): void {
-    if (connector.provider !== "google-calendar" && connector.provider !== "outlook-calendar" && connector.provider !== "icloud-calendar") return;
+    if (!isCalendarSource(connector.provider)) return;
     let out: unknown;
     try {
       out = JSON.parse(text);
@@ -1056,7 +1077,7 @@ export class AthenaWriter {
   private readonly mail = new Map<string, SuggestionEmail>();
 
   noteMailResult(connector: { id: string; provider: string }, text: string): void {
-    if (!MAIL_PROVIDERS.has(connector.provider)) return;
+    if (!isMailSource(connector.provider)) return;
     for (const [id, m] of mailFrom(text)) {
       const had = this.mail.get(id);
       if (!had || (!had.subject && m.subject)) this.mail.set(id, { ...m, connector_id: connector.id });
@@ -1071,7 +1092,7 @@ export class AthenaWriter {
     private readonly tz: string,
   ) {}
 
-  /** The providers of this run's accounts ("linear", "gmail"): a Team event's connector (lib/team-events.ts). */
+  /** The providers of this run's accounts: a Team event's connector (lib/team-events.ts). */
   providers: string[] = [];
 
   /**
@@ -1121,7 +1142,7 @@ export class AthenaWriter {
       // Work activity writes notes only: its counts come from the work sync (work-sync.ts), with no Claude.
       ...(this.collection.recipe === "work-activity" ? ATHENA_TOOLS.filter((t) => t.name !== "athena_metric") : ATHENA_TOOLS),
       ...(this.collection.lookahead_days > 0 ? [SAVE_EVENT_TOOL] : []),
-      ...(this.readsEmail ? [...TRIP_TOOLS, RECEIPT_TOOL, ...EMAIL_TOOLS] : []),
+      ...(this.readsEmail ? [...TRIP_TOOLS, RECEIPT_TOOL, ...emailTools()] : []),
       ...(this.healthSources.length ? [HEALTH_DAY_TOOL] : []),
       ...(this.keepsWatchRead ? [WATCH_READ_TOOL, ...DAY_TOOLS] : []),
     ];
@@ -1935,15 +1956,26 @@ async function notifyNeedsSignIn(connectorIds: Array<{ id: string; name: string 
   }
 }
 
-/** A security or account alert from email, pushed once (not in quiet hours: the to-do is waiting either way). Never throws. */
+/**
+ * A security or account alert from email: a signal under cap:mail:account_alert (lib/proactive/signals.ts), once
+ * per email. The gate holds it for quiet hours and sends it after; the day's limit and "Fewer like this" don't
+ * apply. Its key is a hash of the email's reference, never the reference. Never throws.
+ */
 async function alertPush(ref: string, title: string, tz: string): Promise<void> {
   try {
-    if (!(await pushConfigured())) return;
-    if (inQuietHours(new Date(), tz, (await loadNotificationPrefs()).quiet)) return;
     if (!(await claimReminder(`email-alert:${ref}`))) return;
-    await sendToAll({ title: "Account alert", body: title, url: "/#/loops", tag: `email-alert-${ref.slice(-40)}` });
+    const now = new Date();
+    await signal({
+      rule: "cap:mail:account_alert",
+      key: `alert:${createHash("sha256").update(ref).digest("base64url").slice(0, 22)}`,
+      title: "Account alert",
+      body: title,
+      why: ["An email about one of your accounts looked like a sign-in or security alert.", "It's on your to-do list too, so you can check it and tick it off."],
+      url: "/#/loops",
+      expires_at: zonedToInstant(addDays(zonedToday(now, tz), 2), "00:00", tz).toISOString(),
+    });
   } catch {
-    // The to-do is saved; a push that fails is only a missed nudge.
+    // The to-do is saved; a signal that fails is only a missed nudge.
   }
 }
 
@@ -2085,8 +2117,8 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
         continue;
       }
       opened.push(open);
-      // Swarm, banks and the meter are read by Athena's own syncs below, never by Claude: where you've been, what you spent and when you're home stay sealed (swarm-sync.ts, money-sync.ts).
-      if (open.connector.provider === "swarm" || isSealedSync(open.connector.provider)) {
+      // Swarm, banks and the meter are read by Athena's own syncs below, never by Claude: where you've been, what you spent and when you're home stay sealed (sources/swarm/sync.ts, money-sync.ts).
+      if (readByAthena(open.connector.provider)) {
         await markConnectorUsed(id);
         continue;
       }
@@ -2094,9 +2126,9 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
       while (usedPrefixes.has(prefix)) prefix = `${prefix}_${usedPrefixes.size + 1}`;
       usedPrefixes.add(prefix);
       const recent = hourly.get(id);
-      // A week back for Last.fm and ListenBrainz, for scrobbles that arrived late; Trakt's ratings go on the day's entries.
+      // A week back, for plays that arrived late; an account's ratings go on the day's entries.
       if (recent) await syncRecent(id, { budgetMs: 60_000, source: recent.collection, mates: recent.mates, clock: () => now.getTime(), lookbackMs: 7 * 86_400_000, lifeLogSource: collection.source }).catch((error) => console.error("Athena collect: the last hourly check failed", error instanceof Error ? error.message : "unknown error"));
-      if (recent && open.connector.provider === "trakt") await applyTraktRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
+      if (recent?.ratingsSince) await applyRatings(id, now.getTime() - 7 * 86_400_000, tz).catch(() => undefined);
       step = `listing ${open.connector.name}'s tools`;
       const listed = (await listAllowedTools(open)).filter((t) => !recent?.tools.includes(t.name));
       allowed.set(open, new Set(listed.map((t) => t.name)));
@@ -2122,7 +2154,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     if (opened.length === 0) throw new RunStop(blockedRunError(blocked));
     // Swarm check-ins, then names and weather for waiting days (lib/places-visits.ts).
     const placesNote = collection.recipe === "life-log" ? [await syncPlaces(opened, { now, tz, lifeLogSource: collection.source }).catch(() => ""), await syncMoneyHome(opened, { now, tz }).catch(() => ""), await syncPlaylists(opened, { now }).catch(() => "")].filter(Boolean).join(" ") : "";
-    if (sourceTools.size === 0 && opened.every((o) => o.connector.provider === "swarm" || isSealedSync(o.connector.provider))) {
+    if (sourceTools.size === 0 && opened.every((o) => readByAthena(o.connector.provider))) {
       await finishRun(runId, { status: "succeeded", summary: placesNote || "Nothing new.", stats: final() });
       return;
     }
@@ -2131,13 +2163,13 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     // Accounts checked hourly need no tools: their plays are in Days, and the run still writes the day's line.
     if (sourceTools.size === 0 && !hourly.size && !activity.length) throw new RunStop("None of the accounts has any allowed tools. Choose what Athena can read in Settings → Sources.");
 
-    // ---- before Claude: TripIt's trips go straight into Trips (tripit-trips.ts) ----
+    // ---- before Claude: TripIt's trips go straight into Trips (sources/tripit/trips.ts) ----
     step = "copying TripIt trips";
     const tripitLine = await copyTripItAccounts(opened, allowed, collection.source, stats, now);
 
     // ---- before Claude: anything new? which emails matter? (precheck.ts, Jev) ----
     step = "checking for anything new";
-    const check = await precheck({ collection, run, opened: opened.filter((o) => o.connector.provider !== "swarm" && !isSealedSync(o.connector.provider)), allowed, unreachable: skipped.length, tz });
+    const check = await precheck({ collection, run, opened: opened.filter((o) => !readByAthena(o.connector.provider)), allowed, unreachable: skipped.length, tz });
     stats.triaged_out = check.triagedOut;
     const hourlySources = [...new Set([...[...hourly.values()].map((r) => r.source), ...activity.map((a) => a.source)])];
     // New plays from the hourly check still want the day's line.
@@ -2358,7 +2390,7 @@ export async function collectOneItem(
   const open = await (opts.open ?? openConnector)(item.connectorId);
   try {
     const connector = open.connector;
-    if (connector.provider === "swarm" || isSealedSync(connector.provider)) throw new Error(`${connector.name} is read by Athena itself, not saved from Ask.`);
+    if (readByAthena(connector.provider)) throw new Error(`${connector.name} is read by Athena itself, not saved from Ask.`);
     const collection = await collectionForItem(connector, opts.collections);
     const tz = await getOwnerTimeZone();
     const stats = { turns: 0, tool_calls: 0, source_calls: 0, notes_created: 0, notes_updated: 0, skipped_dismissed: 0, archived: 0, restored: 0, events_created: 0, events_updated: 0,

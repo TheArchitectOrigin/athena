@@ -7,7 +7,7 @@
 import "../styles/scheduling.css";
 import { h } from "../lib/dom";
 import { showToast } from "./toast";
-import { DEFAULT_HOURS, fetchFocusTime, fetchWorkingHours, saveFocusTime, saveWorkingHours, type WorkingHours } from "../db/scheduling";
+import { defaultHours, fetchFocusTime, fetchWorkingHours, saveFocusTime, saveWorkingHours, type WorkingHours } from "../db/scheduling";
 
 const DAYS: Array<[number, string, string]> = [
   [1, "M", "Monday"],
@@ -21,7 +21,7 @@ const DAYS: Array<[number, string, string]> = [
 const BUFFERS = [0, 5, 10, 15, 30];
 
 export function workingHoursSettings(): HTMLElement {
-  let hours: WorkingHours = { ...DEFAULT_HOURS };
+  let hours: WorkingHours = defaultHours();
   const dayButtons = DAYS.map(([n, short, long]) => {
     const b = h("button", { class: "hours__day", type: "button", "aria-pressed": "false", "aria-label": long, "data-day": String(n) }, short);
     b.addEventListener("click", () => {

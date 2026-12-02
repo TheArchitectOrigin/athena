@@ -1,8 +1,8 @@
 /**
  * An Amazon data export (Account → Data and privacy → Request your data):
  * a zip of folders of CSVs, sometimes with more zips inside. Pure, so the
- * app (components/amazon-import.ts) and the tests share it, like
- * lib/youtube-takeout.ts.
+ * app (sources/amazon/sheet.ts) and the tests share it, like
+ * sources/youtube/takeout.ts.
  *
  * Files are found by their columns, never their paths: Amazon names them
  * differently by account, country and year (Retail.OrderHistory.1.csv,
@@ -25,14 +25,14 @@
  *
  * Addresses, payment methods, gift messages and tracking numbers are never
  * read. Prices are read so the server can seal them with finance
- * (netlify/lib/days/amazon-import.ts); they never go on a purchase.
+ * (sources/amazon/orders.ts); they never go on a purchase.
  *
  * Big exports: the zip is read entry by entry (only each CSV's head until
  * it's known to be wanted), and `parseAmazonExport` takes a `pause` it
  * awaits every few thousand rows, so the app can yield to the page.
  */
 import { zonedParts, isValidDate } from "./dates";
-import { parseCsv, readDate, type DateOrder } from "./netflix-csv";
+import { parseCsv, readDate, type DateOrder } from "./csv";
 
 // ---------- Shapes ----------
 
@@ -768,7 +768,8 @@ export async function parseAmazonExport(files: Array<{ name: string; text: strin
         const ep = tidy(cell(r, episode), 200);
         const se = cell(r, season) ? (/^\d+$/.test(cell(r, season)) ? `Season ${cell(r, season)}` : tidy(cell(r, season), 40)) : split.season;
         const show = !!(ep || se);
-        const subtitle = [se, ep].filter(Boolean).join(" · ") || undefined;
+        // " - ", as Days stores it: " · " is Days' own separator (the server's check would change it anyway).
+        const subtitle = [se, ep].filter(Boolean).join(" - ") || undefined;
         const a = cell(r, asin).toUpperCase();
         const key = a || nameKey(`${split.title} ${se ?? ""} ${ep}`);
         addMedia(day, { source: "prime_video", key, title: split.title, ...(subtitle ? { subtitle } : {}), ...(Number.isFinite(seconds) && seconds > 0 ? { minutes: seconds / 60 } : {}), ...(show ? { show: true } : {}) });

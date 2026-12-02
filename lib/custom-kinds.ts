@@ -51,6 +51,7 @@ import {
   type FieldValue,
 } from "./custom-field-rules";
 import { KIND_WORD } from "./custom-kind-words";
+import { locale as ownerLocale } from "./region";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -434,7 +435,7 @@ async function writeValues(recordId: string, values: Array<{ field: CustomField;
 function cleanBody(raw: unknown): string | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "string") throw new AthenaInputError("The body should be text (Markdown)");
-  if (raw.length > KIND_LIMITS.body) throw new AthenaInputError(`Keep it under ${KIND_LIMITS.body.toLocaleString("en-GB")} characters`);
+  if (raw.length > KIND_LIMITS.body) throw new AthenaInputError(`Keep it under ${KIND_LIMITS.body.toLocaleString(ownerLocale())} characters`);
   return raw;
 }
 

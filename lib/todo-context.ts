@@ -20,6 +20,9 @@
  * Anything else stays blank.
  */
 
+import { regionPack } from "./region";
+import type { RegionPack } from "../regions/index";
+
 export type ContextKind = "area" | "where";
 export const CONTEXT_KINDS: readonly ContextKind[] = ["area", "where"];
 
@@ -134,14 +137,27 @@ export function accountOf(source: string | null | undefined, label?: string | nu
 
 // ---------- words ----------
 
-/** Words that clearly put a to-do in a starter area. Kept short on purpose: when in doubt, leave it blank. */
-const AREA_WORDS: Record<string, RegExp> = {
-  health: /\b(dentist|doctors?|gp|nurse|prescriptions?|pharmacy|chemist|physio|physiotherapist|hospital|clinic|vaccin\w*|jab|blood test|optician|eye test|therap(y|ist)|medication|check ?up|dermatologist|surgery appointment)\b/,
-  money: /\b(tax|tax return|self assessment|hmrc|bank|mortgage|pension|isa|insurance|refund|budget|savings|direct debit|credit card|loan|bills?|pay (the|my|back)|payslip|accountant)\b/,
+/** Words that clearly put a to-do in a starter area. Kept short on purpose: when in doubt, leave it blank. The region pack adds its own (GP, HMRC). */
+const AREA_CORE = {
+  health: ["dentist", "doctors?", "nurse", "prescriptions?", "pharmacy", "physio", "physiotherapist", "hospital", "clinic", "vaccin\\w*", "blood test", "optician", "eye test", "therap(y|ist)", "medication", "check ?up", "dermatologist"],
+  money: ["tax", "tax return", "bank", "mortgage", "pension", "insurance", "refund", "budget", "savings", "direct debit", "credit card", "loan", "bills?", "pay (the|my|back)", "accountant"],
+};
+const AREA_FIXED: Record<string, RegExp> = {
   family: /\b(mum|mom|dad|kids?|school|nursery|grandma|grandad|grandpa|granny|nan|sister|brother|son|daughter|wife|husband|family|babysitter|parents evening|in laws)\b/,
   home: /\b(boiler|plumber|electrician|landlord|bins?|laundry|hoover|vacuum|dishwasher|fridge|garden|lawn|gutters?|fix the (tap|door|shelf|light)|tidy the|clean the (house|flat|kitchen|bathroom))\b/,
   work: /\b(deck|slides|standup|stand up|sprint|pull request|pr|code review|roadmap|okrs?|q[1-4]|client|stakeholders?|deploy|release notes|offsite|all hands|retro|jira|linear)\b/,
 };
+const areaCache = new Map<RegionPack, Record<string, RegExp>>();
+function areaWords(): Record<string, RegExp> {
+  const pack = regionPack();
+  let words = areaCache.get(pack);
+  if (!words) {
+    const re = (list: string[]) => new RegExp(`\\b(${list.join("|")})\\b`);
+    words = { health: re([...AREA_CORE.health, ...pack.todoWords.health]), money: re([...AREA_CORE.money, ...pack.todoWords.money]), ...AREA_FIXED };
+    areaCache.set(pack, words);
+  }
+  return words;
+}
 
 /** Where or how, from how the to-do starts or what it names. */
 const WHERE_WORDS: Record<string, RegExp> = {
@@ -173,7 +189,7 @@ export type ContextReason = "correction" | "source" | "words" | "account" | "mod
 export interface ContextSignals {
   title: string;
   notes?: string | null;
-  /** The item's source ("email-digest-work", "slack", "assistant"). */
+  /** The item's source ("email-digest-work", "assistant", or a provider id). */
   source?: string | null;
   /** The collection's label ("Work", "Personal"), when the writer knows it. */
   label?: string | null;
@@ -220,7 +236,7 @@ export function chooseContext(s: ContextSignals, contexts: readonly TodoContext[
   const account = accountOf(s.source, s.label);
   const workArea = account === "work" ? byKey("work", contexts, "area") : null;
   const personalArea = account === "personal" ? byKey("personal", contexts, "area") : null;
-  const area = pick("area", s, contexts, AREA_WORDS, workArea, personalArea);
+  const area = pick("area", s, contexts, areaWords(), workArea, personalArea);
   const where = pick("where", s, contexts, WHERE_WORDS, null, null);
   const why: ContextChoice["why"] = {};
   if (area.why) why.area = area.why;

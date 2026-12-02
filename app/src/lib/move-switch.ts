@@ -6,7 +6,7 @@
  * server asks for at sign-in (oauthScope), so turning it on signs in again
  * unless answering invites already has it. iCloud needs no sign-in.
  */
-import { canRsvp, MOVE_MARKER } from "../../../lib/connector-presets";
+import { calendarWriteScope, canRsvp, MOVE_MARKER } from "../../../lib/capabilities/calendar";
 import { updateConnector } from "../db/api";
 import type { Connector } from "../types";
 
@@ -16,5 +16,6 @@ export async function setMoving(c: Pick<Connector, "id" | "provider" | "scope">,
   if (on) scopes.add(MOVE_MARKER);
   else scopes.delete(MOVE_MARKER);
   await updateConnector(c.id, { scope: [...scopes].join(" ") });
-  return on && c.provider !== "icloud-calendar" && !canRsvp(c);
+  // A calendar with a write permission (Google, Outlook) grants it at sign-in, unless answering invites already has it.
+  return on && !!calendarWriteScope(c.provider) && !canRsvp(c);
 }

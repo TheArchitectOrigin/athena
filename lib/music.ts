@@ -5,17 +5,19 @@
  * An entry is one album (or artist, or track) on one day: title = the album
  * (the artist when the tracks came from many albums; a track for Apple
  * Music's download), subtitle and group = the artist, count = plays that
- * day. Plays are count, else 1. Podcasts (Overcast) and audiobooks
- * (Audible) are listened entries too, and are left out.
+ * day. Plays are count, else 1. Podcasts (PlaysMeta.podcasts) and
+ * audiobooks (Audible) are listened entries too, and are left out.
  *
  * Pure: lib/music-data.ts reads the rows on the server, db/sample-music.ts
  * makes them up in sample mode, and both hand them to buildMusic.
  */
 import type { DayArt } from "./day-types";
 import { addPlays, mixOf, type GenreMix } from "./genre-mix";
+import { locale as ownerLocale } from "./region";
+import { PODCAST_SOURCES } from "./capabilities/plays-registry";
 
 /** Listened sources that aren't music. */
-export const NOT_MUSIC = ["overcast", "audible"] as const;
+export const NOT_MUSIC: readonly string[] = [...PODCAST_SOURCES, "audible"];
 
 /** One listened entry, opened. title and art are null for rows before the period (only the artist is needed there). */
 export interface MusicRow {
@@ -291,7 +293,7 @@ export function bucketLabel(unit: MusicTimeline["unit"], from: string, long = fa
   return from.slice(0, 4);
 }
 
-const n = (v: number) => v.toLocaleString("en-GB");
+const n = (v: number) => v.toLocaleString(ownerLocale());
 
 /** One plain line about the timeline: the busiest stretch, and how the latest one compares. */
 export function timelineTakeaway(t: Omit<MusicTimeline, "takeaway">, p: MusicPeriod): string {

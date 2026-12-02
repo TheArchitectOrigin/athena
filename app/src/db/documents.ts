@@ -18,6 +18,8 @@ import { sampleCommitments, sampleFacts, sampleInteractions } from "./sample-mem
 import { addDays } from "../../../lib/dates";
 import { localToday } from "../lib/time";
 import { freeTemplateName, readSharedTemplate, type SharedTemplate } from "../../../lib/template-share";
+import { documentsLink, documentsProvider, documentsProviders } from "../../../lib/capabilities/documents";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export type FieldContext = "meeting" | "person" | "trip" | "project" | "week" | "none";
 
@@ -76,7 +78,8 @@ export interface PrepareSuggestion {
   people: Array<{ id: string; name: string }>;
 }
 
-export type DocumentProvider = "google-docs" | "notion";
+/** A provider that provides `documents` (lib/capabilities/documents.ts): "google-docs", "notion". */
+export type DocumentProvider = string;
 
 export interface DocumentAccount {
   id: string;
@@ -105,9 +108,14 @@ export interface SendResult {
   account: DocumentAccount;
 }
 
-export const PROVIDER_NAME: Record<DocumentProvider, string> = { "google-docs": "Google Docs", notion: "Notion" };
+/** "Google Docs", "Notion": each documents provider's name, from the registry. */
+export const PROVIDER_NAME: Readonly<Record<DocumentProvider, string>> = Object.fromEntries(documentsProviders().map((p) => [p.id, p.label]));
 /** "Open in Docs", "Open in Notion". */
-export const OPEN_IN: Record<DocumentProvider, string> = { "google-docs": "Open in Docs", notion: "Open in Notion" };
+export const OPEN_IN: Readonly<Record<DocumentProvider, string>> = Object.fromEntries(documentsProviders().map((p) => [p.id, p.openIn]));
+/** "doc", "page": what one is called. */
+export const DOC_NOUN: Readonly<Record<DocumentProvider, string>> = Object.fromEntries(documentsProviders().map((p) => [p.id, p.noun]));
+/** Every provider a note can be sent to, in the order the menus list them. */
+export { documentsProviders };
 
 // ---------- sample mode's own ----------
 
@@ -203,9 +211,9 @@ export async function sampleTemplateListings(): Promise<Array<{ id: string; cata
   return (await sampleRows()).flatMap((r) => (r.shared?.catalogue_id && r.shared.catalogue_hash && !r.archived ? [{ id: r.id, catalogue_id: r.shared.catalogue_id, hash: r.shared.catalogue_hash, version: r.shared.version, changed: r.shared.changed }] : []));
 }
 
-const short = (d: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(d));
+const short = (d: string) => new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "short" }).format(new Date(d));
 const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(",", "");
+  new Intl.DateTimeFormat(ownerLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(",", "");
 
 /** The same fill the server makes, from sample mode's own people, catch-ups, details and to-dos. Nothing else is made up. */
 function sampleFill(body: string, input: FillInput): Filled {
@@ -219,7 +227,7 @@ function sampleFill(body: string, input: FillInput): Filled {
     const k = f.key;
     if (k === "meeting") values[k] = event ? { lines: [event.title], sources: eventCite } : null;
     else if (k === "date") values[k] = event?.starts_at ? { lines: [when(event.starts_at)], sources: eventCite } : { lines: [short(today)], sources: [{ label: "Today" }] };
-    else if (k === "today") values[k] = { lines: [new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date())], sources: [{ label: "Today" }] };
+    else if (k === "today") values[k] = { lines: [new Intl.DateTimeFormat(ownerLocale(), { day: "numeric", month: "long", year: "numeric" }).format(new Date())], sources: [{ label: "Today" }] };
     else if (k === "attendees") values[k] = event && who.length ? { lines: who.map((p) => p.name), sources: eventCite } : null;
     else if (k === "person") values[k] = who.length ? { lines: [who.map((p) => p.name).join(", ")], sources: who.map((p) => ({ label: p.name, kind: "person" as const, id: p.id })) } : null;
     else if (k === "last time we spoke") {
@@ -356,7 +364,7 @@ export async function sendToDocuments(noteId: string, title: string, to: Documen
   if (isSampleMode()) {
     const accounts = await loadDocumentAccounts();
     const account = accounts.find((a) => a.provider === to && (!connectorId || a.id === connectorId));
-    if (!account) throw new Error(to === "notion" ? "Turn on “Let Athena create pages” for Notion in Sources first" : "Add a Google Docs account in Sources first");
+    if (!account) throw new Error(documentsProvider(to)?.setup ?? "Add an account in Sources first");
     const all = await sampleJson<DocumentExport[]>(SAMPLE_EXPORTS, []);
     const prev = all.find((e) => e.note_id === noteId && e.connector_id === account.id && !e.undone_at);
     const now = new Date().toISOString();
@@ -372,7 +380,7 @@ export async function sendToDocuments(noteId: string, title: string, to: Documen
       provider: to,
       connector_id: account.id,
       external_id: ext,
-      url: to === "notion" ? `https://www.notion.so/${ext}` : `https://docs.google.com/document/d/${ext}/edit`,
+      url: documentsLink(documentsProvider(to)!, ext),
       title,
       created_at: now,
       updated_at: now,

@@ -19,6 +19,7 @@ import { makeKey } from "./api-keys";
 import "../styles/health-shortcut.css";
 import { sparkline } from "./sparkline";
 import { clockOfDay } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 interface Series {
   points: Array<{ day: string; value: number }>;
@@ -30,7 +31,7 @@ const hm = (m: number) => {
   const r = Math.round(m - h * 60);
   return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
 };
-const thousands = (n: number) => Math.round(n).toLocaleString("en-GB");
+const thousands = (n: number) => Math.round(n).toLocaleString(ownerLocale());
 
 interface HealthStatus {
   today: string;
@@ -41,7 +42,7 @@ interface HealthStatus {
 /** "Thursday 6 November". */
 function dayName(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 }
 
 function addDays(day: string, n: number): string {

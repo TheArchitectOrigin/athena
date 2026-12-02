@@ -14,7 +14,7 @@ import { getPerson, upsertOrganisation, upsertPerson, type Person } from "../../
 import { findEntityByName } from "../../../lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
 
-/** A contact as list_contacts gives it (icloud-contacts.ts's contactOut). */
+/** A contact as list_contacts gives it (sources/_shared/apple/contacts.ts's contactOut). */
 export interface ListedContact {
   id?: string;
   name?: string;

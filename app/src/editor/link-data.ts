@@ -11,7 +11,7 @@
  */
 
 import type { LinkKind } from "../../../lib/links";
-import type { Embed } from "../../../lib/embeds";
+import { embedFor, PROVIDER_NAMES, type Embed } from "../../../lib/embeds";
 
 /** GET /api/link-preview's answer (lib/link-previews.ts LinkPreview), as far as the editor reads it. */
 export interface LinkPreview {
@@ -126,17 +126,31 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type SamplePage = Partial<LinkPreview> & { match: RegExp };
 
+/**
+ * A sample player's page: a made-up address it plays (`player`), whose provider names the site (from its source's
+ * manifest) and the picture.
+ */
+const samplePlayer = ({ player, ...page }: SamplePage & { player: string }): SamplePage => {
+  const provider = embedFor(player)?.provider ?? "";
+  return { ...page, site_name: PROVIDER_NAMES[provider], image_url: img(provider) };
+};
+
+/** The players, each from its source's line. */
+const SAMPLE_PLAYERS: Array<SamplePage & { player: string }> = [
+  { match: /youtube\.com|youtu\.be/, player: "https://www.youtube.com/watch?v=sample-lock", title: "How a canal lock works", shape: "wide", image_tone: "#7a6a52" },
+  { match: /vimeo\.com/, player: "https://vimeo.com/100000001", title: "Morning on the Thames, in one take", shape: "wide", image_tone: "#5f7f9a" },
+  { match: /loom\.com/, player: `https://www.loom.com/share/${"0".repeat(32)}`, title: "Kitchen plans, walked through", shape: "wide", image_tone: "#6c64d8" },
+  { match: /spotify\.com/, player: `https://open.spotify.com/playlist/${"0".repeat(22)}`, title: "Sunday Slow", summary: "Playlist", shape: "square", image_tone: "#c4643a" },
+  { match: /music\.apple\.com/, player: "https://music.apple.com/gb/album/sample/1", title: "Blue Lines", summary: "Album", shape: "square", image_tone: "#3a5fc4" },
+  { match: /google\.[a-z.]+\/maps|maps\.app\.goo\.gl/, player: "https://www.google.com/maps/search/?api=1&query=51.5313,-0.1570", title: "Regent's Park", shape: "wide", image_tone: "#4f9a6a" },
+  { match: /maps\.apple\.com/, player: "https://maps.apple.com/?ll=51.5294,-0.0699", title: "Columbia Road Flower Market", shape: "wide", image_tone: "#3a8bf5" },
+  { match: /figma\.com/, player: "https://www.figma.com/design/SampleFile01", title: "Flat floor plan", shape: "wide", image_tone: "#a259ff" },
+  { match: /framer\.(website|app)/, player: "https://sample.framer.website", title: "Supper club", shape: "wide", image_tone: "#0055ff" },
+];
+
 /** Sample pages by address: the nine players and a few ordinary pages. Anything else gets a card with no picture. */
 const SAMPLE_PAGES: SamplePage[] = [
-  { match: /youtube\.com|youtu\.be/, title: "How a canal lock works", site_name: "YouTube", image_url: img("youtube"), shape: "wide", image_tone: "#7a6a52" },
-  { match: /vimeo\.com/, title: "Morning on the Thames, in one take", site_name: "Vimeo", image_url: img("vimeo"), shape: "wide", image_tone: "#5f7f9a" },
-  { match: /loom\.com/, title: "Kitchen plans, walked through", site_name: "Loom", image_url: img("loom"), shape: "wide", image_tone: "#6c64d8" },
-  { match: /spotify\.com/, title: "Sunday Slow", summary: "Playlist", site_name: "Spotify", image_url: img("spotify"), shape: "square", image_tone: "#c4643a" },
-  { match: /music\.apple\.com/, title: "Blue Lines", summary: "Album", site_name: "Apple Music", image_url: img("apple-music"), shape: "square", image_tone: "#3a5fc4" },
-  { match: /google\.[a-z.]+\/maps|maps\.app\.goo\.gl/, title: "Regent's Park", site_name: "Google Maps", image_url: img("google-maps"), shape: "wide", image_tone: "#4f9a6a" },
-  { match: /maps\.apple\.com/, title: "Columbia Road Flower Market", site_name: "Apple Maps", image_url: img("apple-maps"), shape: "wide", image_tone: "#3a8bf5" },
-  { match: /figma\.com/, title: "Flat floor plan", site_name: "Figma", image_url: img("figma"), shape: "wide", image_tone: "#a259ff" },
-  { match: /framer\.(website|app)/, title: "Supper club", site_name: "Framer", image_url: img("framer"), shape: "wide", image_tone: "#0055ff" },
+  ...SAMPLE_PLAYERS.map(samplePlayer),
   {
     match: /walk/,
     title: "A slow walk along Regent's Canal",

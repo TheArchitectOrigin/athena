@@ -69,9 +69,9 @@ const hl = (id: number, text: string, created: string, extra: Record<string, unk
 
 export const WAGER = {
   user_book_id: 41,
-  title: "The Wager",
-  readable_title: "The Wager",
-  author: "David Grann",
+  title: "The Long Wreck",
+  readable_title: "The Long Wreck",
+  author: "Daniel Grove",
   source: "kindle",
   cover_image_url: "https://images-na.ssl-images-amazon.com/images/I/x.jpg",
   unique_url: null,
@@ -93,37 +93,37 @@ export const WAGER = {
 
 export const ESSAY = {
   user_book_id: 77,
-  title: "How to Do Great Work",
-  readable_title: "How to Do Great Work",
-  author: "Paul Graham",
+  title: "Notes on Good Work",
+  readable_title: "Notes on Good Work",
+  author: "Pia Grant",
   source: "reader",
-  unique_url: "https://paulgraham.com/greatwork.html",
+  unique_url: "https://essays.example.com/good-work",
   book_tags: [{ id: 9, name: "craft" }],
   category: "articles",
   readwise_url: "https://readwise.io/bookreview/77",
-  source_url: "https://paulgraham.com/greatwork.html",
-  highlights: [hl(2001, "Curiosity is the engine of great work.", "2026-11-06T12:00:00Z"), hl(2002, "An earlier one.", "2026-11-01T12:00:00Z")],
+  source_url: "https://essays.example.com/good-work",
+  highlights: [hl(2001, "Curiosity is the engine of good work.", "2026-11-06T12:00:00Z"), hl(2002, "An earlier one.", "2026-11-01T12:00:00Z")],
 };
 
 export const APPLE = {
   user_book_id: 90,
-  title: "Four Thousand Weeks",
-  readable_title: "Four Thousand Weeks",
-  author: "Oliver Burkeman",
+  title: "Nine Hundred Sundays",
+  readable_title: "Nine Hundred Sundays",
+  author: "Owen Birch",
   source: "ibooks",
   category: "books",
   readwise_url: "https://readwise.io/bookreview/90",
-  highlights: [hl(3001, "The day will never come when you have everything under control.", "2026-10-20T07:00:00Z")],
+  highlights: [hl(3001, "No day arrives with everything already done.", "2026-10-20T07:00:00Z")],
 };
 
 // ---------- Bluesky ----------
 
-export const BSKY_DID = "did:plc:z72i7hdynmk6r22z27h6tvur";
+export const BSKY_DID = "did:plc:samplejordan2222aaaaaaaa";
 export const BSKY_PROFILE = { did: BSKY_DID, handle: "jordan.bsky.social", displayName: "Jordan", postsCount: 120, labels: [], createdAt: "2023-04-12T04:53:57.057Z" };
 /** The real reply for a handle nobody has (getProfile and getAuthorFeed alike). */
 export const BSKY_NOT_FOUND = { error: "InvalidRequest", message: "Profile not found" };
 
-const OTHER = "did:plc:djuj57armcsoyzmdfeg7i4qf";
+const OTHER = "did:plc:samplesomeone222aaaaaaaa";
 
 const post = (rkey: string, createdAt: string, text: string, extra: Record<string, unknown> = {}, author = BSKY_DID) => ({
   uri: `at://${author}/app.bsky.feed.post/${rkey}`,
@@ -175,7 +175,7 @@ export const BSKY_PAGE_2 = {
 /** The real reply to a token the server doesn't know. */
 export const MASTO_BAD_TOKEN = { error: "The access token is invalid" };
 export const MASTO_NO_SCOPE = { error: "This action is outside the authorized scopes" };
-export const MASTO_ME = { id: "13179", username: "jordan", acct: "jordan", display_name: "Jordan", url: "https://mastodon.social/@jordan", statuses_count: 812 };
+export const MASTO_ME = { id: "10042", username: "jordan", acct: "jordan", display_name: "Jordan", url: "https://mastodon.social/@jordan", statuses_count: 812 };
 
 const status = (id: string, created_at: string, content: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -195,7 +195,7 @@ const status = (id: string, created_at: string, content: string, extra: Record<s
   edited_at: null,
   content,
   reblog: null,
-  account: { id: "13179" },
+  account: { id: "10042" },
   media_attachments: [],
   quote: null,
   card: null,
@@ -212,11 +212,11 @@ export const MASTO_PAGE_1 = [
   }),
   // A private mention is a message: never returned.
   status("117470000000000002", "2026-11-06T08:00:00.000Z", "<p>Psst</p>", { visibility: "direct" }),
-  status("117466985005297414", "2026-11-05T09:59:05.999Z", "<p>Our new forum: <a href=\"https://community.joinmastodon.org/\"><span class=\"invisible\">https://</span><span class=\"\">community.joinmastodon.org/</span><span class=\"invisible\"></span></a></p>", {
+  status("117466900000000014", "2026-11-05T09:59:05.999Z", "<p>Our new forum: <a href=\"https://community.joinmastodon.org/\"><span class=\"invisible\">https://</span><span class=\"\">community.joinmastodon.org/</span><span class=\"invisible\"></span></a></p>", {
     card: { url: "https://community.joinmastodon.org/", title: "Mastodon Community Forum" },
     spoiler_text: "meta",
     media_attachments: [{ id: "1", type: "image" }],
   }),
 ];
 
-export const MASTO_PAGE_2 = [status("117411420916699261", "2026-10-09T14:28:25.298Z", "<p>October.</p>")];
+export const MASTO_PAGE_2 = [status("117411400000000061", "2026-10-09T14:28:25.298Z", "<p>October.</p>")];

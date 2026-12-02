@@ -58,7 +58,8 @@ import { noteTurn, refreshMemory } from "./team-memory";
 import { changeWords, memoryStep, runWords } from "./team-run";
 import type { CheckedAssistant, TeamAssistant, Tone } from "./team-types";
 import type { AnswerTurn, AskedValue, AskReply, SourcesPort, WebTurn } from "./answer";
-import type { GmailPort, SlackPort } from "./drafts";
+import type { GmailPort } from "./drafts";
+import type { ChatPorts } from "./capabilities/chat";
 import type { SchedulingPort } from "./scheduling";
 import type { CalendarPort } from "./rsvp";
 import type { ResolvedModel } from "./model-types";
@@ -339,7 +340,7 @@ export interface TurnOptions {
   client?: Anthropic;
   now?: Date;
   gmail?: GmailPort;
-  slack?: SlackPort;
+  chat?: ChatPorts;
   calendar?: CalendarPort;
   scheduling?: SchedulingPort;
 }
@@ -479,7 +480,7 @@ export async function runAssistantTurn(assistantId: string, prompt: string, opts
   const { runAsk } = await import("./answer");
   const run = opts.mode === "run" && !opts.readOnly;
   const chat = opts.mode === "chat" && !opts.readOnly;
-  const ports = opts.readOnly ? {} : { gmail: opts.gmail, slack: opts.slack, calendar: opts.calendar, scheduling: opts.scheduling };
+  const ports = opts.readOnly ? {} : { gmail: opts.gmail, chat: opts.chat, calendar: opts.calendar, scheduling: opts.scheduling };
   // What started a run goes in as data, checked by Jev like any other text someone else wrote: the titles in the prompt too.
   const webTurn = webTurnFor(a, { mode: opts.mode, readOnly: opts.readOnly });
   const item = webTurn && opts.event && !opts.readOnly ? await itemBlock(opts.event) : null;

@@ -9,8 +9,11 @@
  * did. Without a country Athena knows, searches go out unplaced.
  *
  * Pure (Intl only), so the app can show what Athena understood as the owner
- * types (app/src/components/profile-inputs.ts).
+ * types (app/src/components/profile-inputs.ts). The end of the file holds the
+ * owner's region once it's known: the locale, the units and the region pack.
  */
+
+import { packFor, type RegionPack } from "../regions/index";
 
 /** The profile answer's key (lib/profile.ts PROFILE_FIELDS). */
 export const REGION_KEY = "Region";
@@ -219,6 +222,15 @@ export function regionLine(r: Region | null): string {
   return [[r.city, r.countryName].filter(Boolean).join(", "), r.currency, lang].filter(Boolean).join(" · ");
 }
 
+/** "Miles, °F, weeks start on Sunday": the units and week the country's region pack gives. Empty without a country. Pure. */
+export function regionUnitsLine(r: Region | null): string {
+  if (!r?.country) return "";
+  const p = packFor(r.country, r.language);
+  // 1 January 2024 was a Monday, so day n of that month is ISO weekday n.
+  const day = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, p.weekStart)));
+  return `${p.units.distance === "mi" ? "Miles" : "Kilometres"}, °${p.units.temperature}, weeks start on ${day}`;
+}
+
 // ---------- choosing one (the profile's three dropdowns) ----------
 
 export interface RegionOption {
@@ -269,3 +281,120 @@ export function composeRegion(p: { country?: string | null; currency?: string | 
     .join(", ");
 }
 
+
+// ---------- the owner's region, for formats, units and words ----------
+
+/**
+ * Where Athena formats and words things for when it doesn't know where the owner is (no Region answer): the
+ * United Kingdom, as before Athena read the region. The last fallback only, like lib/dates.ts DEFAULT_TZ. A Region
+ * answer naming a country without a pack gets the neutral pack (regions/index.ts), never this one's words.
+ */
+export const FALLBACK_COUNTRY = "GB";
+export const FALLBACK_LOCALE = "en-GB";
+
+let owner: Region | null = null;
+const formats = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator>();
+
+/**
+ * Tell this process where the owner is: the server once its facts are read (lib/profile.ts primeOwnerRegion), the
+ * app from settings (app/src/lib/region-boot.ts). Null when there's no Region answer with a country.
+ */
+export function setOwnerRegion(r: Region | null): void {
+  const next = r?.country ? r : null;
+  if (next?.country === owner?.country && next?.language === owner?.language && next?.currency === owner?.currency) return;
+  owner = next;
+  formats.clear();
+}
+
+/** The owner's region as last set, or null. */
+export function ownerRegion(): Region | null {
+  return owner;
+}
+
+/** The BCP 47 locale every date and number is formatted in: "en-GB", "de-DE". */
+export function locale(): string {
+  return owner?.language ?? FALLBACK_LOCALE;
+}
+
+/** The owner's region pack: their country's, the neutral one for a country without a pack, the fallback's without a country. */
+export function regionPack(): RegionPack {
+  return owner?.country ? packFor(owner.country, owner.language) : packFor(FALLBACK_COUNTRY);
+}
+
+/** The owner's currency where a figure has none of its own: "GBP". */
+export function ownerCurrency(): string {
+  return owner?.currency ?? "GBP";
+}
+
+/**
+ * The language the prompts ask models to write in: "British English", "American English", "German". From the owner's
+ * language, with the variety only where English names it.
+ */
+export function languageVariety(): string {
+  const tag = locale();
+  const speak = new Intl.DisplayNames(["en"], { type: "language" });
+  try {
+    const full = speak.of(tag);
+    if (full && !full.includes("(")) return full;
+    return speak.of(tag.split("-")[0]) ?? "English";
+  } catch {
+    return "English";
+  }
+}
+
+/** A date formatter in the owner's locale, made once per locale and options. */
+export function dateFormat(opts: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormat {
+  const key = `d${locale()}${JSON.stringify(opts)}`;
+  let f = formats.get(key) as Intl.DateTimeFormat | undefined;
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale(), opts)));
+  return f;
+}
+
+/** A number formatter in the owner's locale, made once per locale and options. */
+export function numberFormat(opts: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const key = `n${locale()}${JSON.stringify(opts)}`;
+  let f = formats.get(key) as Intl.NumberFormat | undefined;
+  if (!f) formats.set(key, (f = new Intl.NumberFormat(locale(), opts)));
+  return f;
+}
+
+/** A collator for the owner's language, made once per locale and options. */
+export function collator(opts: Intl.CollatorOptions = {}): Intl.Collator {
+  const key = `c${locale()}${JSON.stringify(opts)}`;
+  let f = formats.get(key) as Intl.Collator | undefined;
+  if (!f) formats.set(key, (f = new Intl.Collator(locale(), opts)));
+  return f;
+}
+
+/** A distance in km, in the owner's unit: "12 km", "7 miles". */
+export function distanceText(km: number, digits = 0): string {
+  const mi = regionPack().units.distance === "mi";
+  const n = numberFormat({ maximumFractionDigits: digits }).format(mi ? km / 1.609344 : km);
+  return mi ? `${n} ${n === "1" ? "mile" : "miles"}` : `${n} km`;
+}
+
+/** A speed in m/s as a whole number in the owner's unit, and the unit: [14, "mph"]. */
+export function speedIn(ms: number): [number, "mph" | "km/h"] {
+  const unit = regionPack().units.speed;
+  return [Math.round(unit === "mph" ? ms * 2.236936 : ms * 3.6), unit];
+}
+
+/** A temperature in °C as a whole number in the owner's unit: 14 (°C) or 57 (°F). */
+export function temperatureIn(c: number): number {
+  const t = Math.round(regionPack().units.temperature === "F" ? (c * 9) / 5 + 32 : c);
+  return t === 0 ? 0 : t;
+}
+
+/**
+ * Text with the region's examples filled in: "{{inspection}}" is "MOT" in the United Kingdom, "{{Inspection}}" the
+ * same with a capital. The keys are RegionPack["examples"]'s; anything else is left as it is.
+ */
+export function fillRegionWords(text: string): string {
+  const ex = regionPack().examples as Record<string, string>;
+  return text.replace(/\{\{(\w+)\}\}/g, (all, key: string) => {
+    const own = ex[key];
+    if (own !== undefined) return own;
+    const lower = ex[key[0].toLowerCase() + key.slice(1)];
+    return lower !== undefined ? lower[0].toUpperCase() + lower.slice(1) : all;
+  });
+}

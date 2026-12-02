@@ -110,8 +110,9 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
   const { openConnector, listAllowedTools, callTool } = await import("./mcp-client");
   const { glance } = await import("./precheck");
   const { AthenaWriter } = await import("./runner");
-  const { onlyPartstatChanged } = await import("./icloud-rsvp");
-  const { RSVP_SCOPE, presetFor } = await import("../../../lib/connector-presets");
+  const { onlyPartstatChanged } = await import("../../../sources/_shared/apple/rsvp");
+  const { presetFor } = await import("../../../lib/connector-presets");
+  const { rsvpScopeOf } = await import("../../../lib/capabilities/calendar");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -214,11 +215,11 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
     state.seen.length = 0;
     const off = await answer("maybe");
     assert.equal(off.outcome, "saved");
-    assert.match(off.message, /Only in Athena\. Turn on “Let Athena answer invites” to send it to iCloud Calendar/);
+    assert.match(off.message, /Only in Athena\. Set “Let Athena answer invites” to Ask me first or Allow to send it to iCloud Calendar/);
     assert.ok(!state.seen.some((s) => s.method === "PUT"), "no switch, no PUT");
 
     // ---- switch on (with Family switched off: both kept); the earlier answer goes out straight away ----
-    const on = await api("PATCH", `/connectors/${icloud.id}`, { scope: `C77-FAMILY ${RSVP_SCOPE["icloud-calendar"]}` });
+    const on = await api("PATCH", `/connectors/${icloud.id}`, { scope: `C77-FAMILY ${rsvpScopeOf("icloud-calendar")!}` });
     assert.equal(on.status, 200, on.text);
     const puts = () => state.seen.filter((s) => s.method === "PUT");
     assert.equal(puts().length, 1, "the pending Maybe went out on turning it on");

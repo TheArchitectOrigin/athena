@@ -1,17 +1,18 @@
 /**
  * "Let Athena answer invites" for one calendar account: adds or removes the
- * narrow write permission (RSVP_SCOPE) and, when turning it on, signs in
- * again so the calendar grants it (not iCloud: it has no sign-in). Used by the account page's switch and by
+ * narrow write permission (the manifest's calendar.rsvp scope) and, when
+ * turning it on, signs in again so the calendar grants it (not iCloud: it
+ * has no sign-in, and sends the waiting answers straight away). Used by the account page's switch and by
  * an event's one-tap "Turn on".
  */
-import { RSVP_SCOPE } from "../../../lib/connector-presets";
+import { rsvpScopeOf, sendsPendingOnEnable } from "../../../lib/capabilities/calendar";
 import { fetchConnectors, signInConnector, updateConnector } from "../db/api";
 import type { Connector } from "../types";
 import { goToSignIn } from "./sign-in-redirect";
 
 /** Save the permission change. Turning it on needs a sign-in afterwards for Google and Outlook, for the calendar to grant it; iCloud has none. */
 export async function setAnswering(c: Pick<Connector, "id" | "provider" | "scope">, on: boolean): Promise<void> {
-  const scope = RSVP_SCOPE[c.provider];
+  const scope = rsvpScopeOf(c.provider);
   if (!scope) throw new Error("This account can't answer invites");
   const scopes = new Set(c.scope.split(/\s+/).filter(Boolean));
   if (on) scopes.add(scope);
@@ -24,8 +25,8 @@ export async function turnOnAnswering(accountId: string): Promise<"redirect" | "
   const c = (await fetchConnectors()).connectors.find((x) => x.id === accountId);
   if (!c) throw new Error("That calendar account isn't connected any more");
   await setAnswering(c, true);
-  // iCloud: the Apple ID and app password already allow it, and the server sends your earlier answers straight away.
-  if (c.provider === "icloud-calendar") return "done";
+  // No sign-in (iCloud: the Apple ID and app password already allow it); the server sends your earlier answers straight away.
+  if (sendsPendingOnEnable(c.provider)) return "done";
   const r = await signInConnector(c.id);
   if (r.authorization_url) {
     goToSignIn(r.authorization_url);

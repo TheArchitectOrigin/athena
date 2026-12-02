@@ -31,6 +31,7 @@ import type {
   RsvpResult,
   Upcoming,
 } from "../types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 export class OfflineError extends Error {
   constructor() {
@@ -124,7 +125,7 @@ const live = <T extends { archived_at?: string | null }>(items: T[]) => items.fi
 
 function sortRecords<K extends RecordKind>(kind: K, items: RecordByKind[K][]): RecordByKind[K][] {
   if (kind === "event") return [...items].sort((a, b) => (a as AthenaEvent).date.localeCompare((b as AthenaEvent).date));
-  return [...items].sort((a, b) => ("name" in a ? a.name : "").localeCompare("name" in b ? b.name : "", "en-GB", { sensitivity: "base" }));
+  return [...items].sort((a, b) => ("name" in a ? a.name : "").localeCompare("name" in b ? b.name : "", ownerLocale(), { sensitivity: "base" }));
 }
 
 export async function loadRecords<K extends RecordKind>(kind: K): Promise<{ items: RecordByKind[K][]; state: ConnectionState }> {

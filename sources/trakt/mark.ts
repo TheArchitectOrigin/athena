@@ -1,0 +1,2 @@
+// Trakt's mark, in its own colours.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10.8" fill="#6438D0"/><g transform="translate(9.6 9.6) scale(.47213)" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M56 38.95A27.5 27.5 0 1 1 36.19 3.2"/><path d="M16.93 27.11l18.89 15.85M29.92 34.75 53.89 6.17M56.69 18.31 42.49 35.24M26.88 22.41l-3.52-2.96"/></g></svg>`;

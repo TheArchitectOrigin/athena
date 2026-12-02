@@ -1,11 +1,16 @@
-// The catalogue (lib/model-catalogue.ts): the gateway's list joined with Athena's notes, honest "unknown" for a model
-// with no notes, the newest version of each family, and the list kept for a day with the committed snapshot when
-// the gateway can't be read.
+// The catalogue (lib/model-catalogue.ts): the AI sources' lists joined with the makers' notes, honest "unknown" for a
+// model with no notes, the newest version of each family, and the gateway's list (sources/netlify-ai/models.ts) kept
+// for a day with the committed snapshot when the gateway can't be read.
 // Run: npx tsx --test lib/model-catalogue.test.ts (no database: the kept copy is skipped and logged).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { abilitiesOf, describe, familyOf, forgetCatalogue, gatewayList, getCatalogue, HIDDEN, joinCatalogue, newerVersion, onList, OPENROUTER_MAKERS, plainName, readGatewayList, shownModels, SNAPSHOT, type GatewayList } from "./model-catalogue";
-import { DEFAULT_MODELS, PROVIDERS, refKey } from "./model-types";
+import { abilitiesOf, describe, familyOf, hiddenModels, joinCatalogue, newerVersion, onList, plainName, shownModels, type GatewayList } from "./model-catalogue";
+import { DEFAULT_MODELS, providerIds, refKey } from "./model-types";
+import { makerOf } from "./capabilities/ai-registry";
+import { forgetGatewayList as forgetCatalogue, gatewayList, readGatewayList, SNAPSHOT } from "../sources/netlify-ai/models";
+
+const HIDDEN = hiddenModels();
+const OPENROUTER_MAKERS = makerOf("openrouter")!.makers!;
 
 const LIST: GatewayList = {
   fetched_at: "2026-11-17T12:00:00.000Z",
@@ -79,12 +84,13 @@ test("the snapshot path: when the gateway can't be read, the committed list answ
     asked++;
     throw new Error("offline");
   };
-  const c = await getCatalogue({ fetch: down as never });
+  const c = await gatewayList({ fetch: down as never });
   assert.equal(asked, 1);
   assert.equal(c.source, "snapshot");
-  assert.equal(c.updated_at, SNAPSHOT.fetched_at);
-  assert.equal(c.models.length, shownModels(SNAPSHOT).length, "the shown models, from every provider");
-  assert.ok(c.models.some((m) => m.ref.model === "claude-sonnet-5-5"));
+  assert.equal(c.list.fetched_at, SNAPSHOT.fetched_at);
+  const models = joinCatalogue(c.list);
+  assert.equal(models.length, shownModels(SNAPSHOT).length, "the shown models, from every provider");
+  assert.ok(models.some((m) => m.ref.model === "claude-sonnet-5-5"));
   // A 500 or a strange body is the same as no answer.
   const broken = async () => new Response("{}", { status: 200 });
   assert.equal((await gatewayList({ fetch: broken as never })).source, "snapshot");
@@ -100,13 +106,13 @@ test("kept for a day: one read of the gateway, then the copy, then a fresh read"
   };
   const now = new Date("2026-11-17T12:00:00Z");
   const first = await gatewayList({ fetch: live as never, now });
-  assert.equal(first.source, "gateway");
+  assert.equal(first.source, "live");
   assert.deepEqual(first.list.providers.anthropic?.models, ["claude-sonnet-5-5", "claude-opus-5-5"]);
   const later = await gatewayList({ fetch: live as never, now: new Date("2026-11-18T11:00:00Z") });
   assert.equal(later.source, "kept");
   assert.equal(asked, 1);
   const nextDay = await gatewayList({ fetch: live as never, now: new Date("2026-11-18T12:30:00Z") });
-  assert.equal(nextDay.source, "gateway");
+  assert.equal(nextDay.source, "live");
   assert.equal(asked, 2);
 });
 
@@ -288,7 +294,7 @@ test("plain names: every id in the snapshot reads as a name, none empty or garbl
   ];
   for (const [provider, model, name] of cases) assert.equal(plainName({ provider: provider as "openai", model }), name, model);
   let n = 0;
-  for (const provider of PROVIDERS) {
+  for (const provider of providerIds()) {
     for (const model of SNAPSHOT.providers[provider]?.models ?? []) {
       const name = plainName({ provider, model });
       n++;

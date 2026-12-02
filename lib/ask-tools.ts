@@ -26,12 +26,14 @@ import { healthDays, type HealthFigures } from "./health";
 import { foodLine, hoursMinutes, RECHARGE, stagesWords, workoutPhrase } from "./health-line";
 import { listGoals } from "./memory";
 import { CATEGORY_WORDS, MONEY_CATEGORIES, money, readMoneyDays, regularPaymentLines, type MoneyCategory } from "./money";
+import { formatMinor, toMinor } from "./capabilities/transactions";
 import { habitDays } from "./own-habits";
 import { getPatterns, isOutcome, OUTCOMES, SURE_WORDS, WINDOWS, type PatternWindow } from "./patterns-data";
 import type { Pattern } from "./patterns";
 import { dayMainSpot, placeDays } from "./places-visits";
 import { homeSpot, houseEnergyData } from "./house-data";
-import { findTown, forecastDays, forecastToday, FORECAST_DAYS } from "./weather";
+import { findTown, forecastDays, forecastReach, forecastToday, weatherSource } from "./weather";
+import { locale as ownerLocale, ownerCurrency, regionPack, speedIn, temperatureIn } from "./region";
 import { loadAppliances } from "./appliance-store";
 import { houseAppliances } from "./home-appliances";
 import { changeWord, needWords, WEATHER_MISSING_WORDS, type Side } from "./house-trends";
@@ -40,10 +42,12 @@ import { listPurchases, listTrips } from "./trips";
 import { bookingName, purchaseName, tripLabel } from "./trip-text";
 import { readWorkItems, type WorkIssue, type WorkItem } from "./work";
 import { workData, workNotes } from "./work-data";
+import { workSources } from "./capabilities/work";
 import { dayOf, projectDetail } from "./work-stats";
 
 /** What a ref can point at. The first six are the answer's old kinds; goal, trip and purchase open their sheets; watch is a Watch & read title. */
-export type CiteKind = "note" | "person" | "todo" | "record" | "day" | "saved" | "goal" | "trip" | "purchase" | "recipe" | "watch" | "work";
+export type { CiteKind } from "./answer-text";
+import type { CiteKind } from "./answer-text";
 
 /** Registers a record a tool returned and gives back its ref ("trip:<id>"). */
 export type Cite = (kind: CiteKind, id: string, title: string, date?: string | null) => string;
@@ -57,6 +61,12 @@ const MAX_MONEY_DAYS = 400;
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const RANGE = { from: { type: "string", description: "YYYY-MM-DD" }, to: { type: "string", description: "YYYY-MM-DD" } } as const;
+
+/** The weather tool, as the region's units fill it in. */
+const WEATHER_ABOUT =
+      "The weather forecast: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and the days ahead, as far as the forecast reaches. " +
+      "With no place it's for where the owner was last (or their home); give place (a town or city, \"Lisbon\") for somewhere else, such as where a trip goes. Give date for one day, or from and to; nothing means today and the six days after. " +
+      'For "what\'s the weather like tomorrow?", "will it rain on Saturday?" or "do I need a coat tonight?". Past days are in days and places, not here. Say where the forecast is for, and cite the ref it gives.';
 
 export const READ_TOOLS: Anthropic.Tool[] = [
   {
@@ -177,10 +187,10 @@ export const READ_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "weather",
-    description:
-      "The weather forecast, from Open-Meteo: each day's sky, high and low in °C, rain in mm and its chance, the strongest wind in mph, sunrise and sunset, and for a single day the hours from 07:00 to 22:00. Today and up to 15 days ahead. " +
-      "With no place it's for where the owner was last (or their home); give place (a town or city, \"Lisbon\") for somewhere else, such as where a trip goes. Give date for one day, or from and to; nothing means today and the six days after. " +
-      'For "what\'s the weather like tomorrow?", "will it rain on Saturday?" or "do I need a coat tonight?". Past days are in days and places, not here. Say where the forecast is for, and cite the ref it gives.',
+    // A getter: the units are the owner's, read when the tools are sent.
+    get description() {
+      return WEATHER_ABOUT.replace("°C", `°${regionPack().units.temperature}`).replace("in mph", `in ${speedIn(0)[1]}`);
+    },
     input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD" }, ...RANGE, place: { type: "string", description: "A town or city. Leave out for where the owner is." } } },
   },
   {
@@ -315,9 +325,9 @@ export function rangeOf(input: { from?: string; to?: string }, today: string, ba
   return { from, to };
 }
 
-const pounds = (minor: number, currency = "GBP") => money(minor, currency);
-/** Exact, for totals the owner may check: "£1,234.56". */
-const exact = (minor: number, currency = "GBP") => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
+const pounds = (minor: number, currency: string) => money(minor, currency);
+/** Exact, for totals the owner may check: "£1,234.56", "¥1,200". */
+const exact = (minor: number, currency: string) => formatMinor(minor, currency);
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
@@ -329,7 +339,7 @@ export interface ReadToolsOptions {
   guard?: (text: string) => Promise<string>;
   /** "Let Ask read transactions" is on: the money tools run, and a day in full has its spending. Off unless given. */
   money?: boolean;
-  /** For the forecast (Open-Meteo). Tests pass their own. */
+  /** For the forecast (lib/weather.ts). Tests pass their own. */
   fetch?: typeof fetch;
 }
 
@@ -437,25 +447,24 @@ export class ReadTools {
   }
 
   /**
-   * The forecast from Open-Meteo (lib/weather.ts). For a named town only the name is sent; otherwise the
-   * coordinates, rounded to about 1 km, of where the owner last spent a day (the last week), else the Place
-   * called Home. Nothing is kept. Cited as today.
+   * The forecast from the weather source for the place (lib/weather.ts). For a named town only the name is sent;
+   * otherwise the coordinates, rounded to about 1 km, of where the owner last spent a day (the last week), else the
+   * Place called Home. Nothing is kept. Cited as today.
    */
   private async weather(input: { date?: string; from?: string; to?: string; place?: string }): Promise<string> {
     const today = this.today;
-    const last = addDays(today, FORECAST_DAYS - 1);
     const from = input.date ?? input.from ?? today;
     const to = input.date ?? input.to ?? (input.from ? input.from : addDays(today, 6));
     if (to < from) throw new Error("to must be on or after from.");
     if (to < today) return "That's in the past: the weather on past days is in days (one date) or places (a range), not the forecast.";
-    if (from > last) return `The forecast only reaches ${last}. Say so.`;
-    const range = { from: from < today ? today : from, to: to > last ? last : to };
+    const furthest = addDays(today, forecastReach() - 1);
+    if (from > furthest) return `The forecast only reaches ${furthest}. Say so.`;
     const f = this.opts.fetch;
     let spot: { lat: number; lng: number; town?: string } | null = null;
     let where: string;
     if (input.place?.trim()) {
       spot = await findTown(input.place, { fetch: f });
-      if (!spot) return `Open-Meteo doesn't know a place called "${input.place.trim().slice(0, 80)}". Try the nearest town or city.`;
+      if (!spot) return `Athena couldn't find a place called "${input.place.trim().slice(0, 80)}". Try the nearest town or city.`;
       where = spot.town!;
     } else {
       for (let back = 0; back <= 7 && !spot; back++) spot = await dayMainSpot(addDays(today, -back), this.opts.tz).catch(() => null);
@@ -466,16 +475,26 @@ export class ReadTools {
       }
       if (!spot) return "Athena doesn't know where the owner is: no places in their days and no Place called Home. Ask them which town, then call weather again with place.";
     }
-    const days = await forecastDays(spot, { ...range, fetch: f });
-    if (!days) return "Open-Meteo didn't answer just now. Say the forecast couldn't be fetched.";
-    const hours = range.from === range.to ? await forecastToday(spot, { date: range.from, fetch: f }) : null;
+    const src = await weatherSource(spot);
+    if (!src) return "No weather source covers that place. Say the forecast couldn't be fetched.";
+    const name = src.capability.name;
+    const last = addDays(today, src.capability.days - 1);
+    if (from > last) return `The forecast only reaches ${last}. Say so.`;
+    const range = { from: from < today ? today : from, to: to > last ? last : to };
+    const source = async () => src;
+    const days = await forecastDays(spot, { ...range, fetch: f, source });
+    // In the owner's units: °C and mph in the United Kingdom.
+    const windKey = speedIn(0)[1] === "mph" ? "wind_mph" : "wind_kmh";
+    const deg = (c: number) => (regionPack().units.temperature === "F" ? temperatureIn(c) : c);
+    if (!days) return `${name} didn't answer just now. Say the forecast couldn't be fetched.`;
+    const hours = range.from === range.to ? await forecastToday(spot, { date: range.from, fetch: f, source }) : null;
     return this.out({
       ref: this.opts.cite("day", today, `Forecast for ${where}`, today),
       where,
-      source: "Open-Meteo",
+      source: name,
       ...(to > last ? { reaches: last } : {}),
-      days: days.map((d) => ({ ...d, day: dayWords(d.date, today) })),
-      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: Math.round(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), wind_mph: Math.round(h.wind) })) } : {}),
+      days: days.map(({ wind_ms, ...d }) => ({ ...d, high: deg(d.high), low: deg(d.low), [windKey]: speedIn(wind_ms)[0], day: dayWords(d.date, today) })),
+      ...(hours ? { hours: hours.map((h) => ({ time: h.time, temp: temperatureIn(h.temp), rain_mm: h.rain, ...(h.chance !== undefined ? { rain_chance: h.chance } : {}), [windKey]: speedIn(h.wind_ms)[0] })) } : {}),
     });
   }
 
@@ -506,7 +525,7 @@ export class ReadTools {
       from: s.from,
       to: s.to,
       ...(total ? { kwh: s.kwh } : { kwh_a_day: s.per_day }),
-      ...(s.cost_p !== undefined ? (total ? { cost: pounds(s.cost_p) } : { cost_a_day: pounds(s.cost_per_day_p!) }) : {}),
+      ...(s.cost_p !== undefined && energy?.currency ? (total ? { cost: pounds(s.cost_p, energy.currency) } : { cost_a_day: pounds(s.cost_per_day_p!, energy.currency) }) : {}),
     });
     const g = t.gas_weather;
     return this.out({
@@ -542,7 +561,7 @@ export class ReadTools {
     const tz = this.opts.tz;
     const { items } = await readWorkItems();
     const notes = await workNotes(tz, 20);
-    if (!items.length && !notes.length) return "Athena hasn't counted any of the owner's work yet. Your work, counted reads Linear and GitHub once it's turned on in Sources.";
+    if (!items.length && !notes.length) return `Athena hasn't counted any of the owner's work yet. Your work, counted reads ${workSources().map((s) => s.label).join(" and ")} once it's turned on in Sources.`;
     if (input.project) {
       const p = projectDetail(items, input.project, this.today, tz);
       if (!p) return `None of the owner's issues are in a project called ${JSON.stringify(input.project)}.`;
@@ -551,9 +570,9 @@ export class ReadTools {
     }
     const d = await workData(input.period ?? "month", this.today, tz, { items });
     const ref = this.opts.cite("work", d.period.id, `Work · ${d.period.label}`, this.today);
-    const open = items.filter((i): i is WorkIssue => i.source === "linear" && !i.completed && !i.canceled).sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""));
+    const open = items.filter((i): i is WorkIssue => i.kind === "issue" && !i.completed && !i.canceled).sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""));
     const inPeriod = (at?: string) => !!at && dayOf(at, tz) >= d.period.from && dayOf(at, tz) <= d.period.to;
-    const closed = items.filter((i): i is WorkIssue => i.source === "linear" && inPeriod(i.completed) && !i.canceled);
+    const closed = items.filter((i): i is WorkIssue => i.kind === "issue" && inPeriod(i.completed) && !i.canceled);
     const noteRefs = d.notes.slice(0, 12).map((n) => ({ ref: this.opts.cite("note", n.id, n.title, n.date), kind: n.kind, ...(n.kind === "stuck" ? { open: n.open } : {}), title: n.title, date: n.date }));
     return this.out({
       ref,
@@ -829,26 +848,29 @@ export interface FoundPayment {
   kind?: "debit";
 }
 
-/** Payments across days that match: merchant (every word, any order), category, and an amount range in pounds. One currency: the first day's. */
+/** Payments across days that match: merchant (every word, any order), category, and an amount range in the main unit. One currency: the first day's. */
+type SearchDay = { currency: string; payments: Array<{ merchant?: string; time: string; amount: number; category: MoneyCategory; kind?: "debit" }> };
 export function searchPayments(
-  days: Map<string, { currency: string; payments: Array<{ merchant?: string; time: string; amount: number; category: MoneyCategory; kind?: "debit" }> }>,
+  days: Map<string, SearchDay & { also?: SearchDay[] }>,
   f: { merchant?: string; category?: MoneyCategory; min?: number; max?: number },
 ): { payments: FoundPayment[]; total: number; currency: string } {
   let currency = "";
   const payments: FoundPayment[] = [];
   for (const date of [...days.keys()].sort()) {
-    const d = days.get(date)!;
+    const day = days.get(date)!;
+    for (const d of [day, ...(day.also ?? [])]) {
     if (!currency) currency = d.currency;
     if (d.currency !== currency) continue;
     for (const p of d.payments) {
       if (f.category && p.category !== f.category) continue;
       if (f.merchant && !matches(f.merchant, p.merchant)) continue;
-      if (f.min !== undefined && p.amount < Math.round(f.min * 100)) continue;
-      if (f.max !== undefined && p.amount > Math.round(f.max * 100)) continue;
+      if (f.min !== undefined && p.amount < toMinor(f.min, currency)) continue;
+      if (f.max !== undefined && p.amount > toMinor(f.max, currency)) continue;
       payments.push({ date, time: p.time, merchant: p.merchant ?? "", amount: p.amount, category: p.category, ...(p.kind ? { kind: p.kind } : {}) });
     }
+    }
   }
-  return { payments, total: payments.reduce((s, p) => s + p.amount, 0), currency: currency || "GBP" };
+  return { payments, total: payments.reduce((s, p) => s + p.amount, 0), currency: currency || ownerCurrency() };
 }
 
 /** Totals by merchant, category, month or day: most money first (by date for month and day). */

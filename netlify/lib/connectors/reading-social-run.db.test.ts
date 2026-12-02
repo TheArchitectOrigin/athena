@@ -72,7 +72,7 @@ function standIn(seen: { calls: number; system: string; tools: string[]; descrip
         ...posts("md", "mastodon"),
       ];
       out.push({ type: "tool_use", id: `t_note_${d}`, name: "athena_day_entry", input: { date: d, entries } });
-      out.push({ type: "tool_use", id: `t_line_${d}`, name: "athena_day_line", input: { date: d, line: d === DAY ? "Highlights from The Wager and a few posts" : "Highlights from The Wager" } });
+      out.push({ type: "tool_use", id: `t_line_${d}`, name: "athena_day_line", input: { date: d, line: d === DAY ? "Highlights from The Long Wreck and a few posts" : "Highlights from The Long Wreck" } });
       out.push({ type: "tool_use", id: `t_h_${d}`, name: "athena_metric", input: { name: "highlights_made_day", value: (seen.results[`rw_${d}`]?.count as number) ?? 0, day: d } });
       if (d === DAY) out.push({ type: "tool_use", id: "t_p", name: "athena_metric", input: { name: "posts_made_day", value: (seen.results.bs.count as number) + (seen.results.md.count as number), day: d } });
     }
@@ -85,7 +85,7 @@ const BSKY = "public.api.bsky.app";
 const MASTO = "mastodon.social";
 
 test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a quiet second run ends at precheck", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mastodonNet } = await import("./mastodon-direct");
+  const { mastodonNet } = await import("../../../sources/mastodon/adapter");
   const lookup = mastodonNet.lookup;
   mastodonNet.lookup = async () => [{ address: "151.101.1.1", family: 4 }];
   const seen = { calls: 0, system: "", tools: [] as string[], descriptions: {} as Record<string, string>, results: {} as Record<string, Obj> };
@@ -97,7 +97,7 @@ test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a q
       F.at(BSKY, "/xrpc/app.bsky.actor.getProfile", F.BSKY_PROFILE),
       F.at(BSKY, "/xrpc/app.bsky.feed.getAuthorFeed", (u) => (u.searchParams.get("cursor") ? { feed: [] } : F.BSKY_PAGE_1)),
       F.at(MASTO, "/api/v1/accounts/verify_credentials", F.MASTO_ME),
-      F.at(MASTO, "/api/v1/accounts/13179/statuses", (u) => (u.searchParams.get("max_id") ? [] : F.MASTO_PAGE_1)),
+      F.at(MASTO, "/api/v1/accounts/10042/statuses", (u) => (u.searchParams.get("max_id") ? [] : F.MASTO_PAGE_1)),
       standIn(seen),
     );
 
@@ -164,14 +164,14 @@ test("Life log run: Readwise, Bluesky and Mastodon reach the Day as entries; a q
     // The days: entries and a line each, no note.
     const { getDay } = await import("../../../lib/days");
     const day = (await getDay(DAY, { tz: "Europe/London" }))!;
-    assert.equal(day.line, "Highlights from The Wager and a few posts");
+    assert.equal(day.line, "Highlights from The Long Wreck and a few posts");
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes WHERE source LIKE 'life-log%'`))[0].n, 0, "no day note");
     const show = (e: { kind: string; title: string; subtitle?: string; count?: number; note?: string; url?: string }) => [e.kind, e.title, e.subtitle ?? null, e.count ?? 1, e.note ?? null, e.url ?? null];
-    assert.deepEqual(show(day.entries.find((e) => e.title === "The Wager")!), ["highlight", "The Wager", "David Grann", 2, "Kindle", "https://readwise.io/bookreview/41"]);
+    assert.deepEqual(show(day.entries.find((e) => e.title === "The Long Wreck")!), ["highlight", "The Long Wreck", "Daniel Grove", 2, "Kindle", "https://readwise.io/bookreview/41"]);
     // The Kindle highlight made on the 5th reached Readwise on the 6th: it goes on the 5th.
     const late = (await getDay("2026-11-05", { tz: "Europe/London" }))!;
-    assert.deepEqual(late.entries.map(show), [["highlight", "The Wager", "David Grann", 1, "Kindle", "https://readwise.io/bookreview/41"]]);
-    assert.deepEqual(show(day.entries.find((e) => e.title === "How to Do Great Work")!), ["highlight", "How to Do Great Work", "Paul Graham", 1, "Reader", "https://paulgraham.com/greatwork.html"]);
+    assert.deepEqual(late.entries.map(show), [["highlight", "The Long Wreck", "Daniel Grove", 1, "Kindle", "https://readwise.io/bookreview/41"]]);
+    assert.deepEqual(show(day.entries.find((e) => e.title === "Notes on Good Work")!), ["highlight", "Notes on Good Work", "Pia Grant", 1, "Reader", "https://essays.example.com/good-work"]);
     const posted = day.entries.filter((e) => e.kind === "posted").map((e) => `${e.source}: ${e.title} ${e.url}`);
     assert.ok(posted.includes("bluesky: Replied: this is so cool https://bsky.app/profile/jordan.bsky.social/post/3mznvxo7so22q"), posted.join("\n"));
     assert.ok(posted.includes("bluesky: Exactly this. https://bsky.app/profile/jordan.bsky.social/post/3mznquote22a"));

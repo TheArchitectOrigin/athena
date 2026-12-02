@@ -26,6 +26,7 @@
  * has none. That's how Trakt's line for a Netflix episode joins it.
  */
 import { swapJournalSection } from "./checkin-journal";
+import { CALENDAR_SOURCES } from "./capabilities/calendar";
 import { randomUUID } from "node:crypto";
 import { blindIndexes, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { isEncryptedPlaceholder } from "./encrypted";
@@ -38,7 +39,7 @@ import { healthLine, loadHealthPrefs, mergeSources, readHealthDays, workoutPhras
 import { placeDays, type PlaceDay } from "./places-visits";
 import { dayHome, dayMoney, loadMoneyPrefs, readHomeDays, readMoneyDays } from "./money";
 import { headline, markMatches, parseQuery, score, type SearchField, type TextQuery } from "./text-search";
-import { toStars, SYNC_SOURCES, type SyncSource } from "./watch-read-sync";
+import { toStars } from "./capabilities/library-registry";
 import {
   DAY_ENTRY_KINDS,
   isDayEntryKind,
@@ -66,6 +67,7 @@ import {
   type Mood,
   calendarLabelOrder,
 } from "./day-types";
+import { locale as ownerLocale } from "./region";
 
 export * from "./day-types";
 export { touchDays } from "./day-touch";
@@ -73,23 +75,8 @@ export { touchDays } from "./day-touch";
 // ---------- Reading what a writer sends ----------
 
 /** One entry as a writer gives it: the run's athena_day_entry, an import, the conversion. */
-export interface EntryInput {
-  kind: DayEntryKind;
-  source: string;
-  /** The source's own id for the item, stable across runs. */
-  external_id: string;
-  title: string;
-  subtitle?: string;
-  at?: string;
-  url?: string;
-  rating?: number;
-  count?: number;
-  minutes?: number;
-  group?: string;
-  note?: string;
-  /** Plays per local hour, 0-23 (lib/day-hours.ts), for a listened entry whose source gives play times. */
-  hours?: number[];
-}
+export type { EntryInput } from "./day-types";
+import type { EntryInput } from "./day-types";
 
 export const MAX_ENTRIES_PER_WRITE = 500;
 /** The collection converted Life log notes' entries carry (lib/days-convert.ts): a source's own entry for the same thing takes over from them. */
@@ -196,8 +183,7 @@ export function unlinkEntry<T extends { title: string; subtitle?: string; note?:
 /** A rating as stars (0.5–5 in halves): a number out of 5, or the source's own words ("8/10", "★★★★½"). */
 export function readRating(v: unknown, source: string): number | undefined {
   if (v === undefined || v === null || v === "") return undefined;
-  const as = (SYNC_SOURCES as readonly string[]).includes(source) ? (source as SyncSource) : "goodreads";
-  return toStars(as, typeof v === "number" || typeof v === "string" ? v : undefined);
+  return toStars(source, typeof v === "number" || typeof v === "string" ? v : undefined);
 }
 
 const positiveInt = (v: unknown, max: number): number | undefined =>
@@ -998,7 +984,8 @@ async function eventsOn(date: string, tz: string): Promise<DayEvent[]> {
 async function calendarLabelList(): Promise<string[]> {
   const rows = await q<{ label: string }>(
     `SELECT label FROM collections WHERE lookahead_days > 0 AND label <> ''
-     UNION SELECT account_label FROM connectors WHERE provider IN ('google-calendar', 'outlook-calendar', 'icloud-calendar') AND account_label <> ''`,
+     UNION SELECT account_label FROM connectors WHERE provider = ANY($1::text[]) AND account_label <> ''`,
+    [[...CALENDAR_SOURCES]],
   );
   return calendarLabelOrder(rows.map((r) => r.label));
 }
@@ -1275,7 +1262,7 @@ export async function searchDays(
 /** "Friday 6 November" (with the year when it isn't this year's). */
 export function dayWords(date: string, today: string): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const words = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const words = d.toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const [weekday, ...rest] = words.replace(",", "").split(" ");
   return `${weekday} ${rest.join(" ")}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
 }

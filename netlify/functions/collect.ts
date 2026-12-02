@@ -25,8 +25,11 @@ import { triggerRuns } from "../lib/connectors/trigger";
 import { backfillDayArt } from "../../lib/day-art-backfill";
 import { syncAppliances } from "../lib/home/appliance-sync";
 import { withSpendScope } from "../../lib/spend";
+import { primeOwnerRegion } from "../../lib/profile";
 
 const unscoped = async (_req: Request, context: Context) => {
+  // Dates, money, units and words follow where the owner is.
+  await primeOwnerRegion();
   try {
     const stale = await failStaleRuns();
     // Without AI Gateway (or a key), only the collections that need no Claude run (Your activity, Your work, counted, Home); the rest stay due.

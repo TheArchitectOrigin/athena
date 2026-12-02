@@ -4,8 +4,11 @@
  * switches in Settings → Notifications. Sample mode has its own set
  * (db/sample-nudges.ts) and keeps every change on this page.
  */
-import { isSampleMode, request } from "./api";
-import { sampleNudges } from "./sample-nudges";
+import { fetchConnectors, isSampleMode, request } from "./api";
+import { SAMPLE_SOURCES, sampleNudges } from "./sample-nudges";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { sourceSwitches } from "../../../lib/proactive/registry";
+import type { SourceManifest } from "../../../lib/sources/types";
 import { DEFAULT_PROACTIVE, mergeProactive, type ProactivePrefs } from "../../../lib/proactive/gate";
 import type { Nudge, RuleId, TravelMode } from "../../../lib/proactive/types";
 
@@ -63,15 +66,15 @@ export async function unmuteRule(rule: RuleId): Promise<void> {
   await request("/nudges/unmute", { method: "POST", body: JSON.stringify({ rule }) });
 }
 
-/** Is a TfL or Google Maps key set up for Leave by (Sources → Places and travel)? Yes or no only. */
+/** Is a journey planner set up for Leave by (Sources → Places and travel), and one that times drives? Yes or no only. */
 export interface JourneyPlanners {
-  tfl: boolean;
-  google: boolean;
+  any: boolean;
+  drive: boolean;
 }
 
 export async function fetchProactive(): Promise<{ prefs: ProactivePrefs; mutes: Partial<Record<RuleId, string>>; planners?: JourneyPlanners }> {
   // Sample data has no journey planner, so Leave by says how to add one.
-  if (isSampleMode()) return { prefs: sample.prefs, mutes: Object.fromEntries(sample.muted), planners: { tfl: false, google: false } };
+  if (isSampleMode()) return { prefs: sample.prefs, mutes: Object.fromEntries(sample.muted), planners: { any: false, drive: false } };
   return request("/nudges/prefs");
 }
 
@@ -83,4 +86,33 @@ export async function saveProactive(patch: ProactivePatch): Promise<ProactivePre
     return sample.prefs;
   }
   return request<ProactivePrefs>("/nudges/prefs", { method: "PUT", body: JSON.stringify(patch) });
+}
+
+const SOURCES_KEY = "athena.notify.sources";
+
+/**
+ * The sources Settings → Notifications has a group for: each connected account's source that keeps dates or declares
+ * notifications, in directory order. Built on this device from the manifests and the account list, which is kept
+ * here for offline; sample mode has its own made-up car (db/sample-nudges.ts).
+ */
+export async function notificationSources(): Promise<SourceManifest[]> {
+  let providers: string[];
+  if (isSampleMode()) providers = [...SAMPLE_SOURCES];
+  else {
+    try {
+      providers = [...new Set((await fetchConnectors()).connectors.map((c) => c.provider))];
+      try {
+        localStorage.setItem(SOURCES_KEY, JSON.stringify(providers));
+      } catch {
+        // No storage: the list is fetched again next time.
+      }
+    } catch {
+      try {
+        providers = JSON.parse(localStorage.getItem(SOURCES_KEY) ?? "[]") as string[];
+      } catch {
+        providers = [];
+      }
+    }
+  }
+  return SOURCE_MANIFESTS.filter((m) => providers.includes(m.id) && sourceSwitches(m).length).sort((a, b) => a.order - b.order);
 }

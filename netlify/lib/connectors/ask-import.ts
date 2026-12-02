@@ -27,6 +27,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { randomUUID } from "node:crypto";
 import { onServer } from "../../../lib/ai";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { q } from "../../../lib/db";
 import { LIVE_ONLY_PROVIDERS, type ImportCandidate } from "../../../lib/answer";
 import { collectOneItem, type OneItemResult, type OneItemWrite } from "./runner";
@@ -80,9 +81,7 @@ export function parseImports(raw: unknown): ImportCandidate[] {
     .slice(0, 20);
 }
 
-const param = (url: URL, name: string) => url.searchParams.get(name) ?? new URLSearchParams(url.hash.replace(/^#[^?]*\?/, "")).get(name);
-
-/** The id a collection files an item under, from its link: a Gmail thread, a calendar event, a Granola meeting, a Linear issue. Null when the link doesn't say. */
+/** The id a collection files an item under, from its link, by the source's manifest (`itemId`). Null when the link doesn't say. */
 export function itemIdFrom(provider: string, link: string): string | null {
   let url: URL;
   try {
@@ -90,31 +89,7 @@ export function itemIdFrom(provider: string, link: string): string | null {
   } catch {
     return null;
   }
-  switch (provider) {
-    case "gmail":
-      return /#[^/]+\/([A-Za-z0-9_-]+)$/.exec(url.hash)?.[1] ?? null;
-    case "fastmail":
-      // app.fastmail.com/mail/Inbox/<thread>.<message> (fastmail-mail.ts viewUrl): the thread.
-      return /\/mail\/[^/]+\/([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(url.pathname)?.[1] ?? null;
-    case "outlook-mail":
-    case "outlook-calendar":
-      return param(url, "ItemID");
-    case "google-calendar": {
-      const eid = param(url, "eid");
-      if (!eid) return null;
-      try {
-        return Buffer.from(eid.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8").split(" ")[0] || null;
-      } catch {
-        return null;
-      }
-    }
-    case "granola":
-      return /\/d\/([0-9a-f-]{36})/i.exec(url.pathname)?.[1]?.toLowerCase() ?? null;
-    case "linear":
-      return /\/issue\/([A-Z][A-Z0-9]*-\d+)/.exec(url.pathname)?.[1] ?? null;
-    default:
-      return null;
-  }
+  return SOURCE_MANIFESTS.find((m) => m.id === provider)?.itemId?.(url) ?? null;
 }
 
 /**

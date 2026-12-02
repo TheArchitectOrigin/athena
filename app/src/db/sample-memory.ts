@@ -11,6 +11,7 @@ import { localToday } from "../lib/time";
 import { SAMPLE_IDS } from "./sample-data";
 import { sampleContextId as ctx } from "./todo-contexts";
 import type { Asset, Commitment, Fact, Goal, Identity, Interaction, PersonRef, ReadingItem, Suggestion } from "../types";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const id = (n: number) => `5a3e0000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -244,6 +245,7 @@ function sampleProfile(): Fact[] {
   return [
     me(1, "Name", "Alex", 40),
     me(2, "Home town", "London", 40),
+    me(18, "Region", "United Kingdom, GBP, English", 40),
     me(3, "Role", "Designer", 400, undefined, 40),
     me(4, "Role", "Product designer", 40),
     me(5, "Employer", "Netlify", 40),
@@ -252,9 +254,9 @@ function sampleProfile(): Fact[] {
     me(8, "Working hours", "8.30 to 5", 12, { source: "calendar-meetings", quote: "First meeting at 08:30 on most weekdays since October", confidence: 0.7 }),
     me(9, "Important people", `${link(MUM)}, ${link(PRIYA)}`, 40),
     me(10, "Exercise routine", "Run Tuesday and Saturday mornings", 20, { source: "life-log", quote: "Runs logged on 7 of the last 8 Tuesdays and Saturdays, before 9", confidence: 0.8 }),
-    me(11, "Books I like", "Piranesi, The Overstory, Klara and the Sun", 40),
-    me(12, "Films I like", "Past Lives, Paddington 2", 40),
-    me(13, "Food I like", "Dishoom, Sichuan, a good roast", 40),
+    me(11, "Books I like", "Halls of Tide, Rootwork, Ada and the Lamp", 40),
+    me(12, "Films I like", "Second Harbour, Bramble 2", 40),
+    me(13, "Food I like", "Kesari House, Sichuan, a good roast", 40),
     me(14, "Don't like", "Horror films, coriander", 40),
     me(15, "Goals this year", "Run a half marathon\nRead 24 books\nLearn to cook five Sichuan dishes", 40),
     me(16, "Briefing length", "Short", 40),
@@ -264,9 +266,9 @@ function sampleProfile(): Fact[] {
 
 export function sampleIdentities(): Identity[] {
   return [
-    { id: id(750), person_id: PRIYA.id, kind: "slack", value: "priya", created_at: daysAgo(300) },
-    { id: id(751), person_id: PRIYA.id, kind: "alias", value: "p shah", created_at: daysAgo(300) },
-    { id: id(752), person_id: MARCUS.id, kind: "email", value: "marcus@seedco.example", created_at: daysAgo(96) },
+    { id: id(750), person_id: PRIYA.id, kind: "chat", source: "slack", value: "priya", created_at: daysAgo(300) },
+    { id: id(751), person_id: PRIYA.id, kind: "alias", source: null, value: "p shah", created_at: daysAgo(300) },
+    { id: id(752), person_id: MARCUS.id, kind: "email", source: null, value: "marcus@seedco.example", created_at: daysAgo(96) },
   ];
 }
 
@@ -319,20 +321,20 @@ export function sampleSuggestions(): Suggestion[] {
     }, 0.3),
     s(3, {
       op: "event",
-      summary: `Hamlet at the Barbican, ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
-      payload: { title: "Hamlet at the Barbican", kind: "appointment", date: addDays(today, 12), time: "19:30" },
+      summary: `Winter Tide at the Bastion, ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 12)}T12:00:00Z`))} at 19:30`,
+      payload: { title: "Winter Tide at the Bastion", kind: "appointment", date: addDays(today, 12), time: "19:30" },
       source: "email-digest-personal",
       source_ref: null,
-      source_quote: "Your tickets for Hamlet, Barbican Theatre, 19:30. Doors open 18:45.",
+      source_quote: "Your tickets for Winter Tide, Bastion Theatre, 19:30. Doors open 18:45.",
       confidence: 0.78,
     }, 1),
     s(11, {
       op: "event",
-      summary: `Dishoom confirmed your table for 4 on ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
-      payload: { title: "Dinner at Dishoom, table for 4", kind: "appointment", date: addDays(today, 4), time: "19:30", location: "Dishoom King's Cross" },
+      summary: `Kesari House confirmed your table for 4 on ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${addDays(today, 4)}T12:00:00Z`))} at 19:30`,
+      payload: { title: "Dinner at Kesari House, table for 4", kind: "appointment", date: addDays(today, 4), time: "19:30", location: "Kesari House King's Cross" },
       source: "email-digest-personal",
       source_ref: null,
-      source_quote: "Your table for 4 at Dishoom King's Cross is booked. We'll hold it for 15 minutes.",
+      source_quote: "Your table for 4 at Kesari House King's Cross is booked. We'll hold it for 15 minutes.",
       confidence: 0.86,
     }, 0.15),
     // One class booking, found in three emails (the booking, a reminder, the day before): one card, "Found 3 times".
@@ -366,13 +368,13 @@ export function sampleSuggestions(): Suggestion[] {
     // A delivery email for an order already in Purchases: its card says "Update status".
     s(16, {
       op: "purchase",
-      summary: "Out for delivery: KALLAX shelf unit and 1 more from IKEA",
-      payload: { retailer: "IKEA", order_number: "IK-1155-0287", items: ["KALLAX shelf unit", "Desk lamp"], status: "out_for_delivery", carrier: "DPD", tracking_number: "15501234567890", detail: "Arriving between 12:00 and 13:00" },
+      summary: "Out for delivery: Cube shelf unit and 1 more from Larkspur Home",
+      payload: { retailer: "Larkspur Home", order_number: "LH-1155-0287", items: ["Cube shelf unit", "Desk lamp"], status: "out_for_delivery", carrier: "DPD", tracking_number: "15501234567890", detail: "Arriving between 12:00 and 13:00" },
       source: "email-digest-personal",
       source_ref: null,
       source_quote: "Your parcel is out for delivery today. Your driver will be with you between 12:00 and 13:00.",
       confidence: 0.64,
-      email: { from: "DPD <notifications@parcels.example>", subject: "Your IKEA order is on its way", connector_id: null },
+      email: { from: "DPD <notifications@parcels.example>", subject: "Your Larkspur Home order is on its way", connector_id: null },
     }, 0.25),
     // One that isn't: "Add to Purchases".
     s(17, {
@@ -412,13 +414,13 @@ export function sampleAssets(): Asset[] {
     updated_at: daysAgo(30),
   });
   return [
-    a(1, "Car insurance", "insurance", 9, "Direct Line", "Get two quotes before auto-renewing."),
+    a(1, "Car insurance", "insurance", 9, "Kestrel Motor Insurance", "Get two quotes before auto-renewing."),
     a(2, "Netflix", "subscription", 4, "Netflix", "", [3]),
     a(3, "Passport", "passport", 26, "HM Passport Office", "Renewals take about three weeks."),
     // The sample car's two, kept in step by the car sync (lib/car-sync.ts sampleVehicle).
-    a(4, "Ford Focus MOT", "vehicle", 21, "DVSA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS),
-    a(8, "Ford Focus tax", "vehicle", 143, "DVLA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS),
-    a(5, "Boiler service", "home", 120, "British Gas"),
+    { ...a(4, "Ford Focus MOT", "vehicle", 21, "DVSA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvsa_mot" },
+    { ...a(8, "Ford Focus tax", "vehicle", 143, "DVLA", RENEWAL_NOTE, RENEWAL_REMIND_DAYS), source_id: "dvla" },
+    a(5, "Boiler service", "home", 120, "Warmwell Heating"),
     a(6, "Dishwasher warranty", "warranty", 300, "Bosch"),
     a(7, "Driving licence", "licence", 2400, "DVLA", "", [60, 14]),
   ];
@@ -442,10 +444,10 @@ export function sampleReading(): ReadingItem[] {
   });
   // Watch & read: a mix of kinds in every state.
   return [
-    r(1, { title: "The Mom Test", kind: "book", author: "Rob Fitzpatrick", meta: { year: 2013, pages: 136, genres: ["Business"] }, status: "reading", progress: { unit: "page", done: 84, total: 136 }, recommended_by: PRIYA.id, recommender: PRIYA }, 12),
-    r(2, { title: "How to do great work", kind: "article", author: "Paul Graham", url: "https://paulgraham.com/greatwork.html" }, 4),
-    r(3, { title: "Shape Up", kind: "book", author: "Ryan Singer", meta: { year: 2019, pages: 176, genres: ["Business", "Design"] }, recommended_by: MARCUS.id, recommender: MARCUS }, 30),
-    r(4, { title: "Annie Duke on quitting", kind: "podcast", author: "The Knowledge Project" }, 6),
+    r(1, { title: "The Kind Question", kind: "book", author: "Ravi Fenwick", meta: { year: 2013, pages: 136, genres: ["Business"] }, status: "reading", progress: { unit: "page", done: 84, total: 136 }, recommended_by: PRIYA.id, recommender: PRIYA }, 12),
+    r(2, { title: "Notes on good work", kind: "article", author: "Pia Grant", url: "https://essays.example.com/good-work" }, 4),
+    r(3, { title: "Small Bets", kind: "book", author: "Ryan Sallis", meta: { year: 2019, pages: 176, genres: ["Business", "Design"] }, recommended_by: MARCUS.id, recommender: MARCUS }, 30),
+    r(4, { title: "Jo Marlow on quitting", kind: "podcast", author: "The Long Answer" }, 6),
     r(5, {
       title: "Why is it so hard to do my work?",
       kind: "paper",
@@ -454,38 +456,38 @@ export function sampleReading(): ReadingItem[] {
       finished_at: daysAgo(3),
       notes: "Attention residue: finishing, or writing down where you stopped, before switching cuts the residue.",
     }, 20),
-    r(6, { title: "Severance", kind: "tv", meta: { year: 2022, minutes: 50, genres: ["Drama", "Mystery", "Sci-Fi & Fantasy"] }, status: "reading", progress: { unit: "episode", done: 14, total: 19 }, notes: "Up to S2, episode 4.", recommended_by: TOM.id, recommender: TOM }, 16),
-    r(7, { title: "Dune: Part Two", kind: "film", author: "Denis Villeneuve", meta: { year: 2024, minutes: 167, genres: ["Science Fiction", "Adventure"] } }, 2),
-    r(22, { title: "The Holdovers", kind: "film", author: "Alexander Payne", meta: { year: 2023, minutes: 133, genres: ["Comedy", "Drama"], themes: ["christmas"] } }, 6),
-    r(23, { title: "Aftersun", kind: "film", author: "Charlotte Wells", meta: { year: 2022, minutes: 101, genres: ["Drama"] }, recommended_by: PRIYA.id, recommender: PRIYA }, 18),
-    r(24, { title: "Perfect Days", kind: "film", author: "Wim Wenders", meta: { year: 2023, minutes: 124, genres: ["Drama"] } }, 22),
-    r(15, { title: "Slow Horses", kind: "tv", source: "trakt", meta: { year: 2022, minutes: 45, genres: ["Drama", "Crime"] }, notes: "Slow-burn spy drama, from the Trakt watchlist." }, 40),
-    r(8, { title: "Past Lives", kind: "film", author: "Celine Song", meta: { year: 2023, minutes: 106, genres: ["Drama", "Romance"] }, status: "done", finished_at: daysAgo(5), recommended_by: PRIYA.id, recommender: PRIYA }, 25),
-    r(9, { title: "Blue Rev", kind: "music", author: "Alvvays", status: "reading" }, 8),
-    r(10, { title: "Hades II", kind: "game", author: "Supergiant Games" }, 14),
+    r(6, { title: "Clean Desk", kind: "tv", meta: { year: 2022, minutes: 50, genres: ["Drama", "Mystery", "Sci-Fi & Fantasy"] }, status: "reading", progress: { unit: "episode", done: 14, total: 19 }, notes: "Up to S2, episode 4.", recommended_by: TOM.id, recommender: TOM }, 16),
+    r(7, { title: "Salt Meridian: Part Two", kind: "film", author: "Ines Calloway", meta: { year: 2024, minutes: 167, genres: ["Science Fiction", "Adventure"] } }, 2),
+    r(22, { title: "The Long Term", kind: "film", author: "Hal Brenner", meta: { year: 2023, minutes: 133, genres: ["Comedy", "Drama"], themes: ["christmas"] } }, 6),
+    r(23, { title: "Low Season", kind: "film", author: "Nell Garvey", meta: { year: 2022, minutes: 101, genres: ["Drama"] }, recommended_by: PRIYA.id, recommender: PRIYA }, 18),
+    r(24, { title: "Quiet Shifts", kind: "film", author: "Otto Kessler", meta: { year: 2023, minutes: 124, genres: ["Drama"] } }, 22),
+    r(15, { title: "Grey Station", kind: "tv", source: "trakt", meta: { year: 2022, minutes: 45, genres: ["Drama", "Crime"] }, notes: "Slow-burn spy drama, from the Trakt watchlist." }, 40),
+    r(8, { title: "Second Harbour", kind: "film", author: "Mina Seo", meta: { year: 2023, minutes: 106, genres: ["Drama", "Romance"] }, status: "done", finished_at: daysAgo(5), recommended_by: PRIYA.id, recommender: PRIYA }, 25),
+    r(9, { title: "Low Rev", kind: "music", author: "Lakehouse Radio", status: "reading" }, 8),
+    r(10, { title: "Underway II", kind: "game", author: "Lamplight Games" }, 14),
     // Saved from YouTube: sets, how-tos and songs, the last filed under the artist's "Topic" channel.
-    r(16, { title: "How to board a loft", kind: "video", author: "Homebuilding & Renovating", url: "https://www.youtube.com/watch?v=sample-loft", meta: { year: 2024, minutes: 14, genres: ["How-to"], lists: ["Loft conversion"] } }, 1),
-    r(17, { title: "Charlotte de Witte at Tomorrowland 2019", kind: "video", author: "Tomorrowland", url: "https://www.youtube.com/watch?v=sample-set", meta: { year: 2019, minutes: 61, genres: ["Electronic"], lists: ["Sets"], music: true } }, 3),
-    r(18, { title: "The art of the small kitchen", kind: "video", author: "Never Too Small", url: "https://www.youtube.com/watch?v=sample-kitchen", meta: { year: 2023, minutes: 9, genres: ["Lifestyle"], lists: ["Loft conversion"] }, recommended_by: PRIYA.id, recommender: PRIYA }, 5),
-    r(19, { title: "Toxicity", kind: "video", author: "System of A Down - Topic", url: "https://www.youtube.com/watch?v=sample-toxicity", meta: { year: 2001, minutes: 4, genres: ["Rock"], music: true } }, 7),
-    r(25, { title: "Bicep live at Glastonbury 2022", kind: "video", author: "BBC Music", url: "https://www.youtube.com/watch?v=sample-bicep", meta: { year: 2022, minutes: 58, genres: ["Electronic"], lists: ["Sets"], music: true } }, 8),
-    r(26, { title: "Fairytale of New York", kind: "video", author: "The Pogues", url: "https://www.youtube.com/watch?v=sample-fairytale", meta: { year: 1987, minutes: 5, genres: ["Rock"], lists: ["Christmas"], music: true } }, 320),
+    r(16, { title: "How to board a loft", kind: "video", author: "Loft & Lintel", url: "https://www.youtube.com/watch?v=sample-loft", meta: { year: 2024, minutes: 14, genres: ["How-to"], lists: ["Loft conversion"] } }, 1),
+    r(17, { title: "Juna Verbeek at Driftwood Festival 2019", kind: "video", author: "Driftwood Festival", url: "https://www.youtube.com/watch?v=sample-set", meta: { year: 2019, minutes: 61, genres: ["Electronic"], lists: ["Sets"], music: true } }, 3),
+    r(18, { title: "The art of the small kitchen", kind: "video", author: "Tiny Rooms", url: "https://www.youtube.com/watch?v=sample-kitchen", meta: { year: 2023, minutes: 9, genres: ["Lifestyle"], lists: ["Loft conversion"] }, recommended_by: PRIYA.id, recommender: PRIYA }, 5),
+    r(19, { title: "Overload", kind: "video", author: "Fault Line Choir - Topic", url: "https://www.youtube.com/watch?v=sample-overload", meta: { year: 2001, minutes: 4, genres: ["Rock"], music: true } }, 7),
+    r(25, { title: "Tandem live at Harrowfield Festival 2022", kind: "video", author: "BBC Music", url: "https://www.youtube.com/watch?v=sample-tandem", meta: { year: 2022, minutes: 58, genres: ["Electronic"], lists: ["Sets"], music: true } }, 8),
+    r(26, { title: "Snow on Cable Street", kind: "video", author: "The Ferrymen", url: "https://www.youtube.com/watch?v=sample-snow", meta: { year: 1987, minutes: 5, genres: ["Rock"], lists: ["Christmas"], music: true } }, 320),
     r(27, { title: "Insulating a loft floor, start to finish", kind: "video", author: "Skill Builder", url: "https://www.youtube.com/watch?v=sample-insulate", meta: { year: 2023, minutes: 27, genres: ["How-to"], lists: ["Loft conversion"] } }, 2),
-    r(28, { title: "How a Japanese joiner builds without nails", kind: "video", author: "Dylan Iwakuni", url: "https://www.youtube.com/watch?v=sample-joinery", meta: { year: 2021, minutes: 18, genres: ["How-to"] } }, 12),
+    r(28, { title: "How a Japanese joiner builds without nails", kind: "video", author: "Haru Ishida", url: "https://www.youtube.com/watch?v=sample-joinery", meta: { year: 2021, minutes: 18, genres: ["How-to"] } }, 12),
     // Liked on YouTube, so they arrive watched: a music video (Music's, at the foot of the page) and a Short (not music: stays in Finished here).
-    r(30, { title: "Khruangbin: Tiny Desk Concert", kind: "video", author: "NPR Music", url: "https://www.youtube.com/watch?v=sample-tinydesk", source: "youtube", status: "done", finished_at: daysAgo(6), meta: { year: 2018, minutes: 17, genres: ["Funk"], music: true } }, 6),
+    r(30, { title: "Saltmarsh: Live in the Studio", kind: "video", author: "Studio Sessions", url: "https://www.youtube.com/watch?v=sample-studio", source: "youtube", status: "done", finished_at: daysAgo(6), meta: { year: 2018, minutes: 17, genres: ["Funk"], music: true } }, 6),
     r(31, { title: "This riff in 30 seconds", kind: "video", author: "Guitar Shorts", url: "https://www.youtube.com/watch?v=sample-riff", source: "youtube", status: "done", finished_at: daysAgo(4), meta: { year: 2025, minutes: 1, genres: ["Rock"], music: true } }, 4),
     r(33, { title: "POV: you finally fix the squeaky stair", kind: "video", author: "DIY in 60", url: "https://www.youtube.com/shorts/sample-stair", source: "youtube", meta: { year: 2026, minutes: 1, genres: ["How-to"] } }, 2),
     r(34, { title: "Cat discovers the loft hatch", kind: "video", author: "Small Chaos", url: "https://www.youtube.com/watch?v=sample-hatch", source: "youtube", status: "done", finished_at: daysAgo(2), meta: { year: 2026, minutes: 1 } }, 2),
-    r(32, { title: "Carrie & Lowell", kind: "music", author: "Sufjan Stevens", status: "done", finished_at: daysAgo(20), meta: { year: 2015, genres: ["Indie"] } }, 60),
-    r(20, { title: "In Rainbows", kind: "music", author: "Radiohead", meta: { year: 2007, genres: ["Rock"] } }, 9),
-    r(21, { title: "The Rest Is History: The Fall of Rome", kind: "podcast", author: "Goalhanger" }, 11),
+    r(32, { title: "Maren & Lowe", kind: "music", author: "Silas Everly", status: "done", finished_at: daysAgo(20), meta: { year: 2015, genres: ["Indie"] } }, 60),
+    r(20, { title: "In Static", kind: "music", author: "Pale Antenna", meta: { year: 2007, genres: ["Rock"] } }, 9),
+    r(21, { title: "Old Ground: The Fall of Rome", kind: "podcast", author: "Fieldhouse Audio" }, 11),
     // Loaded from Trakt's history when it was connected (netlify/lib/connectors/backfill.ts): dated when watched.
-    r(11, { title: "Arrival", kind: "film", meta: { year: 2016, minutes: 116, genres: ["Science Fiction", "Drama"] }, status: "done", url: "https://trakt.tv/movies/arrival-2016", finished_at: "2021-06-01T20:00:00.000Z", source: "life-log-personal", created_at: "2021-06-01T20:00:00.000Z", updated_at: "2021-06-01T20:00:00.000Z" }),
-    r(12, { title: "Paddington 2", kind: "film", meta: { year: 2017, minutes: 104, genres: ["Family", "Comedy"] }, status: "done", url: "https://trakt.tv/movies/paddington-2-2017", finished_at: "2019-03-20T20:00:00.000Z", source: "life-log-personal", created_at: "2019-03-20T20:00:00.000Z", updated_at: "2019-03-20T20:00:00.000Z" }),
-    r(29, { title: "The Muppet Christmas Carol", kind: "film", author: "Brian Henson", meta: { year: 1992, minutes: 86, genres: ["Family", "Comedy"], themes: ["christmas"] }, status: "done", finished_at: "2024-12-21T19:00:00.000Z", created_at: "2024-12-21T19:00:00.000Z", updated_at: "2024-12-21T19:00:00.000Z" }),
-    r(13, { title: "The Bear", kind: "tv", meta: { year: 2022, minutes: 30, genres: ["Drama", "Comedy"] }, status: "done", url: "https://trakt.tv/shows/the-bear", finished_at: "2023-07-02T21:00:00.000Z", source: "life-log-personal", created_at: "2022-07-01T21:00:00.000Z", updated_at: "2023-07-02T21:00:00.000Z" }),
-    r(14, { title: "Spirited Away", kind: "film", meta: { year: 2001, minutes: 125, genres: ["Animation", "Fantasy"] }, status: "done", url: "https://trakt.tv/movies/spirited-away-2001", finished_at: "2019-03-02T20:00:00.000Z", source: "life-log-personal", created_at: "2019-03-02T20:00:00.000Z", updated_at: "2019-03-02T20:00:00.000Z" }),
+    r(11, { title: "Lowfield", kind: "film", meta: { year: 2016, minutes: 116, genres: ["Science Fiction", "Drama"] }, status: "done", url: "https://trakt.tv/movies/lowfield-2016", finished_at: "2021-06-01T20:00:00.000Z", source: "life-log-personal", created_at: "2021-06-01T20:00:00.000Z", updated_at: "2021-06-01T20:00:00.000Z" }),
+    r(12, { title: "Bramble 2", kind: "film", meta: { year: 2017, minutes: 104, genres: ["Family", "Comedy"] }, status: "done", url: "https://trakt.tv/movies/bramble-2-2017", finished_at: "2019-03-20T20:00:00.000Z", source: "life-log-personal", created_at: "2019-03-20T20:00:00.000Z", updated_at: "2019-03-20T20:00:00.000Z" }),
+    r(29, { title: "A Felt Christmas", kind: "film", author: "Rory Haddon", meta: { year: 1992, minutes: 86, genres: ["Family", "Comedy"], themes: ["christmas"] }, status: "done", finished_at: "2024-12-21T19:00:00.000Z", created_at: "2024-12-21T19:00:00.000Z", updated_at: "2024-12-21T19:00:00.000Z" }),
+    r(13, { title: "The Pass", kind: "tv", meta: { year: 2022, minutes: 30, genres: ["Drama", "Comedy"] }, status: "done", url: "https://trakt.tv/shows/the-pass", finished_at: "2023-07-02T21:00:00.000Z", source: "life-log-personal", created_at: "2022-07-01T21:00:00.000Z", updated_at: "2023-07-02T21:00:00.000Z" }),
+    r(14, { title: "The Lantern Bathhouse", kind: "film", meta: { year: 2001, minutes: 125, genres: ["Animation", "Fantasy"] }, status: "done", url: "https://trakt.tv/movies/the-lantern-bathhouse-2001", finished_at: "2019-03-02T20:00:00.000Z", source: "life-log-personal", created_at: "2019-03-02T20:00:00.000Z", updated_at: "2019-03-02T20:00:00.000Z" }),
   ];
 }
 

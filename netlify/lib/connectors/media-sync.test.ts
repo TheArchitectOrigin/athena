@@ -5,11 +5,15 @@ import assert from "node:assert/strict";
 import type { Collection, Connector } from "../../../lib/connectors";
 import type { DayEntry, EntryInput } from "../../../lib/days";
 import { albumDayId } from "../../../lib/day-imports";
-import { lastfmStream, letterboxdRows, mediaServerRows } from "./backfill-tools";
-import { recentPlaysStream, recentToolStream, traktRatingsSince, untilSeen, playSlot } from "./media-recent";
+import { listensStream } from "./backfill-tools";
+import { recentPlaysStream, recentToolStream, untilSeen, playSlot } from "./media-recent";
+import { LASTFM_LISTENS } from "../../../sources/lastfm/backfill";
+import { letterboxdRows } from "../../../sources/letterboxd/backfill";
+import { mediaServerRows } from "../../../sources/_shared/media-server/rows";
+import { inProgressRows, traktRatingsSince } from "../../../sources/trakt/recent";
 import { dropRepeats, foldPlays, hourlyOn, playsPerHour, playsWatchesLine, waitAfter } from "./media-sync";
-import { historyRow, traktStreams, type TraktRow } from "./trakt-backfill";
-import { youtubeStreams, type YtItem } from "./youtube-backfill";
+import { historyRow, traktStreams, type TraktRow } from "../../../sources/trakt/backfill";
+import { youtubeStreams, type YtItem } from "../../../sources/youtube/backfill";
 
 type Row = Record<string, unknown>;
 
@@ -73,7 +77,7 @@ test("Spotify's played_at goes on the owner's own day and hour", async () => {
 
 test("music folds to the history load's entries exactly: same ids, titles and counts", async () => {
   const rows = [play("2026-11-10T14:30:00Z", "Mordechai"), play("2026-11-10T14:25:00Z", "Mordechai", "Khruangbin", "Pelota"), play("2026-11-10T09:00:00Z", "Blackstar", "David Bowie")];
-  const history = await lastfmStream(fakeAccount({ "": { rows } })).page(undefined);
+  const history = await listensStream(fakeAccount({ "": { rows } }), LASTFM_LISTENS).page(undefined);
   const recent = await recentPlaysStream(fakeAccount({ "": { rows } }), { tool: "list_scrobbles", source: "lastfm", limit: 200 }, TZ).read(0);
   const folded = foldPlays(recent.plays!, {}, TZ).entries;
   const strip = (e: EntryInput) => ({ ...e, at: undefined });
@@ -240,7 +244,6 @@ test("Trakt ratings for the evening run: films and shows rated since then, on th
 });
 
 test("Trakt in progress: a watched entry 'started, paused at 40%' on the day paused, a film partway through is reading; older pauses left", async () => {
-  const { inProgressRows } = await import("./media-recent");
   const rows = [
     { id: 13, type: "movie", progress: 41.6, paused_at: "2026-11-06T22:40:00.000Z", movie: { title: "Dune", year: 2021, ids: { slug: "dune-2021", trakt: 1 } } },
     { id: 14, type: "episode", progress: 10, paused_at: "2026-11-01T20:00:00.000Z", show: { title: "Slow Horses", ids: { slug: "slow-horses" } }, episode: { season: 4, number: 2, title: "Hello Goodbye" } },
@@ -273,12 +276,14 @@ test("a whole read keeps only what's dated since the cursor, and waits its inter
 });
 
 test("every media source is read whole: the evening run writes nothing for them but the line", async () => {
-  const { directFor } = await import("./direct");
+  const { recentFor } = await import("./media-sync");
+  const { writesWhole } = await import("../../../lib/capabilities/plays-registry");
   for (const provider of ["spotify", "lastfm", "listenbrainz", "trakt", "youtube", "plex", "jellyfin", "letterboxd"]) {
     const auth = provider === "letterboxd" || provider === "listenbrainz" ? "none" : provider === "lastfm" || provider === "plex" || provider === "jellyfin" ? "token" : "oauth";
-    const sync = directFor({ provider, auth_type: auth, oauth: {} } as Connector)?.recent;
-    assert.equal(sync?.whole, true, provider);
+    const sync = recentFor({ provider, auth_type: auth, oauth: {} } as Connector);
+    assert.ok(sync, provider);
+    assert.equal(writesWhole(sync!.source), true, provider);
   }
-  const trakt = directFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as Connector)!.recent!;
+  const trakt = recentFor({ provider: "trakt", auth_type: "oauth", oauth: {} } as Connector)!;
   assert.deepEqual(trakt.tools, ["list_history", "list_ratings", "list_watchlist", "list_in_progress"]);
 });

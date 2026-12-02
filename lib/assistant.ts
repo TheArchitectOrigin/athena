@@ -61,13 +61,16 @@ import { isEncryptedPlaceholder } from "./encrypted";
 import { formatAthenaLink, linkKindOf, modelWroteInto, plainModelText } from "./links";
 import { zonedParts, zonedToInstant, zonedToday } from "./dates";
 import { guardText } from "./jev";
-import { CHANNEL_LABEL, DRAFT_CHANNELS, draftMessage, draftProviderName, type DraftChannel, type EmailDraft, type GmailPort, type SlackPort } from "./drafts";
+import { DRAFT_CHANNELS, draftMessage, draftProviderName, draftWhat, saveDraft, type DraftChannel, type EmailDraft, type GmailPort } from "./drafts";
+import { chatChannel, chatSources, readChannel, type ChatPorts } from "./capabilities/chat";
 import { FIELD_GUIDANCE, FIELD_TOOLS, FIELD_TOOL_NAMES, applyFieldUndo, isFieldUndo, runFieldTool, type FieldOpenKind, type FieldUndo } from "./assistant-fields";
 import { KIND_GUIDANCE, KIND_TOOLS, KIND_TOOL_NAMES, applyKindUndo, isKindUndo, runKindTool, type KindUndo } from "./assistant-kinds";
+import { allowsWithoutCard } from "./write-policy";
+import type { WriteCapabilityId } from "./capabilities/writes";
 import { RSVP_GUIDANCE, RSVP_TOOLS, RSVP_TOOL_NAMES, applyRsvpUndo, isRsvpUndo, runRsvpTool, type RsvpUndo } from "./assistant-rsvp";
 import { LOG_GUIDANCE, LOG_MONEY_TOOL, LOG_TOOLS, LOG_TOOL_NAMES, runLogTool } from "./assistant-logging";
 import { SCHEDULING_GUIDANCE, SCHEDULING_TOOLS, SCHEDULING_TOOL_NAMES, runSchedulingTool, type SchedulingCard } from "./assistant-scheduling";
-import { applyCreateUndo, applyMoveUndo, isCreateUndo, isMoveUndo, type MoveUndo, type SchedulingPort } from "./scheduling";
+import { applyCreateUndo, applyMoveUndo, isCreateUndo, isMoveUndo, type CreateUndo, type MoveUndo, type SchedulingPort } from "./scheduling";
 import type { CalendarPort } from "./rsvp";
 import type { ConfirmCard } from "./assistant-confirm";
 import { isCollected, needsOwnersGo } from "./ask-guard";
@@ -93,11 +96,11 @@ import { applyTrackerUndo, isTrackerUndo, READ_TOOL_NAMES, READ_TOOLS, ReadTools
 import { addBooking, bookingFields, createPurchase, createTrip, editBooking, editPurchase, getBooking, getPurchase, getTrip, listBookingsStarting, purchaseFields, updateTrip, type Booking, type BookingFields, type Purchase, type PurchaseFields } from "./trips";
 import { BOOKING_LABEL, PURCHASE_LABEL, bookingName, bookingStart, purchaseName, tripLabel } from "./trip-text";
 import { LIVE_AFTER_MINUTES, trainStatusReport } from "./live-travel-text";
-import { liveTravelConfigured, trainStatus } from "../netlify/lib/live-travel";
-import { DEFAULT_PROVIDER, flightStatus } from "../netlify/lib/live-flights";
+import { boardName, liveTravelConfigured, trainStatus } from "../netlify/lib/live-travel";
+import { flightSource, flightStatus } from "../netlify/lib/live-flights";
 import { FLIGHT_AFTER_MINUTES, flightStatusReport } from "./flight-text";
 import { loadCommute } from "./briefing-run";
-import { trackingLink } from "./carriers";
+import { carrierExamples, trackingLink } from "./carriers";
 import { attachToNote, detachFromNote, listNoteFiles, type FileMeta } from "./files";
 import { touchDays } from "./day-touch";
 import { lineIn, withHealthLine, withoutHealth } from "./health";
@@ -113,6 +116,7 @@ import { applyPictureUndo, isPictureUndo, type PictureUndo } from "./images";
 import { ASSIGNMENT_TOOL_NAMES, runAssignmentTool, withAssignmentTools } from "./assignment-tools";
 import { FLOW_TOOL_NAME, runFlowTool, withFlowTool, type FlowToolContext } from "./flow-draft-ask";
 import type { AskFlowCard } from "./flow-types";
+import { dateFormat, locale as ownerLocale } from "./region";
 
 /** The start of some text, cut at a word: "Hi Gayle, the launch slides are in…". */
 const clipWords = (text: string, n: number) => {
@@ -149,6 +153,7 @@ export type Undo =
   | KindUndo
   | RsvpUndo
   | MoveUndo
+  | CreateUndo
   | DocumentUndo
   | RecipeUndo
   | RecordUndo
@@ -231,7 +236,7 @@ export interface Change {
     | { kind: "note" | "person" | "commitment" | "reading" | "kind" | "trip" | "purchase" | "recipe" | "routine" | "skill" | "saved" | FieldOpenKind; id: string }
     | { kind: "draft"; draft: EmailDraft }
     /** A Google Doc or Notion page Athena made (lib/documents.ts): opens outside Athena. */
-    | { kind: "doc"; provider: "google-docs" | "notion"; url: string }
+    | { kind: "doc"; provider: string; url: string }
     | null;
   /** null when there's nothing of Athena's to undo (an email draft lives in Gmail, or nowhere yet). */
   undo: Undo | null;
@@ -336,7 +341,13 @@ const TRAVEL_TOOLS: Anthropic.Tool[] = [
         ordered_on: TRAVEL_STR("YYYY-MM-DD."),
         expected_on: TRAVEL_STR("The day it's due, YYYY-MM-DD."),
         status: { type: "string", enum: ["ordered", "dispatched", "out_for_delivery", "delivered", "delayed", "returned", "refunded", "cancelled"] },
-        carrier: TRAVEL_STR('"Royal Mail", "DPD", "Evri".'),
+        // A getter: the owner's region's carriers, read when the tools are sent.
+        carrier: {
+          type: "string" as const,
+          get description() {
+            return carrierExamples();
+          },
+        },
         tracking_number: TRAVEL_STR("Exactly as given."),
         tracking_url: TRAVEL_STR("A tracking link, only when the owner or the file gives one."),
       },
@@ -442,8 +453,8 @@ function bookingWhen(b: Booking): string {
   const s = bookingStart(b);
   return `${BOOKING_LABEL[b.kind].label} · ${shortWeekdayDay(s.date)}${s.time ? `, ${s.time}` : ""}`;
 }
-const WEEKDAY_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const shortWeekdayDay = (date: string) => WEEKDAY_DAY.format(new Date(`${date}T12:00:00Z`));
+const WEEKDAY_DAY = () => dateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortWeekdayDay = (date: string) => WEEKDAY_DAY().format(new Date(`${date}T12:00:00Z`));
 
 /** Something sealed this copy can't open: writing it back on Undo would lose it. */
 const unreadable = (...values: string[]) => values.some((v) => isEncryptedPlaceholder(v));
@@ -627,6 +638,9 @@ async function applyTravelUndo(raw: unknown): Promise<void> {
       return;
   }
 }
+
+/** Chat services drafts can go to, named in draft_message's description. */
+const CHAT_DRAFTS = chatSources().filter((c) => c.drafts);
 
 /** Every tool the assistant offers (exported so a check can send them to the API: their grammar has a size limit). */
 export const TOOLS: Anthropic.Tool[] = [
@@ -860,7 +874,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "draft_message",
     description:
-      "Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram or a Slack DM. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one (\"text Priya\", \"WhatsApp Mum\", \"Slack Gayle\"); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there. It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.",
+      `Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram${CHAT_DRAFTS.map((c) => ` or a ${c.drafts!.noun} (channel "${chatChannel(c.key)}")`).join("")}. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one ("text Priya", "WhatsApp Mum"${CHAT_DRAFTS.map((c) => `, "${c.name} Gayle"`).join("")}); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there, unless they set that account to Allow (the result says which). It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.`,
     input_schema: {
       type: "object",
       properties: {
@@ -1063,7 +1077,8 @@ const inputs = {
   }),
   read_note: z.object({ id: UUID }),
   draft_email: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), todo_id: UUID.optional() }),
-  draft_message: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), channel: z.enum(DRAFT_CHANNELS as [DraftChannel, ...DraftChannel[]]).optional(), todo_id: UUID.optional() }),
+  // A chat service's channel named by its storage key alone, as in a plan saved before chat channels, reads as its channel.
+  draft_message: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), channel: z.preprocess((v) => readChannel(v) ?? v, z.enum(DRAFT_CHANNELS as [DraftChannel, ...DraftChannel[]])).optional(), todo_id: UUID.optional() }),
   add_to_list: z
     .object({
       item: z.string().min(1).max(500),
@@ -1244,13 +1259,19 @@ export class Session {
   queued: string | null = null;
   /** A Team assistant's allowlist: these change tools run without waiting for Go (lib/team-chat.ts). The loop decides each time: the guard may make one wait (lib/answer.ts). */
   allow: { has(name: string): boolean } | null = null;
+  /**
+   * May a write the owner set to Allow skip its card now? Ask's loop says no when the guard would hold the change
+   * (it read other people's words the owner didn't ask about, or a careful chat), so the card shows as it would on
+   * Ask me first. Outside a chat (a flow's or a plan's Go) it may.
+   */
+  skipCard: (tool: string) => boolean = () => true;
   /** The shared read tools; a ref here is only for the model to quote back, nothing checks it. */
   private readonly reads: ReadTools;
 
   constructor(
     private readonly now: Date,
     private readonly tz: string,
-    private readonly deps: { client: Anthropic; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort; capture: boolean; files?: Map<string, FileMeta>; money?: boolean; /** A find returned text from a note that was collected, not written by the owner (lib/ask-guard.ts isCollected). */ sawCollected?: () => void },
+    private readonly deps: { client: Anthropic; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort; capture: boolean; files?: Map<string, FileMeta>; money?: boolean; /** A find returned text from a note that was collected, not written by the owner (lib/ask-guard.ts isCollected). */ sawCollected?: () => void },
   ) {
     this.reads = new ReadTools({ cite: (kind, id) => `${kind}:${id}`, tz, now, money: !!deps.money, guard: async (t) => (await guardText(t)).text });
   }
@@ -1354,13 +1375,15 @@ export class Session {
     // A model wrote this: its notes and descriptions can't ask Athena to fetch a page (lib/links.ts plainModelText).
     const raw = plainModelText(input);
     const record = (change: Omit<Change, "label">) => this.record(change);
+    // Off, Ask me first or Allow for the account a card-tool writes to (lib/write-policy.ts), only when the loop lets it skip the card.
+    const allows = async (accountId: string | null | undefined, cap: WriteCapabilityId) => this.skipCard(name) && (await allowsWithoutCard(accountId, cap));
     if (RECORD_TOOL_NAMES.has(name)) return runRecordTool(name, raw, { record, now: this.now, tz: this.tz, capture: this.deps.capture });
     if (FIELD_TOOL_NAMES.has(name)) return runFieldTool(name, raw, record);
     if (KIND_TOOL_NAMES.has(name)) return runKindTool(name, raw, record);
-    if (RSVP_TOOL_NAMES.has(name)) return runRsvpTool(name, raw, { confirm: (card) => void this.confirm.push(card) });
+    if (RSVP_TOOL_NAMES.has(name)) return runRsvpTool(name, raw, { confirm: (card) => void this.confirm.push(card), calendar: this.deps.calendar, record, allows });
     if (LOG_TOOL_NAMES.has(name)) return runLogTool(name, raw, { confirm: (card) => void this.confirm.push(card), now: this.now, tz: this.tz, money: !!this.deps.money });
-    if (SCHEDULING_TOOL_NAMES.has(name)) return runSchedulingTool(name, raw, { scheduling: this.deps.scheduling, tz: this.tz, now: this.now, show: (card) => (this.scheduling = card) });
-    if (DOCUMENT_TOOL_NAMES.has(name)) return runDocumentTool(name, raw, { record, confirm: (card) => void this.confirm.push(card) });
+    if (SCHEDULING_TOOL_NAMES.has(name)) return runSchedulingTool(name, raw, { scheduling: this.deps.scheduling, tz: this.tz, now: this.now, show: (card) => (this.scheduling = card), record, allows });
+    if (DOCUMENT_TOOL_NAMES.has(name)) return runDocumentTool(name, raw, { record, confirm: (card) => void this.confirm.push(card), allows });
     if (RECIPE_TOOL_NAMES.has(name)) return runRecipeTool(name, raw, record);
     if (TRAVEL_TOOL_NAMES.has(name)) return runTravelTool(name, raw, { record, now: this.now, tz: this.tz });
     if (SAVED_TOOL_NAMES.has(name)) return runSavedTool(name, raw, record);
@@ -1690,20 +1713,34 @@ export class Session {
       case "draft_email":
       case "draft_message": {
         const input = inputs.draft_message.parse(name === "draft_email" ? { ...(raw as object), channel: "email" } : raw);
-        const { gmail: mail, slack, client } = this.deps;
+        const { gmail: mail, chat, client } = this.deps;
         if (!mail) throw new Error("Drafting messages isn't available here.");
         const person = await this.personOrThrow(input.person_id);
-        const draft = await draftMessage({ personId: person.id, commitmentId: input.todo_id, about: input.about, channel: input.channel }, { mail, slack, client });
+        const draft = await draftMessage({ personId: person.id, commitmentId: input.todo_id, about: input.about, channel: input.channel }, { mail, chat, client });
         // Never saved from here: an email that could go into Gmail or Outlook Drafts waits as a
         // card, and it's saved only when the owner taps Save in the draft sheet (POST /api/drafts). Anything else waits in the reply.
         const account = draft.channel === "email" ? draft.accounts[0] : undefined;
+        // Allow on that account (lib/write-policy.ts): saved to its Drafts now, with a receipt. Still never sent.
+        if (account && this.skipCard(name) && (await allowsWithoutCard(account.id, "mail.drafts"))) {
+          const saved = await saveDraft({ connector_id: account.id, to: draft.to.map((t) => t.email), subject: draft.subject, body: draft.body, reply: draft.reply }, { mail, chat, client });
+          const where = draftProviderName(saved.provider);
+          return this.record({
+            kind: "draft",
+            id: saved.draft_id,
+            action: "created",
+            title: draft.subject || clipWords(draft.body, 60) || `Email to ${person.name}`,
+            detail: `Email to ${person.name.split(/\s+/)[0]} · saved to ${where} Drafts`,
+            open: { kind: "draft", draft: { ...draft, saved: { connector_id: saved.connector_id, account: saved.account, url: saved.url, provider: saved.provider } } },
+            undo: null,
+          });
+        }
         if (account) {
           this.confirm.push({ kind: "draft", draft, title: draft.subject || clipWords(draft.body, 60) || `Email to ${person.name}`, to: person.name, drafts_in: draftProviderName(account.provider) });
           return JSON.stringify({ shown: `Written and ready for the owner to read. It is not in their ${draftProviderName(account.provider)} Drafts: they save it from the app. Say it's ready to check, never that it's saved or sent.` });
         }
         const draftId: string = crypto.randomUUID();
         const first = person.name.split(/\s+/)[0];
-        const what = draft.channel === "email" ? "Email" : draft.channel === "slack" ? "Slack message" : draft.channel === "telegram" ? "Telegram message" : CHANNEL_LABEL[draft.channel];
+        const what = draftWhat(draft.channel);
         const where = "ready to send";
         return this.record({
           kind: "draft",
@@ -1794,7 +1831,7 @@ export class Session {
         });
       }
       case "train_status": {
-        // Read-only: the departure board and TfL's status list, sent nothing but station codes (netlify/lib/live-travel.ts).
+        // Read-only: a departure board and a line status list, sent nothing but station codes (netlify/lib/live-travel.ts).
         const { booking_id } = inputs.train_status.parse(raw);
         const on = liveTravelConfigured();
         const today = zonedToday(this.now, this.tz);
@@ -1814,12 +1851,13 @@ export class Session {
             tz: this.tz,
             on,
             lookup: (b) => trainStatus(b, { now: this.now }),
+            board: (b) => boardName(b, { now: this.now }),
             commute: () => loadCommute(today),
           }),
         );
       }
       case "flight_status": {
-        // Read-only: OpenSky, sent only the area around an airport (netlify/lib/live-flights.ts).
+        // Read-only: the flights source (OpenSky, sent only the area around an airport: netlify/lib/live-flights.ts).
         const { booking_id } = inputs.flight_status.parse(raw);
         const today = zonedToday(this.now, this.tz);
         let flights: Booking[];
@@ -1833,7 +1871,9 @@ export class Session {
             .filter((b) => b.kind === "flight" && (Date.parse(String(b.ends_at ?? b.starts_at)) + FLIGHT_AFTER_MINUTES * 60_000 >= this.now.getTime()))
             .slice(0, 3);
         }
-        return JSON.stringify(await flightStatusReport(flights, { now: this.now, today, tz: this.tz, provider: DEFAULT_PROVIDER.id, lookup: (b) => flightStatus(b, { now: this.now }) }));
+        const source = await flightSource({ now: this.now }).catch(() => null);
+        if (!source) return JSON.stringify({ flights: [], flights_note: "No live flights source is set up." });
+        return JSON.stringify(await flightStatusReport(flights, { now: this.now, today, tz: this.tz, provider: source.id, lookup: (b) => flightStatus(b, { now: this.now }, source) }));
       }
       case "car_details": {
         // Read-only: what the daily sync left (lib/car-store.ts). The registration stays out of the answer.
@@ -1933,7 +1973,7 @@ This message came from outside the app, through the owner's iPhone Shortcut (Sir
 /**
  * The only tools a capture gets: a capture key files
  * and nothing else. No tool here reads anything
- * back, and none reaches mail, Slack or a calendar.
+ * back, and none reaches mail, a chat service or a calendar.
  */
 export const CAPTURE_TOOLS: ReadonlySet<string> = new Set(["save_note", "add_todo", "add_reminder", "add_to_list", "add_to_grocery_list", "add_to_watch_read"]);
 
@@ -2004,7 +2044,7 @@ ${NOTE_STYLE}`;
 /** The whole of a capture's instructions: it files what it was sent, and nothing else (CAPTURE_NOTE). */
 function capturePrompt(now: Date, tz: string): string {
   const { date, time } = zonedParts(now, tz);
-  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", timeZone: "UTC" });
   return `You are Athena, the owner's personal assistant, inside their second-brain app. File what they've sent, using Athena's tools.
 
 Now: ${weekday} ${date}, ${time} in ${tz}.
@@ -2028,19 +2068,19 @@ export const ATTACH_NOTE = ` When the owner asks you to keep, file or save a fil
 export async function runAssistantTool(
   name: string,
   input: unknown,
-  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
+  opts: { now?: Date; tz?: string; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort; /** Tests: the model a draft is written with. */ client?: Anthropic } = {},
 ): Promise<{ result: string; changes: Change[]; confirm: ConfirmCard[] }> {
   // Under the owner's Go on a plan an imported assistant proposed: its limit holds, and a refusal stops Go to ask (lib/shared-scope.ts).
   const ports = await portsForGo(opts);
-  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: null as unknown as Anthropic, capture: false, gmail: ports.gmail, slack: ports.slack, calendar: ports.calendar, scheduling: ports.scheduling });
+  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: opts.client ?? (null as unknown as Anthropic), capture: false, gmail: ports.gmail, chat: ports.chat, calendar: ports.calendar, scheduling: ports.scheduling });
   const result = await session.run(name, input);
   return { result, changes: [...session.changes], confirm: [...session.confirm] };
 }
 
 /** The ports, limited when a Go runs a plan an imported assistant proposed (lib/shared-scope.ts limitedForGo). */
-async function portsForGo<T extends { gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort }>(opts: T): Promise<T> {
-  const [{ limitedForGo }, { slackAccountIds }] = await Promise.all([import("./shared-scope"), import("./shared-scope-db")]);
-  return limitedForGo(opts, slackAccountIds);
+async function portsForGo<T extends { gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort }>(opts: T): Promise<T> {
+  const [{ limitedForGo }, { chatAccountIds }] = await Promise.all([import("./shared-scope"), import("./shared-scope-db")]);
+  return limitedForGo(opts, chatAccountIds);
 }
 
 /**
@@ -2051,7 +2091,7 @@ async function portsForGo<T extends { gmail?: GmailPort; slack?: SlackPort; cale
 export async function runPlanTool(
   name: string,
   input: unknown,
-  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
+  opts: { now?: Date; tz?: string; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
 ): Promise<Change[]> {
   const now = opts.now ?? new Date();
   const tz = opts.tz ?? (await getOwnerTimeZone());
@@ -2081,7 +2121,7 @@ export async function runCapture(text: string, opts: { client?: Anthropic; now?:
   const now = opts.now ?? new Date();
   const tz = opts.tz ?? (await getOwnerTimeZone());
   const client = opts.client ?? new Anthropic();
-  // No mail, Slack or calendar port reaches a capture's session, and it never plans.
+  // No mail, chat or calendar port reaches a capture's session, and it never plans.
   const session = new Session(now, tz, { client, capture: true });
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: text.trim() }];
   const tools = TOOLS.filter((t) => CAPTURE_TOOLS.has(t.name));

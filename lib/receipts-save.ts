@@ -1,10 +1,12 @@
 /**
- * Saving a ride or takeaway receipt (lib/receipts.ts) from the email
+ * Saving a ride, takeaway or order receipt (lib/receipts.ts) from the email
  * collection's athena_receipt tool (netlify/lib/connectors/runner.ts).
  *
  * One receipt writes:
- *  - a Day entry ("other", source = the service, external_id = the receipt's
+ *  - for a ride or a takeaway, a Day entry ("other", source = the service, external_id = the receipt's
  *    ref), through writeEntries, so the same receipt again updates it;
+ *  - for an order, a purchase (retailer = the merchant, order number = the
+ *    ref, items, no prices), and no Day entry;
  *  - for a food order, a purchase (retailer = the restaurant, order number =
  *    the ref, dishes, no prices), through savePurchase, so the on-its-way and
  *    delivered emails move the same purchase along;
@@ -14,7 +16,7 @@
  *    the bank feed already counts this spend.
  *  - a ride's pick-up and drop-off addresses and the Places they are, sealed:
  *    one row per day, domain 'location', source 'rides'. lib/places-visits.ts
- *    reads its own sources by name ('timeline', 'swarm', 'day'), so this row
+ *    reads its own sources by name (its timeline, check-in and day rows), so this row
  *    sits beside them untouched; after a key rotation the backfill re-seals
  *    both with every other day row (lib/encryption.ts ENCRYPTED).
  *
@@ -25,7 +27,7 @@ import { openStrict, sealText } from "./data-box";
 import { zonedToInstant } from "./dates";
 import type { EntryInput, WriteContext, WriteResult } from "./days";
 import type { PurchaseInput, SavedPurchase } from "./trips";
-import { foodEntry, foodPurchase, parseReceipt, rideEntry, sealedAmount, sealedRide, SERVICE_NAME, type PlaceRef, type Receipt, type ReceiptEmail } from "./receipts";
+import { foodEntry, foodPurchase, orderPurchase, parseReceipt, rideEntry, sealedAmount, sealedRide, serviceName, type PlaceRef, type Receipt, type ReceiptEmail } from "./receipts";
 
 export const AMOUNTS_DOMAIN = "finance";
 export const AMOUNTS_SOURCE = "receipts";
@@ -45,7 +47,7 @@ export interface ReceiptStore {
 
 export interface ReceiptResult {
   action: "saved" | "not_a_receipt";
-  /** "ride" or "food". */
+  /** "ride", "food" or "order". */
   type?: Receipt["type"];
   service?: string;
   day?: string;
@@ -71,7 +73,7 @@ async function sealInto(store: ReceiptStore, domain: SealedDomain, source: strin
 }
 
 /**
- * Read one email and, if it's a ride or takeaway receipt, save it.
+ * Read one email and, if it's a receipt from a declared sender, save it.
  * `source` is the collection's source ("email-digest-personal"); the entry's
  * source is the service, so the day says "Uber", not the collection.
  */
@@ -83,7 +85,7 @@ export async function saveReceipt(
   if (!r) return { action: "not_a_receipt", sealed: { amount: "none", places: "none" } };
   const store = opts.store ?? (await dbStore());
   const places = r.type === "ride" ? await store.places() : [];
-  const out: ReceiptResult = { action: "saved", type: r.type, service: SERVICE_NAME[r.service], day: r.day, sealed: { amount: "none", places: "none" } };
+  const out: ReceiptResult = { action: "saved", type: r.type, service: serviceName(r.service), day: r.day, sealed: { amount: "none", places: "none" } };
 
   // Sealed first: if the key is missing this throws before anything readable is written without its figure.
   const amount = sealedAmount(r);
@@ -94,16 +96,17 @@ export async function saveReceipt(
   }
 
   // A takeaway's on-its-way and delivered emails don't list the dishes: the day keeps the order's line.
-  const entry = r.type === "ride" ? rideEntry(r, places, opts.tz) : r.items.length ? foodEntry(r, opts.tz) : null;
+  const entry = r.type === "ride" ? rideEntry(r, places, opts.tz) : r.type === "food" && r.items.length ? foodEntry(r, opts.tz) : null;
   if (entry) {
     const w = await store.writeEntries([{ date: r.day, entry }], { collection: opts.source, ...(opts.runId ? { runId: opts.runId } : {}) });
     const action = w.created ? "created" : w.updated ? "updated" : w.skipped ? "skipped" : "unchanged";
     out.entry = { title: entry.title, ...(entry.subtitle ? { subtitle: entry.subtitle } : {}), action };
   }
-  if (r.type === "food") {
-    const saved = await store.savePurchase({ ...foodPurchase(r, email), source: opts.source, source_ref: opts.sourceRef, confidence: 1 });
+  if (r.type === "food" || r.type === "order") {
+    const input = r.type === "food" ? foodPurchase(r, email) : orderPurchase(r, email);
+    const saved = await store.savePurchase({ ...input, source: opts.source, source_ref: opts.sourceRef, confidence: 1 });
     if (saved.purchase) out.purchase = { id: saved.purchase.id, action: saved.action, status: saved.purchase.status };
-    else out.purchase = { id: "", action: saved.action, status: r.status };
+    else out.purchase = { id: "", action: saved.action, status: input.status };
   }
   return out;
 }

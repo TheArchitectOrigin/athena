@@ -25,7 +25,7 @@ import { openDraftSheet } from "./draft-sheet";
 import { rsvpControl } from "./rsvp-control";
 import { isSampleMode } from "../db/api";
 import { answerEvent } from "../db/records";
-import { OPEN_IN, PROVIDER_NAME, sendToDocuments, undoDocument } from "../db/documents";
+import { DOC_NOUN, OPEN_IN, PROVIDER_NAME, sendToDocuments, undoDocument } from "../db/documents";
 import { addSpending, removeSpending } from "../db/life";
 import { clearManualHealth, loadManualHealth, saveManualHealth } from "../db/health";
 import { addDayEntry, daysChanged, removeDayEntry } from "../db/days-app";
@@ -264,7 +264,7 @@ export function confirmCard(card: ConfirmCard): HTMLElement {
       const where = PROVIDER_NAME[to];
       const open = h("a", { class: "btn btn--soft btn--sm", href: r.export.url, target: "_blank", rel: "noopener noreferrer" }, OPEN_IN[to]);
       const undo = h("button", { class: "btn btn--ghost btn--sm change__undo", type: "button", "aria-label": `Undo: send ${card.title}` }, "Undo") as HTMLButtonElement;
-      const row = receipt(r.export.title, r.updated ? `Updated in ${where}` : `New ${to === "notion" ? "page" : "doc"} in ${where}`);
+      const row = receipt(r.export.title, r.updated ? `Updated in ${where}` : `New ${DOC_NOUN[to] ?? "doc"} in ${where}`);
       // Under the row, so the title keeps its width on a phone.
       const acts = h("div", { style: "display:flex;gap:var(--space-xs);justify-content:flex-end;flex-wrap:wrap" }, open, r.updated ? null : undo);
       undo.addEventListener("click", async () => {

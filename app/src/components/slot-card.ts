@@ -25,13 +25,14 @@ import { findTimes, moveEvent, prepareCreate, undoMove, type FindInput, type Mov
 import { createReceipt, openCreateSheet } from "./create-sheet";
 import { slotBooking } from "../lib/create-event";
 import { clockTime, uses12Hour } from "../lib/clock";
+import { locale as ownerLocale } from "../../../lib/region";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const first = (name: string) => name.replace(/^(dr|mr|mrs|ms)\.?\s+/i, "").split(/\s+/)[0];
 
 /** "Thu 12 Nov" in `tz`. */
 export function dayLabel(iso: string, tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
+  return new Intl.DateTimeFormat(ownerLocale(), { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
 }
 /** "14:00" in `tz`, or "2:00 pm" on a 12-hour device (lib/clock.ts). */
 export function timeLabel(iso: string, tz: string, hour12 = uses12Hour()): string {
@@ -39,7 +40,7 @@ export function timeLabel(iso: string, tz: string, hour12 = uses12Hour()): strin
 }
 /** "Thursday 12 November, 14:00–14:30", for an email. */
 function longLabel(s: { start: string; end: string }, tz: string): string {
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(s.start)).replace(",", "");
+  const day = new Intl.DateTimeFormat(ownerLocale(), { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(s.start)).replace(",", "");
   return `${day}, ${timeLabel(s.start, tz)}–${timeLabel(s.end, tz)}`;
 }
 /** "London time", for when the device is somewhere else. */

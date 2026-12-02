@@ -20,6 +20,15 @@ import { openHabitSheet } from "../components/habit-sheet";
 import { habitDisc, habitTick } from "../components/habit-tick";
 import { onHabitsChange } from "../db/habits";
 import { pageHead } from "../components/page-head";
+import { locale as ownerLocale } from "../../../lib/region";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { storageKeyOf } from "../../../lib/sources/types";
+
+/** A source that logs only the days a habit was done (its habits meta has no `skips`): "of N" would only repeat the count. */
+const onlyDone = (source: string): boolean => {
+  const habits = SOURCE_MANIFESTS.find((m) => storageKeyOf(m.id) === source)?.capabilities.habits;
+  return !!habits && !habits.skips;
+};
 
 const SOURCE: Record<string, string> = { athena: "Athena", habitify: "Habitify", todoist: "Todoist", loop: "Loop", daylio: "Daylio", bearable: "Bearable" };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,7 +36,7 @@ const WEEKDAY_NAMES = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Friday
 
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(ownerLocale())} ${n === 1 ? one : many}`;
 
 /** The opening sentence: what's going well now. */
 function lede(all: HabitSummary[]): string {
@@ -94,7 +103,7 @@ function card(x: HabitSummary, today: string): HTMLElement {
   const logged = x.days.length;
   const best = x.weekdays.map((v, i) => [v, i] as const).filter(([v]) => v !== null && logged >= 14).sort((a, b) => b[0]! - a[0]!)[0];
   const facts = [
-    `Done on <strong>${plural(x.done, "day")}</strong>${x.source === "todoist" || x.own?.per_week ? "" : ` of ${logged.toLocaleString("en-GB")}`}`,
+    `Done on <strong>${plural(x.done, "day")}</strong>${onlyDone(x.source) || x.own?.per_week ? "" : ` of ${logged.toLocaleString(ownerLocale())}`}`,
     x.streak_unit === "week"
       ? x.streak >= 2 ? `<strong>${x.streak} weeks running</strong>` : null
       : x.streak >= 2 ? `<strong>${x.streak} in a row</strong> now` : x.streak === 1 && !x.own ? "done today or yesterday" : null,

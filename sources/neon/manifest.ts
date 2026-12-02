@@ -1,0 +1,40 @@
+// Neon: its MCP server, read through the tools the owner switches on.
+import { defineSource } from "../../lib/sources/types";
+
+export default defineSource({
+  id: "neon",
+  label: "Neon",
+  tagline: "Postgres projects and branches",
+  icon: "graph",
+  category: "engineering",
+  order: 180,
+  regions: "*",
+  hosts: [],
+  // ?readonly=true is Neon's documented read-only mode: write tools are never offered.
+  url: "https://mcp.neon.tech/mcp?readonly=true",
+  auth: "oauth",
+  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],
+  capabilities: {},
+  scope: "",
+  readTools: [
+    "list_organizations",
+    "list_projects",
+    "describe_project",
+    "list_branches",
+    "get_branch",
+    "describe_branch",
+    "compare_database_schema",
+    "list_postgres_databases",
+    "get_database_tables",
+    "describe_table_schema",
+    "list_slow_queries",
+    "list_operations",
+    "get_operation",
+    "get_project_consumption",
+    "query_logs",
+    "search",
+    "fetch",
+  ],
+  recipes: ["custom"],
+  help: "Signs in with your Neon account. Athena connects in Neon's read-only mode.",
+});
