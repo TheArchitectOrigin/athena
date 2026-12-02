@@ -16,7 +16,7 @@ const connector = (url = "https://mastodon.social/@jordan") => ({ id: "md1", nam
 const secrets: ConnectorSecrets = { token: "masto_token_abc" };
 const me = F.at(HOST, "/api/v1/accounts/verify_credentials", F.MASTO_ME);
 /** Newest page, then the next by max_id, then the end. */
-const statuses = F.at(HOST, "/api/v1/accounts/13179/statuses", (url) => {
+const statuses = F.at(HOST, "/api/v1/accounts/10042/statuses", (url) => {
   const max = url.searchParams.get("max_id");
   return !max ? F.MASTO_PAGE_1 : max === F.MASTO_PAGE_1.at(-1)!.id ? F.MASTO_PAGE_2 : [];
 });
@@ -53,7 +53,7 @@ test("preset: Mastodon sits in Social, feeds the Life log, asks only to read, an
 test("address: a profile link, server, or @name@server becomes the profile link", () => {
   const ok: Array<[string, string]> = [
     ["https://mastodon.social/@jordan", "https://mastodon.social/@jordan"],
-    ["mastodon.social/@jordan/117466985005297414", "https://mastodon.social/@jordan"],
+    ["mastodon.social/@jordan/117466900000000014", "https://mastodon.social/@jordan"],
     ["@jordan@hachyderm.io", "https://hachyderm.io/@jordan"],
     ["jordan@Fosstodon.org", "https://fosstodon.org/@jordan"],
     ["https://mastodon.social/@jordan@hachyderm.io", "https://hachyderm.io/@jordan"],
@@ -118,7 +118,7 @@ test("my_posts: pages by max_id, from the last status read, until the window end
   assert.equal(old.media, 1);
   assert.equal(old.shared_link, "https://community.joinmastodon.org/");
   const pages = F.calls.filter((c) => c.url.pathname.endsWith("/statuses")).map((c) => c.url.searchParams.get("max_id"));
-  assert.deepEqual(pages, [null, "117466985005297414", "117411420916699261"]);
+  assert.deepEqual(pages, [null, "117466900000000014", "117411400000000061"]);
 });
 
 test("my_posts: a limit mid-page picks up where it stopped, nothing twice", async () => {
@@ -155,7 +155,7 @@ test("no token saved: needs_auth before any lookup or request", async () => {
 });
 
 test("a server that's down: retried, then a passing error", async () => {
-  F.stub(me, F.at(HOST, "/api/v1/accounts/13179/statuses", { error: "Bad gateway" }, 502));
+  F.stub(me, F.at(HOST, "/api/v1/accounts/10042/statuses", { error: "Bad gateway" }, 502));
   const acct = await openMastodon(connector(), secrets, "UTC");
   const err = await acct.call("my_posts", { date: "2026-11-06" }).catch((e) => e);
   assert.deepEqual(directFailure(err), { status: "error", detail: "mastodon.social is having trouble right now. Try again in a few minutes." });

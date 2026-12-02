@@ -71,9 +71,9 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   // A Life log run already wrote 3 July before the import.
   const writer = (now: Date) =>
     new AthenaWriter(life, "00000000-0000-0000-0000-000000000000", { notes_created: 0, notes_updated: 0, restored: 0, metrics: 0, skipped_dismissed: 0 } as never, now, "Europe/London");
-  const severance = { kind: "watched", source: "trakt", external_id: "h-1", title: "Severance", subtitle: "S2E3 · Who Is Alive?" };
-  await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_entry", { date: "2026-07-03", entries: [severance] });
-  await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_line", { date: "2026-07-03", line: "Severance" });
+  const cleanDesk = { kind: "watched", source: "trakt", external_id: "h-1", title: "Clean Desk", subtitle: "S2E3 · Who Is Upstairs?" };
+  await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_entry", { date: "2026-07-03", entries: [cleanDesk] });
+  await writer(new Date("2026-07-04T09:00:00Z")).run("athena_day_line", { date: "2026-07-03", line: "Clean Desk" });
 
   const first = await api("POST", `/import/youtube?account=${yt.id}`, { days, metrics: true });
   assert.equal(first.status, 200, JSON.stringify(first.json));
@@ -83,8 +83,8 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   const dayOf = async (date: string) => (await getDay(date, { tz: "Europe/London", health: false, places: false }))!;
   const show = (e: { kind: string; source: string; title: string; subtitle?: string; url?: string; count?: number }) => [e.kind, e.source, e.title, e.subtitle ?? null, e.url ?? null, e.count ?? 1];
   const jul3 = await dayOf("2026-07-03");
-  assert.equal(jul3.line, "Severance", "the run's line stands");
-  assert.deepEqual(show(jul3.entries[0]), ["watched", "trakt", "Severance", "S2E3 · Who Is Alive?", null, 1]);
+  assert.equal(jul3.line, "Clean Desk", "the run's line stands");
+  assert.deepEqual(show(jul3.entries[0]), ["watched", "trakt", "Clean Desk", "S2E3 · Who Is Upstairs?", null, 1]);
   assert.ok(jul3.entries.some((e) => show(e).join("|") === ["watched", "youtube", "Making a walnut desk", "Fixture Workshop", "https://www.youtube.com/watch?v=aaaaaaaaaa1", 1].join("|")), JSON.stringify(jul3.entries));
   assert.ok(jul3.entries.some((e) => e.kind === "listened" && e.source === "youtube_music" && e.title === "Low Tide"));
   assert.ok(!JSON.stringify(jul3).includes("Spring sale"), "no ads");
@@ -114,10 +114,10 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   // A later Life log run over 3 July changes only its own entries: the import's stay.
   await writer(new Date("2026-07-05T09:00:00Z")).run("athena_day_entry", {
     date: "2026-07-03",
-    entries: [severance, { kind: "listened", source: "lastfm", external_id: "bs-1", title: "Blackstar", subtitle: "David Bowie", note: "the whole album", count: 7 }],
+    entries: [cleanDesk, { kind: "listened", source: "lastfm", external_id: "bs-1", title: "Brightstar", subtitle: "Davey Bowen", note: "the whole album", count: 7 }],
   });
   const rewritten = await dayOf("2026-07-03");
-  assert.ok(rewritten.entries.some((e) => e.title === "Blackstar"));
+  assert.ok(rewritten.entries.some((e) => e.title === "Brightstar"));
   assert.ok(rewritten.entries.some((e) => e.title === "Making a walnut desk") && rewritten.entries.some((e) => e.title === "Low Tide"), "imported entries survive the Life log");
 
   // An entry you hide stays hidden through the next import.

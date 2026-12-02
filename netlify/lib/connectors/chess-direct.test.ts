@@ -39,7 +39,7 @@ const at = (host: string, p: string, body: unknown, status = 200) => (url: URL) 
 
 /** Lichess's games export as the server answers it: since/until on createdAt, newest first, max. */
 const LICHESS_GAMES = (url: URL): Reply | undefined => {
-  if (url.hostname !== "lichess.org" || url.pathname !== "/api/games/user/thibault") return undefined;
+  if (url.hostname !== "lichess.org" || url.pathname !== "/api/games/user/quietknight") return undefined;
   const since = Number(url.searchParams.get("since") ?? 0);
   const until = Number(url.searchParams.get("until") ?? Infinity);
   const max = Number(url.searchParams.get("max") ?? Infinity);
@@ -52,14 +52,14 @@ const LICHESS_GAMES = (url: URL): Reply | undefined => {
     .slice(0, max);
   return { raw: lines.join("\n") + "\n" };
 };
-const LICHESS_ROUTES = [at("lichess.org", "/api/user/thibault", LICHESS_USER), LICHESS_GAMES];
-const lichess = (url = "https://lichess.org/@/thibault") => ({ id: "c1", name: "Lichess", provider: "lichess", auth_type: "none", url, scope: "" }) as Connector;
-const chesscom = (url = "https://www.chess.com/member/hikaru") => ({ id: "c2", name: "Chess.com", provider: "chesscom", auth_type: "none", url, scope: "" }) as Connector;
+const LICHESS_ROUTES = [at("lichess.org", "/api/user/quietknight", LICHESS_USER), LICHESS_GAMES];
+const lichess = (url = "https://lichess.org/@/quietknight") => ({ id: "c1", name: "Lichess", provider: "lichess", auth_type: "none", url, scope: "" }) as Connector;
+const chesscom = (url = "https://www.chess.com/member/pawnstorm") => ({ id: "c2", name: "Chess.com", provider: "chesscom", auth_type: "none", url, scope: "" }) as Connector;
 const CHESSCOM_ROUTES = [
-  at("api.chess.com", "/pub/player/hikaru", CHESSCOM_PLAYER),
-  at("api.chess.com", "/pub/player/hikaru/games/archives", CHESSCOM_ARCHIVES),
-  at("api.chess.com", "/pub/player/hikaru/games/2026/10", CHESSCOM_2026_10),
-  at("api.chess.com", "/pub/player/hikaru/games/2026/11", CHESSCOM_2026_11),
+  at("api.chess.com", "/pub/player/pawnstorm", CHESSCOM_PLAYER),
+  at("api.chess.com", "/pub/player/pawnstorm/games/archives", CHESSCOM_ARCHIVES),
+  at("api.chess.com", "/pub/player/pawnstorm/games/2026/10", CHESSCOM_2026_10),
+  at("api.chess.com", "/pub/player/pawnstorm/games/2026/11", CHESSCOM_2026_11),
 ];
 
 test("presets: both chess services sit in Entertainment, ask for a username only, and read", () => {
@@ -77,9 +77,9 @@ test("presets: both chess services sit in Entertainment, ask for a username only
 });
 
 test("a username, an @name or a profile link becomes the profile address; anything else is refused before a request", () => {
-  for (const v of ["thibault", " @thibault ", "https://lichess.org/@/thibault", "lichess.org/@/thibault/all"]) assert.equal(lichessAddress(v), "https://lichess.org/@/thibault", v);
-  for (const v of ["Hikaru", "https://www.chess.com/member/Hikaru", "chess.com/member/hikaru", "https://www.chess.com/stats/live/blitz/hikaru"]) assert.equal(chesscomAddress(v), "https://www.chess.com/member/hikaru", v);
-  for (const bad of ["", "a", "https://evil.example/@/thibault", "has space", "https://lichess.org.evil.example/@/x"]) assert.throws(() => lichessAddress(bad), /isn't a Lichess/, bad);
+  for (const v of ["quietknight", " @quietknight ", "https://lichess.org/@/quietknight", "lichess.org/@/quietknight/all"]) assert.equal(lichessAddress(v), "https://lichess.org/@/quietknight", v);
+  for (const v of ["Pawnstorm", "https://www.chess.com/member/Pawnstorm", "chess.com/member/pawnstorm", "https://www.chess.com/stats/live/blitz/pawnstorm"]) assert.equal(chesscomAddress(v), "https://www.chess.com/member/pawnstorm", v);
+  for (const bad of ["", "a", "https://evil.example/@/quietknight", "has space", "https://lichess.org.evil.example/@/x"]) assert.throws(() => lichessAddress(bad), /isn't a Lichess/, bad);
   assert.throws(() => chesscomAddress("https://lichess.org/@/x"), /isn't a Chess.com address/);
   assert.equal(calls.length, 0);
 });
@@ -93,7 +93,7 @@ test("Lichess list_games: one local day, owner's side, rating after, Life log li
       date: "2026-11-06",
       time: "19:47",
       at: "2026-11-06T19:47:23Z",
-      opponent: "grandchecker",
+      opponent: "forkandpin",
       opponent_rating: 1710,
       colour: "white",
       result: "win",
@@ -142,10 +142,10 @@ test("results from the owner's side: draws, losses, black, the computer, aborted
 });
 
 test("Lichess: an unknown username needs the owner; a 429 is a passing error, not a sign-in problem", async () => {
-  routes = [at("lichess.org", "/api/user/thibault", { error: "Not found" }, 404)];
+  routes = [at("lichess.org", "/api/user/quietknight", { error: "Not found" }, 404)];
   const err = await openLichess(lichess(), "UTC").catch((e) => e);
   assert.deepEqual(directFailure(err), { status: "needs_auth", detail: "Lichess can't find that username. Check the spelling." });
-  routes = [at("lichess.org", "/api/user/thibault", LICHESS_USER), (u) => (u.pathname.startsWith("/api/games/") ? { status: 429, raw: "" } : undefined)];
+  routes = [at("lichess.org", "/api/user/quietknight", LICHESS_USER), (u) => (u.pathname.startsWith("/api/games/") ? { status: 429, raw: "" } : undefined)];
   const acct = await openLichess(lichess(), "UTC");
   const r = await acct.call("list_games", {});
   assert.equal(r.isError, true);
@@ -161,7 +161,7 @@ test("Chess.com list_games: only the months the window touches, by end time, own
     date: "2026-11-06",
     time: "18:48",
     at: "2026-11-06T18:48:10Z",
-    opponent: "only_strong_moves",
+    opponent: "only_quiet_moves",
     opponent_rating: 3066,
     colour: "black",
     result: "win",
@@ -193,7 +193,7 @@ test("Chess.com paging: across a month boundary, newest first, no repeats", asyn
 });
 
 test("Chess.com: an unknown username needs the owner", async () => {
-  routes = [at("api.chess.com", "/pub/player/hikaru", { code: 0, message: 'User "hikaru" not found.' }, 404)];
+  routes = [at("api.chess.com", "/pub/player/pawnstorm", { code: 0, message: 'User "pawnstorm" not found.' }, 404)];
   const err = await openChesscom(chesscom(), "UTC").catch((e) => e);
   assert.equal(chesscomAdapter.accountProblem(err), true);
   assert.deepEqual(directFailure(err), { status: "needs_auth", detail: "Chess.com can't find that username. Check the spelling." });

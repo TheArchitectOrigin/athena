@@ -25,17 +25,17 @@ const scrobble = (uts: number, album: string, artist: string) => ({
   url: `https://www.last.fm/music/x/_/${uts}`,
   date: { uts: String(uts) },
 });
-/** 6 Nov (GMT): Mordechai every 40 minutes from noon (12 plays to 19:20), Blackstar at 20:00–20:30 (4), two more Mordechai at 21:00 and 21:10. 5 Nov: one Hunky Dory. */
+/** 6 Nov (GMT): Marisol every 40 minutes from noon (12 plays to 19:20), Brightstar at 20:00–20:30 (4), two more Marisol at 21:00 and 21:10. 5 Nov: one Handsome Days. */
 const SCROBBLES = [
-  ...Array.from({ length: 12 }, (_, i) => scrobble(at("2026-11-06T12:00:00Z") + i * 2400, "Mordechai", "Khruangbin")),
-  ...Array.from({ length: 4 }, (_, i) => scrobble(at("2026-11-06T20:00:00Z") + i * 600, "Blackstar", "David Bowie")),
-  scrobble(at("2026-11-06T21:00:00Z"), "Mordechai", "Khruangbin"),
-  scrobble(at("2026-11-06T21:10:00Z"), "Mordechai", "Khruangbin"),
-  scrobble(at("2026-11-05T18:00:00Z"), "Hunky Dory", "David Bowie"),
+  ...Array.from({ length: 12 }, (_, i) => scrobble(at("2026-11-06T12:00:00Z") + i * 2400, "Marisol", "Saltmarsh")),
+  ...Array.from({ length: 4 }, (_, i) => scrobble(at("2026-11-06T20:00:00Z") + i * 600, "Brightstar", "Davey Bowen")),
+  scrobble(at("2026-11-06T21:00:00Z"), "Marisol", "Saltmarsh"),
+  scrobble(at("2026-11-06T21:10:00Z"), "Marisol", "Saltmarsh"),
+  scrobble(at("2026-11-05T18:00:00Z"), "Handsome Days", "Davey Bowen"),
   // Scrobbled late from a phone that was offline: it appears after the second check, timed hours before it.
-  { ...scrobble(at("2026-11-06T13:15:00Z"), "Mordechai", "Khruangbin"), late: true },
+  { ...scrobble(at("2026-11-06T13:15:00Z"), "Marisol", "Saltmarsh"), late: true },
   // Scrobbled three days late: only the evening run's week-long look-back reaches it.
-  { ...scrobble(at("2026-11-03T20:00:00Z"), "Low", "David Bowie"), late: true },
+  { ...scrobble(at("2026-11-03T20:00:00Z"), "Lull", "Davey Bowen"), late: true },
 ].sort((a, b) => Number(b.date.uts) - Number(a.date.uts));
 
 /** What the services have so far: the clock of the test's world. */
@@ -90,13 +90,13 @@ function standIn(seen: { tools: string[]; context: string; results: string[]; sy
             input: {
               date: "2026-11-06",
               entries: [
-                { kind: "listened", source: "lastfm", external_id: "run:mordechai", title: "Mordechai", subtitle: "Khruangbin", count: 14 },
-                { kind: "watched", source: "plex", external_id: "run:paddington", title: "Paddington in Peru", subtitle: "2024" },
+                { kind: "listened", source: "lastfm", external_id: "run:marisol", title: "Marisol", subtitle: "Saltmarsh", count: 14 },
+                { kind: "watched", source: "plex", external_id: "run:paddington", title: "Bramble in the Hills", subtitle: "2024" },
                 { kind: "listened", source: "spotify", external_id: "run:other", title: "Something else", subtitle: "Someone" },
               ],
             },
           },
-          { type: "tool_use", id: "t_line", name: "athena_day_line", input: { date: "2026-11-06", line: "A Khruangbin day and Paddington in Peru" } },
+          { type: "tool_use", id: "t_line", name: "athena_day_line", input: { date: "2026-11-06", line: "A Saltmarsh day and Bramble in the Hills" } },
         ],
         "tool_use",
       );
@@ -182,15 +182,15 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
     // ---- first scheduled run, 19:45 ----
     const r1 = await scheduled("2026-11-06T19:45:00Z");
     assert.equal(r1.status, "succeeded", r1.error);
-    assert.equal(r1.summary, "13 plays, 2 watches", "12 Mordechai and a Hunky Dory; Conclave and an episode");
+    assert.equal(r1.summary, "13 plays, 2 watches", "12 Marisol and a Handsome Days; The Vestry and an episode");
     assert.deepEqual({ plays: r1.stats.plays_new, watches: r1.stats.watches_new, tokens: r1.stats.input_tokens }, { plays: 13, watches: 2, tokens: undefined });
     // From the start of yesterday, the first time.
     assert.equal(lfCalls()[0].url.searchParams.get("from"), String(at("2026-11-05T00:00:00Z")));
-    assert.deepEqual(await shown(), ["lastfm 2026-11-05 Hunky Dory", "lastfm 2026-11-06 Mordechai ×12", "plex 2026-11-05 Conclave", "plex 2026-11-06 Slow Horses"]);
+    assert.deepEqual(await shown(), ["lastfm 2026-11-05 Handsome Days", "lastfm 2026-11-06 Marisol ×12", "plex 2026-11-05 The Vestry", "plex 2026-11-06 Grey Station"]);
     // What the run saved: its days, linked to the run.
     const items = await C.listRunItems(pw.json.id, r1.id);
     assert.deepEqual(items!.map((i) => i.record_id).sort(), ["2026-11-05", "2026-11-06"]);
-    // Hours: Mordechai every 40 minutes from noon.
+    // Hours: Marisol every 40 minutes from noon.
     const [mord] = await q<{ hours: string }>(`SELECT hours FROM day_entries WHERE source = 'lastfm' AND date = '2026-11-06' AND count = 12`);
     assert.deepEqual(JSON.parse(open(mord.hours)).slice(12, 20), [2, 1, 2, 1, 2, 1, 2, 1]);
 
@@ -200,10 +200,10 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
     const r2 = await scheduled("2026-11-06T20:45:00Z");
     assert.equal(lfCalls()[before].url.searchParams.get("from"), String(at("2026-11-05T00:00:00Z")), "Last.fm: from the start of yesterday, for late scrobbles");
     assert.equal(r2.summary, "4 plays, 1 watch");
-    assert.deepEqual(await shown(), ["lastfm 2026-11-05 Hunky Dory", "lastfm 2026-11-06 Blackstar ×4", "lastfm 2026-11-06 Mordechai ×12", "plex 2026-11-05 Conclave", "plex 2026-11-06 Slow Horses", "plex 2026-11-06 Slow Horses"]);
+    assert.deepEqual(await shown(), ["lastfm 2026-11-05 Handsome Days", "lastfm 2026-11-06 Brightstar ×4", "lastfm 2026-11-06 Marisol ×12", "plex 2026-11-05 The Vestry", "plex 2026-11-06 Grey Station", "plex 2026-11-06 Grey Station"]);
     // The state holds times and hashes, never what was played.
     const [state] = await q<{ value: unknown }>(`SELECT value FROM settings WHERE key = $1`, [`media_sync.${lf}`]);
-    assert.doesNotMatch(JSON.stringify(state.value), /Mordechai|Khruangbin|Bowie/);
+    assert.doesNotMatch(JSON.stringify(state.value), /Marisol|Saltmarsh|Bowen/);
 
     // ---- the evening run, 23:30: one last check (it finds the late scrobbles), no listings for the model, its repeats left out ----
     world.until = Infinity;
@@ -219,17 +219,17 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
     assert.ok(seen.system && !seen.system.includes("   - Music (Spotify, Last.fm):") && !seen.system.includes("   - Plex, Jellyfin:"), "media rules trimmed");
     assert.ok(seen.system!.includes("   - Health (Strava,") && seen.system!.includes("   - Places"));
     assert.match(seen.system!, /Your activity already saved everything from lastfm, plex/);
-    assert.match(seen.context, /2026-11-06 listened \(lastfm\): Mordechai · Khruangbin ×15/);
+    assert.match(seen.context, /2026-11-06 listened \(lastfm\): Marisol · Saltmarsh ×15/);
     assert.match(seen.results.join("\n"), /"already_in_days":2/);
     const settled = [
-      "lastfm 2026-11-03 Low",
-      "lastfm 2026-11-05 Hunky Dory",
-      "lastfm 2026-11-06 Blackstar ×4",
-      "lastfm 2026-11-06 Mordechai ×15",
-      "plex 2026-11-05 Conclave",
-      "plex 2026-11-06 Paddington in Peru",
-      "plex 2026-11-06 Slow Horses",
-      "plex 2026-11-06 Slow Horses",
+      "lastfm 2026-11-03 Lull",
+      "lastfm 2026-11-05 Handsome Days",
+      "lastfm 2026-11-06 Brightstar ×4",
+      "lastfm 2026-11-06 Marisol ×15",
+      "plex 2026-11-05 The Vestry",
+      "plex 2026-11-06 Bramble in the Hills",
+      "plex 2026-11-06 Grey Station",
+      "plex 2026-11-06 Grey Station",
       // Not read by Plays and watches: the run's own entry, as before.
       "spotify 2026-11-06 Something else",
     ];
@@ -247,7 +247,7 @@ test("Plays and watches: two scheduled runs, then the evening run, then Load his
       assert.equal(p?.added, 0, `${id}: ${JSON.stringify(p)}`);
     }
     assert.deepEqual(await shown(), settled);
-    assert.equal((await q(`SELECT id FROM reading_items`)).length, 3, "Conclave, Paddington in Peru, Slow Horses");
+    assert.equal((await q(`SELECT id FROM reading_items`)).length, 3, "The Vestry, Bramble in the Hills, Grey Station");
 
     // ---- a 429 waits an hour, then carries on ----
     world.limited = true;

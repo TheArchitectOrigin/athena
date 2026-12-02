@@ -90,7 +90,7 @@ test("digital: paid items become orders; free ones are left out", async () => {
   const d = parsed.orders.filter((o) => o.digital);
   assert.equal(d.length, 1);
   assert.equal(d[0].status, "delivered");
-  assert.equal(d[0].items[0].name, "Tomorrow and Tomorrow and Tomorrow");
+  assert.equal(d[0].items[0].name, "Then and Then and Then");
   assert.equal(parsed.skipped.free, 1);
 });
 
@@ -115,14 +115,14 @@ test("Audible: minutes, finished from position; Prime Video: shows and films, tr
   assert.deepEqual(
     parsed.finished.map((f) => [f.source, f.title, f.day]),
     [
-      ["kindle", "Tomorrow and Tomorrow and Tomorrow", "2026-02-20"],
-      ["audible", "Project Hail Mary", "2026-06-11"],
+      ["kindle", "Then and Then and Then", "2026-02-20"],
+      ["audible", "Project Long Shot", "2026-06-11"],
     ],
   );
   const prime = parsed.days.flatMap((d) => d.items.filter((x) => x.source === "prime_video").map((x) => ({ day: d.day, ...x })));
   assert.equal(prime.length, 3);
-  assert.deepEqual(prime[0], { day: "2026-07-01", source: "prime_video", key: "B0PRIME001", title: "The Boys", subtitle: "Season 2 - Proper Preparation and Planning", minutes: 55, show: true });
-  assert.deepEqual(prime[2], { day: "2026-07-03", source: "prime_video", key: "B0PRIME004", title: "Knives Out", minutes: 120 });
+  assert.deepEqual(prime[0], { day: "2026-07-01", source: "prime_video", key: "B0PRIME001", title: "The Capes", subtitle: "Season 2 - Plans Within Plans", minutes: 55, show: true });
+  assert.deepEqual(prime[2], { day: "2026-07-03", source: "prime_video", key: "B0PRIME004", title: "The Locked Study", minutes: 120 });
   assert.equal(parsed.counts.primeTitles, 2);
   assert.deepEqual(parsed.range, { first: "2026-02-01", last: "2026-11-06" });
 });
@@ -135,13 +135,13 @@ test("entries: stable ids, the title as group, minutes", async () => {
     kind: "watched",
     source: "prime_video",
     external_id: "2026-07-01:B0PRIME001",
-    title: "The Boys",
-    subtitle: "Season 2 - Proper Preparation and Planning",
-    group: "The Boys",
+    title: "The Capes",
+    subtitle: "Season 2 - Plans Within Plans",
+    group: "The Capes",
     minutes: 55,
   });
   const k = amazonEntries(parsed.days.find((d) => d.day === "2026-02-02")!)[0];
-  assert.deepEqual(k, { kind: "read", source: "kindle", external_id: "2026-02-02:B0KINDLE01", title: "Tomorrow and Tomorrow and Tomorrow", subtitle: "Gabrielle Zevin", group: "Tomorrow and Tomorrow and Tomorrow", minutes: 55 });
+  assert.deepEqual(k, { kind: "read", source: "kindle", external_id: "2026-02-02:B0KINDLE01", title: "Then and Then and Then", subtitle: "Hollis Brae", group: "Then and Then and Then", minutes: 55 });
   // The same export again gives the same ids.
   const again = (await fromZip()).parsed;
   assert.deepEqual(again.days.flatMap(amazonEntries).map((x) => x.external_id), parsed.days.flatMap(amazonEntries).map((x) => x.external_id));
@@ -171,8 +171,8 @@ test("money, dates and titles", () => {
   assert.equal(readDay("14/03/2026", { tz: "Europe/London", order: "dmy" }), "2026-03-14");
   assert.equal(readDay("03/14/2026 10:00:00", { tz: "UTC", order: "mdy" }), "2026-03-14");
   assert.equal(readDay("nonsense", { tz: "UTC", order: "dmy" }), null);
-  assert.deepEqual(splitShow("The Boys: Season 2"), { title: "The Boys", season: "Season 2" });
-  assert.deepEqual(splitShow("Knives Out"), { title: "Knives Out" });
+  assert.deepEqual(splitShow("The Capes: Season 2"), { title: "The Capes", season: "Season 2" });
+  assert.deepEqual(splitShow("The Locked Study"), { title: "The Locked Study" });
 });
 
 test("batches: orders by count, media by whole days", async () => {

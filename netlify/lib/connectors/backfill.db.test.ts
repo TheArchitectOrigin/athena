@@ -18,23 +18,23 @@ const skip = !url && "set ATHENA_TEST_DB_URL";
 /** Trakt's history: three pages of two, oldest in March 2019. */
 const HISTORY = [
   [
-    { id: 106, watched_at: "2026-11-06T21:14:00.000Z", type: "episode", episode: { season: 2, number: 3, title: "Who Is Alive?" }, show: { title: "Severance", year: 2022, ids: { trakt: 2, slug: "severance" } } },
-    { id: 105, watched_at: "2026-11-06T19:02:00.000Z", type: "movie", movie: { title: "Paddington in Peru", year: 2024, ids: { trakt: 3, slug: "paddington-in-peru-2024" } } },
+    { id: 106, watched_at: "2026-11-06T21:14:00.000Z", type: "episode", episode: { season: 2, number: 3, title: "Who Is Upstairs?" }, show: { title: "Clean Desk", year: 2022, ids: { trakt: 2, slug: "clean-desk" } } },
+    { id: 105, watched_at: "2026-11-06T19:02:00.000Z", type: "movie", movie: { title: "Bramble in the Hills", year: 2024, ids: { trakt: 3, slug: "bramble-in-the-hills-2024" } } },
   ],
   [
-    { id: 104, watched_at: "2023-01-10T20:00:00.000Z", type: "episode", episode: { season: 1, number: 1, title: "Good News About Hell" }, show: { title: "Severance", year: 2022, ids: { trakt: 2, slug: "severance" } } },
-    { id: 103, watched_at: "2021-06-01T20:00:00.000Z", type: "movie", movie: { title: "Arrival", year: 2016, ids: { trakt: 9, slug: "arrival-2016" } } },
+    { id: 104, watched_at: "2023-01-10T20:00:00.000Z", type: "episode", episode: { season: 1, number: 1, title: "Good News About the Basement" }, show: { title: "Clean Desk", year: 2022, ids: { trakt: 2, slug: "clean-desk" } } },
+    { id: 103, watched_at: "2021-06-01T20:00:00.000Z", type: "movie", movie: { title: "Lowfield", year: 2016, ids: { trakt: 9, slug: "lowfield-2016" } } },
   ],
   [
-    { id: 102, watched_at: "2019-03-20T20:00:00.000Z", type: "movie", movie: { title: "Paddington 2", year: 2017, ids: { trakt: 10, slug: "paddington-2-2017" } } },
-    { id: 101, watched_at: "2019-03-02T20:00:00.000Z", type: "movie", movie: { title: "Arrival", year: 2016, ids: { trakt: 9, slug: "arrival-2016" } } },
+    { id: 102, watched_at: "2019-03-20T20:00:00.000Z", type: "movie", movie: { title: "Bramble 2", year: 2017, ids: { trakt: 10, slug: "bramble-2-2017" } } },
+    { id: 101, watched_at: "2019-03-02T20:00:00.000Z", type: "movie", movie: { title: "Lowfield", year: 2016, ids: { trakt: 9, slug: "lowfield-2016" } } },
   ],
 ];
 const RATINGS = [
-  { rated_at: "2021-06-02T10:00:00.000Z", rating: 10, type: "movie", movie: { title: "Arrival", year: 2016, ids: { trakt: 9, slug: "arrival-2016" } } },
-  { rated_at: "2023-02-01T10:00:00.000Z", rating: 9, type: "episode", episode: { season: 1, number: 1 }, show: { title: "Severance", ids: { trakt: 2 } } },
+  { rated_at: "2021-06-02T10:00:00.000Z", rating: 10, type: "movie", movie: { title: "Lowfield", year: 2016, ids: { trakt: 9, slug: "lowfield-2016" } } },
+  { rated_at: "2023-02-01T10:00:00.000Z", rating: 9, type: "episode", episode: { season: 1, number: 1 }, show: { title: "Clean Desk", ids: { trakt: 2 } } },
 ];
-const WATCHLIST = [{ listed_at: "2024-05-04T10:00:00.000Z", type: "movie", movie: { title: "Dune: Part Two", year: 2024, ids: { trakt: 11, slug: "dune-part-two-2024" } } }];
+const WATCHLIST = [{ listed_at: "2024-05-04T10:00:00.000Z", type: "movie", movie: { title: "Salt Meridian: Part Two", year: 2024, ids: { trakt: 11, slug: "dune-part-two-2024" } } }];
 
 function traktRoute(opts: { limited?: () => boolean } = {}): F.Route {
   return (u) => {
@@ -50,7 +50,7 @@ function traktRoute(opts: { limited?: () => boolean } = {}): F.Route {
   };
 }
 
-const yt = (id: string, title: string, at: string, channel = "Practical Engineering") => ({ snippet: { title, publishedAt: at, videoOwnerChannelTitle: channel, resourceId: { videoId: id } }, contentDetails: { videoId: id } });
+const yt = (id: string, title: string, at: string, channel = "Applied Works") => ({ snippet: { title, publishedAt: at, videoOwnerChannelTitle: channel, resourceId: { videoId: id } }, contentDetails: { videoId: id } });
 
 function youtubeRoute(opts: { quota?: () => boolean } = {}): F.Route {
   return (u) => {
@@ -65,7 +65,7 @@ function youtubeRoute(opts: { quota?: () => boolean } = {}): F.Route {
     }
     if (p === "/playlists") return { body: { items: [{ id: "PLcook", snippet: { title: "Cooking" } }] } };
     if (p === "/playlistItems" && u.searchParams.get("playlistId") === "PLcook") return { body: { items: [yt("ddddddddddd", "Bread at home", "2020-02-02T09:00:00Z", "Bake")] } };
-    if (p === "/subscriptions") return { body: { items: [{ snippet: { title: "Tom Scott", publishedAt: "2016-07-01T09:00:00Z", resourceId: { channelId: "UCtomscott" } } }] } };
+    if (p === "/subscriptions") return { body: { items: [{ snippet: { title: "Tim Sutton", publishedAt: "2016-07-01T09:00:00Z", resourceId: { channelId: "UCtomscott" } } }] } };
     return { status: 404, body: {} };
   };
 }
@@ -131,16 +131,16 @@ test("Trakt: connecting loads the whole history, once, and it never shows as new
     assert.ok(days.every((d) => d.backfilled), "marked as backfilled");
     const items = await watchRead();
     assert.deepEqual(items.map((i) => [i.title, i.kind, i.status]), [
-      ["Arrival", "film", "done"],
-      ["Dune: Part Two", "film", "queued"],
-      ["Paddington 2", "film", "done"],
-      ["Paddington in Peru", "film", "done"],
-      ["Severance", "tv", "reading"],
+      ["Bramble 2", "film", "done"],
+      ["Bramble in the Hills", "film", "done"],
+      ["Clean Desk", "tv", "reading"],
+      ["Lowfield", "film", "done"],
+      ["Salt Meridian: Part Two", "film", "queued"],
     ]);
     assert.ok(items.every((i) => i.backfilled));
     // Dated when it happened, so nothing sits at the top as added today.
-    assert.equal(items.find((i) => i.title === "Dune: Part Two")!.created, "2024-05-04");
-    assert.equal(items.find((i) => i.title === "Paddington 2")!.created, "2019-03-20");
+    assert.equal(items.find((i) => i.title === "Salt Meridian: Part Two")!.created, "2024-05-04");
+    assert.equal(items.find((i) => i.title === "Bramble 2")!.created, "2019-03-20");
     // No push, no model, nothing but Trakt.
     assert.ok(F.calls.every((c) => c.url.host === "api.trakt.tv"), F.calls.map((c) => c.url.host).join(","));
 
@@ -148,9 +148,9 @@ test("Trakt: connecting loads the whole history, once, and it never shows as new
     const { tasteProfile } = await import("../../../lib/taste");
     const taste = await tasteProfile({ area: "films" });
     assert.equal(taste.from, "2019-03-02");
-    assert.deepEqual(taste.films!.rated, [{ title: "Arrival", stars: 5, finished: "2021-06-01" }]);
-    assert.deepEqual(taste.films!.watched_most, [{ title: "Arrival", times: 2 }]);
-    assert.equal((await tasteProfile({ area: "tv" })).tv!.watched_most[0].show, "Severance");
+    assert.deepEqual(taste.films!.rated, [{ title: "Lowfield", stars: 5, finished: "2021-06-01" }]);
+    assert.deepEqual(taste.films!.watched_most, [{ title: "Lowfield", times: 2 }]);
+    assert.equal((await tasteProfile({ area: "tv" })).tv!.watched_most[0].show, "Clean Desk");
 
     const shown = (await api("GET", `/connectors/${id}/backfill`)).json;
     assert.equal(shown.progress.oldest, "2019-03-02");

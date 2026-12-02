@@ -154,10 +154,10 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
 
     // ---- a Life log run writes the day's entries: the places stay where they are ----
     const writer = new AthenaWriter(collection, "00000000-0000-0000-0000-000000000000", { notes_created: 0, notes_updated: 0, restored: 0, metrics: 0 } as never, new Date(), "Europe/London");
-    await writer.run("athena_day_entry", { date: DAY, entries: [{ kind: "watched", source: "trakt", external_id: "h-1", title: "Severance", subtitle: "S2E1" }] });
+    await writer.run("athena_day_entry", { date: DAY, entries: [{ kind: "watched", source: "trakt", external_id: "h-1", title: "Clean Desk", subtitle: "S2E1" }] });
     day = await dayOf();
     assert.deepEqual([day.places_line, day.weather], LINES);
-    assert.deepEqual(day.entries.filter((e) => e.source !== "places").map((e) => e.title), ["Severance"]);
+    assert.deepEqual(day.entries.filter((e) => e.source !== "places").map((e) => e.title), ["Clean Desk"]);
     assert.deepEqual(day.entries.filter((e) => e.source === "places").map((e) => e.title), ["Home", "Work", "Dishoom", "Hampstead Heath"], "the stops as entries");
 
     // ---- the Place page's line ----

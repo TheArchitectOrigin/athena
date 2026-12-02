@@ -98,17 +98,17 @@ test("recipes: Saved links move in once, links import and dedupe, the week is pl
     assert.equal(first.status, 200, JSON.stringify(first.body));
     assert.equal(first.body.moved, 2);
     const titles = first.body.recipes.map((r: { title: string }) => r.title).sort();
-    assert.deepEqual(titles, ["Best Banana Bread", "JB's Chicken Chasseur"], "the gone page moves as its Saved title");
-    const jb = first.body.recipes.find((r: { title: string }) => r.title === "JB's Chicken Chasseur");
-    assert.equal(jb.parse, "json-ld");
-    assert.equal(jb.ingredient_count, 19);
-    assert.equal(jb.total_minutes, 60);
-    assert.match(jb.photo_url, new RegExp(`^/api/saved/${chasseur.id}/image$`), "the photo is Saved's sealed copy");
+    assert.deepEqual(titles, ["Best Banana Bread", "Kit's Chicken Chasseur"], "the gone page moves as its Saved title");
+    const kit = first.body.recipes.find((r: { title: string }) => r.title === "Kit's Chicken Chasseur");
+    assert.equal(kit.parse, "json-ld");
+    assert.equal(kit.ingredient_count, 19);
+    assert.equal(kit.total_minutes, 60);
+    assert.match(kit.photo_url, new RegExp(`^/api/saved/${chasseur.id}/image$`), "the photo is Saved's sealed copy");
     const bread = first.body.recipes.find((r: { title: string }) => r.title === "Best Banana Bread");
     assert.equal(bread.parse, "manual");
     // Saved keeps both, filed in Recipes as pointers.
     const savedNow = await call("GET", `/saved/${chasseur.id}`);
-    assert.deepEqual(savedNow.body.filed && { action: savedNow.body.filed.action, label: savedNow.body.filed.label, href: savedNow.body.filed.href }, { action: "recipe", label: "Recipes", href: `#/recipes/${jb.id}` });
+    assert.deepEqual(savedNow.body.filed && { action: savedNow.body.filed.action, label: savedNow.body.filed.label, href: savedNow.body.filed.href }, { action: "recipe", label: "Recipes", href: `#/recipes/${kit.id}` });
     assert.equal((await call("GET", "/saved")).body.items.length, 0, "filed items leave Saved's main list");
 
     // Again: nothing moves. Put back in Saved: still nothing (the recipe points at it), and no copy.
@@ -182,7 +182,7 @@ test("recipes: Saved links move in once, links import and dedupe, the week is pl
     // ---- edit, cook, search ----
     const tz = "Europe/London";
     const today = zonedToday(new Date(), tz);
-    const cooked = await call("POST", `/recipes/${jb.id}/cooked`, { on: addDays(today, -2) });
+    const cooked = await call("POST", `/recipes/${kit.id}/cooked`, { on: addDays(today, -2) });
     assert.deepEqual(cooked.body.recipe.cooked, [{ on: addDays(today, -2) }]);
     const soupId = harder.body.recipe.id;
     const edited = await call("PATCH", `/recipes/${soupId}`, { total_minutes: 25, tags: ["soup", "quick"], ingredients: ["3 leeks, sliced", "25g butter", "1 large potato", "1 litre chicken stock", "salt and pepper"], notes: "Blend half." });
@@ -222,7 +222,7 @@ test("recipes: Saved links move in once, links import and dedupe, the week is pl
     const chosen = plan.days.map((d) => d.recipe_id).filter(Boolean);
     assert.equal(new Set(chosen).size, chosen.length, "nothing twice");
     // The chasseur, cooked two days ago, isn't planned before it's a week old.
-    const jbDay = plan.days.find((d) => d.recipe_id === jb.id)?.date;
+    const jbDay = plan.days.find((d) => d.recipe_id === kit.id)?.date;
     assert.ok(!jbDay || jbDay > addDays(today, 5), `chasseur planned on ${jbDay}`);
     assert.deepEqual(await getWeekPlan(monday, { calendar }).then((x) => x.days.map((d) => d.recipe_id)), plan.days.map((d) => d.recipe_id), "deterministic");
 

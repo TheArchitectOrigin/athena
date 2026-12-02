@@ -23,25 +23,25 @@ test("Play Activity: a play per row, short plays, videos, lyrics and future rows
   const x = await parseAppleMusic([{ name: "whatever.csv", text: activity }], opts);
   assert.deepEqual(x.days.map((d) => d.day), ["2026-03-14", "2026-03-15"]);
   const fish = x.days[0].tracks[0];
-  assert.equal(fish.title, "Weird Fishes/Arpeggi");
-  assert.equal(fish.artist, "Radiohead");
-  assert.equal(fish.album, "In Rainbows");
+  assert.equal(fish.title, "Odd Currents/Echoes");
+  assert.equal(fish.artist, "Pale Antenna");
+  assert.equal(fish.album, "In Static");
   assert.equal(fish.plays, 2);
   assert.equal(fish.minutes, 11);
   assert.equal(x.days[0].tracks.length, 1, "the 12-second Florence skip isn't a listen");
   assert.equal(x.skipped.short, 1);
   assert.equal(x.skipped.video, 1);
   assert.equal(x.skipped.future, 1);
-  assert.equal(x.days[1].tracks[0].title, "Venom");
+  assert.equal(x.days[1].tracks[0].title, "Sting");
 });
 
 test("Daily Tracks: artist and title from the description, plays averaging under 30 s skipped", async () => {
   const x = await parseAppleMusic([{ name: "a.csv", text: daily }], opts);
   assert.deepEqual(x.days.map((d) => d.day), ["2026-03-14", "2026-03-16"]);
   const black = x.days[1].tracks;
-  assert.equal(black.length, 1, "Hurt: 50 s over 3 plays is skips");
-  assert.equal(black[0].artist, "Arlo Parks");
-  assert.equal(black[0].title, "Black Dog - Live at Maida Vale");
+  assert.equal(black.length, 1, "Ache: 50 s over 3 plays is skips");
+  assert.equal(black[0].artist, "Juno Banks");
+  assert.equal(black[0].title, "Grey Dog - Live at Maida Vale");
   assert.equal(black[0].minutes, 7);
   assert.equal(x.skipped.short, 2);
   assert.deepEqual(splitDescription("Solo"), { title: "Solo" });
@@ -55,7 +55,7 @@ test("both shapes in one export: the same song on the same day counts once", asy
   assert.equal(d14.tracks[0].plays, 2);
   assert.equal(d14.tracks[0].minutes, 11);
   assert.equal(x.counts.days, 3);
-  assert.equal(x.top.artists[0].name, "Radiohead");
+  assert.equal(x.top.artists[0].name, "Pale Antenna");
 });
 
 test("reads the privacy.apple.com zip, nested zip and all", async () => {
@@ -72,7 +72,7 @@ test("ids are stable across imports and file shapes", async () => {
   const idb = appleMusicEntries(b.days[0]).map((e) => e.external_id);
   assert.deepEqual(ida, idb);
   assert.match(ida[0], /^2026-03-14:t[0-9a-z]{7}$/);
-  assert.equal(trackKey("Radiohead", "Weird Fishes/Arpeggi"), trackKey("radiohead", "Weird Fishes / Arpeggi"));
+  assert.equal(trackKey("Pale Antenna", "Odd Currents/Echoes"), trackKey("pale antenna", "Odd Currents / Echoes"));
   const again = await parseAppleMusic([{ name: "a", text: activity }], opts);
   assert.deepEqual(again.days.flatMap(appleMusicEntries), a.days.flatMap(appleMusicEntries));
 });
@@ -80,15 +80,15 @@ test("ids are stable across imports and file shapes", async () => {
 test("Last.fm's entry for the same song or artist that day wins", async () => {
   const x = await parseAppleMusic([{ name: "a", text: activity }, { name: "b", text: daily }], opts);
   const lastfm = new Map([
-    ["2026-03-14", [{ title: "In Rainbows", subtitle: "Radiohead", group: "Radiohead" }]],
+    ["2026-03-14", [{ title: "In Static", subtitle: "Pale Antenna", group: "Pale Antenna" }]],
     ["2026-03-16", [{ title: "Something else", subtitle: "Other artist" }]],
   ]);
   const { days, skipped } = notOnLastfm(x.days, lastfm);
   assert.equal(skipped, 1);
   assert.equal(days.find((d) => d.day === "2026-03-14")!.tracks.length, 0);
   assert.equal(days.find((d) => d.day === "2026-03-16")!.tracks.length, 1);
-  assert.ok(lastfmCovers({ title: "Venom", artist: "Little Simz" }, [{ title: "Venom" }]));
-  assert.ok(!lastfmCovers({ title: "Venom", artist: "Little Simz" }, [{ title: "Venom", subtitle: "Someone Else" }]));
+  assert.ok(lastfmCovers({ title: "Sting", artist: "Tiny Vale" }, [{ title: "Sting" }]));
+  assert.ok(!lastfmCovers({ title: "Sting", artist: "Tiny Vale" }, [{ title: "Sting", subtitle: "Someone Else" }]));
 });
 
 test("batches are whole days within the request limits", () => {

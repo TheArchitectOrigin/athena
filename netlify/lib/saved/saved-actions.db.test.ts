@@ -24,7 +24,7 @@ const kinds = (name: string) => readFileSync(new URL(`../../../lib/fixtures/save
 
 test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP endpoints", { skip: !url && "set ATHENA_TEST_DB_URL" }, async (t) => {
   const server = createServer((req, res) => {
-    if (req.url === "/book/show/59808223-lapvona") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(kinds("goodreads-book.html"));
+    if (req.url === "/book/show/90000001-marrowby") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(kinds("goodreads-book.html"));
     if (req.url === "/dress") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(kinds("shop-product.html"));
     if (req.url === "/dishoom") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(kinds("restaurant.html"));
     res.writeHead(404).end();
@@ -60,11 +60,11 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   const listIds = async (qs = "") => ((await send("GET", `/saved${qs}`)).body.items as Array<{ id: string }>).map((i) => i.id);
 
   // ---- detection at save time: a book and a product, the facts sealed ----
-  let r = await send("POST", "/saved", { url: `${site}/book/show/59808223-lapvona`, source: "extension" });
+  let r = await send("POST", "/saved", { url: `${site}/book/show/90000001-marrowby`, source: "extension" });
   assert.equal(r.status, 201);
   const book = r.body.item;
   assert.equal(book.thing, "book");
-  assert.deepEqual(book.facts, { name: "Lapvona", by: "Ottessa Moshfegh", isbn: "9780593300268" });
+  assert.deepEqual(book.facts, { name: "Marrowby", by: "Odile Marsh", isbn: "9780000000002" });
   const [raw] = await qRaw<{ thing: string; facts: string }>(`SELECT thing, facts FROM saved_items WHERE id = $1`, [book.id]);
   assert.equal(raw.thing, "book");
   assert.match(raw.facts, /^enc:v1:/);
@@ -94,10 +94,10 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   assert.equal(r.body.result.label, "Watch & read");
   assert.equal(r.body.result.href, "#/reading");
   assert.equal(r.body.item.filed.label, "Watch & read");
-  const onList = (await listReading({ limit: 100 })).find((x) => x.title === "Lapvona");
+  const onList = (await listReading({ limit: 100 })).find((x) => x.title === "Marrowby");
   assert.ok(onList, "on watch & read");
   assert.equal(onList.kind, "book");
-  assert.equal(onList.author, "Ottessa Moshfegh");
+  assert.equal(onList.author, "Odile Marsh");
   assert.ok(!(await listIds()).includes(book.id), "left the main list");
   assert.deepEqual(await listIds("?filed=1"), [book.id]);
   let page = (await send("GET", "/saved")).body;
@@ -134,11 +134,11 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   r = await send("POST", `/saved/${book.id}/actions/gift_idea`, { params: { person_id: rowan.id } });
   assert.equal(r.body.result.href, `#/notes/${listId}`, "the same list");
   list = (await getNote(listId))!;
-  assert.match(list.body, /\[Lapvona\]\(.*\) · Ottessa Moshfegh/);
+  assert.match(list.body, /\[Marrowby\]\(.*\) · Odile Marsh/);
   // Undo the book: its line comes off; the list and the dress stay.
   r = await send("POST", `/saved/${book.id}/actions/undo`, {});
   list = (await getNote(listId))!;
-  assert.doesNotMatch(list.body, /Lapvona/);
+  assert.doesNotMatch(list.body, /Marrowby/);
   assert.match(list.body, /Green wrap dress/);
   assert.equal(r.body.item.filed, null);
   // Undo the dress: the list was new, so it's archived.
@@ -197,7 +197,7 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
     return parsed.data;
   };
   let out = await call("list_saved_actions", { saved_id: book.id });
-  assert.equal(out.what, "Book · Ottessa Moshfegh");
+  assert.equal(out.what, "Book · Odile Marsh");
   assert.equal(out.actions[0].id, "watch_read");
   out = await call("list_saved_actions", { query: "wrap dress" });
   assert.equal(out[0].id, dress.id);
@@ -216,8 +216,8 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   assert.deepEqual(ask.changes[0].undo, { op: "unfile_saved", id: dress.id });
   await applyUndo(ask.changes[0].undo);
   assert.equal((await send("GET", `/saved/${dress.id}`)).body.filed, null);
-  const found = JSON.parse((await runAssistantTool("find_saved", { query: "Lapvona" })).result);
-  assert.equal(found[0].what, "Book · Ottessa Moshfegh");
+  const found = JSON.parse((await runAssistantTool("find_saved", { query: "Marrowby" })).result);
+  assert.equal(found[0].what, "Book · Odile Marsh");
   assert.ok(found[0].actions.includes("watch_read"));
   // Only the place is still filed.
   assert.deepEqual(await listIds("?filed=1"), [place.id]);
