@@ -17,7 +17,7 @@ export default defineSource({
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
   capabilities: {
-    health: { metrics: { sleep: 20, workouts: 30 } } satisfies HealthCapability,
+    health: { metrics: { sleep: 20, workouts: 30 }, nightScore: "recovery" } satisfies HealthCapability,
   },
   scope: WHOOP_SCOPE,
   needsOwnClient: true,

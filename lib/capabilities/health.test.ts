@@ -65,6 +65,8 @@ test("a manifest's health capability is checked: known figures, whole-number pla
   assert.match(healthCapabilityProblems({ metrics: { sleep: 10 }, notes: { weight: { chosen: "Scales" } } }).join(), /doesn't send/);
   assert.match(healthCapabilityProblems({ metrics: { sleep: 10 }, notes: { sleep: { shown: "x" } } }).join(), /chosen or alongside as text/);
   assert.match(healthCapabilityProblems({ metrics: { sleep: 10 }, extra: true }).join(), /unknown field extra/);
+  assert.deepEqual(healthCapabilityProblems({ metrics: { sleep: 10 }, nightScore: "recharge" }), []);
+  assert.match(healthCapabilityProblems({ metrics: { sleep: 10 }, nightScore: "readiness" }).join(), /recovery or recharge/);
 });
 
 // ---------- A sixth source, made up: one folder's worth, no core edits ----------

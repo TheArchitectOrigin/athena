@@ -17,7 +17,7 @@ export default defineSource({
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["health"] }],
   capabilities: {
-    health: { metrics: { sleep: 30, steps: 30, workouts: 40 }, notes: { sleep: { chosen: "Polar doesn't share resting heart rate, so the next app fills it in." } } } satisfies HealthCapability,
+    health: { metrics: { sleep: 30, steps: 30, workouts: 40 }, nightScore: "recharge", notes: { sleep: { chosen: "Polar doesn't share resting heart rate, so the next app fills it in." } } } satisfies HealthCapability,
   },
   scope: POLAR_SCOPE,
   needsOwnClient: true,

@@ -18,7 +18,7 @@ import { icons } from "../components/icons";
 import { librarySegments } from "../components/library-nav";
 import { healthChart, routeSketch, type ChartPoint } from "../components/health-chart";
 import { openHealthLogSheet } from "../components/health-log-sheet";
-import { loadHealthDays, loadHealthSources, SOURCE_NAMES, type HealthChoice, type HealthDay, type HealthDays, type HealthSources, type Workout } from "../db/health";
+import { HEALTH, loadHealthDays, loadHealthSources, SOURCE_NAMES, type HealthChoice, type HealthDay, type HealthDays, type HealthSources, type Workout } from "../db/health";
 import { healthLine, hoursMinutes, kilos, litres, MG_PER_COFFEE, RECHARGE, stagesLine, workoutLine } from "../../../lib/health-line";
 import "../styles/health-food.css";
 import { hasStages, stageBar, stageLegend, STAGES, UNSTAGED } from "../components/sleep-stages";
@@ -73,9 +73,15 @@ function sourceWord(choice: HealthChoice, s: HealthSources | null): string | nul
   const can = s.can_send[choice].filter((x) => s.connected.includes(x));
   if (!can.length) return null;
   const pick = can.includes(s.prefs[choice]) ? s.prefs[choice] : can[0];
-  if (choice === "workouts" && pick !== "strava" && s.connected.includes("strava")) return `${SOURCE_NAMES[pick]} and Strava`;
-  return SOURCE_NAMES[pick];
+  // Workouts are joined from every app: one that adds to them (its manifest's notes.workouts.alongside) is named too.
+  const along = choice === "workouts" ? s.connected.filter((x) => x !== pick && infoOf(x)?.health.notes?.workouts?.alongside) : [];
+  return [pick, ...along].map((x) => SOURCE_NAMES[x]).join(" and ");
 }
+
+const infoOf = (key: string) => HEALTH.sources.find((x) => x.key === key);
+/** The connected apps that score each night on a scale, by scale (capabilities.health.nightScore). */
+const nightScorers = (connected: readonly string[] | undefined, scale: "recovery" | "recharge") =>
+  HEALTH.sources.filter((x) => x.health.nightScore === scale && (!connected || connected.includes(x.key))).map((x) => x.label);
 
 export function renderHealth(ctx: { go: (view: ViewId, opts?: { noteId?: string | null }) => void; path?: string | null }): { el: HTMLElement; destroy: () => void } {
   const tab: Tab = ctx.path === "wellness" ? "wellness" : "body";
@@ -342,7 +348,7 @@ export function renderHealth(ctx: { go: (view: ViewId, opts?: { noteId?: string 
     // ---- recovery: Whoop's score or Polar's recharge, from whichever app leads sleep; never mixed on one scale ----
     const scored = inRange.filter((d) => d.recovery !== undefined).length;
     const rated = inRange.filter((d) => d.recharge !== undefined).length;
-    const hasRecovery = data.days.some((d) => d.recovery !== undefined || d.recharge !== undefined) || !!sources?.connected.some((x) => x === "whoop" || x === "polar");
+    const hasRecovery = data.days.some((d) => d.recovery !== undefined || d.recharge !== undefined) || !!sources?.connected.some((x) => infoOf(x)?.health.nightScore);
     let recovery: HTMLElement | null = null;
     if (hasRecovery) {
       const whoop = scored >= rated;
@@ -350,7 +356,9 @@ export function renderHealth(ctx: { go: (view: ViewId, opts?: { noteId?: string 
       const now = mean(inRange.map(field).filter((v): v is number => v !== undefined));
       const then = mean(before.map(field).filter((v): v is number => v !== undefined));
       const other = whoop ? rated : scored;
-      const left = other ? `${other} ${other === 1 ? "night" : "nights"} from ${whoop ? "Polar" : "Whoop"} not shown: it rates nights on its own scale.` : null;
+      const otherScale = whoop ? "recharge" : "recovery";
+      const from = (nightScorers(sources?.connected, otherScale)[0] ?? nightScorers(undefined, otherScale)[0]) || "another app";
+      const left = other ? `${other} ${other === 1 ? "night" : "nights"} from ${from} not shown: it rates nights on its own scale.` : null;
       const word = (v: number) => RECHARGE[Math.min(6, Math.max(1, Math.round(v))) - 1];
       let sub: string | null = null;
       if (now !== null && then !== null) {
