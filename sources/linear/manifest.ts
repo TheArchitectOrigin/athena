@@ -42,4 +42,5 @@ export default defineSource({
   recipes: ["work-activity", "work-sync", "custom"],
   ask: { tools: ["list_issues", "get_issue", "list_comments", "list_documents", "get_document"] },
   help: "Signs in with your Linear account. You can paste a personal API key instead.",
+  app: { keyGuide: { steps: [{ title: "Make a personal API key", sub: "Under Personal API keys, choose New key and give it Read access.", open: "https://linear.app/settings/account/security" }] }, keyShape: { test: /^lin_api_[A-Za-z0-9]{20,}$/, hint: "Linear keys start with lin_api_." }, trigger: { label: "Linear", kind: "issue", when: "a Linear issue is assigned to you", order: 0 } },
 });

@@ -22,4 +22,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   ask: { tools: ["list_scrobbles", "top_artists"], kind: "track", item: (o) => (o.track ? "track" : o.album ? "album" : o.artist ? "artist" : null) },
   help: "Put your profile address in URL. For Token, open last.fm/api/account/create, name the app Athena and copy the API key. If Hide recent listening is on in Last.fm's privacy settings, Athena can't see what you play.",
+  app: { keyGuide: { steps: [{ title: "Make a Last.fm API key", sub: "Name the app Athena and copy the API key.", open: "https://www.last.fm/api/account/create" }] } },
 });

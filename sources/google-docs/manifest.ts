@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
 import { DRIVE_FILE_SCOPE, GOOGLE_DOCS_URL } from "./preset";
+import { googleClientGuide } from "../_shared/google/setup";
 
 export default defineSource({
   id: "google-docs",
@@ -39,4 +40,5 @@ export default defineSource({
     foot: "Athena can see and change only the docs it made, in its Athena folder.",
     added: { title: "Send notes to Google Docs", sentence: "Open a note and choose Send to Google Docs. The doc goes in an Athena folder in your Drive." },
   },
+  app: { clientGuide: googleClientGuide({ name: "Google Docs API" }) },
 });

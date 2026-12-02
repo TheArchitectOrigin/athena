@@ -7,7 +7,7 @@
 
 import type { Day, DayArt, DayCounts, DayEntry, DayHealth, DaySummary, EntryKind, Mood } from "../db/days-app";
 import { eveningLine, privatePlace, publicPlaces, type SeenToday } from "../../../lib/nudges";
-import { entrySourceName } from "../../../lib/capabilities/plays-registry";
+import { entrySourceName, manifestOf } from "../../../lib/capabilities/plays-registry";
 import { locale as ownerLocale } from "../../../lib/region";
 
 // ---------- Dates ----------
@@ -167,7 +167,7 @@ const TAKEAWAYS = new Set(["ubereats", "deliveroo", "justeat"]);
 export function alsoSort(e: Pick<DayEntry, "source" | "group">): AlsoSort {
   if (RIDES.has(e.source)) return "ride";
   if (TAKEAWAYS.has(e.source)) return "takeaway";
-  if (e.source === "tfl" || e.group === "commute") return "journey";
+  if (manifestOf(e.source)?.capabilities["transit.route"] || e.group === "commute") return "journey";
   return "other";
 }
 
@@ -227,7 +227,7 @@ export function kindSummary(kind: EntryKind, entries: DayEntry[]): string {
       const shows = [...new Set(eps.map((e) => e.group!))];
       const epCount = eps.reduce((a, e) => a + (e.count ?? 1), 0);
       const epPart = eps.length ? (shows.length === 1 ? `${plural(epCount, "episode")} of ${shows[0]}` : `${plural(epCount, "episode")} across ${count(shows.length)} shows`) : "";
-      const filmPart = films.length ? plural(films.length, films.every((f) => f.source === "youtube") ? "video" : "film") : "";
+      const filmPart = films.length ? plural(films.length, films.every((f) => manifestOf(f.source)?.capabilities.library?.kinds?.every((k) => k === "video")) ? "video" : "film") : "";
       return capital(list([filmPart, epPart]));
     }
     case "listened": {

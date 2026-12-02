@@ -90,6 +90,8 @@ interface Spec {
   accept: string;
   /** The file the steps end with. */
   file: string;
+  /** Takes several files at once (a week of journeys each). */
+  many?: true;
   lede: string;
   steps: Array<{ title: string; sub: string; open?: string }>;
   /** What leaves the device. */
@@ -294,6 +296,7 @@ const SPECS: Record<BackfillFormat, Spec> = {
   tfl: {
     name: "TfL",
     title: "Import your journeys",
+    many: true,
     accept: ".csv,text/csv",
     file: "the journey history CSV",
     lede: "TfL lets you download the journeys on your Oyster or contactless card. Athena adds each one to the day you made it.",
@@ -425,7 +428,7 @@ export function openBackfillImport(format: BackfillFormat, changed?: () => void)
     sheet.setTitle(spec.title);
     sheet.setBack(null);
     const fine = matchMedia("(pointer: fine)").matches;
-    const input = h("input", { type: "file", accept: spec.accept, multiple: format === "tfl", class: "ytimp-drop__input", tabindex: -1, "aria-hidden": "true" }) as HTMLInputElement;
+    const input = h("input", { type: "file", accept: spec.accept, multiple: !!spec.many, class: "ytimp-drop__input", tabindex: -1, "aria-hidden": "true" }) as HTMLInputElement;
     const choose = h("button", { class: "btn btn--primary", type: "button" }, "Choose the file") as HTMLButtonElement;
     choose.addEventListener("click", () => input.click());
     input.addEventListener("change", () => input.files?.length && void picked([...input.files]));
@@ -434,7 +437,7 @@ export function openBackfillImport(format: BackfillFormat, changed?: () => void)
       { class: "ytimp-drop" },
       h("span", { class: "ytimp-drop__icon", "aria-hidden": "true" }, icons.arrowUp()),
       h("p", { class: "ytimp-drop__title" }, fine ? "Then drop the file here" : "Then choose the file here"),
-      h("p", { class: "ytimp-drop__sub" }, h("span", { class: "ytimp-file" }, spec.file), format === "tfl" && fine ? ". Drop several weeks at once." : ", from your downloads."),
+      h("p", { class: "ytimp-drop__sub" }, h("span", { class: "ytimp-file" }, spec.file), spec.many && fine ? ". Drop several weeks at once." : ", from your downloads."),
       problem ? h("p", { class: "ytimp-problem", role: "alert" }, icons.close(), h("span", {}, problem)) : null,
       choose,
       input

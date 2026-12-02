@@ -11,7 +11,7 @@ import type { AddressFields } from "./address-fields";
 import { netflixDirect } from "./presets/netflix";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
-import type { GoogleProvider } from "../sources/_shared/google/api";
+import { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
 import { DRAFT_SOURCES, draftScopeOf } from "./capabilities/mail";
 import { CALENDAR_SOURCES, calendarWriteScope, canMove, rsvpScopeOf, writesEvents } from "./capabilities/calendar";
 

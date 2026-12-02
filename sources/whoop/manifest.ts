@@ -27,4 +27,5 @@ export default defineSource({
   recipes: ["life-log", "plays-watches", "custom"],
   activity: "your sleep and workouts",
   help: `Make a Whoop app once at developer-dashboard.whoop.com. Athena reads your sleep and workouts, with each night's recovery. ${SEALED}`,
+  app: { clientGuide: { minutes: 3, steps: [{ title: "Make a Whoop app", sub: "Make a team (any name), then Create App and name it Athena. Under Scopes, tick sleep, workout, recovery and cycles. Paste this under Redirect URIs.", open: "https://developer-dashboard.whoop.com/", copy: "redirect" }, { title: "Paste the Client ID and Client Secret", sub: "Both show once the app is made.", fields: "both" }] } },
 });

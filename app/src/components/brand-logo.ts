@@ -28,6 +28,7 @@ import { LIVE_TRAVEL_MARKS } from "./brand-marks/live-travel";
 import { DOCUMENTS_MARKS } from "./brand-marks/documents";
 import { LIFE_B_MARKS } from "./brand-marks/life-b";
 import { darkSource } from "../lib/appearance";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 
 const CORE_MARKS: Record<string, string> = {
   // google.com (Gmail 2020 product logo) (checked 9 Nov 2026)
@@ -51,15 +52,19 @@ const CORE_MARKS: Record<string, string> = {
 /** One file of marks per lib/presets/*.ts file, so parallel work never edits the same map. */
 const MARKS: Record<string, string> = { ...CORE_MARKS, ...WORK_MARKS, ...BUSINESS_MARKS, ...MICROSOFT_MARKS, ...API_MARKS, ...API_B_MARKS, ...APPLE_MARKS, ...HEALTH_MARKS, ...READING_SOCIAL_MARKS, ...MEDIA_TRAVEL_MARKS, ...NETFLIX_MARKS, ...TRAVEL_MARKS, ...FLIGHTS_MARKS, ...LIVE_TRAVEL_MARKS, ...LIFE_MARKS, ...DOCUMENTS_MARKS, ...LIFE_B_MARKS };
 
+/** Sources whose manifests don't say `app.noMark` yet (money and home's). */
+const NO_MARK_YET = ["octopus", "home-connect"];
+
 export type LogoSize = "sm" | "md" | "lg";
 
 /**
  * Services with no mark Athena can draw faithfully: no official vector is
  * published, or the brand is a wordmark only.
- * Rather than invent one, they show their preset's category icon. "custom"
- * is any MCP server, which shows the logo it advertises or a plug.
+ * Rather than invent one, they show their preset's category icon. A source
+ * says so in its manifest (`app.noMark`). "custom" is any MCP server, which
+ * shows the logo it advertises or a plug.
  */
-export const ICON_FALLBACK: readonly string[] = ["custom", "circleback", "withings", "polar", "habitify", "octopus", "opensky", "dvla", "dvsa-mot", "home-connect", "fastmail"];
+export const ICON_FALLBACK: readonly string[] = ["custom", ...NO_MARK_YET, ...SOURCE_MANIFESTS.filter((m) => m.app?.noMark).map((m) => m.id)];
 
 /** Does this preset have a drawn mark? (brand-logo.test.ts: every preset has one or is in ICON_FALLBACK.) */
 export const hasMark = (provider: string): boolean => provider in MARKS;

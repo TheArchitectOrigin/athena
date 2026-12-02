@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
 import { GMAIL_DRAFT_SCOPE, GMAIL_READ_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
+import { googleClientGuide } from "../_shared/google/setup";
 
 export default defineSource({
   id: "gmail",
@@ -31,4 +32,5 @@ export default defineSource({
   ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help:
     "Google doesn't let apps register themselves, so Athena uses an OAuth client from your own Google Cloud project. In that project, turn on the Gmail API, create an OAuth client (type “Web application”), add the redirect URI above, and paste the client's ID and secret. One client works for all your Google accounts. Athena asks for read-only access.",
+  app: { clientGuide: googleClientGuide({ name: "Gmail API", id: "gmail.googleapis.com" }), trigger: { label: "Gmail", kind: "email", when: "an email arrives", order: 1 } },
 });

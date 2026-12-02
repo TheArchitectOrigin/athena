@@ -25,4 +25,5 @@ export default defineSource({
   glance: { tools: ["my_posts"] },
   activity: "what you posted",
   help: "Your profile link tells Athena which server you're on. It reads your own posts and replies, not boosts or private mentions.",
+  app: { keyGuide: { steps: [{ title: "Make an app on your server", sub: "Under Preferences, then Development. Name it Athena.", openOn: "/settings/applications/new" }, { title: "Paste its access token", sub: "Open the app and copy Your access token.", fields: "key" }], heads_up: "Tick only read when you make the app, so its token can't post for you." } },
 });

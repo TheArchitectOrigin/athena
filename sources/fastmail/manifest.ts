@@ -36,4 +36,5 @@ export default defineSource({
   },
   ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help: "Athena reads your Fastmail email with an API token you make in Fastmail: no app to register. Choose the JMAP protocol and tick Read data. To let Athena save drafts, tick Make changes as well and turn on drafts below; never tick Send email. Athena reads email only, not your calendars or contacts.",
+  app: { noMark: true },
 });

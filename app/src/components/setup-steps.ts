@@ -3,10 +3,10 @@
  * Google, Microsoft and the other services that make you bring your own
  * sign-in client, and finding a key for token services.
  *
- * The steps live here, keyed by the preset's `ownClientLabel` (or its id for
- * keys), until presets carry them as data (`setupSteps`). Services without
- * steps here fall back to the preset's own help text, so a new service works
- * without touching this file.
+ * The steps are data: a source's `app.clientGuide` or `app.keyGuide`
+ * (lib/sources/types.ts), else the preset's `setup`. Services with neither
+ * fall back to the preset's own help text, so a new service works without
+ * touching this file.
  *
  * Built only with h() and text nodes.
  */
@@ -14,7 +14,8 @@
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { ownClientName, type ConnectorPreset } from "../../../lib/connector-presets";
-import { APP_PASSWORD_SHAPE } from "../../../lib/presets/apple";
+import type { SetupGuideMeta } from "../../../lib/sources/types";
+import { sourceOf } from "./account-panels";
 
 export interface SetupStep {
   /** What to do, short: "Turn on the Gmail API". */
@@ -39,206 +40,49 @@ export interface SetupGuide {
   minutes?: number;
 }
 
-const GOOGLE_API: Record<string, { name: string; id: string }> = {
-  gmail: { name: "Gmail API", id: "gmail.googleapis.com" },
-  "google-calendar": { name: "Google Calendar API", id: "calendar-json.googleapis.com" },
-  youtube: { name: "YouTube Data API v3", id: "youtube.googleapis.com" },
-};
+/** The fields a step names, or the key. */
+type Fields = { id: () => HTMLElement; secret: () => HTMLElement; both: () => HTMLElement; key: () => HTMLElement };
+
+/** A source's guide as steps: its fields where a step names them, else in a last "Paste it here". */
+function fromGuide(g: SetupGuideMeta, fields: Fields, redirect?: string): SetupGuide {
+  const steps: SetupStep[] = g.steps.map((x) => ({
+    title: x.title,
+    sub: x.sub,
+    open: x.open,
+    openOn: x.openOn,
+    copy: x.copy === "redirect" ? redirect : x.copy === "host" && redirect ? new URL(redirect).host : undefined,
+    fields: x.fields ? fields[x.fields]() : undefined,
+  }));
+  if (!g.steps.some((x) => x.fields)) steps.push({ title: "Paste it here", fields: fields.key() });
+  return { minutes: g.minutes, heads_up: g.heads_up, steps };
+}
 
 /**
  * Steps for making your own sign-in client. `fields` is the client ID and
  * secret, placed in the step where you copy them.
  */
 export function clientGuide(preset: ConnectorPreset, redirect: string, fields: { id: () => HTMLElement; secret: () => HTMLElement; both: () => HTMLElement }): SetupGuide {
-  switch (preset.ownClientLabel) {
-    case "Google": {
-      const api = GOOGLE_API[preset.id] ?? { name: `${preset.label} API`, id: "" };
-      return {
-        minutes: 5,
-        steps: [
-          {
-            title: `Turn on the ${api.name}`,
-            sub: "If Google asks for a project first, make one called Athena.",
-            open: `https://console.cloud.google.com/apis/library${api.id ? `/${api.id}` : ""}`,
-          },
-          {
-            title: "Name the sign-in screen",
-            sub: "App name Athena, your own email, and External when it asks who can use it.",
-            open: "https://console.cloud.google.com/auth/branding",
-          },
-          {
-            title: "Publish it",
-            sub: "Under Audience, choose Publish app. Left in Testing, Google signs you out every 7 days.",
-            open: "https://console.cloud.google.com/auth/audience",
-          },
-          {
-            title: "Create a sign-in client",
-            sub: "Choose Web application, and add this address under Authorised redirect URIs.",
-            open: "https://console.cloud.google.com/auth/clients/create",
-            copy: redirect,
-          },
-          { title: "Paste the client ID and secret", fields: fields.both() },
-        ],
-        heads_up: "When you sign in, Google warns that it hasn't checked this app. It's your own app, so choose Advanced, then Go to Athena.",
-      };
-    }
-    case "Microsoft":
-      return {
-        minutes: 5,
-        steps: [
-          {
-            title: "Register Athena with Microsoft",
-            sub: "Choose New registration and name it Athena. For who can sign in, pick the option that includes personal Microsoft accounts.",
-            open: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
-          },
-          { title: "Add this address", sub: "Under Redirect URI, choose Web and paste it.", copy: redirect },
-          { title: "Copy the Application (client) ID", sub: "It's on the app's Overview page.", fields: fields.id() },
-          {
-            title: "Make a secret",
-            sub: "Under Certificates & secrets, choose New client secret and pick 24 months. Copy the Value, not the Secret ID.",
-            fields: fields.secret(),
-          },
-        ],
-        heads_up: "A work account may need your IT admin to approve Athena first.",
-      };
-    case "Trakt":
-      return {
-        minutes: 2,
-        steps: [
-          { title: "Make a Trakt app", sub: "Name it Athena and paste this under Redirect URI.", open: "https://trakt.tv/oauth/applications/new", copy: redirect },
-          { title: "Paste its Client ID", sub: "Trakt signs in with PKCE, so you can leave the Client Secret.", fields: fields.id() },
-        ],
-      };
-    case "Reddit":
-      return {
-        minutes: 2,
-        steps: [
-          { title: "Make a Reddit app", sub: "Choose Create app, then web app. Name it Athena and paste this as the redirect URI.", open: "https://www.reddit.com/prefs/apps", copy: redirect },
-          { title: "Paste the code under the app's name, and its secret", fields: fields.both() },
-        ],
-        heads_up: "Reddit checks new apps by hand, so sign-in may not work for a few weeks.",
-      };
-    case "Spotify":
-      return {
-        minutes: 2,
-        steps: [
-          { title: "Make a Spotify app", sub: "Name it Athena, paste this as the redirect URI and tick Web API.", open: "https://developer.spotify.com/dashboard/create", copy: redirect },
-          { title: "Paste the Client ID and Client secret", sub: "Both are under the app's Settings.", fields: fields.both() },
-        ],
-        heads_up: "Spotify only lets apps in for Premium accounts.",
-      };
-    case "Strava":
-      return {
-        minutes: 2,
-        steps: [
-          { title: "Make a Strava app", sub: "Name it Athena. Category and website can be anything. Paste this under Authorization Callback Domain.", open: "https://www.strava.com/settings/api", copy: new URL(redirect).host },
-          { title: "Paste the Client ID and Client Secret", sub: "Both are on the same page once the app is made.", fields: fields.both() },
-        ],
-        heads_up: "Strava only lets you make an app if you have a Strava subscription.",
-      };
-    case "Oura":
-      return {
-        minutes: 2,
-        steps: [
-          { title: "Make an Oura app", sub: "Choose New application, name it Athena and paste this under Redirect URIs.", open: "https://cloud.ouraring.com/oauth/applications", copy: redirect },
-          { title: "Paste the Client ID and Client Secret", fields: fields.both() },
-        ],
-        heads_up: "Oura only shares your data while your Oura Membership is active.",
-      };
-    case "Withings":
-      return {
-        minutes: 3,
-        steps: [
-          { title: "Make a Withings app", sub: "Choose Create an application, then Public API. Name it Athena and paste this as the callback URL.", open: "https://developer.withings.com/dashboard/", copy: redirect },
-          { title: "Paste the Client ID and Secret", fields: fields.both() },
-        ],
-      };
-    case "Foursquare":
-      return {
-        minutes: 3,
-        steps: [
-          { title: "Make a Foursquare project", sub: "Sign in with the account you use for Swarm, choose Create a new project and name it Athena.", open: "https://foursquare.com/developers/home" },
-          { title: "Add Athena's address", sub: "In the project's settings, paste this under Redirect URL and save.", copy: redirect },
-          { title: "Paste the Client ID and Client Secret", sub: "They're on the same settings page.", fields: fields.both() },
-        ],
-      };
-    case "Whoop":
-      return {
-        minutes: 3,
-        steps: [
-          { title: "Make a Whoop app", sub: "Make a team (any name), then Create App and name it Athena. Under Scopes, tick sleep, workout, recovery and cycles. Paste this under Redirect URIs.", open: "https://developer-dashboard.whoop.com/", copy: redirect },
-          { title: "Paste the Client ID and Client Secret", sub: "Both show once the app is made.", fields: fields.both() },
-        ],
-      };
-    case "Polar":
-      return {
-        minutes: 3,
-        steps: [
-          { title: "Make a Polar app", sub: "Sign in with your Polar Flow account and choose Create client. Name it Athena and paste this as the callback URL.", open: "https://admin.polaraccesslink.com/", copy: redirect },
-          { title: "Paste the Client ID and Secret", sub: "Both are on the app's page once it's made.", fields: fields.both() },
-        ],
-        heads_up: "Polar only shares workouts from the day you connect onwards.",
-      };
-    default:
-      if (preset.setup) return fromPreset(preset, fields.both(), redirect);
-      // No steps written yet: the preset's own help, the address, then the fields.
-      return {
-        steps: [
-          { title: `Make a sign-in app at ${ownClientName(preset)}`, sub: preset.help, copy: redirect },
-          { title: "Paste its client ID and secret", fields: fields.both() },
-        ],
-      };
-  }
+  const guide = sourceOf(preset.id)?.app?.clientGuide;
+  if (guide) return fromGuide(guide, { ...fields, key: fields.both }, redirect);
+  if (preset.setup) return fromPreset(preset, fields.both(), redirect);
+  // No steps written yet: the preset's own help, the address, then the fields.
+  return {
+    steps: [
+      { title: `Make a sign-in app at ${ownClientName(preset)}`, sub: preset.help, copy: redirect },
+      { title: "Paste its client ID and secret", fields: fields.both() },
+    ],
+  };
 }
 
 /** Where to find a key, for services you connect with one. `field` goes in the last step. */
 export function keyGuide(preset: ConnectorPreset, field: HTMLElement): SetupGuide {
-  const paste: SetupStep = { title: "Paste it here", fields: field };
-  switch (preset.id) {
-    case "github":
-      return {
-        steps: [
-          {
-            title: "Make a fine-grained token",
-            sub: "Pick the repositories, then give Contents, Issues, Pull requests and Metadata read-only access.",
-            open: "https://github.com/settings/personal-access-tokens/new",
-          },
-          paste,
-        ],
-      };
-    case "linear":
-      return { steps: [{ title: "Make a personal API key", sub: "Under Personal API keys, choose New key and give it Read access.", open: "https://linear.app/settings/account/security" }, paste] };
-    case "lastfm":
-      return { steps: [{ title: "Make a Last.fm API key", sub: "Name the app Athena and copy the API key.", open: "https://www.last.fm/api/account/create" }, paste] };
-    case "icloud-calendar":
-    case "icloud-contacts":
-      return {
-        steps: [
-          { title: "Sign in at appleid.apple.com", sub: "With the Apple ID you use for iCloud.", open: "https://appleid.apple.com/account/manage" },
-          { title: "Make an app-specific password", sub: "Under Sign-In and Security, choose App-Specific Passwords, then +. Call it Athena." },
-          paste,
-        ],
-        heads_up: "One password covers Calendar and Contacts. If you change your Apple ID password, Apple turns this one off, so make another.",
-      };
-    case "steam":
-      return { steps: [{ title: "Get a Steam Web API key", sub: "Any domain name works.", open: "https://steamcommunity.com/dev/apikey" }, paste] };
-    case "readwise":
-      return {
-        steps: [{ title: "Copy your access token", sub: "If the page shows none, choose Get Access Token.", open: "https://readwise.io/access_token" }, paste],
-        heads_up: "Your days name the books you highlighted, never the highlights. Ask can still search them for you.",
-      };
-    case "mastodon":
-      return {
-        steps: [
-          { title: "Make an app on your server", sub: "Under Preferences, then Development. Name it Athena.", openOn: "/settings/applications/new" },
-          { title: "Paste its access token", sub: "Open the app and copy Your access token.", fields: field },
-        ],
-        heads_up: "Tick only read when you make the app, so its token can't post for you.",
-      };
-    default:
-      if (preset.setup) return fromPreset(preset, field);
-      return { steps: [{ title: "Find your key", sub: preset.help }, paste] };
+  const guide = sourceOf(preset.id)?.app?.keyGuide;
+  if (guide) {
+    const f = () => field;
+    return fromGuide(guide, { id: f, secret: f, both: f, key: f });
   }
+  if (preset.setup) return fromPreset(preset, field);
+  return { steps: [{ title: "Find your key", sub: preset.help }, { title: "Paste it here", fields: field }] };
 }
 
 /** A preset's own steps (`setup`, lib/connector-presets.ts), with the fields in the last one. */
@@ -253,24 +97,7 @@ function fromPreset(preset: ConnectorPreset, fields: HTMLElement, redirect?: str
 
 /** How a service's keys start, so a wrong paste is caught before it's sent. */
 export function keyShape(presetId: string): { test: RegExp; hint: string } | null {
-  switch (presetId) {
-    case "github":
-      return { test: /^(github_pat_|ghp_|gho_)[A-Za-z0-9_]{20,}$/, hint: "GitHub keys start with github_pat_." };
-    case "linear":
-      return { test: /^lin_api_[A-Za-z0-9]{20,}$/, hint: "Linear keys start with lin_api_." };
-    case "plex":
-      // The whole View XML address works too: Athena takes the token out of it.
-      return { test: /^(?:[A-Za-z0-9_-]{18,40}|https?:\/\/\S*[?&]X-Plex-Token=[A-Za-z0-9_-]{18,40}\S*)$/, hint: "It's the text after X-Plex-Token= in the address bar." };
-    case "jellyfin":
-      return { test: /^[a-f0-9]{32}$/i, hint: "Jellyfin keys are 32 letters and numbers." };
-    case "readwise":
-      return { test: /^[A-Za-z0-9]{30,80}$/, hint: "A Readwise token is one long run of letters and numbers." };
-    case "icloud-calendar":
-    case "icloud-contacts":
-      return { test: APP_PASSWORD_SHAPE, hint: "Apple shows them as four groups of four letters, like abcd-efgh-ijkl-mnop." };
-    default:
-      return null;
-  }
+  return sourceOf(presetId)?.app?.keyShape ?? null;
 }
 
 /** A button that copies text and says so for a moment. */
