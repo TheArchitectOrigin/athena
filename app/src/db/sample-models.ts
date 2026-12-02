@@ -6,6 +6,7 @@
  * puts each choice on that provider (the owner's and each assistant's) back to
  * the default, and Try it waits a believable moment.
  */
+import type { AiSourceView } from "../../../lib/capabilities/ai";
 import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, refKey, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel } from "../../../lib/model-types";
 
 /** GET /api/models, as the contract shapes it. */
@@ -15,6 +16,8 @@ export interface ModelsResponse {
   settings: ModelSettings;
   effective: Effective;
   configured: Record<ProviderId, boolean>;
+  /** Each AI source, set up or not. Missing from an older server. */
+  sources?: AiSourceView[];
 }
 
 /** A resolved model with what GET /api/models adds: a newer version, or a chosen model the gateway no longer lists. */
@@ -130,6 +133,12 @@ const state: { settings: ModelSettings; assistants: Map<string, AssistantModels>
   catalogue: null,
 };
 
+/** The sample's AI sources: the gateway built in, an OpenAI key of the owner's, and the rest not set up. */
+const SOURCES: AiSourceView[] = [
+  { id: "netlify-ai", ready: true, problem: null },
+  ...providerIds().map((id) => ({ id, ready: id === "openai", problem: null })),
+];
+
 const CONFIGURED: Record<ProviderId, boolean> = { ...Object.fromEntries(providerIds().map((p) => [p, false])), anthropic: true, openai: true, gemini: true, meta: true, openrouter: true };
 
 /** Every model the owner or an assistant has chosen. */
@@ -224,7 +233,7 @@ function check(ref: ModelRef | null | undefined, role: string): void {
 
 export async function sampleGet(): Promise<ModelsResponse> {
   await wait(120);
-  return { catalogue: clone(sampleCatalogue()), updated_at: new Date(Date.now() - 5 * 3_600_000).toISOString(), settings: clone(state.settings), effective: effective(state.settings), configured: { ...CONFIGURED } };
+  return { catalogue: clone(sampleCatalogue()), updated_at: new Date(Date.now() - 5 * 3_600_000).toISOString(), settings: clone(state.settings), effective: effective(state.settings), configured: { ...CONFIGURED }, sources: SOURCES.map((s) => ({ ...s })) };
 }
 
 export async function samplePatch(patch: Partial<ModelSettings>): Promise<{ settings: ModelSettings; effective: Effective }> {

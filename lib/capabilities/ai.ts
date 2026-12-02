@@ -122,3 +122,12 @@ export class AiSourceError extends Error {
     this.name = "AiSourceError";
   }
 }
+
+/** One AI source as AI models lists it (GET /api/models `sources`). */
+export interface AiSourceView {
+  id: string;
+  /** Set up and reaching its models now: a maker with the owner's key (or address), a gateway on this deploy. */
+  ready: boolean;
+  /** What its page last noted went wrong ("bad_key"), or null. */
+  problem: string | null;
+}

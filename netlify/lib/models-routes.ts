@@ -1,8 +1,9 @@
 /**
  * AI models (lib/models.ts):
  *
- *   GET    /api/models                     → { catalogue, updated_at, settings, effective, configured }
- *                                           catalogue: what the AI sources set up offer; configured: each maker, reachable now
+ *   GET    /api/models                     → { catalogue, updated_at, settings, effective, configured, sources }
+ *                                           catalogue: what the AI sources set up offer; configured: each maker, reachable
+ *                                           now; sources: each AI source, set up or not (lib/capabilities/ai.ts AiSourceView)
  *                                           effective: each role and each assistant with its own models, with newer / withdrawn
  *   PATCH  /api/models                     partial ModelSettings (no consent) → { settings, effective }
  *   POST   /api/models/consent             { provider } → { settings }
@@ -15,6 +16,7 @@
 import { Anthropic, createMessage, RateLimited } from "../../lib/ai";
 import { clientFor, providersConfigured, ProviderUnavailable } from "../../lib/llm";
 import { getCatalogue } from "../../lib/model-catalogue";
+import { sourcesView } from "../../lib/capabilities/ai.server";
 import { checkChoice, effectiveModels, effectiveRefs, grantConsent, loadModelSettings, ModelChoiceError, revokeConsent, updateModelSettings } from "../../lib/models";
 import { isModelRef, parseRefKey, type ModelRef } from "../../lib/model-types";
 
@@ -79,8 +81,8 @@ export async function handleModelsRoutes(
         const settings = await loadModelSettings();
         const effective = await effectiveModels(settings);
         // A chosen model the catalogue doesn't show (an older version, a snapshot) is still listed with it, so the app can name it.
-        const [catalogue, configured] = await Promise.all([getCatalogue({ include: effectiveRefs(effective) }), providersConfigured()]);
-        return json({ catalogue: catalogue.models, updated_at: catalogue.updated_at, settings, effective, configured });
+        const [catalogue, configured, sources] = await Promise.all([getCatalogue({ include: effectiveRefs(effective) }), providersConfigured(), sourcesView()]);
+        return json({ catalogue: catalogue.models, updated_at: catalogue.updated_at, settings, effective, configured, sources });
       }
       if (req.method === "PATCH") {
         const settings = await updateModelSettings(await body());

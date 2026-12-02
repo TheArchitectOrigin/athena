@@ -10,7 +10,7 @@ import type { OpenSettings } from "../../netlify/lib/source-settings";
 import type { SourceManifest } from "../sources/types";
 import type { SourceServer } from "../../netlify/lib/sources";
 import { aiSources, gatewaysFor, makerOf, makers, useTestAiSources } from "./ai-registry";
-import type { AiModelRef } from "./ai";
+import type { AiModelRef, AiSourceView } from "./ai";
 import { ProviderUnavailable } from "../llm/errors";
 
 export { ProviderUnavailable };
@@ -158,4 +158,16 @@ export async function modelList(): Promise<{ list: ModelList; trustGaps: boolean
   }
   const list: ModelList = { fetched_at: fetched, providers: Object.fromEntries(Object.entries(providers).map(([k, v]) => [k, { models: [...v] }])) };
   return { list, trustGaps, fetched_at: fetched };
+}
+
+/** Every AI source as AI models lists it: whether it's set up and reaching its models, and any problem its page noted. */
+export async function sourcesView(): Promise<AiSourceView[]> {
+  const standing = await aiStanding();
+  return standing.map((s) => {
+    const ai = s.manifest.capabilities.ai!;
+    const reaches = (maker: string) => s.complete && !!s.impl.endpoint(s.settings, { provider: maker, model: "" });
+    const ready = ai.carries ? ai.carries.some(reaches) : reaches(s.manifest.id);
+    const problem = typeof s.settings.state.problem === "string" ? s.settings.state.problem : null;
+    return { id: s.manifest.id, ready, problem };
+  });
 }

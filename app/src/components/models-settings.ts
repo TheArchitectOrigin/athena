@@ -7,6 +7,9 @@
  *   job on its own ("Same as Careful work" until set).
  * - Agreements: each company the owner agreed to send data to, what uses it,
  *   and Take back, which first says which choices go back to the default.
+ * - AI sources: the built-in gateway and each maker (lib/capabilities/ai.ts),
+ *   how each stands, and its own page, where a key or an address is set
+ *   (components/source-settings.ts).
  *
  * Every row says what will really run and why, in words. Each opens the
  * picker (models-picker.ts). Saves are said in a polite live region, and the
@@ -20,7 +23,9 @@ import { openModelPicker, nameOf } from "./models-picker";
 import { agreedWords, companyOf, JOB_WORDS, listWords, pickRole, notePieces, rowNote, savedWords, shownRef, takeBackEffects, TIERS, whyWords, targetLabel, type Resolved, type RowNote, type Target } from "./models-words";
 import { assistantModels, ConsentNeeded, loadModels, onModelsChange, saveModels, takeBack, type ModelsResponse } from "../db/models";
 import { listTeam } from "../db/team";
-import { makerOf } from "../../../lib/capabilities/ai-registry";
+import { aiSource, aiSources, makerOf } from "../../../lib/capabilities/ai-registry";
+import { brandLogo } from "./brand-logo";
+import { statusLine, trail } from "../lib/connectors-ui";
 import { DEFAULT_MODELS, JOBS, needsConsent, providerIds, type JobId, type ModelRef, type ProviderId } from "../../../lib/model-types";
 
 const ADVANCED_KEY = "athena.models.advanced";
@@ -39,7 +44,7 @@ const remembered = (): boolean => {
 /** A full stop only a screen reader hears, so two pieces read as two sentences, not one run-on. */
 const stop = () => h("span", { class: "visually-hidden" }, ". ");
 
-export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTMLElement; destroy: () => void } {
+export function modelsSettingsSection(opts: { page?: boolean; /** An AI source's own page (#/settings/services/<id>). */ open?: (sourceId: string) => void } = {}): { el: HTMLElement; destroy: () => void } {
   const live = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite" });
   const body = h("div", { class: "settings__body ms-body", "aria-busy": "true" }, h("div", { class: "ms-loading" }, h("span", { class: "ms-loading__bar" }), h("span", { class: "ms-loading__bar" }), h("span", { class: "ms-loading__bar" })));
   const el = h(
@@ -207,6 +212,40 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
     );
   }
 
+  // ---------- AI sources ----------
+  /** How an AI source stands, in a few words, and a status when it needs the owner. */
+  function standing(id: string, m: ModelsResponse): { meta: string; status: HTMLElement | null } {
+    const src = aiSource(id)!;
+    const view = m.sources?.find((s) => s.id === id);
+    const refused = view?.problem === "bad_key" ? statusLine("warn", "Key refused", "conn-status--compact") : null;
+    const carries = src.capabilities.ai?.carries;
+    if (carries) return view?.ready ? { meta: `Built in. Reaches ${listWords(carries.map(companyOf))}`, status: null } : { meta: "Built in", status: statusLine("muted", "Not on this site", "conn-status--compact") };
+    const keyed = (src.settings ?? []).some((f) => f.kind === "secret" && (f.required ?? true));
+    if (view?.ready) return { meta: keyed ? "Your own key" : "Your own server", status: refused };
+    const via = aiSources().find((g) => g.capabilities.ai?.carries?.includes(id) && m.sources?.find((s) => s.id === g.id)?.ready);
+    if (via && m.configured[id]) return { meta: `Through ${via.label}`, status: refused };
+    return { meta: src.tagline, status: refused ?? statusLine("muted", "Not set up", "conn-status--compact") };
+  }
+
+  function sourcesList(m: ModelsResponse): HTMLElement {
+    return h(
+      "div",
+      { class: "card card--flush list" },
+      ...aiSources().map((src) => {
+        const { meta, status } = standing(src.id, m);
+        const b = h(
+          "button",
+          { class: "row svc-source", type: "button", "data-source": src.id },
+          brandLogo(src.id, "md"),
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, src.label), h("span", { class: "row__meta" }, meta)),
+          trail(status)
+        );
+        b.addEventListener("click", () => opts.open?.(src.id));
+        return b;
+      })
+    );
+  }
+
   // ---------- the page ----------
   function group(label: string, id: string, ...children: Array<HTMLElement | null>): HTMLElement {
     // Named in plain case: the label is shown in capitals, which a screen reader may read as shouting or spell out.
@@ -239,6 +278,12 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
     return h("div", { class: "ms-advanced" }, toggle, list);
   }
 
+  /** How many models there are and how fresh the list is; with a maker's own key, they aren't all the gateway's. */
+  function footWords(m: ModelsResponse): string {
+    const own = (m.sources ?? []).some((s) => s.ready && !aiSource(s.id)?.capabilities.ai?.carries);
+    return own ? `${m.catalogue.length} models from your AI sources, read ${ago(m.updated_at)}. Voice keeps its own setting.` : `${m.catalogue.length} models on the gateway's list, read ${ago(m.updated_at)}. Voice keeps its own setting.`;
+  }
+
   function ago(iso: string): string {
     const h_ = Math.round((Date.now() - Date.parse(iso)) / 3_600_000);
     return h_ < 1 ? "within the hour" : h_ < 24 ? `${h_} ${h_ === 1 ? "hour" : "hours"} ago` : `${Math.round(h_ / 24)} days ago`;
@@ -261,7 +306,8 @@ export function modelsSettingsSection(opts: { page?: boolean } = {}): { el: HTML
         advanced(m)
       ),
       group("Agreements", "ms-g-agree", agreements(m)),
-      h("p", { class: "ms-foot" }, `${m.catalogue.length} models on the gateway's list, read ${ago(m.updated_at)}. Voice keeps its own setting.`)
+      ...(opts.open ? [group("Where models come from", "ms-g-sources", sourcesList(m))] : []),
+      h("p", { class: "ms-foot" }, footWords(m))
     );
     if (focused) body.querySelector<HTMLElement>(`[data-model-row="${focused}"]`)?.focus({ preventScroll: true });
     // The row that just changed settles in place, once.

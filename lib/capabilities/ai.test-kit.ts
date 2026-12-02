@@ -60,7 +60,9 @@ export function answering(text: string): { seen: Array<{ url: string; headers: R
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     if (!url.startsWith(KESTREL_BASE)) return real(input as never, init);
-    seen.push({ url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: JSON.parse(String(init?.body ?? "{}")) });
+    const headers: Record<string, string> = {};
+    new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
+    seen.push({ url, headers, body: JSON.parse(String(init?.body ?? "{}")) });
     return new Response(
       JSON.stringify({ id: "k-1", object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { prompt_tokens: 12, completion_tokens: 4 } }),
       { status: 200, headers: { "content-type": "application/json" } },

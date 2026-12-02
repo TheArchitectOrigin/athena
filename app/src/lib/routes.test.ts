@@ -85,6 +85,9 @@ test("old: #/connectors lands in Settings", () => {
   assert.deepEqual(parseRoute("#/connectors?connected=trakt"), r("settings", "accounts", "trakt"));
   assert.deepEqual(parseRoute("#/connectors?open=elevenlabs"), r("settings", "services/elevenlabs"));
   assert.deepEqual(parseRoute("#/settings/services/elevenlabs"), r("settings", "services/elevenlabs"));
+  // An AI source's page sits in AI models.
+  assert.deepEqual(parseRoute("#/settings/models/ollama"), r("settings", "models/ollama"));
+  assert.equal(routeHash(r("settings", "models/ollama")), "#/settings/models/ollama");
 });
 
 test("old: #/reminders (and pushes that link there) opens Reminders in Settings", () => {

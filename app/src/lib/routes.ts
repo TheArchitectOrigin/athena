@@ -88,6 +88,8 @@ export function parseRoute(hash: string, today = localToday()): Route {
   // #/settings, or #/settings/<section> (fields, sources, services, iphone, api-keys; accounts and collections open sources, voice opens services).
   // #/settings/services/<id>: a source's page in Services.
   if (view === "settings" && id === "services" && path.split("/")[2]) return { view: "settings", source: null, noteId: `services/${decodeURIComponent(path.split("/")[2])}` };
+  // #/settings/models/<id>: an AI source's page in AI models.
+  if (view === "settings" && id === "models" && path.split("/")[2]) return { view: "settings", source: null, noteId: `models/${decodeURIComponent(path.split("/")[2])}` };
   // #/settings/accounts?connected=<id> is where an account sign-in returns to.
   // #/settings/skills/<id> (or …/new): one of Ask's skills, a page of its own.
   if (view === "settings" && id === "skills" && path.split("/")[2]) return { view: "settings", source: null, noteId: `skills/${decodeURIComponent(path.split("/")[2])}` };
@@ -129,6 +131,7 @@ export function routeHash(r: Route): string {
   if (r.view === "settings" && r.noteId?.startsWith("skills/")) return `#/settings/skills/${encodeURIComponent(r.noteId.slice("skills/".length))}`;
   if (r.view === "settings" && r.noteId?.startsWith("appearance/")) return `#/settings/appearance/${encodeURIComponent(r.noteId.slice("appearance/".length))}`;
   if (r.view === "settings" && r.noteId?.startsWith("services/")) return `#/settings/services/${encodeURIComponent(r.noteId.slice("services/".length))}`;
+  if (r.view === "settings" && r.noteId?.startsWith("models/")) return `#/settings/models/${encodeURIComponent(r.noteId.slice("models/".length))}`;
   if (r.view === "settings") return `#/settings${r.noteId ? `/${encodeURIComponent(r.noteId)}` : ""}`;
   if (r.view === "team") return `#/team${r.noteId ? `/${r.noteId.split("/").map(encodeURIComponent).join("/")}` : ""}`;
   if (r.view === "community") return `#/community${r.source ? `?${r.source}` : ""}`;

@@ -18,6 +18,7 @@ import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { SOURCE_PANELS } from "../../../sources/panels";
 import { checkSettingValue, isRequired, providersOf, SERVICES, serviceMeta, type ServiceId, type SettingValue } from "../../../lib/source-settings";
 import type { SourceManifest, SourceSetting } from "../../../lib/sources/types";
+import { gatewaysFor } from "../../../lib/capabilities/ai-registry";
 
 /** What a source's own page is given. */
 export interface SourcePanelContext {
@@ -61,6 +62,8 @@ export function sourceHero(m: SourceManifest, sub: string, status: HTMLElement |
 export function sourceStatus(m: SourceManifest, s: SourceSettingsState): HTMLElement {
   if (s.state.problem === "bad_key") return statusLine("warn", "Key refused");
   // Nothing it needs is missing, yet it isn't ready: this site can't reach it (no AI Gateway).
+  // An AI maker a gateway carries runs through it until the owner adds a key: nothing to set up, a key to add.
+  if (!s.ready && m.capabilities.ai?.maker && gatewaysFor(m.id).length) return statusLine("muted", "No key added");
   if (!s.ready) return statusLine("muted", (m.settings ?? []).some(isRequired) ? "Not set up" : "Not on this site");
   return statusLine("good", m.settings?.some((f) => f.kind === "secret") ? "Connected" : "Ready");
 }
@@ -262,7 +265,7 @@ export async function forgetSource(m: SourceManifest, body: string): Promise<Sou
 // ---------- the page ----------
 
 /** A source's page: its own panel when it has one, else the drawn one. */
-export function sourcePage(id: string, opts: { back: () => void; page?: boolean }): { el: HTMLElement; destroy: () => void } {
+export function sourcePage(id: string, opts: { back: () => void; /** Where back goes, as the link names it. Defaults to Services. */ backLabel?: string; page?: boolean }): { el: HTMLElement; destroy: () => void } {
   const m = manifestFor(id);
   const el = h("section", { class: "settings__section settings__section--source", "aria-label": m?.label ?? "Source" });
   if (!m) {
@@ -271,7 +274,7 @@ export function sourcePage(id: string, opts: { back: () => void; page?: boolean 
   }
   // On a phone the page has its own way back; in the wide layout, a link above the page.
   if (!opts.page) {
-    const back = h("button", { class: "acct-link ss-back", type: "button" }, icons.back(), "Services");
+    const back = h("button", { class: "acct-link ss-back", type: "button" }, icons.back(), opts.backLabel ?? "Services");
     back.addEventListener("click", opts.back);
     el.append(back);
   }
