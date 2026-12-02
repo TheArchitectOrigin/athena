@@ -73,11 +73,12 @@ async function saveState(state: Record<string, BackfillState>): Promise<void> {
 /** Start an account's history again (its meters changed under Edit): the next runs backfill what's new. */
 export async function forgetBackfill(connectorId: string): Promise<void> {
   const state = await loadState();
-  if (!(connectorId in state)) return;
-  delete state[connectorId];
+  // The sign-in's own key, and each of its accounts' when it reads several (syncBank).
+  const mine = Object.keys(state).filter((k) => k === connectorId || k.startsWith(`${connectorId}:`));
+  if (!mine.length) return;
+  for (const k of mine) delete state[k];
   await saveState(state);
 }
-
 
 /**
  * The account's implementation of a capability, from its source's server module, when the connection it uses
