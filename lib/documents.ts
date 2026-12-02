@@ -168,12 +168,12 @@ async function keepFolder(account: { id: string; provider: string }, f: MadeFold
   await q(
     `INSERT INTO document_exports (provider, connector_id, kind, external_id, url, title, source_id, via) VALUES ($1, $2, 'folder', $3, $4, $5, $6, $7)
      ON CONFLICT (connector_id, external_id) DO NOTHING`,
-    [account.provider, account.id, f.id, f.url ?? "", s.text(f.title), ...exportOrigin(provenance)],
+    [account.provider, account.id, f.id, f.url ?? "", s.text(f.title), ...exportProvenance(provenance)],
   );
 }
 
 /** An export's source_id and via. Its connector_id is always the account it went to, never the provenance's. */
-function exportOrigin(provenance: Provenance | null | undefined): [string | null, string | null] {
+function exportProvenance(provenance: Provenance | null | undefined): [string | null, string | null] {
   const [sourceId, , via] = provenanceValues(provenance);
   return [sourceId, via];
 }
@@ -226,7 +226,7 @@ export async function sendNote(
      ON CONFLICT (connector_id, external_id) DO UPDATE SET note_id = EXCLUDED.note_id, url = EXCLUDED.url, title = EXCLUDED.title, undone_at = NULL, updated_at = now(),
        source_id = COALESCE(document_exports.source_id, EXCLUDED.source_id), via = COALESCE(document_exports.via, EXCLUDED.via)
      RETURNING ${COLS}`,
-    [noteId, to, account.id, kind, made.id, made.url, s.text(title), ...exportOrigin(opts.provenance)],
+    [noteId, to, account.id, kind, made.id, made.url, s.text(title), ...exportProvenance(opts.provenance)],
   );
   return { export: row, updated: false, account };
 }

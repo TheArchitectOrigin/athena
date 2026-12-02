@@ -1433,7 +1433,7 @@ export async function getAsset(id: string, opts: { includeArchived?: boolean } =
 
 /** Never put ID, policy or account numbers in `notes`: those are sensitive_blobs material. */
 /** An item's provenance columns: its own source_id (0099) stands when no provenance names one. */
-function assetOrigin(input: AssetInput): [string | null, string | null, string | null] {
+function assetProvenance(input: AssetInput): [string | null, string | null, string | null] {
   const [sourceId, connectorId, via] = provenanceValues(input.provenance);
   return [sourceId ?? input.source_id ?? null, connectorId, via];
 }
@@ -1478,7 +1478,7 @@ export async function upsertAsset(input: AssetInput): Promise<Asset> {
   const [row] = await q<{ id: string }>(
     `INSERT INTO assets (name, kind, provider, renews_on, remind_days_before, notes, notify, source_id, connector_id, via)
      VALUES ($1, $2, $3, $4::date, COALESCE($5::int[], '{30,7,0}'), $6, COALESCE($7::boolean, true), $8, $9, $10) RETURNING id`,
-    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? ""), input.notify ?? null, ...assetOrigin(input)],
+    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? ""), input.notify ?? null, ...assetProvenance(input)],
   );
   return (await getAsset(row.id))!;
 }
