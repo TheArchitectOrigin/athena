@@ -81,5 +81,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Once you agree on AI models, the jobs you give OpenRouter's models send OpenRouter what they read to answer, and it passes them on to the company that runs the model.",
+  help: "Once you agree on AI models, any job you give an OpenRouter model sends OpenRouter what it reads. OpenRouter passes it on to the company that runs the model.",
 });

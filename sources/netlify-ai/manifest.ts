@@ -35,5 +35,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Your recording goes to Google's Gemini through your site's AI Gateway to be written down. It counts towards AI spend. Neither the audio nor the text is kept there. Ask and background work reach the model you pick on AI models through it too, unless that model's maker has your own key.",
+  help: "Your recording goes to Google's Gemini through your site's AI Gateway to be written down. It counts towards AI spend. Neither the audio nor the text is kept there. Ask and background work also reach the models you pick on AI models through it, unless you've added that company's own key.",
 });

@@ -40,5 +40,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Once you agree on AI models, the jobs you give Meta's models send Meta what they read to answer, money and health included when a job reads them.",
+  help: "Once you agree on AI models, any job you give a Meta model sends Meta what it reads, money and health included.",
 });

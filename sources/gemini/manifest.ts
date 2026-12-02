@@ -42,5 +42,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Once you agree on AI models, the jobs you give Gemini send Google what they read to answer, money and health included when a job reads them.",
+  help: "Once you agree on AI models, any job you give a Gemini model sends Google what it reads, money and health included.",
 });

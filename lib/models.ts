@@ -194,7 +194,7 @@ const agreeable = () => `provider: one of ${providerIds().filter(needsConsent).j
 export async function grantConsent(provider: unknown): Promise<ModelSettings> {
   if (typeof provider !== "string" || !providerIds().includes(provider)) throw new ModelChoiceError(agreeable(), "bad_input");
   const p = provider as ProviderId;
-  if (!needsConsent(p)) throw new ModelChoiceError(`${providerName(p)} needs no agreement`, "bad_input");
+  if (!needsConsent(p)) throw new ModelChoiceError(`${providerName(p)} doesn't need an agreement`, "bad_input");
   const s = await loadModelSettings();
   if (s.consent?.[p]) return s;
   const next = { ...s, consent: { ...s.consent, [p]: new Date().toISOString() } };

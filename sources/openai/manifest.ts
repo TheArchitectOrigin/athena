@@ -44,5 +44,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Once you agree on AI models, the jobs you give OpenAI's models send OpenAI what they read to answer, money and health included when a job reads them.",
+  help: "Once you agree on AI models, any job you give an OpenAI model sends OpenAI what it reads, money and health included.",
 });
