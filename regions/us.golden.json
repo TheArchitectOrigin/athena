@@ -1,0 +1,219 @@
+{
+  "format": {
+    "compact": [
+      "10m",
+      "Yesterday",
+      "Oct 5"
+    ],
+    "longDateTime": "Mar 4, 2026, 6:05 pm",
+    "shortDate": "Mar 4",
+    "heading": "Wednesday, December 2",
+    "calendar": [
+      "March 4",
+      "March 4, 1992"
+    ],
+    "dayLabel": [
+      "Today",
+      "Saturday",
+      "December 12"
+    ],
+    "days": [
+      "Saturday, December 5",
+      "Dec 5",
+      "Saturday"
+    ],
+    "dayMonth": "December 2",
+    "when": [
+      "Today at 18:00",
+      "Feb 14, 2027 at 09:00"
+    ]
+  },
+  "money": [
+    "$12.50",
+    "-$1,234.50",
+    "£12.50"
+  ],
+  "units": {
+    "language": "American English",
+    "forecast": "17:00 49°, rain 1.2 mm (80%), wind 14 mph",
+    "distance": "10 miles",
+    "pint": "475ml milk"
+  },
+  "words": {
+    "carriers": [
+      "USPS",
+      "DHL",
+      "UPS"
+    ],
+    "tracking": [
+      {
+        "url": "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400100000000000000000",
+        "carrier": "USPS",
+        "built": true
+      },
+      {
+        "url": "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400100000000000000000",
+        "carrier": "USPS",
+        "built": true
+      },
+      {
+        "url": "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+        "carrier": "UPS",
+        "built": true
+      },
+      null
+    ],
+    "sensitive": [
+      [
+        "SSN",
+        true
+      ],
+      [
+        "Routing number",
+        true
+      ],
+      [
+        "401(k)",
+        true
+      ],
+      [
+        "HSA balance",
+        true
+      ],
+      [
+        "Shoe size",
+        false
+      ],
+      [
+        "Sort code",
+        true
+      ]
+    ],
+    "areas": [
+      [
+        "Book a PCP appointment",
+        "health"
+      ],
+      [
+        "Get a flu shot",
+        "health"
+      ],
+      [
+        "File taxes with the IRS",
+        "money"
+      ],
+      [
+        "Move money to my 401k",
+        "money"
+      ],
+      [
+        "Call the plumber",
+        "home"
+      ]
+    ],
+    "postcode": [
+      "Home",
+      null,
+      "Example Station",
+      "Union Station"
+    ],
+    "leave": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "hours": {
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start": "09:00",
+      "end": "17:00",
+      "buffer": 10
+    },
+    "bills": [
+      "Housing",
+      "Property tax",
+      "Electric and gas",
+      "Water and sewer",
+      "Internet",
+      "Phone",
+      "TV service",
+      "Home insurance"
+    ],
+    "billTypes": [
+      [
+        "pg&e",
+        "energy"
+      ],
+      [
+        "con edison",
+        "energy"
+      ],
+      [
+        "xfinity",
+        "broadband"
+      ],
+      [
+        "verizon fios",
+        "broadband"
+      ],
+      [
+        "verizon wireless",
+        "phone"
+      ],
+      [
+        "at&t",
+        "phone"
+      ],
+      [
+        "city of springfield water",
+        "water"
+      ],
+      [
+        "county treasurer property tax",
+        "council_tax"
+      ],
+      [
+        "example hoa",
+        "housing"
+      ],
+      [
+        "lemonade renters insurance",
+        "insurance"
+      ],
+      [
+        "youtube tv",
+        "tv_licence"
+      ],
+      [
+        "netflix",
+        null
+      ]
+    ],
+    "payees": [
+      "example",
+      "example",
+      "example"
+    ]
+  },
+  "prompts": {
+    "digest": [
+      "4. Orders and deliveries: athena_purchase, not a note, for the order confirmation and for every update after it (dispatched, out for delivery, delivered, delayed, returned, refunded, cancelled), with the order number (the order's, not a shipment or parcel number), status_at = the email's time, the expected delivery day when given, and the carrier, tracking number and tracking link when there are any. An order that ships in several parcels: one call per parcel email, each with the order number, the items in that parcel and its own tracking number. A carrier's email (USPS, DHL, UPS) without an order number: give the tracking number, the shop if it's named and the items if it lists them. Item names only: never prices, totals, card or payment details.",
+      "6. Renewal and expiry notices (insurance, state inspection, car registration, passport, a licence, a warranty, a domain, a subscription renewing or changing price): athena_renewal with what it is, who it's with and the date. Never a policy, licence, passport or account number, and never a price.",
+      "8. Things the owner has to do: athena_todo with the thread id as external_id: \"todo\" for a clear ask with no particular person (sign the form, reply to the school, book the state inspection), \"i_owe\" for what the owner promised someone in their own reply, \"waiting_on\" for what someone promised to send or do for the owner. Give due_on when a date is said. Don't log email threads as catch-ups."
+    ],
+    "renewal": "Says something renews or expires: insurance, state inspection, car registration, passport, a licence, a warranty, a domain, a subscription's renewal or price change",
+    "tools": [
+      "\"description\": \"Save an appointment or a deadline an email sets, that isn't travel: the dentist, a primary care doctor or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. It goes on Athena's events, so Coming up, the briefing and reminders show it. Saving again for the same thread (and part) updates it: a moved time, a new place; cancelled: true archives it. An appointment already on the owner's calendar with the same title and time is joined, not doubled. confidence below 0.8 goes to the Inbox.\",",
+      "\"description\": \"Record that something renews or expires, from a renewal or expiry notice: insurance, state inspection, car registration, a passport, a licence, a warranty, a domain, a subscription. It goes in Life admin, and Athena reminds the owner before the date (30, 7 and 0 days by default). The same thing again (by name, or the only one of its kind with that provider) moves its date on instead of adding another. Never a policy, licence, passport or account number, and never a price. Returns created / updated / unchanged, or skipped when the owner archived it. Only for a clear date: below 0.8 confidence nothing is saved.\",",
+      "\"description\": \"What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"State inspection\", \"Netflix\", \"athena.dev domain\".\"",
+      "\"description\": \"Who it's with: \"Example Mutual\", \"DMV\", \"Namecheap\".\""
+    ]
+  }
+}

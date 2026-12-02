@@ -20,6 +20,8 @@ import { addDays, zonedParts } from "./dates";
 import type { HomeDayFigures, HomeMonth } from "./money";
 import type { MeterReading } from "./manual-entry";
 import type { RegularPayment } from "./recurring";
+import { FALLBACK_COUNTRY, regionPack } from "./region";
+import { packFor, type BillKind, type RegionPack } from "../regions/index";
 import { energyTrends, type EnergyTrends } from "./house-trends";
 import { cheapSlots, currentRates, priceDay, type CurrentRate, type DayCost, type Fuel, type TariffStore } from "./tariff";
 import { priceWords, tariffCurrency, wholePrice } from "./capabilities/energy";
@@ -462,34 +464,22 @@ export interface HouseData {
 
 // ---------- Household bills ----------
 
-export type BillType = "housing" | "council_tax" | "energy" | "water" | "broadband" | "phone" | "tv_licence" | "insurance";
+export type BillType = BillKind;
 
-export const BILL_WORDS: Record<BillType, string> = {
-  housing: "Rent or mortgage",
-  council_tax: "Council tax",
-  energy: "Energy",
-  water: "Water",
-  broadband: "Broadband",
-  phone: "Phone",
-  tv_licence: "TV licence",
-  insurance: "Home insurance",
-};
+/** The owner's region's bill words and payee rules (regions/), or the fallback country's where their region has none. */
+function billPack(): NonNullable<RegionPack["bills"]> {
+  return regionPack().bills ?? packFor(FALLBACK_COUNTRY).bills!;
+}
 
-/** Checked in this order: the first that fits names the bill. Matched against the payee as the bank gives it, never shown. */
-const BILL_RULES: Array<[BillType, RegExp]> = [
-  ["tv_licence", /\btv ?licen[cs]/],
-  ["council_tax", /\bcouncil\b|\bborough\b|\bctax\b/],
-  ["water", /\bwater\b|\bthames\b|severn trent|\banglian\b|united utilities|dwr cymru|\baffinity\b|\bwessex\b|\bscottish water\b/],
-  ["energy", /\boctopus\b|british gas|\bedf\b|\be ?on\b|\bovo\b|scottish power|\bsse\b|so energy|utility warehouse|\boutfox\b|shell energy|\bbulb\b|\benergy\b|\belectric(ity)?\b|\bgas\b/],
-  ["broadband", /broadband|\bfibre\b|virgin media|\bplusnet\b|talk ?talk|\bhyperoptic\b|\bzen internet\b|\bbt\b|\bsky\b|\bcuckoo\b|\bonestream\b|\binternet\b/],
-  ["phone", /\bee\b|\bo2\b|\bthree\b|\bgiffgaff\b|\bvodafone\b|tesco mobile|\bvoxi\b|\bsmarty\b|\blebara\b|\bid mobile\b|\bmobile\b|\bphone\b/],
-  ["housing", /\brent\b|\bmortgage\b|\blettings?\b|\blandlord\b|\bletting agents?\b/],
-  ["insurance", /home ?insurance|\bcontents\b|\bbuildings insurance\b|\bhomeserve\b|home emergency|boiler cover|\bhome cover\b/],
-];
+/** What a bill type is called where the owner lives: "Council tax", "Property tax". */
+export function billWord(type: BillType): string {
+  return billPack().words[type];
+}
 
+/** Checked in the pack's order: the first that fits names the bill. Matched against the payee as the bank gives it, never shown. */
 export function billTypeOf(key: string, name = ""): BillType | null {
   const s = `${key} ${name.toLowerCase()}`;
-  for (const [type, re] of BILL_RULES) if (re.test(s)) return type;
+  for (const [type, re] of billPack().rules) if (re.test(s)) return type;
   return null;
 }
 

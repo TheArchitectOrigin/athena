@@ -222,6 +222,15 @@ export function regionLine(r: Region | null): string {
   return [[r.city, r.countryName].filter(Boolean).join(", "), r.currency, lang].filter(Boolean).join(" · ");
 }
 
+/** "Miles, °F, weeks start on Sunday": the units and week the country's region pack gives. Empty without a country. Pure. */
+export function regionUnitsLine(r: Region | null): string {
+  if (!r?.country) return "";
+  const p = packFor(r.country, r.language);
+  // 1 January 2024 was a Monday, so day n of that month is ISO weekday n.
+  const day = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, p.weekStart)));
+  return `${p.units.distance === "mi" ? "Miles" : "Kilometres"}, °${p.units.temperature}, weeks start on ${day}`;
+}
+
 // ---------- choosing one (the profile's three dropdowns) ----------
 
 export interface RegionOption {

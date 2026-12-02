@@ -13,7 +13,7 @@ import { personPicker } from "./person-picker";
 import { loadGoals } from "../db/memory";
 import { formatPeople, joinList, parsePeople, splitLines, splitList, type ProfileInput } from "../lib/profile-catalogue";
 import { hueFor, initials } from "../lib/format";
-import { composeRegion, readRegion, regionChoices, regionDefaults, regionLine, regionParts, REGION_KEY, type RegionOption } from "../../../lib/region";
+import { composeRegion, readRegion, regionChoices, regionDefaults, regionLine, regionParts, regionUnitsLine, REGION_KEY, type RegionOption } from "../../../lib/region";
 import type { PersonRef } from "../types";
 
 export interface ProfileControl {
@@ -71,7 +71,7 @@ export function profileControl(f: { key: string; label: string; input: ProfileIn
 /** What Athena reads in the Region answer, as the owner types (lib/region.ts): the place web searches go out from. */
 export function regionReading(value: string): string {
   const r = readRegion(value);
-  if (r.country) return `Athena reads this as ${regionLine(r)}.`;
+  if (r.country) return `Athena reads this as ${regionLine(r)}. ${regionUnitsLine(r)}.`;
   if (r.unread.length) return `Athena doesn't know “${r.unread[0]}” as a country, so web searches won't look anywhere in particular.`;
   return value.trim() ? "Add a country too, so web searches look where you live." : "Add a country so web searches look where you live.";
 }

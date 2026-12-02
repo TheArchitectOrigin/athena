@@ -110,6 +110,28 @@ test("an owner elsewhere gets only the carriers that deliver there, and their ow
   }
 });
 
+test("an owner in the United States gets USPS first, then the carriers that deliver in many countries", () => {
+  setOwnerRegion(readRegion("United States"));
+  try {
+    const names = carriers().map((c) => c.name);
+    assert.equal(names[0], "USPS");
+    assert.ok(names.includes("UPS") && names.includes("FedEx"));
+    assert.ok(!names.some((n) => ["Royal Mail", "Evri", "DPD", "Parcelforce", "InPost"].includes(n)), "no UK-only carriers");
+    assert.equal(link("", "9400 1000 0000 0000 0000 00")?.url, "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400100000000000000000");
+    assert.equal(link("", "EA123456789US")?.carrier, "USPS");
+    assert.equal(link("Amazon", "TBA123456789000")?.url, "https://track.amazon.com/tracking/TBA123456789000");
+  } finally {
+    setOwnerRegion(null);
+  }
+  setOwnerRegion(readRegion("United Kingdom"));
+  try {
+    assert.ok(!carriers().some((c) => c.name === "USPS"), "not suggested in the United Kingdom");
+    assert.equal(link("USPS", "9400100000000000000000")?.carrier, "USPS", "named outright, it still links");
+  } finally {
+    setOwnerRegion(null);
+  }
+});
+
 // A made-up carrier in a made-up folder: a contributor's whole change for a new country.
 const NORTHWIND = defineCarrier({
   id: "northwind-parcels",
