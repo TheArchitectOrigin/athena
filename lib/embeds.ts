@@ -5,7 +5,9 @@
  *
  * The providers come from sources: a manifest's `embeds`, and
  * sources/general/embeds.ts for those with no folder of their own (one line
- * each). Anything else isn't embeddable and shows as a Card or a Link.
+ * each). They're read by kind (video, audio, map, canvas), then in manifest
+ * order, then line by line. Anything else isn't embeddable and shows as a
+ * Card or a Link.
  *
  * Rules:
  *  - Only an address is ever read, never pasted HTML. Text holding "<" (an
@@ -22,7 +24,7 @@
 import { SOURCE_MANIFESTS } from "../sources/index";
 import type { EmbedRule } from "./sources/types";
 
-export { startSeconds } from "../sources/general/players";
+export { startSeconds } from "../sources/_shared/players";
 
 /** A provider's id, from its embed line: "loom". */
 export type EmbedProvider = string;
@@ -75,11 +77,17 @@ function patternReader(rule: EmbedRule): NonNullable<EmbedRule["read"]> {
   };
 }
 
-/** Every source's players, in the registry's order. */
-const PROVIDERS = SOURCE_MANIFESTS.flatMap((m) => m.embeds ?? []).flatMap((rule) => {
-  const read = rule.read ?? (rule.from && rule.to ? patternReader(rule) : null);
-  return read ? [{ rule, read }] : [];
-});
+const KIND_ORDER: readonly EmbedKind[] = ["video", "audio", "map", "canvas"];
+
+/** Every source's players: by kind, then by manifest order, then line by line (a stable sort). */
+const PROVIDERS = [...SOURCE_MANIFESTS]
+  .sort((a, b) => a.order - b.order)
+  .flatMap((m) => m.embeds ?? [])
+  .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+  .flatMap((rule) => {
+    const read = rule.read ?? (rule.from && rule.to ? patternReader(rule) : null);
+    return read ? [{ rule, read }] : [];
+  });
 
 /** Every provider's id. */
 export const EMBED_PROVIDERS: readonly EmbedProvider[] = PROVIDERS.map((p) => p.rule.provider);
