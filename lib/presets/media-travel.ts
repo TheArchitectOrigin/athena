@@ -12,7 +12,6 @@
  *  - TripIt: OAuth 1.0 with the owner's own TripIt app (TripIt has no OAuth 2).
  *    Trips are copied into Athena's Trips; nothing is ever written to TripIt.
  */
-export type MediaTravelProvider = "plex" | "jellyfin" | "lichess" | "chesscom" | "tripit";
 
 /** Plex's directory of the owner's servers: the account's URL, since the server is found from it. */
 export const PLEX_DIRECTORY_URL = "https://clients.plex.tv";

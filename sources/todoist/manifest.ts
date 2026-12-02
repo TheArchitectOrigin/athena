@@ -10,6 +10,7 @@ export default defineSource({
   order: 120,
   regions: "*",
   hosts: ["api.todoist.com"],
+  lifeLog: { rule: "Habits (Todoist)" },
   url: "https://ai.todoist.net/mcp",
   auth: "oauth",
   altAuth: ["token"],

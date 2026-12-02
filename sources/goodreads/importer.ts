@@ -3,7 +3,7 @@
 // saved on the day it was added; every book goes into Watch & read with its stars.
 import { ImportInputError, readDays, type Importer } from "../../lib/capabilities/importer";
 import type { WatchReadInput } from "../../lib/capabilities/library";
-import { goodreadsEntries, goodreadsUrl } from "../../lib/day-imports";
+import { goodreadsEntries, goodreadsUrl } from "./entries";
 import { groupBooksByDay, parseLibrary, type DayBook, type LibraryDay } from "../../lib/goodreads-csv";
 
 const fail = (m: string) => new ImportInputError(m);

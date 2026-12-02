@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseTfl, readJourney, tflDate } from "./tfl-csv";
 import { ImportFileError } from "./loop-csv";
-import { tflEntries } from "./day-imports";
+import { tflEntries } from "../sources/tfl/entries";
 
 const csv = readFileSync(join(import.meta.dirname, "fixtures/backfill/tfl.csv"), "utf8");
 

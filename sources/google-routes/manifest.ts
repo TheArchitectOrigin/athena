@@ -11,6 +11,7 @@ export default defineSource({
   order: 770,
   regions: "*",
   hosts: ["routes.googleapis.com"],
+  keyEnv: "ATHENA_GOOGLE_ROUTES_KEY",
   aliases: ["google maps", "routes", "directions", "routes api", "leave by", "journey time", "travel time"],
   url: "https://routes.googleapis.com",
   auth: "token",

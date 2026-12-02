@@ -10,6 +10,7 @@ export default defineSource({
   order: 500,
   regions: "*",
   hosts: ["api.trakt.tv"],
+  lifeLog: { rule: "Trakt", noteHosts: /(^|\.)trakt\.tv$/ },
   url: "https://api.trakt.tv",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] }],

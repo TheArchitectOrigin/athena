@@ -12,6 +12,7 @@ export default defineSource({
   regions: "*",
   // The owner's own server, at the address they give: any public host.
   hosts: ["*"],
+  lifeLog: { rule: "Plex, Jellyfin" },
   url: "",
   urlHint: "https://jellyfin.you.com",
   address: { section: "Your server", label: "Address", missing: "Paste your Jellyfin server's address." },

@@ -12,6 +12,7 @@ export default defineSource({
   regions: "*",
   // The owner's own server, named by their profile link: any public host.
   hosts: ["*"],
+  lifeLog: { rule: "Reddit and other social accounts" },
   url: "",
   urlHint: "https://mastodon.social/@you",
   auth: "token",

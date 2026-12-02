@@ -9,7 +9,7 @@
  */
 import { updateConnectorSecrets, type Connector } from "../../lib/connectors";
 import { bookKey, type LibraryDay } from "../../lib/goodreads-csv";
-import { goodreadsEntries } from "../../lib/day-imports";
+import { goodreadsEntries } from "./entries";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
 import { syncWatchRead } from "../../lib/watch-read-sync";
 

@@ -10,6 +10,7 @@ export default defineSource({
   order: 520,
   regions: "*",
   hosts: ["letterboxd.com"],
+  lifeLog: { rule: "Letterboxd", noteHosts: /(^|\.)letterboxd\.com$/ },
   url: "",
   urlHint: "https://letterboxd.com/you",
   auth: "none",

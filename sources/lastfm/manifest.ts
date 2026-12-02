@@ -10,6 +10,7 @@ export default defineSource({
   order: 560,
   regions: "*",
   hosts: ["ws.audioscrobbler.com"],
+  lifeLog: { rule: "Music (Spotify, Last.fm)", noteHosts: /(^|\.)last\.fm$/ },
   url: "",
   urlHint: "https://www.last.fm/user/yourname",
   auth: "token",

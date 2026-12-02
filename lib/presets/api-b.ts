@@ -8,7 +8,6 @@
  * scopes; Last.fm and Steam take an API key, and the account's URL is the
  * owner's profile address, which only the service's own domain may be.
  */
-export type ApiBProvider = "reddit" | "spotify" | "lastfm" | "steam";
 
 export const REDDIT_API_URL = "https://oauth.reddit.com";
 export const SPOTIFY_API_URL = "https://api.spotify.com/v1";

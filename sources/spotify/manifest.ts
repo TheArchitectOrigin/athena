@@ -11,6 +11,7 @@ export default defineSource({
   order: 550,
   regions: "*",
   hosts: ["api.spotify.com", "accounts.spotify.com"],
+  lifeLog: { rule: "Music (Spotify, Last.fm)", noteHosts: /(^|\.)spotify\.com$/ },
   url: SPOTIFY_API_URL,
   auth: "oauth",
   connections: [

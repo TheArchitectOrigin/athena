@@ -11,6 +11,7 @@ export default defineSource({
   order: 540,
   regions: "*",
   hosts: ["oauth.reddit.com", "www.reddit.com"],
+  lifeLog: { rule: "Reddit and other social accounts", noteHosts: /(^|\.)reddit\.com$/ },
   url: REDDIT_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] }],

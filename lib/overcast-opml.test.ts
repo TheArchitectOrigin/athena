@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dayIn, parseOvercast } from "./overcast-opml";
 import { ImportFileError } from "./loop-csv";
-import { overcastEntries } from "./day-imports";
+import { overcastEntries } from "../sources/overcast/entries";
 
 const opml = readFileSync(join(import.meta.dirname, "fixtures/backfill/overcast.opml"), "utf8");
 
