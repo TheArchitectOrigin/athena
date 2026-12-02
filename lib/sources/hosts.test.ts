@@ -132,7 +132,7 @@ test("a source's code calls only the hosts its manifest declares", () => {
 });
 
 /** Moving into sources/ in another branch: each line goes once its file has moved. Not checked for staleness. */
-const MOVING = new Set(["lib/presets/reading-social.ts"]);
+const MOVING = new Set<string>();
 
 /**
  * Hosts core code calls that no manifest declares, by file, with why. A host a source calls belongs in its manifest;
@@ -142,7 +142,6 @@ const CORE_ALLOWED: Array<[file: string, host: string, reason: string]> = [
   ["app/src/lib/version.ts", "api.github.com", "Check for updates: Athena's latest release, from GitHub's API"],
   ["lib/community-site.ts", "athena-community.netlify.app", "the Community catalogue every Athena reads unless ATHENA_CATALOGUE_URL names another"],
   ["lib/skill-fetch.ts", "api.github.com", "a skill the owner links on GitHub, read through its contents API"],
-  ["lib/presets/reading-social.ts", "mcp2.readwise.io", "moving to a source"],
   // Sample mode's made-up answers: links shown in the app, never fetched.
   ["app/src/components/ask-answer.ts", "github.com", "sample mode's answers"],
   ["app/src/components/ask-answer.ts", "linear.app", "sample mode's answers"],
