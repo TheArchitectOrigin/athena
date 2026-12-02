@@ -42,6 +42,7 @@ import { documentsWriteGroup } from "./documents-write";
 import { policyControl, shownPolicy } from "./write-policy";
 import { carVehiclesGroup } from "./car-vehicles";
 import { historyRow } from "./history-load";
+import { fileSourceFor, openSourceSheet } from "../lib/source-sheets";
 import { accountPanels, accountSource, importOnly as fileOnly, type PanelId } from "./account-panels";
 import type { Connector, ConnectorsState, ConnectorTool } from "../types";
 
@@ -662,7 +663,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
 
   function historyGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import watch history" }, "Import");
-    b.addEventListener("click", () => void import("./youtube-import").then((m) => m.openYouTubeImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Watch history",
       h(
@@ -676,7 +677,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   /** Goodreads only: finish dates aren't on its public shelves, but they are in its Export library file. */
   function libraryGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your library" }, "Import");
-    b.addEventListener("click", () => void import("./goodreads-import").then((m) => m.openGoodreadsImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Reading history",
       h("div", { class: "card card--flush list" }, importRow(icons.book(), b, ["book", "books"], "From your Goodreads export", "Puts each book on the day you finished it"))
@@ -686,7 +687,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   /** Netflix only: no API for what you watched, but Viewing activity downloads it, one file per profile. */
   function viewingGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your viewing history" }, "Import");
-    b.addEventListener("click", () => void import("./netflix-import").then((m) => m.openNetflixImport(c, () => void ctx.reload())));
+    b.addEventListener("click", () => openSourceSheet(c.provider, () => void ctx.reload(), c));
     return group(
       "Viewing history",
       h(
@@ -697,10 +698,13 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     );
   }
 
-  /** Swarm only: the days without a check-in come from a Google Maps Timeline file (components/timeline-import.ts). */
+  /** Swarm only: the days without a check-in come from a file, the import of the source with no account that gives places (Google Maps Timeline). */
   function timelineGroup(): HTMLElement {
     const b = h("button", { class: "btn btn--soft btn--sm acct-history__btn", type: "button", "aria-label": "Import your Timeline" }, "Import");
-    b.addEventListener("click", () => void import("./timeline-import").then((m) => m.openTimelineImport(() => void ctx.reload())));
+    b.addEventListener("click", () => {
+      const source = fileSourceFor("places");
+      if (source) openSourceSheet(source.id, () => void ctx.reload());
+    });
     return group(
       "Everywhere else",
       h("div", { class: "card card--flush list" }, h("div", { class: "row acct-used" }, h("span", { class: "tile tile--sm" }, icons.pin()), h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Google Maps Timeline"), h("span", { class: "row__meta" }, "Fills in the places you didn't check in")), b))

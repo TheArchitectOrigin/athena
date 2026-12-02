@@ -12,15 +12,15 @@
  * file never adds anything twice.
  */
 
-import { MAX_CSV_BYTES, TOO_BIG } from "../lib/file-limits";
-import { h } from "../lib/dom";
-import { icons } from "./icons";
-import { openSheet, type SheetHandle } from "./sheet";
-import { setupBlock } from "./setup-steps";
-import { plural } from "../lib/format";
-import { request } from "../db/api";
-import { importPath, readZone } from "../lib/import-target";
-import { rememberImport } from "../lib/youtube-import-memo";
+import { MAX_CSV_BYTES, TOO_BIG } from "../../app/src/lib/file-limits";
+import { h } from "../../app/src/lib/dom";
+import { icons } from "../../app/src/components/icons";
+import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
+import { setupBlock } from "../../app/src/components/setup-steps";
+import { plural } from "../../app/src/lib/format";
+import { request } from "../../app/src/db/api";
+import { importPath, readZone } from "../../app/src/lib/import-target";
+import { rememberImport } from "../../app/src/lib/youtube-import-memo";
 import {
   batchNetflixDays,
   countWatched,
@@ -31,12 +31,12 @@ import {
   type NetflixDay,
   type NetflixParse,
   type Viewing,
-} from "../../../lib/netflix-csv";
-import type { Connector } from "../types";
-import "../styles/youtube-import.css";
-import "../styles/goodreads-import.css";
-import "../styles/netflix-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+} from "../../lib/netflix-csv";
+import type { Connector } from "../../app/src/types";
+import "../../app/src/styles/youtube-import.css";
+import "../../app/src/styles/goodreads-import.css";
+import "../../app/src/styles/netflix-import.css";
+import { locale as ownerLocale } from "../../lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;
@@ -491,4 +491,9 @@ export function openNetflixImport(account: Connector, changed?: () => void): voi
   }
 
   stepsView();
+}
+
+/** Opened from the account (sources/sheets.ts): the account it imports into. */
+export default function open(changed?: () => void, account?: Connector): void {
+  if (account) openNetflixImport(account, changed);
 }

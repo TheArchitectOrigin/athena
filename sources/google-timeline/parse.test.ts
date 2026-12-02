@@ -1,9 +1,10 @@
-// Run: npx tsx --test lib/places-timeline.test.ts
-// The Google Maps Timeline parser on synthetic files in lib/fixtures/: the phone export (Android and iPhone shapes) and Takeout's Semantic Location History.
+// Run: npx tsx --test sources/google-timeline/parse.test.ts
+// The Google Maps Timeline parser on synthetic files in ./fixtures/: the phone export (Android and iPhone shapes) and Takeout's Semantic Location History.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { batchVisitDays, groupVisitsByDay, mergeParses, parseTimeline, readLatLng, TAKEOUT_MONTH, TimelineError } from "./places-timeline";
+import { batchVisitDays, groupVisitsByDay } from "../../lib/places-timeline";
+import { mergeParses, parseTimeline, readLatLng, TAKEOUT_MONTH, TimelineError } from "./parse";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 

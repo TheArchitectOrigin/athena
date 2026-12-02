@@ -7,6 +7,7 @@
  * Built only with h() and text nodes.
  */
 
+import { openSourceSheet } from "../lib/source-sheets";
 import "../styles/accounts.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
@@ -283,12 +284,12 @@ export function openConnected(state: ConnectorsState, connectorId: string, ctx: 
   }
 
   let offer: HTMLElement;
-  // Netflix: nothing to read on a schedule; what you watched comes from its file (netflix-import.ts).
+  // Netflix: nothing to read on a schedule; what you watched comes from its file (sources/<id>/sheet.ts).
   if (fileAccount(sourceOf(preset.id))) {
     hero.querySelector(".acct-done__title")!.textContent = `${c.name} is added`;
     hero.querySelector(".acct-done__sub")!.textContent = `What you've watched comes from a file you download from ${preset.label}.`;
     const go = h("button", { class: "btn btn--primary btn--block", type: "button" }, "Import it now") as HTMLButtonElement;
-    go.addEventListener("click", () => closeThen(sheet.close, () => void import("./netflix-import").then((m) => m.openNetflixImport(c, () => void ctx.reload?.()))));
+    go.addEventListener("click", () => closeThen(sheet.close, () => openSourceSheet(c.provider, () => void ctx.reload?.(), c)));
     notNow.textContent = "Later";
     offer = h(
       "section",

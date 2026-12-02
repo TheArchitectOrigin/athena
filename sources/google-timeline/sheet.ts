@@ -1,10 +1,10 @@
 /**
  * "Import your Timeline": where you went, from a Google Maps Timeline file,
- * into the Life log's Places line. Opened from the Places page and from a
- * Swarm account's page.
+ * into the Life log's Places line. Opened from the Places page, its card in
+ * "Add an account" and a Swarm account's page, through sources/sheets.ts. App only.
  *
  * Steps to export the file from the phone, then a picker. The file is read
- * here, on the device (lib/places-timeline.ts; a Takeout zip is read in
+ * here, on the device (./parse.ts; a Takeout zip is read in
  * place), and only each visit (start, end, the spot, Google's place id or
  * name, Home or Work) goes to the server, a month at a time. Then the
  * places are named (OpenStreetMap, one a second) while the sheet stays open;
@@ -12,33 +12,20 @@
  * repeat, so stopping or importing the same file again adds nothing twice.
  */
 
-import { MAX_FILE_BYTES, TOO_BIG } from "../lib/file-limits";
-import { h } from "../lib/dom";
-import { icons } from "./icons";
-import { openSheet, type SheetHandle } from "./sheet";
-import { setupBlock } from "./setup-steps";
-import { plural } from "../lib/format";
-import { localToday } from "../lib/time";
-import { addDays } from "../../../lib/dates";
-import { request } from "../db/api";
-import { entriesFromZip, isZip } from "../lib/takeout-zip";
-import { batchVisitDays, groupVisitsByDay, mergeParses, parseTimeline, PHONE_FILE, TAKEOUT_MONTH, TimelineError, type TimelineDay, type TimelineParse } from "../../../lib/places-timeline";
-import "../styles/youtube-import.css";
-import "../styles/places.css";
-import { locale as ownerLocale } from "../../../lib/region";
-
-export interface PlacesStatus {
-  days: number;
-  first: string | null;
-  last: string | null;
-  waiting: number;
-  places: number;
-  life_log: string | null;
-  life_log_source: string;
-  swarm: boolean;
-  tz: string;
-  latest: { date: string; lines: string[] } | null;
-}
+import { MAX_FILE_BYTES, TOO_BIG } from "../../app/src/lib/file-limits";
+import { h } from "../../app/src/lib/dom";
+import { icons } from "../../app/src/components/icons";
+import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
+import { setupBlock } from "../../app/src/components/setup-steps";
+import { plural } from "../../app/src/lib/format";
+import { request } from "../../app/src/db/api";
+import { entriesFromZip, isZip } from "../../app/src/lib/takeout-zip";
+import { batchVisitDays, groupVisitsByDay, type TimelineDay } from "../../lib/places-timeline";
+import { mergeParses, parseTimeline, PHONE_FILE, TAKEOUT_MONTH, TimelineError, type TimelineParse } from "./parse";
+import { dayPreview, type PlacesStatus } from "../../app/src/components/places-status";
+import "../../app/src/styles/youtube-import.css";
+import "../../app/src/styles/places.css";
+import { locale as ownerLocale } from "../../lib/region";
 
 interface BatchResult {
   days: number;
@@ -501,15 +488,4 @@ export function openTimelineImport(changed?: () => void): void {
   stepsView();
 }
 
-/** "Tuesday 3 November" and its Places lines, as the day note shows them. */
-export function dayPreview(latest: { date: string; lines: string[] }): HTMLElement {
-  const long = new Date(`${latest.date}T12:00:00Z`).toLocaleDateString(ownerLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  const day = latest.date === addDays(localToday(), -1) ? `Yesterday · ${long}` : long;
-  return h(
-    "div",
-    { class: "tlimp-example tlimp-example--day" },
-    h("span", { class: "tlimp-example__label" }, day),
-    h("span", { class: "tlimp-example__line" }, latest.lines[0]),
-    latest.lines[1] ? h("span", { class: "tlimp-example__weather" }, latest.lines[1]) : null
-  );
-}
+export default openTimelineImport;

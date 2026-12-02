@@ -5,7 +5,7 @@
  * card in Sources (the Add an account directory, and the "From files" group
  * once a file is in).
  *
- * The same shape as the Netflix import (netflix-import.ts, whose styles it
+ * The same shape as the Netflix import (sources/netflix/sheet.ts, whose styles it
  * shares): steps to get the file, a picker, what's in it, progress, done.
  * The file is read here, on the device (lib/loop-csv.ts and friends), and
  * only what Days keeps goes to /api/import/:source, in batches. Every
