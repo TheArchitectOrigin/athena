@@ -386,7 +386,7 @@ export function readReceipt(ctx: ReceiptContext, sender: ReceiptSender, ref: str
 export function defineReceiptSource<const M extends { id: string; label: string; order: number; regions: "*" | string[]; receipts: ReceiptsMeta }>(m: M) {
   return defineSource({
     ...m,
-    tagline: `Receipts from ${m.label}, read from your email`,
+    tagline: "Receipts, read from your email",
     icon: "bag",
     category: "other",
     url: "",

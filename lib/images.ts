@@ -112,7 +112,7 @@ export async function makeImage(input: MakeImageInput): Promise<MadeImage> {
   const from = [...new Set(input.from ?? [])];
   if (from.length > MAX_FROM) throw new PictureError(`I can change up to ${MAX_FROM} pictures at once.`, 400, "failed");
   if (from.length && !changesPictures(input.ref)) throw new PictureError(CANT_CHANGE, 400, "cant_change");
-  if (!makesPictures(input.ref) && !changesPictures(input.ref)) throw new PictureError(`${modelLabel(input.ref)} doesn't make pictures. Choose a picture model in Settings, AI models.`, 400, "unsupported");
+  if (!makesPictures(input.ref) && !changesPictures(input.ref)) throw new PictureError(`${modelLabel(input.ref)} doesn't make pictures. Choose a picture model in Settings → AI models.`, 400, "unsupported");
   const shape: Shape = input.shape && SHAPES.includes(input.shape) ? input.shape : "square";
   const timeout = Math.max(5_000, Math.min(IMAGE_TIMEOUT_MS, (input.deadline ?? Infinity) - Date.now() - 5_000));
 
@@ -136,7 +136,7 @@ export async function makeImage(input: MakeImageInput): Promise<MadeImage> {
 /** One provider call, and what came back fitted for the file store. Exported for tests (the request as it's sent). */
 export async function fetchPicture(ref: ModelRef, prompt: string, sources: Array<{ type: string; data: string }>, shape: Shape, timeout = IMAGE_TIMEOUT_MS): Promise<Fitted> {
   const via = makerOf(ref.provider)?.pictures?.via;
-  if (!via) throw new PictureError(`${modelLabel(ref)} doesn't make pictures. Choose a picture model in Settings, AI models.`, 400, "unsupported");
+  if (!via) throw new PictureError(`${modelLabel(ref)} doesn't make pictures. Choose a picture model in Settings → AI models.`, 400, "unsupported");
   const out = via === "generate" ? await generate(ref, prompt, sources, shape, timeout) : await images(ref, prompt, shape, timeout);
   return fitForFiles(out);
 }

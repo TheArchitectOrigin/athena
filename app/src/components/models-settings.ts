@@ -188,7 +188,7 @@ export function modelsSettingsSection(opts: { page?: boolean; /** An AI source's
   function agreements(m: ModelsResponse): HTMLElement {
     const agreed = providerIds().filter((p) => needsConsent(p) && !!m.settings.consent?.[p]);
     if (!agreed.length)
-      return h("div", { class: "card ms-agree ms-agree--none" }, h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons.shield()), h("p", { class: "ms-agree__none" }, `Only ${companyOf(DEFAULT_MODELS.think.provider)} gets your data. The first time you pick another company's model, Athena asks you first.`));
+      return h("div", { class: "card ms-agree ms-agree--none" }, h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons.shield()), h("p", { class: "ms-agree__none" }, `Only ${companyOf(DEFAULT_MODELS.think.provider)} gets your data. The first time you pick another company's model, Athena asks before sending it anything.`));
     return h(
       "ul",
       { class: "card card--flush list ms-agree", "aria-label": "Agreements" },

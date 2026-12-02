@@ -31,7 +31,7 @@ const spec: BackfillSpec = {
       size: (d) => (d as MoodDay).habits.length + 1,
       most: most.length ? `Most logged: ${list(most)}.` : undefined,
       left: [
-        p.skipped.unknown_moods.length ? `Moods Athena doesn't know (${list(p.skipped.unknown_moods.slice(0, 3).map((m) => `“${m}”`))}) are left out. The rest of those entries comes over.` : "",
+        p.skipped.unknown_moods.length ? `Moods Athena doesn't know (${list(p.skipped.unknown_moods.slice(0, 3).map((m) => `“${m}”`))}) are left out. The rest of those entries come over.` : "",
         ...leftOut(p.skipped, ["entry", "entries"]),
       ].filter(Boolean),
       rows: [

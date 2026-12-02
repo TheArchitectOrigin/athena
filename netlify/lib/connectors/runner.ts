@@ -673,7 +673,7 @@ const EMAIL_TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         external_id: { type: "string", description: "The email thread id it came from." },
-        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"{{Inspection}}\", \"Netflix\", \"athena.dev domain\"." },
+        name: { type: "string", description: "What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"{{Inspection}}\", \"Netflix\", \"example.com domain\"." },
         kind: { type: "string", enum: [...ASSET_KINDS] },
         provider: { type: "string", description: "Who it's with: \"{{insurer}}\", \"{{vehicleAgency}}\", \"Namecheap\"." },
         renews_on: { type: "string", description: "The renewal or expiry date, YYYY-MM-DD." },

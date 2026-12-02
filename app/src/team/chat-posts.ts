@@ -258,7 +258,7 @@ export function documentCard(title: string, noteId: string | null, files: readon
       b.addEventListener("click", () => void sendTo(to, b));
       return b;
     });
-    menu.replaceChildren(...items, have.size ? "" : h("p", { class: "doc__hint" }, `Connect ${documentsProviders().map((p) => p.label).join(" or ")} in Settings → Sources first.`));
+    menu.replaceChildren(...items, have.size ? "" : h("p", { class: "doc__hint" }, `Add ${documentsProviders().map((p) => p.label).join(" or ")} in Settings → Sources first.`));
   });
 
   return h(
