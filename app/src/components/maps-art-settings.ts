@@ -75,7 +75,7 @@ export const COPY = {
   loadFailed: "Couldn't load this. Try again in a moment.",
   offline: "This needs a connection. Your keys live on Athena's server.",
   openInTitle: "Open maps in",
-  openInSub: "Open map on this device goes here. The map inside a note is always Athena's own copy, whichever you pick.",
+  openInSub: "Open map and Directions on this device go here. The map inside a note is always Athena's own copy, whichever you pick.",
 };
 
 const SOURCES = ["Letterboxd", "Spotify", "Last.fm", "Steam", "Plex", "Jellyfin", "Open Library"];

@@ -20,7 +20,8 @@
  *
  * Nothing here logs a key, a place, a title or an image address.
  */
-import { artCount, isArtId, readArt, testTmdbKey, type ArtSize } from "../../../lib/art";
+import { artCount, isArtId, readArt, type ArtSize } from "../../../lib/art";
+import { testTmdbKey } from "../../../sources/themoviedb/server";
 import { mapsArtStatus, removeKey, saveTmdbKey, setKeyStatus, tmdbKeyForTest } from "../../../lib/art-settings";
 import { isValidDate } from "../../../lib/dates";
 import { secretBoxConfigured } from "../../../lib/secret-box";

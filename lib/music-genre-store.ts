@@ -19,7 +19,7 @@ export interface ArtistGenres {
   name: string;
   /** As the source gave them, strongest first; empty when it had none. */
   genres: string[];
-  /** Which answered: the source id of the account asked, or "musicbrainz". None when neither knew the artist. */
+  /** Which answered: the source id of the account or the genres source asked. None when nobody knew the artist. */
   from?: string;
   /** When it was last asked (ISO). */
   checked: string;
