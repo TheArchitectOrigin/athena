@@ -134,7 +134,7 @@ export function openYouTubeImport(account: Connector, changed?: () => void): voi
   });
 
   const loadTarget = () =>
-    (targetLoad ??= request<Target>(importPath("youtube", account.id))
+    (targetLoad ??= request<Target>(importPath(account.provider, account.id))
       .then((t) => (target = t))
       .catch(() => {
         targetLoad = null;
@@ -361,7 +361,7 @@ export function openYouTubeImport(account: Connector, changed?: () => void): voi
         paint(i, started, startDone);
         if (stopped) break;
         abort = new AbortController();
-        const r = await request<BatchResult>(importPath("youtube", account.id), {
+        const r = await request<BatchResult>(importPath(account.provider, account.id), {
           method: "POST",
           body: JSON.stringify({ days: batches[i], metrics, file }),
           signal: abort.signal,

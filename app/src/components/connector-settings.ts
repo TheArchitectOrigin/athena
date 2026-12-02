@@ -47,6 +47,8 @@ import { collectionTitle, quietDays, whenPhrase, type RunLike } from "../lib/col
 import { agoShort, publishSources, type Problem, type SourcesHealth } from "../lib/sources-health";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, isCustomServer, presetFor, RECIPES } from "../../../lib/connector-presets";
 import { takeSourcesAsk } from "../lib/sources-ask";
+import { fileAccount } from "../../../lib/sources/types";
+import { sourceOf } from "./account-panels";
 import type { Collection, Connector, ConnectorsState, RecipeId } from "../types";
 
 export type ConnectorSection = "sources" | "voice" | "iphone";
@@ -504,8 +506,8 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
   }
 
   /** The recipe an unused account would start ("Use it"). */
-  // Netflix is import-only: nothing to start on a schedule (lib/presets/netflix.ts).
-  const recipeFor = (c: Connector): RecipeId | null => (c.provider === "custom" || c.provider === "netflix" || presetFor(c.provider).live ? null : presetFor(c.provider).recipes.find((r) => r !== "custom") ?? null);
+  // A file account (Netflix) is import-only: nothing to start on a schedule.
+  const recipeFor = (c: Connector): RecipeId | null => (c.provider === "custom" || fileAccount(sourceOf(c.provider)) || presetFor(c.provider).live ? null : presetFor(c.provider).recipes.find((r) => r !== "custom") ?? null);
 
   function accountRow(c: Connector): HTMLElement {
     const s = state!;
@@ -519,7 +521,7 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
       openForm({ recipe: recipe!, connectorIds: [c.id], label: c.account_label });
     });
     // Live times (lib/presets/flights.ts): read by Athena itself, never a collection.
-    const meta = presetFor(c.provider).live?.meta ?? (c.provider === "netflix" ? "Viewing history, from a file" : feeds.length ? `Feeds ${feeds.map((col) => collectionTitle(col)).join(", ")}` : recipe || (isCustomServer(c.provider) && (c as { use_in_ask?: boolean }).use_in_ask !== true) ? "Not used yet" : "Ask can read it");
+    const meta = presetFor(c.provider).live?.meta ?? (fileAccount(sourceOf(c.provider)) ? "Viewing history, from a file" : feeds.length ? `Feeds ${feeds.map((col) => collectionTitle(col)).join(", ")}` : recipe || (isCustomServer(c.provider) && (c as { use_in_ask?: boolean }).use_in_ask !== true) ? "Not used yet" : "Ask can read it");
     const row = h(
       "div",
       { class: "src-row-wrap" },

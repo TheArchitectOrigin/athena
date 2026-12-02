@@ -9,6 +9,7 @@
 import { newNoteWords } from "../../../lib/note-from";
 import type { EventFilter, TeamAssistant, TeamTriggerInput } from "../../../lib/team-types";
 import { clockOfDay, clockTime, uses12Hour } from "../lib/clock";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 
 /** Monday first, as the pills read; values are 0 = Sunday, as the server keeps them. */
 export const WEEK: ReadonlyArray<{ day: number; short: string; long: string; letter: string }> = [
@@ -21,14 +22,15 @@ export const WEEK: ReadonlyArray<{ day: number; short: string; long: string; let
   { day: 0, short: "Sun", long: "Sunday", letter: "S" },
 ];
 
-/** What a collected item can come from, in the order setup offers them. */
-export const CONNECTORS: ReadonlyArray<{ id: string; label: string; kind: string; when: string }> = [
-  { id: "linear", label: "Linear", kind: "issue", when: "a Linear issue is assigned to you" },
-  { id: "gmail", label: "Gmail", kind: "email", when: "an email arrives" },
-  { id: "google-calendar", label: "Calendar", kind: "event", when: "a calendar event is added" },
-  { id: "github", label: "GitHub", kind: "pull-request", when: "a GitHub pull request comes in" },
-  { id: "slack", label: "Slack", kind: "message", when: "a Slack message arrives" },
-];
+/** What a collected item can come from (each source's `app.trigger`), in the order setup offers them. */
+export const CONNECTORS: ReadonlyArray<{ id: string; label: string; kind: string; when: string }> = SOURCE_MANIFESTS.flatMap((m) => (m.app?.trigger ? [{ id: m.id, ...m.app.trigger }] : []))
+  .sort((a, b) => a.order - b.order)
+  .map(({ id, label, kind, when }) => ({ id, label, kind, when }));
+
+/** The source a trigger for this kind of item comes from ("email": Gmail). */
+export function connectorForKind(kind: string): string | undefined {
+  return CONNECTORS.find((c) => c.kind === kind)?.id;
+}
 
 /** What an email can set off, for a Gmail trigger's "What kind" row. "email" is any of them (lib/team-triggers.ts). */
 export const EMAIL_KINDS: ReadonlyArray<{ kind: string; label: string; when: string }> = [
@@ -42,8 +44,8 @@ export const EMAIL_KINDS: ReadonlyArray<{ kind: string; label: string; when: str
   { kind: "todo", label: "To-dos", when: "an email asks you to do something" },
 ];
 
-/** Accounts whose trigger can wait for one kind of email. */
-export const MAIL_CONNECTORS = new Set(["gmail", "outlook-mail", "fastmail"]);
+/** Accounts whose trigger can wait for one kind of email: the mail sources. */
+export const MAIL_CONNECTORS = new Set(SOURCE_MANIFESTS.filter((m) => m.capabilities.mail).map((m) => m.id));
 
 export function connectorById(id: string | undefined) {
   return CONNECTORS.find((c) => c.id === id) ?? null;

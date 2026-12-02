@@ -26,6 +26,7 @@ import { checkConnector, createConnector, deleteConnector, findConnectorAddress,
 import { addressFields } from "./address-fields";
 import { connectionGets, connectionSignIn, connectionTitle, errorText, serviceLabel } from "../lib/connectors-ui";
 import { sourceOf } from "./account-panels";
+import { fileAccount } from "../../../lib/sources/types";
 import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, RECIPES, directApi, ownClientName, presetFor, regionsLine, regionTier, type ConnectorPreset, type OAuthGrant, type OAuthTokenAuth } from "../../../lib/connector-presets";
 import { clientGuide, keyGuide, keyShape, serverPages, setupBlock } from "./setup-steps";
 import { closeThen, openConnected, type ConnectedContext } from "./account-connected";
@@ -362,14 +363,14 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     presets: CONNECTOR_PRESETS.filter((p) => p.category === c.id && (!recipe || feeds(p, recipe)) && (!recipe || !opts.category || p.category === opts.category)).sort(order),
   })).filter((g) => g.presets.length);
   // Food and drink, and Habits and mind (connectors-research-2, "Where new areas live"): Apple Health and Oura feed both, so
-  // each shows here as well as under Health. If CONNECTOR_CATEGORIES gains these ids, that category is used instead.
-  const ouraPreset = CONNECTOR_PRESETS.find((p) => p.id === "oura");
+  // each shows here as well as under Health (Oura's manifest: `app.alsoIn`). If CONNECTOR_CATEGORIES gains these ids, that category is used instead.
+  const alsoIn = (group: string) => CONNECTOR_PRESETS.filter((p) => sourceOf(p.id)?.app?.alsoIn?.includes(group));
   if (!opts.category && (!recipe || recipe === "life-log")) {
     const at = groups.findIndex((g) => g.id === "health") + 1 || groups.length;
-    const extra = MIND_GROUPS.filter((v) => !CONNECTOR_CATEGORIES.some((c) => c.id === v.id)).map((v) => ({ ...v, presets: ouraPreset ? [ouraPreset] : [] }) as unknown as (typeof groups)[number]);
+    const extra = MIND_GROUPS.filter((v) => !CONNECTOR_CATEGORIES.some((c) => c.id === v.id)).map((v) => ({ ...v, presets: alsoIn(v.id) }) as unknown as (typeof groups)[number]);
     groups.splice(at, 0, ...extra);
     // Habits and mind is a real category (Habitify, lib/presets/life.ts): Oura joins its presets there instead of a second group.
-    for (const g of groups) if (g.id === "habits" && ouraPreset && !g.presets.includes(ouraPreset)) g.presets = [...g.presets, ouraPreset].sort(order);
+    for (const g of groups) if (g.id === "habits") g.presets = [...new Set([...g.presets, ...alsoIn("habits")])].sort(order);
   }
 
   /** The text with each search word marked, for the name and tagline. */
@@ -636,6 +637,9 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
 
 function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsState, preset: ConnectorPreset, done: () => void, opts: AddAccountOptions, recipe: RecipeId | null) {
   const isCustom = preset.id === "custom";
+  const source = sourceOf(preset.id);
+  // A file account (Netflix): no sign-in, only files.
+  const files = fileAccount(source);
   sheet.setTitle(isCustom ? "Other MCP server" : `Connect ${preset.label}`);
   sheet.setBack(() => showDirectory(sheet, body, state, done, opts, recipe));
 
@@ -891,8 +895,8 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
     keyGroup.hidden = auth !== "token" || reusePair;
     if (pairLine) pairLine.hidden = !reusePair;
     differentPair.hidden = !reusePair;
-    // Netflix has no sign-in, so its note is the only thing to say (lib/presets/netflix.ts).
-    if (help) help.hidden = auth !== "oauth" && preset.id !== "netflix" && !preset.live;
+    // A file account (Netflix) has no sign-in, so its note is the only thing to say.
+    if (help) help.hidden = auth !== "oauth" && !files && !preset.live;
     if (setupGroup) setupGroup.hidden = !oauth || reuse;
     if (reuseLine) reuseLine.hidden = !oauth || !reuse;
     differentClient.hidden = !reuse;
@@ -905,11 +909,11 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
       technical.hidden = !oauth;
     }
     // iCloud's addresses are fixed and it has no scopes: nothing technical to change. Nor for a preset set out as data (address, setup).
-    if (userSpec || preset.id === "netflix" || ((preset.address || preset.setup) && !reusable)) technical.hidden = true;
+    if (userSpec || files || ((preset.address || preset.setup) && !reusable)) technical.hidden = true;
     // A service Athena reads itself with a key or a profile link: its address and scopes are fixed, so nothing to change.
     if (!isCustom && auth !== "oauth" && directApi({ provider: preset.id, auth_type: auth })) technical.hidden = true;
     if (switchAuth) switchAuth.textContent = auth === preset.auth ? (altAuth === "token" ? "Use an API key instead" : `Sign in with ${preset.label} instead`) : auth === "token" ? `Sign in with ${preset.label} instead` : "Use an API key instead";
-    submit.textContent = preset.id === "netflix" || (preset.live && auth === "none") ? `Add ${preset.label}` :
+    submit.textContent = files || (preset.live && auth === "none") ? `Add ${preset.label}` :
       auth !== "oauth" || custom?.grant() === "client_credentials" ? (auth === "token" && !reusePair ? "Check and connect" : "Connect") : isCustom ? "Continue to sign in" : `Continue to ${preset.needsOwnClient ? ownClientName(preset) : preset.label}`;
   }
 
@@ -936,7 +940,7 @@ function showConnect(sheet: SheetHandle, body: HTMLElement, state: ConnectorsSta
     technical,
     error,
     submit,
-    h("p", { class: "cf-foot" }, icons.check(), preset.live ? preset.live.foot : preset.id === "netflix" ? "Athena never signs in to Netflix. It reads only the files you choose." : preset.category === "travel" ? "Athena only reads and never checks in. Where you've been is encrypted." : preset.category === "health" ? `Athena only reads, and encrypts every health figure.${preset.id === "strava" ? " By connecting, you accept Strava's API terms for personal use." : ""}` : "Athena only reads. It never sends, edits or deletes.")
+    h("p", { class: "cf-foot" }, icons.check(), preset.live ? preset.live.foot : files ? `Athena never signs in to ${preset.label}. It reads only the files you choose.` : preset.category === "travel" ? "Athena only reads and never checks in. Where you've been is encrypted." : preset.category === "health" ? `Athena only reads, and encrypts every health figure.${source?.app?.terms ? ` ${source.app.terms}` : ""}` : "Athena only reads. It never sends, edits or deletes.")
   ) as HTMLFormElement;
   paint();
   ready = true;
