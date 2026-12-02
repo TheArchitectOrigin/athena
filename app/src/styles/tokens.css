@@ -619,6 +619,7 @@
   --logo-granola-bg: #b2c248;
   --dir-btn-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-text) 59%, var(--theme-text-muted)) 6%, transparent);
   --seg-item-true-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-text) 59%, var(--theme-text-muted)) 8%, transparent);
+  --seg-item-true-bg: var(--surface);
   /* styles/context-menu.css */
   --cm-item-focus-ink: oklch(0.99 0 0);
   --cm-item-focus-ink-2: oklch(0.99 0 0 / 0.85);
@@ -867,6 +868,7 @@
   --switch-before-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-surface) 47%, var(--theme-border)) 25%, transparent);
   --dir-btn-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-border) 98%, var(--theme-text-muted)) 6%, transparent);
   --seg-item-true-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-border) 98%, var(--theme-text-muted)) 8%, transparent);
+  --seg-item-true-bg: color-mix(in oklab, var(--theme-surface) 86%, var(--theme-text));
   --cm-static-lift-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-page) 11.5%, var(--theme-surface)) 40%, transparent);
   --art-img-after-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-page) 11.5%, var(--theme-surface)) 8%, transparent);
   --daymap-frame-after-shadow: color-mix(in oklab, color-mix(in oklab, var(--theme-page) 11.5%, var(--theme-surface)) 7%, transparent);
