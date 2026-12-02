@@ -117,7 +117,10 @@ const listWords = (names: string[]): string => (names.length > 1 ? `${names.slic
 export function serviceOffer(m: SourceManifest, services: ServiceState[] | null, chosen: (next: ServiceState[]) => void): HTMLElement | null {
   const open = (services ?? []).filter((s) => s.resolved.use && s.resolved.use !== m.id && s.sources.some((x) => x.id === m.id && x.ready));
   if (!open.length) return null;
-  const names = listWords(open.map((s) => SERVICES.find((x) => x.id === s.id)!.label.toLowerCase()));
+  const names = listWords(open.map((s) => {
+    const info: { label: string; task?: string } = SERVICES.find((x) => x.id === s.id)!;
+    return info.task ?? info.label.toLowerCase();
+  }));
   const others = [...new Set(open.map((s) => manifestFor(s.resolved.use!)?.label ?? s.resolved.use!))];
   const use = h("button", { class: "btn btn--primary btn--sm", type: "button" }, `Use ${m.label}`) as HTMLButtonElement;
   const later = h("button", { class: "btn btn--ghost btn--sm", type: "button" }, "Not now");

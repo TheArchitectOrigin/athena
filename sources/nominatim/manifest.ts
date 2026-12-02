@@ -19,5 +19,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Athena sends Nominatim an address or a town to find, or a spot to name. It never sends a Place's name. Athena asks once a second at most and keeps each answer, so nothing is asked twice.",
+  help: "Athena sends Nominatim an address or a town to find, or a spot to name. It never sends a Place's name. It asks once a second at most and keeps each answer, so the same lookup isn't sent again.",
 });

@@ -17,11 +17,11 @@ import type { CapabilityId, SourceManifest, SourceSetting } from "./sources/type
 export const SERVICES = [
   { id: "voice.listen", label: "Listening", detail: "Writes down what you say in Talk, dictation and spoken questions", icon: "mic" },
   { id: "voice.speak", label: "Speaking", detail: "Athena's voice when you talk with it in Ask", icon: "headphones" },
-  { id: "map.tiles", label: "Maps", detail: "Draws the map of each day and of each Place", icon: "pin" },
+  { id: "map.tiles", label: "Maps", detail: "Draws the map of each day and of each Place", icon: "pin", task: "drawing maps" },
   { id: "geocode", label: "Place search", detail: "Finds an address or a town, and names the places you stop", icon: "search" },
   { id: "search.web", label: "Web search", detail: "Looks things up online when you ask", icon: "globe" },
   { id: "fx", label: "Exchange rates", detail: "Shows AI spend in your own currency", icon: "wallet" },
-] as const satisfies ReadonlyArray<{ id: CapabilityId; label: string; detail: string; /** app/src/components/icons.ts */ icon: string }>;
+] as const satisfies ReadonlyArray<{ id: CapabilityId; label: string; detail: string; /** app/src/components/icons.ts */ icon: string; /** In a sentence, when the label won't do ("Use Stadia Maps for drawing maps?"). Defaults to the label. */ task?: string }>;
 
 export type ServiceId = (typeof SERVICES)[number]["id"];
 export const SERVICE_IDS: readonly ServiceId[] = SERVICES.map((s) => s.id);

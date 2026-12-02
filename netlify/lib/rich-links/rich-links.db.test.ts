@@ -73,7 +73,7 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
 
   await qRaw(`DELETE FROM link_previews`);
   await qRaw(`DELETE FROM saved_rate`);
-  await qRaw(`DELETE FROM settings WHERE key = 'maps-art'`);
+  await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:maptiler", "source:stadia", "services"]]);
 
   const call = async (path: string, opts: { token?: string | null; method?: string; headers?: Record<string, string>; body?: unknown } = {}) => {
     const token = opts.token === undefined ? TOKEN : opts.token;
@@ -222,7 +222,8 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     let res = await call(`/places/${place.id}/map`);
     assert.equal(res.headers.get("x-map-state"), "no_key");
     assert.deepEqual(await res.json(), { state: "no_key" });
-    assert.equal((await call("/maps-art/tiles", { method: "POST", body: { provider: "maptiler", key: "good-key-123" } })).status, 200);
+    // A map key, set on its source (Settings → Services).
+    assert.equal((await call("/sources/maptiler/settings", { method: "PUT", body: { secrets: { api_key: "good-key-123" } } })).status, 200);
     tileUrls.length = 0;
 
     res = await call(`/places/${place.id}/map?theme=dark`);
@@ -340,6 +341,6 @@ test("Rich links: link previews, one-pin maps and content links with modes", { s
     await blobs.stop();
     rmSync(dir, { recursive: true, force: true });
     await qRaw(`DELETE FROM link_previews`);
-    await qRaw(`DELETE FROM settings WHERE key = 'maps-art'`);
+    await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:maptiler", "source:stadia", "services"]]);
   }
 });
