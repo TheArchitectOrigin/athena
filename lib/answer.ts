@@ -89,6 +89,7 @@ import { personBrief, recall, type RecallHit } from "./memory";
 import { findKind, listCustomRecords, listKinds, withRecordFields } from "./custom-kinds";
 import { KIND_WORD } from "./custom-kind-words";
 import { guardSkill, guardText } from "./jev";
+import { chosenWebSearch, type WebSearcher } from "./capabilities/search.server";
 import { zonedParts } from "./dates";
 import { askContextChecked, contextPrompt } from "./ask-context";
 import { bringsNewTopic, pastThreads, pastThreadsPrompt } from "./ask-threads";
@@ -283,6 +284,8 @@ export interface AnswerDeps {
   web?: () => Promise<boolean>;
   /** Where the owner is, for every web search (lib/profile.ts loadOwnerRegion); a seam for tests. */
   region?: () => Promise<Region | null>;
+  /** The web search the owner picked in Services, when it isn't the built-in one (lib/capabilities/search.server.ts); a seam for tests. */
+  webSearch?: () => Promise<WebSearcher | null>;
   /** What the write tools reach a connected account through, each only to prepare a card for the owner's tap (lib/assistant-confirm.ts). */
   gmail?: GmailPort;
   chat?: ChatPorts;
@@ -1044,17 +1047,31 @@ const webSearchTool = (left: number, region: Region | null = null, tz?: string):
  * could otherwise steer which link it opens next, and say something about the owner by the choice, with nobody
  * watching. "Every web result but web_fetch's" is web_search's alone, and names a tool that's always in the request.
  */
-const webFetchTool = (left: number, clientTools: readonly string[], unattended = false): Anthropic.WebFetchTool20250910 => ({
-  type: "web_fetch_20250910",
-  name: "web_fetch",
-  max_uses: Math.max(1, left),
-  max_content_tokens: PAGE_TOKENS,
-  url_sources: {
-    user_input: { type: "all" },
-    server_tool_results: unattended ? { type: "except", tools: [{ type: "tool_reference", name: FETCH_TOOL_NAME }] } : { type: "all" },
-    client_tool_results: clientTools.includes("find_saved") ? { type: "only", tools: [{ type: "tool_reference", name: "find_saved" }] } : { type: "none" },
-  },
-});
+const webFetchTool = (left: number, clientTools: readonly string[], unattended = false): Anthropic.WebFetchTool20250910 => {
+  // find_saved's links, and web_search's when it's Ask's own tool (a search source the owner picked).
+  const linking = ["find_saved", WEB_TOOL_NAME].filter((n) => clientTools.includes(n));
+  return {
+    type: "web_fetch_20250910",
+    name: "web_fetch",
+    max_uses: Math.max(1, left),
+    max_content_tokens: PAGE_TOKENS,
+    url_sources: {
+      user_input: { type: "all" },
+      server_tool_results: unattended ? { type: "except", tools: [{ type: "tool_reference", name: FETCH_TOOL_NAME }] } : { type: "all" },
+      client_tool_results: linking.length ? { type: "only", tools: linking.map((name) => ({ type: "tool_reference" as const, name })) } : { type: "none" },
+    },
+  };
+};
+
+/**
+ * web_search as Ask's own tool, for a search source the owner picked in Services rather than the built-in one: Ask
+ * runs each query through that source (runAsk's searchWeb), with the same budget, steps, leak check and citations.
+ */
+const OWN_WEB_SEARCH_TOOL: Anthropic.Tool = {
+  name: WEB_TOOL_NAME,
+  description: "Search the web. Give the words to search for. The results come back as pages with their links: cite a page by its link, exactly as given.",
+  input_schema: { type: "object", properties: { query: { type: "string", description: "What to search for: the public subject only." } }, required: ["query"] },
+};
 
 /** The switch a reply links to when web search is off and would have helped: Settings → Ask, where the app keeps it. */
 const WEB_SETTING = { label: "Let Ask search the web", href: "#/settings/ask" };
@@ -1502,6 +1519,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     // Web search is offered while the owner's switch is on and the provider hasn't refused it since this server started.
     // Not on the quick path, which offers only its own tools.
     let web = !quick && webOn && !wasRefused(WEB_TOOL_NAME);
+    // The owner's pick in Services, when it isn't the built-in search: web_search is Ask's own tool, run through it.
+    const searcher = web ? await (deps.webSearch ?? chosenWebSearch)().catch(() => null) : null;
     // A web-enabled assistant's turn (lib/team-chat.ts): its own budget, and web_fetch to read a page, while the switch is on.
     const webTurn = webOn ? (opts.webTurn ?? null) : null;
     const searchBudget = webTurn ? webTurn.searches : MAX_WEB_SEARCHES;
@@ -1764,6 +1783,48 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     };
 
     const fail = (call: Anthropic.ToolUseBlock, message: string): Anthropic.ToolResultBlockParam => ({ type: "tool_result", tool_use_id: call.id, content: message.slice(0, 1000), is_error: true });
+
+    /**
+     * A web search through the search source the owner picked: the same budget, step and citations as the built-in
+     * one. The leak check runs before the query is sent, so a query that fails it never leaves. The results are plain
+     * text, so Jev reads them like any page.
+     */
+    const searchWeb = async (through: WebSearcher, call: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> => {
+      if (!web) return fail(call, "Not run: there are no more web searches in this answer. Answer with what you've found.");
+      const query = plainLine(String((call.input as { query?: unknown } | null)?.query ?? "")).slice(0, 400);
+      if (!query) return fail(call, "Give the words to search for.");
+      if (ev.leaks(query, typed)) {
+        stopWeb("a query held a private detail");
+        return fail(call, "Not run: a web search can't hold the owner's private details. Answer without it.");
+      }
+      searches++;
+      ev.webQueries.push(query);
+      const id = `web:${call.id}`;
+      step?.({ id, text: `Searching the web for ${clip(query, 80)}`, done: false });
+      try {
+        const results = await through.search(query);
+        ev.addWeb(results);
+        guard.sawOthers("web");
+        const list = results.length
+          ? results.map((r, i) => `${i + 1}. ${clip(plainLine(r.title), 120)} — ${r.url}${r.age ? ` (${plainLine(r.age)})` : ""}${r.snippet ? `\n   ${clip(plainLine(r.snippet), 300)}` : ""}`).join("\n")
+          : "No results.";
+        await guardText(list).then(
+          (g) => ev.checked(g),
+          () => {
+            ev.unchecked = true;
+          },
+        );
+        step?.({ id, text: `Searched the web for ${clip(query, 80)}`, done: true });
+        return { type: "tool_result", tool_use_id: call.id, content: `Results for “${query}”:\n${list}\n\nCite a page by its link, exactly as shown.` };
+      } catch (error) {
+        console.warn(`Athena ask: ${through.label} search failed (${error instanceof Error ? error.name : "error"})`);
+        step?.({ id, text: `Searching the web for ${clip(query, 80)}`, done: true, dropped: true });
+        return fail(call, "The web search didn't answer. Answer with what you know, and say you couldn't check.");
+      } finally {
+        if (ev.flagged) stopWeb("something read looked like an instruction");
+        if (searches >= searchBudget) stopWeb("that's enough searches");
+      }
+    };
     const why = (error: unknown): string =>
       error instanceof z.ZodError ? `Invalid input: ${error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` : error instanceof Error ? error.message : String(error);
 
@@ -1871,6 +1932,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
         }
       }
       if (wrapping) return fail(call, "Not run: it's time to answer. Call answer with what you've found.");
+      if (searcher && call.name === WEB_TOOL_NAME) return searchWeb(searcher, call);
       if (desk.handles(call.name)) {
         // Checking with a Team assistant: read-only, capped by the time this turn has left. Its step is its own.
         lookups++;
@@ -1989,7 +2051,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
             return defer || t.name === mark ? { ...t, ...(defer ? { defer_loading: true } : {}), ...(t.name === mark ? { cache_control: { type: "ephemeral" as const } } : {}) } : t;
           });
           // Tool search goes last, after the web tools, so they keep their places (refusedWebSearch counts from them).
-          return [...out, ...(web ? [webSearchTool(searchBudget - searches, region, tz)] : []), ...(fetchOn ? [webFetchTool(webTurn!.pages - pages, offered.map((t) => t.name), unattended)] : []), ...(searchOn ? [TOOL_SEARCH] : [])];
+          const webTool = searcher ? OWN_WEB_SEARCH_TOOL : webSearchTool(searchBudget - searches, region, tz);
+          return [...out, ...(web ? [webTool] : []), ...(fetchOn ? [webFetchTool(webTurn!.pages - pages, [...offered.map((t) => t.name), ...(searcher && searches ? [WEB_TOOL_NAME] : [])], unattended)] : []), ...(searchOn ? [TOOL_SEARCH] : [])];
         };
         const params = (): Anthropic.MessageCreateParamsNonStreaming => ({ model, max_tokens: MAX_TOKENS, system, tools: sent(), messages, output_config: { effort: quick ? "low" : lim.effort }, cache_control: { type: "ephemeral" } });
         // The gateway refused and lib/ai.ts is waiting to ask again (up to a minute): the owner sees why nothing is moving.
@@ -2107,7 +2170,8 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
           continue;
         }
         // read_file shows its own step ("Reading receipt.pdf"); a skill shows "Using …"; the Session's tools show theirs (act).
-        const looked = calls.filter((c) => c.name !== "answer" && c.name !== "read_file" && c.name !== MAKE_IMAGE_TOOL_NAME && !skills.handles(c.name) && !desk.handles(c.name) && !session.handles(c.name));
+        // A search through the owner's chosen source shows its own step (searchWeb).
+        const looked = calls.filter((c) => c.name !== "answer" && c.name !== "read_file" && c.name !== MAKE_IMAGE_TOOL_NAME && !(searcher && c.name === WEB_TOOL_NAME) && !skills.handles(c.name) && !desk.handles(c.name) && !session.handles(c.name));
         for (const c of calls.filter((x) => x.name === "use_skill" && skills.handles(x.name))) {
           const n = typeof (c.input as { name?: unknown })?.name === "string" ? String((c.input as { name: string }).name) : "";
           if (n && step && !wrapping) step({ id: `${turn}:${c.id}`, text: `Using ${skillTitle(n)}`, done: true });
