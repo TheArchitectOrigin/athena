@@ -99,7 +99,7 @@ export interface SharedAssistant {
   avatar: AvatarSpec | null;
   triggers: SharedTrigger[];
   asks: SharedAsk[];
-  /** Accounts it needs, by provider ("linear", "gmail"). */
+  /** Accounts it needs, by provider id. */
   needs: string[];
   /** Tools it would like to run without asking. Shown unticked on import. */
   would_like: string[];

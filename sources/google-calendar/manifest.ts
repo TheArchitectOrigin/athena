@@ -1,5 +1,5 @@
 // Google Calendar: Google's REST API (sources/_shared/google/adapter.ts), or Google's MCP server when the account is switched to it. Answering invites and adding or moving events go through the API only.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource, linkParam } from "../../lib/sources/types";
 import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
 import { CALENDAR_WRITE_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
 
@@ -14,6 +14,16 @@ export default defineSource({
   hosts: ["www.googleapis.com", "oauth2.googleapis.com"],
   url: GOOGLE_API_URL["google-calendar"],
   auth: "oauth",
+  // The event link's eid: base64url of "<event id> <calendar>".
+  itemId: (url) => {
+    const eid = linkParam(url, "eid");
+    if (!eid) return null;
+    try {
+      return new TextDecoder().decode(Uint8Array.from(atob(eid.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))).split(" ")[0] || null;
+    } catch {
+      return null;
+    }
+  },
   connections: [
     { id: "oauth", auth: "oauth", via: "direct", provides: ["calendar", "calendar.rsvp", "calendar.write"] },
     { id: "mcp", auth: "oauth", via: "mcp", oauthRoute: "mcp", provides: ["calendar"] },

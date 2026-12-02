@@ -24,6 +24,7 @@
 import type { ExternalKind, LinkInfo, OpenSources, SourceAccount, SourcesPort, SourceTool } from "../../../lib/answer";
 import { listConnectors, offeredInAsk, type Connector } from "../../../lib/connectors";
 import { askOf } from "../../../lib/capabilities/plays-registry";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type ListedTool, type OpenConnector } from "./mcp-client";
 
 type Obj = Record<string, unknown>;
@@ -146,14 +147,9 @@ export function withoutNsfw(provider: string, text: string): string {
   return `${out}\n\n[cut short: narrow the search to see more]`;
 }
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-/** A Granola meeting's id where its results name one: id="…", "id": "…", meeting_id. */
-const GRANOLA_ID = new RegExp(`(?:meeting_id|document_id|\\bid)["']?\\s*[=:]\\s*["']?(${UUID})`, "gi");
-
-/** Links a result points at that aren't written out in it: Granola meetings open at notes.granola.ai/d/<id>. */
+/** Links a result points at that aren't written out in it, by the source's manifest (`resultLinks`). */
 export function derivedLinks(provider: string, text: string): string[] {
-  if (provider !== "granola") return [];
-  return [...new Set([...text.matchAll(GRANOLA_ID)].map((m) => `https://notes.granola.ai/d/${m[1].toLowerCase()}`))];
+  return SOURCE_MANIFESTS.find((m) => m.id === provider)?.resultLinks?.(text) ?? [];
 }
 
 const slug = (s: string) =>

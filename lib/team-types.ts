@@ -102,7 +102,7 @@ export const EVENT_SOURCES: EventSource[] = ["collected", "saved", "note"];
 
 export interface EventFilter {
   source: EventSource;
-  /** A collected item's connector ("linear", "gmail"). */
+  /** A collected item's connector, by provider id. */
   connector?: string;
   /**
    * The item's kind ("issue", "email", "event", "gift"). From email: "delivery" (an order moved on), "booking" (booked, changed or

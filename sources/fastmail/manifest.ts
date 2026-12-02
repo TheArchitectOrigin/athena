@@ -14,6 +14,8 @@ export default defineSource({
   hosts: ["api.fastmail.com"],
   url: FASTMAIL_SESSION_URL,
   auth: "token",
+  // app.fastmail.com/mail/Inbox/<thread>.<message> (./mail.ts viewUrl): the thread.
+  itemId: (url) => /\/mail\/[^/]+\/([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(url.pathname)?.[1] ?? null,
   connections: [{ id: "token", auth: "token", via: "direct", provides: ["mail", "mail.drafts"] }],
   capabilities: {
     mail: { vocabulary: "folders", name: "Fastmail", draftsUrl: "https://app.fastmail.com/mail/Drafts/" } satisfies MailOptions,

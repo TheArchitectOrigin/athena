@@ -38,7 +38,7 @@ export interface Reach {
   web: boolean;
   /** Outside lookups by tool name, in the order its steps use them: "weather", "train_status". */
   lookups: string[];
-  /** Accounts it needs, by provider: "gmail", "linear". */
+  /** Accounts it needs, by provider id. */
   needs: string[];
 }
 

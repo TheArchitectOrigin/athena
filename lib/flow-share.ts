@@ -169,7 +169,7 @@ export interface SharedFlow extends ShareHeader {
   summary: string;
   trigger: FlowTrigger;
   steps: SharedFlowStep[];
-  /** Accounts it needs, by provider ("gmail", "linear"): its event trigger's first. */
+  /** Accounts it needs, by provider id: its event trigger's first. */
   needs: string[];
   asks: SharedFlowAsk[];
   /** It would like to read spending. A request: on import it stays off until the owner ticks it. */
