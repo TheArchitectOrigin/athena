@@ -22,7 +22,7 @@
  *    in netlify.toml, which `npm run sources:index` writes from them.
  */
 import { SOURCE_MANIFESTS } from "../sources/index";
-import type { EmbedRule } from "./sources/types";
+import type { DirectionsRule, EmbedRule, MapSpot } from "./sources/types";
 
 export { startSeconds } from "../sources/_shared/players";
 
@@ -158,36 +158,48 @@ export function mapPlatform(userAgent: string | null | undefined): MapPlatform {
   return "web";
 }
 
-/** The maps apps "Open map" can open, picked per device in Settings → Maps and artwork. */
-export const MAP_APPS = ["apple", "google", "osm"] as const;
-export type MapApp = (typeof MAP_APPS)[number];
+/** Every maps app's line (a manifest's `directions`), in the registry's order. */
+const MAP_RULES: readonly DirectionsRule[] = SOURCE_MANIFESTS.flatMap((m) => m.directions ?? []);
 
-export const isMapApp = (v: unknown): v is MapApp => typeof v === "string" && (MAP_APPS as readonly string[]).includes(v);
+/** The maps apps "Open map" and "Directions" can open, picked per device in Settings → Maps and artwork, in the order Settings offers them. */
+export const MAP_APPS: readonly MapApp[] = MAP_RULES.map((r) => r.app);
+/** A maps app's id: "apple". */
+export type MapApp = string;
 
-/** Before the owner picks: Apple Maps on an iPhone, iPad or Mac, OpenStreetMap anywhere else. */
-export const defaultMapApp = (platform: MapPlatform): MapApp => (platform === "apple" ? "apple" : "osm");
+/** Each maps app's name, for Settings: "Apple Maps". */
+export const MAP_APP_NAMES: Readonly<Record<MapApp, string>> = Object.fromEntries(MAP_RULES.map((r) => [r.app, r.name]));
 
-/**
- * A link that opens a spot (or, without coordinates, a search) in the maps
- * app the owner picked: Athena's still is the map in the note, and "Open map"
- * leaves for that app. Nothing here loads inside a note. Null with nothing to show.
- *   apple:  maps://?ll=lat,lng&q=label on an Apple device (the Maps app),
- *           https://maps.apple.com/?ll=…&q=… anywhere else (Apple Maps on the web)
- *   google: https://www.google.com/maps/search/?api=1&query=… (the app on a phone that has it)
- *   osm:    https://www.openstreetmap.org/?mlat=…&mlon=… or /search?query=…
- */
-export function mapAppUrl(spot: { at?: { lat: number; lng: number } | null; query?: string | null }, app: MapApp, platform: MapPlatform = "web"): string | null {
+export const isMapApp = (v: unknown): v is MapApp => typeof v === "string" && MAP_APPS.includes(v);
+
+/** Before the owner picks: the app whose line names this kind of device (Apple Maps on Apple devices, OpenStreetMap elsewhere). */
+export const defaultMapApp = (platform: MapPlatform): MapApp => (MAP_RULES.find((r) => r.defaultOn?.includes(platform)) ?? MAP_RULES[0]).app;
+
+/** The spot as a line sees it: coordinates in range, a query of at most 200 characters. Null with nothing to show. */
+function mapSpot(spot: { at?: { lat: number; lng: number } | null; query?: string | null }): MapSpot | null {
   const at = spot.at && Number.isFinite(spot.at.lat) && Number.isFinite(spot.at.lng) && Math.abs(spot.at.lat) <= 90 && Math.abs(spot.at.lng) <= 180 ? spot.at : null;
   const query = (spot.query ?? "").replace(/[\u0000-\u001f()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || null;
   if (!at && !query) return null;
-  const ll = at ? `${at.lat},${at.lng}` : null;
-  if (app === "apple") {
-    const p = new URLSearchParams();
-    if (ll) p.set("ll", ll);
-    if (query) p.set("q", query);
-    return platform === "apple" ? `maps://?${p}` : `https://maps.apple.com/?${p}`;
-  }
-  if (app === "google") return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: ll ?? query! })}`;
-  if (at) return `https://www.openstreetmap.org/?${new URLSearchParams({ mlat: String(at.lat), mlon: String(at.lng) })}#map=17/${at.lat}/${at.lng}`;
-  return `https://www.openstreetmap.org/search?${new URLSearchParams({ query: query! })}`;
+  return { ...(at ? { at } : {}), ...(query ? { query } : {}) };
+}
+
+const ruleFor = (app: MapApp) => MAP_RULES.find((r) => r.app === app) ?? MAP_RULES.find((r) => r.app === defaultMapApp("web"));
+
+/**
+ * A link that opens a spot (or, without coordinates, a search) in the maps
+ * app the owner picked, from that app's line (sources/general/directions.ts
+ * for apps with no folder of their own): Athena's still is the map in the
+ * note, and "Open map" leaves for that app. Nothing here loads inside a note.
+ * Null with nothing to show.
+ */
+export function mapAppUrl(spot: { at?: { lat: number; lng: number } | null; query?: string | null }, app: MapApp, platform: MapPlatform = "web"): string | null {
+  const s = mapSpot(spot);
+  const rule = ruleFor(app);
+  return s && rule ? rule.open(s, platform) : null;
+}
+
+/** Directions to a spot from where the owner is, in the maps app they picked. Null with nothing to show. */
+export function directionsUrl(spot: { at?: { lat: number; lng: number } | null; query?: string | null }, app: MapApp, platform: MapPlatform = "web"): string | null {
+  const s = mapSpot(spot);
+  const rule = ruleFor(app);
+  return s && rule ? rule.directions(s, platform) : null;
 }

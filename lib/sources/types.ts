@@ -14,7 +14,7 @@
  *  - dues, notifications: what it can tell the owner (lib/proactive/).
  *  - receipts, embeds, savedKinds: the receipt emails it sends, the players its links have, and what its links are
  *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
- *  - directions: for a maps app, the link that opens a spot in it (lib/embeds.ts mapAppUrl).
+ *  - directions: for a maps app, the links that open a spot in it and give directions to it (lib/embeds.ts).
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -262,18 +262,20 @@ export interface MapSpot {
 }
 
 /**
- * A maps app the owner can pick for "Open map" and directions (Settings → Maps and artwork; lib/embeds.ts mapAppUrl).
- * One line: its id, its name, and the link that opens a spot in it.
+ * A maps app the owner can pick for "Open map" and "Directions" (Settings → Maps and artwork; lib/embeds.ts mapAppUrl
+ * and directionsUrl). One line: its id, its name, the link that shows a spot in it and the link to directions there.
  */
 export interface DirectionsRule {
   /** Stable: kept on the device as the owner's pick ("apple"). */
   app: string;
   /** "Apple Maps". */
   name: string;
-  /** The devices it's the choice on before the owner picks. One rule covers each platform. */
+  /** The devices it's the choice on before the owner picks. One line per platform at most. */
   defaultOn?: MapPlatform[];
-  /** The link to a spot, for this kind of device. */
-  link(spot: MapSpot, platform: MapPlatform): string;
+  /** The spot in the app, for this kind of device. */
+  open(spot: MapSpot, platform: MapPlatform): string;
+  /** Directions to the spot from where the owner is. */
+  directions(spot: MapSpot, platform: MapPlatform): string;
 }
 
 /**
@@ -353,7 +355,7 @@ export interface SourceManifest extends ConnectorPreset {
   embeds?: EmbedRule[];
   /** What its links are when saved. */
   savedKinds?: SavedKindRule[];
-  /** A maps app's link to a spot, for "Open map" and directions. */
+  /** A maps app's links to a spot, for "Open map" and "Directions". */
   directions?: DirectionsRule[];
 }
 
