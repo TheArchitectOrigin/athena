@@ -29,5 +29,5 @@ export default defineSource({
   scope: "",
   readTools: [],
   recipes: [],
-  help: "Stadia Maps is only asked for squares of map, by number, with your key. It never gets your places.",
+  help: "Stadia Maps is only asked for squares of map, by number, with your key. It never gets the names or addresses of your places.",
 });

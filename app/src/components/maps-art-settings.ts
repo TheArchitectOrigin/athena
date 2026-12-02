@@ -69,7 +69,7 @@ export const COPY = {
   removeTmdbBody: "Posters already saved stay. New films and shows only get artwork from your other services.",
   tmdbRemoved: "TMDB key removed",
   pasteFirst: "Paste the key first.",
-  privacy: "Your map service is only asked for squares of map, never for your places. TMDB and Open Library get a title when Athena looks for a poster.",
+  privacy: "Your map service is only asked for squares of map, by number, never the names or addresses of your places. TMDB and Open Library get a title when Athena looks for a poster.",
   noEncryption: "Athena's server needs CONNECTOR_ENCRYPTION_KEY before it can keep a key. The README's Connectors section has the command.",
   loadFailed: "Couldn't load this. Try again in a moment.",
   offline: "This needs a connection. Your keys live on Athena's server.",

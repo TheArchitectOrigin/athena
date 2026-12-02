@@ -5,7 +5,7 @@ import { defineSource } from "../../lib/sources/types";
 export default defineSource({
   id: "elevenlabs",
   label: "ElevenLabs",
-  tagline: "Voice for Talk",
+  tagline: "Voice for Talk and dictation",
   icon: "mic",
   category: "other",
   order: 20_000,

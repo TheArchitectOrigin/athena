@@ -265,7 +265,7 @@ const panel: SourcePanel = (ctx: SourcePanelContext) => {
       : null;
 
     return [
-      sourceHero(manifest, "Talk with Athena, out loud", statusLine("muted", replacing ? "Replacing the key" : "Not connected"), ctx.page),
+      sourceHero(manifest, manifest.tagline, statusLine("muted", replacing ? "Replacing the key" : "Not set up"), ctx.page),
       encryptionCallout(s.raw, manifest),
       h("p", { class: "voice-intro" }, "With your own ElevenLabs account you can talk with Athena in Ask: you speak, Athena answers out loud, and it keeps listening until you end it. It can write down dictation in notes too."),
       group(

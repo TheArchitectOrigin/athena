@@ -676,7 +676,7 @@ const createDraft: GraphTool = {
   },
   annotations: { readOnlyHint: false },
   async run(ctx, args) {
-    if (!ctx.saveDraft) throw new ToolInputError("Drafts are Off for this Outlook account");
+    if (!ctx.saveDraft) throw new ToolInputError("“Let Athena save drafts” is Off for this Outlook account");
     const { url, body } = outlookDraftRequest(args);
     try {
       const made = await ctx.saveDraft<{ id?: string; conversationId?: string; webLink?: string }>(url, body);

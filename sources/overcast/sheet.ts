@@ -16,7 +16,7 @@ const spec: BackfillSpec = {
     { title: "Download “All data”", sub: "Under Export, choose the extended OPML. It's the one with your played episodes." },
     { title: "Add it here", sub: "Export again later for newer episodes: nothing is added twice." },
   ],
-  privacy: "Athena reads the file on this device and sends only played episodes: show, title and link.",
+  privacy: "Athena reads the file on this device and sends only played episodes: show, title, link and how long you listened.",
   unit: ["episode", "episodes"],
   wrong: "That isn't Overcast's export. On overcast.fm, open your account and download the extended OPML (All data).",
   empty: "That file has your podcasts but no played episodes. Download the extended OPML (All data), not the plain one.",

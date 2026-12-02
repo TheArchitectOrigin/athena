@@ -200,7 +200,7 @@ export function leaveBy(input: ProactiveInput): Nudge[] {
         live
           ? `${trip.planner} gives ${trip.minutes} minutes ${how}${trip.mode === "drive" ? " in the traffic now" : ""} from ${trip.from}, arriving by ${time}. Athena adds ${LEAVE_SPARE_MINUTES} minutes to spare.`
           : `From ${trip.from}, Athena guesses ${trip.minutes} minutes ${how}, plus ${LEAVE_SPARE_MINUTES} minutes to spare.`,
-        ...(trip.rechecked ? [`Athena asked ${trip.planner ?? "the planner"} again for the traffic close to when you'd leave.`] : []),
+        ...(trip.rechecked ? [`Athena asked ${trip.planner?.replace(/^A journey planner$/, "a journey planner") ?? "the planner"} again for the traffic close to when you'd leave.`] : []),
         ...(extra ? [`Your usual lines aren't running normally (${trip.disruption}), so Athena allows ${extra} minutes more.`] : []),
         ...(live ? [] : ["This is an estimate: Athena worked it out from the distance between the two places, without a journey planner. Check a map if the timing is tight, or add Google Maps or TfL in Sources, under Places and travel, for real journey times."]),
       ],

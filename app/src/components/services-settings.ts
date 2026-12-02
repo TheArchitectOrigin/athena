@@ -46,7 +46,7 @@ const WORDS: Record<
     use: "Draws with",
     verb: "draws your maps",
     none: "Day maps need one, with a free key",
-    hint: "Each needs its own free key. It gets squares of map by number, not the names or addresses of your places.",
+    hint: "Each needs its own free key. It's asked for squares of map by number, never the names or addresses of your places.",
     backup: {
       label: "If it can't",
       on: (use) => `Takes over when ${use} refuses its key`,

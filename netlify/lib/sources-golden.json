@@ -3,7 +3,7 @@
   {
    "id": "gmail",
    "label": "Gmail",
-   "tagline": "Search and read your email",
+   "tagline": "Your email",
    "icon": "mail",
    "category": "email-calendar",
    "url": "https://gmail.googleapis.com/gmail/v1",
@@ -69,7 +69,7 @@
     "calendar-meetings",
     "custom"
    ],
-   "help": "Meeting notes and transcripts. Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs."
+   "help": "Signs in with your Granola account. If Granola has moved its MCP endpoint, paste the new URL from their docs."
   },
   {
    "id": "linear",
@@ -111,7 +111,7 @@
   {
    "id": "slack",
    "label": "Slack",
-   "tagline": "Search channels and read threads",
+   "tagline": "Channels and threads",
    "icon": "inbox",
    "category": "chat",
    "url": "https://mcp.slack.com/mcp",
@@ -168,7 +168,7 @@
   {
    "id": "notion",
    "label": "Notion",
-   "tagline": "Search and read pages and databases",
+   "tagline": "Pages and databases",
    "icon": "library",
    "category": "docs",
    "url": "https://mcp.notion.com/mcp",
@@ -388,7 +388,7 @@
     "plays-watches",
     "custom"
    ],
-   "help": "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist → Settings → Integrations → Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day."
+   "help": "Signs in with your Todoist account. You can paste a personal API token instead, from Todoist's Settings, then Integrations, then Developer. In a Life log, recurring tasks you finish, and tasks labelled habit, show as habits on the day."
   },
   {
    "id": "gitlab",
@@ -519,7 +519,7 @@
    "recipes": [
     "custom"
    ],
-   "help": "Signs in with your Supabase account. Pick the organization your project is in. Athena connects in Supabase's read-only mode."
+   "help": "Signs in with your Supabase account. Pick the organisation your project is in. Athena connects in Supabase's read-only mode."
   },
   {
    "id": "posthog",
@@ -620,7 +620,7 @@
    "recipes": [
     "custom"
    ],
-   "help": "Signs in with your Buildkite account. Pick your organization when asked. Athena connects in read-only mode."
+   "help": "Signs in with your Buildkite account. Pick your organisation when asked. Athena connects in read-only mode."
   },
   {
    "id": "datadog",
@@ -737,7 +737,7 @@
     "calendar-meetings",
     "custom"
    ],
-   "help": "Signs in with your Fireflies account. Or paste an API key from Settings > Developer settings."
+   "help": "Signs in with your Fireflies account. Or paste an API key from Settings, then Developer settings."
   },
   {
    "id": "tldv",
@@ -979,7 +979,7 @@
   {
    "id": "dropbox",
    "label": "Dropbox",
-   "tagline": "Search and read your files",
+   "tagline": "Your files",
    "icon": "folder",
    "category": "docs",
    "url": "https://mcp.dropbox.com/mcp",
@@ -1260,7 +1260,7 @@
   {
    "id": "zapier",
    "label": "Zapier",
-   "tagline": "Read actions you set up in Zapier",
+   "tagline": "The read actions you set up",
    "icon": "loop",
    "category": "automation",
    "url": "https://mcp.zapier.com/api/v1/connect",
@@ -1325,7 +1325,7 @@
   {
    "id": "outlook-mail",
    "label": "Outlook",
-   "tagline": "Search and read your email",
+   "tagline": "Your email",
    "icon": "mail",
    "category": "email-calendar",
    "url": "https://graph.microsoft.com/v1.0",
@@ -1374,7 +1374,7 @@
   {
    "id": "fastmail",
    "label": "Fastmail",
-   "tagline": "Search and read your email",
+   "tagline": "Your email",
    "icon": "mail",
    "category": "email-calendar",
    "url": "https://api.fastmail.com/jmap/session",
@@ -1801,12 +1801,12 @@
     "plays-watches",
     "custom"
    ],
-   "help": "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, never the highlights themselves."
+   "help": "Copy your access token at readwise.io/access_token and paste it here. Athena reads your highlights and notes from Kindle, Apple Books, Reader and the rest. Your days say which books you highlighted, not the highlights themselves."
   },
   {
    "id": "readwise-reader",
    "label": "Readwise Reader",
-   "tagline": "Search what you saved to read",
+   "tagline": "What you saved to read",
    "icon": "library",
    "category": "entertainment",
    "url": "https://mcp2.readwise.io/mcp",
@@ -1861,7 +1861,7 @@
   {
    "id": "plex",
    "label": "Plex",
-   "tagline": "What you watch on your Plex server",
+   "tagline": "What you watch on your server",
    "icon": "tv",
    "category": "entertainment",
    "url": "https://clients.plex.tv",
@@ -1904,7 +1904,7 @@
      }
     ],
     "paste": {
-     "title": "Paste it here"
+     "title": "Paste the address here"
     },
     "heads_up": "Athena runs online, so it can only reach a server you can open from outside your home. In Plex, Settings, then Remote Access should say Fully accessible outside your network."
    }
@@ -1912,7 +1912,7 @@
   {
    "id": "jellyfin",
    "label": "Jellyfin",
-   "tagline": "What you watch on your Jellyfin server",
+   "tagline": "What you watch on your server",
    "icon": "tv",
    "category": "entertainment",
    "url": "",
@@ -1956,7 +1956,7 @@
      }
     ],
     "paste": {
-     "title": "Paste it here"
+     "title": "Paste the key here"
     },
     "heads_up": "Athena reads only what the server's administrator watches. Anyone else on your server stays private."
    }
@@ -2070,7 +2070,7 @@
      }
     ],
     "paste": {
-     "title": "Paste its API key and secret",
+     "title": "Paste the API key and secret here",
      "sub": "TripIt shows both once the app is made."
     },
     "heads_up": "Athena copies your trips into Trips. It never changes anything in TripIt."
@@ -2189,7 +2189,7 @@
      "sub": "Athena checks it with one short walking route."
     }
    },
-   "help": "Outside London, Leave by asks Google how long the trip takes by public transport, or on foot. Athena sends two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
+   "help": "Outside London, Leave by asks Google how long the trip takes by public transport, on foot, by bike or by car. Athena sends two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
    "live": {
     "meta": "Journey times for Leave by",
     "foot": "Athena sends Google two coordinates and an arrival time, never a name or an address.",
@@ -2491,7 +2491,7 @@
      }
     ],
     "paste": {
-     "title": "Paste the client ID and secret",
+     "title": "Paste the client ID and secret here",
      "sub": "Then sign in. Monzo asks you to approve Athena in the Monzo app."
     },
     "heads_up": "For your full history: approve Athena in the Monzo app, turn on Home (or add Monzo to it), then press Run now within 5 minutes. Monzo only shares older payments in those 5 minutes; after that it shares the last 90 days. Monzo also asks you to sign in again every 90 days, and Athena reminds you when it's time."
@@ -2728,11 +2728,11 @@
    "saves": [
     {
      "title": "Each finished programme",
-     "sub": "On the day it ended: which appliance, which programme and how long."
+     "sub": "On the day it ended: which appliance, which programme and how long"
     },
     {
      "title": "What each appliance is doing",
-     "sub": "On the House page, as of the last look."
+     "sub": "On the House page, as of the last look"
     }
    ],
    "savesTo": "Days and House",
@@ -2752,7 +2752,7 @@
      }
     ],
     "paste": {
-     "title": "Paste its Client ID and Client Secret here",
+     "title": "Paste the client ID and secret here",
      "sub": "From the application's page. Then sign in with your Home Connect account."
     }
    },
@@ -2761,7 +2761,7 @@
   {
    "id": "google-docs",
    "label": "Google Docs",
-   "tagline": "Send notes to new docs",
+   "tagline": "Notes you send, as new docs",
    "icon": "note",
    "category": "docs",
    "aliases": [
@@ -2913,7 +2913,7 @@
       "open": "https://www.eventbrite.com/platform/api-keys"
      },
      {
-      "title": "Create an API key",
+      "title": "Make an API key",
       "sub": "Fill in the short form; any app name and website will do. Then open the key."
      }
     ],
@@ -2923,7 +2923,7 @@
     },
     "heads_up": "Eventbrite's private token works for your whole account, so keep it to yourself. Athena only reads your ticket orders, and never buys, cancels or changes anything."
    },
-   "help": "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never reads the price, your address or anything about other guests."
+   "help": "Athena reads the orders you placed on Eventbrite: the event, its date and the venue's name. It never keeps the price, your address or anything about other guests."
   },
   {
    "id": "custom",

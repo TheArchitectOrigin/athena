@@ -29,7 +29,7 @@ export default defineSource({
     ],
     paste: { title: "Paste the key here", sub: "Athena checks it with one short walking route." },
   },
-  help: "Outside London, Leave by asks Google how long the trip takes by public transport, or on foot. Athena sends two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
+  help: "Outside London, Leave by asks Google how long the trip takes by public transport, on foot, by bike or by car. Athena sends two map coordinates and the time you need to arrive. It never sends a name, an address or what the event is.",
   live: {
     meta: "Journey times for Leave by",
     foot: "Athena sends Google two coordinates and an arrival time, never a name or an address.",

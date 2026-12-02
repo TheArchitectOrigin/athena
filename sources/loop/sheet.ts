@@ -17,7 +17,7 @@ const spec: BackfillSpec = {
     { title: "Tap Export as CSV", sub: "Loop makes a zip of all your habits. Save it to Files or Google Drive, or email it to yourself." },
     { title: "Bring it here", sub: "Open Athena on the device that has the zip. You don't need to unzip it." },
   ],
-  privacy: "Athena reads the zip on this device and sends only habit names and dates.",
+  privacy: "Athena reads the zip on this device and sends only habit names, dates and whether you did or skipped each.",
   unit: ["check-in", "check-ins"],
   wrong: "That isn't Loop's export. In Loop, open Settings, tap Export as CSV, and choose the zip it makes.",
   empty: "There are no ticks in that export yet.",
