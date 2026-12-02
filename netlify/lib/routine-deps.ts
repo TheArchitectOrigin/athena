@@ -9,7 +9,7 @@ import type { RoutineRunDeps } from "../../lib/routine-run";
 import { answerSources } from "./connectors/answer-sources";
 import { calendarPort } from "./connectors/calendar-rsvp";
 import { mailPort } from "./connectors/gmail-drafts";
-import { slackPort } from "./connectors/slack-drafts";
+import { slackPort } from "../../sources/slack/drafts";
 import { schedulingPort } from "./connectors/calendar-scheduling";
 
 export const routineDeps: RoutineRunDeps = {

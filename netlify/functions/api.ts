@@ -144,7 +144,7 @@ import { entriesInRange } from "../../lib/days";
 import { zonedToday } from "../../lib/dates";
 import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "../../lib/watch-stats";
 import { mailPort } from "../lib/connectors/gmail-drafts";
-import { slackPort } from "../lib/connectors/slack-drafts";
+import { slackPort } from "../../sources/slack/drafts";
 import { loadDraftChannels, saveDraftChannels } from "../../lib/draft-prefs";
 import { loadTagColours, saveTagColours } from "../../lib/tag-colours";
 import { loadThemePrefs, saveThemePrefs } from "../../lib/theme-prefs";

@@ -43,7 +43,7 @@ export type { MailPort };
 /** The old name, kept for callers that still use it. */
 export type GmailPort = MailPort;
 
-/** What Athena needs from a Slack account: read-only lookups (netlify/lib/connectors/slack-drafts.ts). */
+/** What Athena needs from a Slack account: read-only lookups (sources/slack/drafts.ts). */
 export interface SlackPort {
   /**
    * The person's Slack member, matched by email first, then by exact name.

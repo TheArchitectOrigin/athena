@@ -1,8 +1,8 @@
-// Run: npx tsx --test netlify/lib/connectors/slack-drafts.test.ts
+// Run: npx tsx --test sources/slack/drafts.test.ts
 // Finding a person's Slack member (by email, then exact name, never a guess), and reading the owner's own messages.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchSlackUser, parseSlackMessages, parseSlackUsers } from "./slack-drafts";
+import { matchSlackUser, parseSlackMessages, parseSlackUsers } from "./drafts";
 
 const JSON_USERS = JSON.stringify({
   results: [
