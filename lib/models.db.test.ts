@@ -403,7 +403,7 @@ test("Try it: one small call, timed, under the same agreement rule", { skip }, a
   assert.equal((await call("POST", "/models/test", { ref: OPUS, role: "voice" })).status, 400);
   const broken = fakeClient(() => [], ["claude-opus-5-5"]);
   const failed = await (await routes(broken.client))("POST", "/models/test", { ref: OPUS, role: "think" });
-  assert.deepEqual(failed.body, { ok: false, error: "The gateway doesn't have that model right now." });
+  assert.deepEqual(failed.body, { ok: false, error: "That model isn't on offer right now." });
 });
 
 test("through api.ts: every /api/models route is reached, behind the token", { skip }, async () => {

@@ -41,6 +41,10 @@ export const PICTURE_PRICES: Readonly<Record<PricedProvider, Readonly<Record<str
     .map((m) => [m.id, m.capabilities.ai!.maker!.picturePrices!]),
 );
 
+/** One provider's token prices, read from its manifest each time (a maker added later counts too). */
+const tokensOf = (provider: PricedProvider): Readonly<Record<string, TokenPrice>> => (provider === JEV ? JEV_PRICES : (makerOf(provider)?.prices ?? {}));
+const picturesOf = (provider: PricedProvider): Readonly<Record<string, number>> => makerOf(provider)?.picturePrices ?? {};
+
 /** A model's price, and whether it was known or put at the dearest from the same company. */
 export interface Priced<T> {
   price: T;
@@ -52,7 +56,7 @@ const undated = (model: string): string => model.replace(/-\d{4}-\d{2}-\d{2}$/, 
 
 /** The most a known model of this company costs, per part: the "estimated high" stand-in. */
 function dearestTokens(provider: PricedProvider): TokenPrice {
-  const all = Object.values(TOKEN_PRICES[provider] ?? {});
+  const all = Object.values(tokensOf(provider));
   if (!all.length) return provider === defaultModels().think.provider ? [0, 0, null] : dearestTokens(defaultModels().think.provider);
   const max = (i: 0 | 1) => Math.max(...all.map((p) => p[i]));
   const cached = all.map((p) => p[2]).filter((c): c is number => c !== null);
@@ -62,17 +66,17 @@ function dearestTokens(provider: PricedProvider): TokenPrice {
 
 export function tokenPrice(provider: PricedProvider, model: string): Priced<TokenPrice> {
   if (makerOf(provider)?.free) return { price: [0, 0, null], estimated: false };
-  const table = TOKEN_PRICES[provider] ?? {};
+  const table = tokensOf(provider);
   const known = table[model] ?? table[undated(model)];
   return known ? { price: known, estimated: false } : { price: dearestTokens(provider), estimated: true };
 }
 
 export function picturePrice(provider: PricedProvider, model: string): Priced<number> {
-  const table = PICTURE_PRICES[provider] ?? {};
+  const table = picturesOf(provider);
   const known = table[model] ?? table[undated(model)];
   if (known !== undefined) return { price: known, estimated: false };
   const all = Object.values(table);
-  const any = Object.values(PICTURE_PRICES).flatMap((t) => Object.values(t ?? {}));
+  const any = makers().flatMap((m) => Object.values(picturesOf(m.id)));
   return { price: Math.max(...(all.length ? all : any)), estimated: true };
 }
 
