@@ -150,7 +150,7 @@ export function comparisonBars(rows: TrendRow[], bare: TrendRow[] = []): HTMLEle
     { class: "tc-cmps" },
     ...list.map((r) => {
       const a = r.against[0];
-      const words = `${TITLES[r.kind]}: ${r.this.name}, ${kwhDay(r.this.per_day)} a day, against ${a.other.name}, ${kwhDay(a.other.per_day)} a day. ${changeWord(a.change)}${a.cost_change !== undefined ? `; ${changeWord(a.cost_change).toLowerCase()} in what it cost` : ""}.`;
+      const words = `${TITLES[r.kind]}: ${r.this.name}, ${kwhDay(r.this.per_day)} a day, against ${a.other.name}, ${kwhDay(a.other.per_day)} a day. ${changeWord(a.change)}${a.cost_change !== undefined ? `; ${changeWord(a.cost_change).toLowerCase()} in cost` : ""}.`;
       return h(
         "div",
         { class: "tc-cmp", role: "img", "aria-label": words },

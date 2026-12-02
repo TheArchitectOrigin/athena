@@ -57,7 +57,7 @@ function monthCard(m: MoneyMonth, thisMonth: string): HTMLElement {
     "li",
     { class: "money-month" },
     h("div", { class: "money-month__head" }, h("h2", { class: "money-month__name" }, monthName(m.month, m.month.slice(0, 4) !== thisMonth.slice(0, 4))), h("span", { class: "money-month__total" }, money(m.spent, m.currency))),
-    h("p", { class: "money-month__sub" }, `${m.month === thisMonth ? "So far, across" : "Across"} ${m.days} ${m.days === 1 ? "day" : "days"} with spending${m.also?.length ? `, plus ${m.also.map((a) => money(a.spent, a.currency)).join(" and ")}` : ""}`),
+    h("p", { class: "money-month__sub" }, `${m.month === thisMonth ? "So far, across" : "Across"} ${m.days} ${m.days === 1 ? "day" : "days"} with spending${m.also?.length ? `. Also ${m.also.map((a) => money(a.spent, a.currency)).join(" and ")} in other currencies.` : ""}`),
     h(
       "ul",
       { class: "money-cats", role: "list" },
