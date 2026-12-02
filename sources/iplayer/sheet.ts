@@ -9,16 +9,16 @@
  * say it's done. News, weather and live channels stay on your days only.
  * The flow is the shared one in download-import.ts.
  */
-import { h } from "../lib/dom";
-import { plural } from "../lib/format";
-import { deviceZone } from "../lib/time";
-import { backfillMark } from "./backfill-marks";
-import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "./download-import";
-import { sampleIplayerExport } from "../lib/iplayer-sample";
-import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "../../../lib/iplayer-export";
-import { iplayerId } from "../../../lib/day-imports";
-import { titleKey } from "../../../lib/netflix-csv";
-import "../styles/iplayer-import.css";
+import { h } from "../../app/src/lib/dom";
+import { plural } from "../../app/src/lib/format";
+import { deviceZone } from "../../app/src/lib/time";
+import { backfillMark } from "../../app/src/components/backfill-marks";
+import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "../../app/src/components/download-import";
+import { sampleIplayerExport } from "../../app/src/lib/iplayer-sample";
+import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "../../lib/iplayer-export";
+import { iplayerId } from "../../lib/day-imports";
+import { titleKey } from "../../lib/netflix-csv";
+import "../../app/src/styles/iplayer-import.css";
 
 export function openIplayerImport(changed?: () => void): void {
   openDownloadImport<IplayerExport>(
@@ -130,3 +130,6 @@ export function openIplayerImport(changed?: () => void): void {
     changed
   );
 }
+
+/** Its import sheet, opened from Sources (sources/sheets.ts). */
+export default openIplayerImport;

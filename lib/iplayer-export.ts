@@ -1,7 +1,7 @@
 /**
  * BBC iPlayer viewing history, from the copy of your BBC account data the
  * BBC sends (a handful of CSVs, sometimes zipped). Pure, shared by the app
- * (components/iplayer-import.ts), the server and the tests.
+ * (sources/iplayer/sheet.ts), the server and the tests.
  *
  * The BBC doesn't publish the file's layout and has changed its wording
  * over the years, so columns are found by header, from a list of the names

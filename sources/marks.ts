@@ -1,5 +1,6 @@
-// Written by `npm run sources:index` from the folders in sources/: every source's drawn mark (sources/<id>/mark.ts).
-// App only, so server bundles don't carry the SVGs (lib/sources/sources.test.ts). Don't edit by hand.
+// Written by `npm run sources:index` from the folders in sources/: every source's drawn mark (sources/<id>/mark.ts)
+// and its file import's (file-mark.ts). App only, so server bundles don't carry the SVGs (lib/sources/sources.test.ts).
+// Don't edit by hand.
 import activepieces from "./activepieces/mark";
 import airtable from "./airtable/mark";
 import asana from "./asana/mark";
@@ -80,5 +81,17 @@ import whoop from "./whoop/mark";
 import youtube from "./youtube/mark";
 import zapier from "./zapier/mark";
 import zoom from "./zoom/mark";
+import amazon_file from "./amazon/file-mark";
+import apple_music_file from "./apple-music/file-mark";
+import bearable_file from "./bearable/file-mark";
+import daylio_file from "./daylio/file-mark";
+import iplayer_file from "./iplayer/file-mark";
+import loop_file from "./loop/file-mark";
+import overcast_file from "./overcast/file-mark";
+import spotify_file from "./spotify/file-mark";
+import tfl_file from "./tfl/file-mark";
 
 export const SOURCE_MARKS: Readonly<Record<string, string>> = { activepieces, airtable, asana, atlassian, attio, bluesky, box, buildkite, calendly, chesscom, clickup, close, coda, datadog, dropbox, eventbrite, fathom, fellow, fireflies, front, github, gitlab, gmail, goodreads, "google-calendar": google_calendar, "google-docs": google_docs, "google-routes": google_routes, gorgias, granola, helpscout, hubspot, "icloud-calendar": icloud_calendar, "icloud-contacts": icloud_contacts, intercom, jellyfin, krisp, lastfm, letterboxd, lichess, linear, listenbrainz, make, mastodon, miro, missive, monday, monzo, "national-rail": national_rail, neon, netflix, netlify, notion, otter, oura, "outlook-calendar": outlook_calendar, "outlook-mail": outlook_mail, plex, posthog, raindrop, readai, readwise, "readwise-reader": readwise_reader, reddit, sentry, spotify, starling, steam, strava, supabase, swarm, tfl, tldv, todoist, trakt, trello, tripit, whoop, youtube, zapier, zoom };
+
+/** A file import's mark, by source id. */
+export const SOURCE_FILE_MARKS: Readonly<Record<string, string>> = { amazon: amazon_file, "apple-music": apple_music_file, bearable: bearable_file, daylio: daylio_file, iplayer: iplayer_file, loop: loop_file, overcast: overcast_file, spotify: spotify_file, tfl: tfl_file };

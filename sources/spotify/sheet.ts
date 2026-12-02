@@ -9,13 +9,13 @@
  * per album a day, with plays per hour for Music's "When you listen". What
  * Last.fm already has is left to Last.fm. The flow is download-import.ts's.
  */
-import { h } from "../lib/dom";
-import { plural } from "../lib/format";
-import { backfillMark } from "./backfill-marks";
-import { chips, count, duration, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "./download-import";
-import { batchSpotifyDays, parseSpotifyHistory, sniffSpotifyName, type SpotifyDay, type SpotifyHistory } from "../../../lib/spotify-history";
-import { albumDayId } from "../../../lib/day-imports";
-import "../styles/apple-music-import.css";
+import { h } from "../../app/src/lib/dom";
+import { plural } from "../../app/src/lib/format";
+import { backfillMark } from "../../app/src/components/backfill-marks";
+import { chips, count, duration, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "../../app/src/components/download-import";
+import { batchSpotifyDays, parseSpotifyHistory, sniffSpotifyName, type SpotifyDay, type SpotifyHistory } from "../../lib/spotify-history";
+import { albumDayId } from "../../lib/day-imports";
+import "../../app/src/styles/apple-music-import.css";
 
 const hoursOf = (minutes: number) => (minutes >= 90 ? Math.round(minutes / 60) : minutes);
 
@@ -143,3 +143,6 @@ export function openSpotifyHistoryImport(changed?: () => void): void {
     changed
   );
 }
+
+/** Its import sheet, opened from Sources (sources/sheets.ts). */
+export default openSpotifyHistoryImport;

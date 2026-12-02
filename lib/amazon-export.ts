@@ -1,7 +1,7 @@
 /**
  * An Amazon data export (Account → Data and privacy → Request your data):
  * a zip of folders of CSVs, sometimes with more zips inside. Pure, so the
- * app (components/amazon-import.ts) and the tests share it, like
+ * app (sources/amazon/sheet.ts) and the tests share it, like
  * lib/youtube-takeout.ts.
  *
  * Files are found by their columns, never their paths: Amazon names them

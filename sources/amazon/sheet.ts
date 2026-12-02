@@ -16,16 +16,16 @@
  * export (lib/amazon-sample.ts) and the import runs here.
  */
 
-import { h } from "../lib/dom";
-import { icons, type IconName } from "./icons";
-import { openSheet, type SheetHandle } from "./sheet";
-import { setupBlock } from "./setup-steps";
-import { plural } from "../lib/format";
-import { isSampleMode, request } from "../db/api";
-import { importPath, readZone } from "../lib/import-target";
-import { rememberImport } from "../lib/youtube-import-memo";
-import { sampleAmazonExport } from "../lib/amazon-sample";
-import { backfillMark } from "./backfill-marks";
+import { h } from "../../app/src/lib/dom";
+import { icons, type IconName } from "../../app/src/components/icons";
+import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
+import { setupBlock } from "../../app/src/components/setup-steps";
+import { plural } from "../../app/src/lib/format";
+import { isSampleMode, request } from "../../app/src/db/api";
+import { importPath, readZone } from "../../app/src/lib/import-target";
+import { rememberImport } from "../../app/src/lib/youtube-import-memo";
+import { sampleAmazonExport } from "../../app/src/lib/amazon-sample";
+import { backfillMark } from "../../app/src/components/backfill-marks";
 import {
   AmazonExportError,
   batchMediaDays,
@@ -37,12 +37,12 @@ import {
   parseAmazonExport,
   type AmazonExport,
   type MediaSource,
-} from "../../../lib/amazon-export";
-import "../styles/youtube-import.css";
-import "../styles/goodreads-import.css";
-import "../styles/netflix-import.css";
-import "../styles/amazon-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+} from "../../lib/amazon-export";
+import "../../app/src/styles/youtube-import.css";
+import "../../app/src/styles/goodreads-import.css";
+import "../../app/src/styles/netflix-import.css";
+import "../../app/src/styles/amazon-import.css";
+import { locale as ownerLocale } from "../../lib/region";
 
 const TITLE = "Import your Amazon data";
 const PATH = importPath("amazon");
@@ -655,3 +655,6 @@ export function openAmazonImport(changed?: () => void): void {
 
   stepsView();
 }
+
+/** Its import sheet, opened from Sources (sources/sheets.ts). */
+export default openAmazonImport;

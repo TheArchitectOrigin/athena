@@ -1,0 +1,2 @@
+// A played-list with a clock hand, green on near-black: years of listening, not Spotify's logo.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#121212"/><g stroke="#1ed760" stroke-width="3" stroke-linecap="round"><path d="M13 16h14"/><path d="M13 23h10"/><path d="M13 30h8"/></g><circle cx="31.5" cy="29.5" r="7" fill="none" stroke="#1ed760" stroke-width="2.6"/><path d="M31.5 25.8v3.9l2.6 1.6" fill="none" stroke="#1ed760" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

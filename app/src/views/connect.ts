@@ -16,6 +16,7 @@ import { request } from "../db/api";
 import { lastImportTitle, type ImportLine, type ImportMemo } from "../lib/youtube-import-memo";
 import { backfillMark } from "../components/backfill-marks";
 import type { FileImportFormat } from "../components/backfill-marks";
+import { SOURCE_SHEETS } from "../../../sources/sheets";
 import { locale as ownerLocale } from "../../../lib/region";
 
 export function renderConnect(onDone: (mode: "connected" | "sample") => void): HTMLElement {
@@ -178,13 +179,11 @@ function importLine(m: ImportMemo, unit: [string, string]): ImportLine | null {
   return { when: `Imported ${when}`, count: `${m.items.toLocaleString(ownerLocale())} ${m.items === 1 ? unit[0] : unit[1]}` };
 }
 
-/** Open the import sheet (loaded on demand). */
+/** Open the format's import sheet, its source's sheet.ts (loaded on demand). */
 export function openFileImport(format: FileImportFormat, changed?: () => void): void {
-  if (format === "amazon") void import("../components/amazon-import").then((m) => m.openAmazonImport(changed));
-  else if (format === "apple_music") void import("../components/apple-music-import").then((m) => m.openAppleMusicImport(changed));
-  else if (format === "spotify_history") void import("../components/spotify-history-import").then((m) => m.openSpotifyHistoryImport(changed));
-  else if (format === "iplayer") void import("../components/iplayer-import").then((m) => m.openIplayerImport(changed));
-  else void import("../components/backfill-import").then((m) => m.openBackfillImport(format, changed));
+  const source = FILE_IMPORTS.find((c) => c.format === format)?.source;
+  const sheet = source ? SOURCE_SHEETS[source] : undefined;
+  if (sheet) void sheet().then((m) => m.default(changed));
 }
 
 /**
