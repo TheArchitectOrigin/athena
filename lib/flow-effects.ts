@@ -45,7 +45,7 @@ export function flowActivity<C extends { source: string }>(given: C, ctx: LogCon
 /** A draft step with no account to write it in. */
 export const NO_DRAFT_ACCOUNT = "No email account is connected, so there's nowhere to write this draft. Connect Gmail or Outlook in Sources, then try again.";
 /** An email account is connected, but drafts aren't on for it. */
-export const DRAFTS_OFF = "Drafts are Off for your email account. Set them to Ask me first or Allow in Sources, then try again.";
+export const DRAFTS_OFF = "“Let Athena save drafts” is Off for your email account. Set it to Ask me first or Allow in Sources, then try again.";
 
 /**
  * A draft step's Go, as changes: the draft Ask wrote, kept for the owner to read (and, for an email, save to their

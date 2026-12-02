@@ -556,11 +556,11 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
         { class: "form__hint" },
         on
           ? canMove(c)
-            ? "Answering only ever sends your answer. Adding and moving events has its own setting, below."
+            ? "Answering only ever sends your answer. Adding and updating events has its own setting, below."
             : "Athena only sends your answer. It never adds, changes, moves or deletes events."
           : keyed
-            ? `Your answers stay in Athena until this is on. Athena never changes anything else in ${where}.`
-            : `${where} will say Athena could change your events. Athena only ever sends your answer. You'll sign in again to turn this on.`
+            ? `Your answers stay in Athena until this is on. Answering sends only your answer, nothing else.`
+            : `${where} will say Athena could change your events. Answering only ever sends your answer. You'll sign in again to turn this on.`
       )
     );
   }
@@ -578,7 +578,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     const where = preset.label;
     async function turn(next: boolean): Promise<void> {
       if (await setMoving(c, next)) return signIn();
-      showToast(next ? "Athena can add and move events now" : "Athena won't add or move events now", { icon: "calendar" });
+      showToast(next ? "Athena can add and update events now" : "Athena won't add or update events now", { icon: "calendar" });
       await ctx.reload();
     }
     const control = policyControl({
@@ -587,11 +587,11 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
       label: EVENTS_SWITCH,
       current: shownPolicy(on, c.write_policy, "calendar.write"),
       turn,
-      said: (p) => (p === "allow" ? "Athena adds and moves events without asking" : "Athena asks before adding or moving each event"),
+      said: (p) => (p === "allow" ? "Athena adds and updates events without asking" : "Athena asks before adding or updating each event"),
       done: () => ctx.reload(),
     });
     return group(
-      "Adding and moving events",
+      "Adding and updating events",
       h(
         "div",
         { class: "card card--flush list" },

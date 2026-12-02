@@ -31,9 +31,9 @@ export interface CapNotification {
 
 /** Capability notifications, grouped by capability in Settings. */
 export const CAP_NOTIFICATIONS: readonly CapNotification[] = [
-  { id: "cap:transactions:price_rise", capability: "transactions", name: "A regular payment went up", meta: "When a subscription or bill costs more than last time. The new price is on the Money page.", default: true },
-  { id: "cap:transactions:missed", capability: "transactions", name: "A regular payment didn't come", meta: "When one you pay every week, month or year hasn't gone out a few days after it was due.", default: true },
-  { id: "cap:mail:account_alert", capability: "mail", name: "Account alerts", meta: "A sign-in or security email from one of your accounts. Always sent, even past the day's limit.", default: true, uncapped: true, unmutable: true },
+  { id: "cap:transactions:price_rise", capability: "transactions", name: "Price rises", meta: "When a subscription or bill costs more than last time. The new price is on the Money page.", default: true },
+  { id: "cap:transactions:missed", capability: "transactions", name: "Payments that didn't go out", meta: "When one you pay every week, month or year hasn't gone out a few days after it was due.", default: true },
+  { id: "cap:mail:account_alert", capability: "mail", name: "Account alerts", meta: "When a sign-in or security email comes from one of your accounts. Sent even past the day's limit.", default: true, uncapped: true, unmutable: true },
 ];
 
 /** The heading and icon of each capability's group. */

@@ -75,7 +75,7 @@ test("a switch off, or the wrong route, is refused in the words the account page
   assert.equal(WRITE_CAPABILITIES["calendar.rsvp"].on!(off), false);
   assert.equal(WRITE_CAPABILITIES["calendar.write"].off!(off), "“Let Athena add and update events” is Off for Work calendar");
   assert.equal(WRITE_CAPABILITIES["calendar.rsvp"].viaServer!(off), "Athena can't answer invites through Work calendar's server");
-  assert.equal(WRITE_CAPABILITIES["mail.drafts"].off!({ ...off, provider: "gmail" }), "Drafts are Off for Work calendar");
+  assert.equal(WRITE_CAPABILITIES["mail.drafts"].off!({ ...off, provider: "gmail" }), "“Let Athena save drafts” is Off for Work calendar");
   assert.equal(writeCapabilityOf("send_message"), undefined);
 });
 
@@ -113,6 +113,6 @@ test("callTool refuses every declared documents write tool outright, on any rout
   // Drafts on (the switch), the owner's Off stored: refused before the adapter is reached.
   const gmail = { id: "00000000-0000-4000-8000-0000000000bb", name: "Gmail", provider: "gmail", auth_type: "oauth", oauth: {}, scope: `https://www.googleapis.com/auth/gmail.readonly ${draftScopeOf("gmail")}`, write_policy: { "mail.drafts": "off" } };
   const off = { connector: gmail, direct: { tools: [], call: async () => (reached++, { text: "", isError: false }) }, close: async () => undefined } as never;
-  await assert.rejects(callTool(off, "create_draft", { to: ["rowan@example.com"], subject: "Hi", body: "Hi" }), /Drafts are Off/);
+  await assert.rejects(callTool(off, "create_draft", { to: ["rowan@example.com"], subject: "Hi", body: "Hi" }), /“Let Athena save drafts” is Off/);
   assert.equal(reached, 0, "nothing reached a server or an adapter");
 });

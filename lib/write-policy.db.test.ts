@@ -152,7 +152,7 @@ test("Off, Ask me first and Allow: drafts, invites, events and Notion pages, in 
     await setWritePolicy(gmail.id, "mail.drafts", "off");
     assert.equal(await writePolicy(gmail.id, "mail.drafts"), "off", "Off stored narrows a switch that's still on");
     await updateConnector(gmail.id, { scope: gp.scope });
-    await assert.rejects(flowDraft(), /Drafts are Off/, "Off: the flow's step stops with a clear line");
+    await assert.rejects(flowDraft(), /“Let Athena save drafts” is Off/, "Off: the flow's step stops with a clear line");
     assert.equal(saved.length, 1);
 
     // ---------- invites ----------

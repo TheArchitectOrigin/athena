@@ -24,6 +24,9 @@ import { canDraft, DRAFT_TOOL } from "./mail";
 import { DOCUMENTS_WRITE_TOOLS } from "./documents";
 import { canMove, canRsvp, CREATE_TOOL, EVENTS_SWITCH, MOVE_TOOL, RSVP_SWITCH, RSVP_TOOL, UNDO_CREATE_TOOL } from "./calendar";
 
+/** The drafts switch, as the account page names it. */
+export const DRAFTS_SWITCH = "Let Athena save drafts";
+
 export type WriteCapabilityId = "mail.drafts" | "calendar.rsvp" | "calendar.write" | "documents";
 
 type Account = { provider: string; scope: string; name: string };
@@ -57,9 +60,9 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     tools: [DRAFT_TOOL],
     directOnly: false,
     viaCallTool: true,
-    switchName: "Drafts",
+    switchName: DRAFTS_SWITCH,
     on: canDraft,
-    off: (c) => `Drafts are Off for ${c.name}`,
+    off: (c) => `“${DRAFTS_SWITCH}” is Off for ${c.name}`,
     allowMeans: "Allow saves each email Athena writes to Drafts straight away. You still send it yourself.",
   },
   "calendar.rsvp": {
