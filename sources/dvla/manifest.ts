@@ -43,4 +43,5 @@ export default defineSource({
     foot: "Athena sends DVLA only the registration numbers you add.",
     added: { title: "Tax and MOT dates in Life admin", sentence: "Add a registration number under Your cars, and its tax and MOT dates go into Life admin." },
   },
+  app: { noMark: true },
 });

@@ -26,4 +26,5 @@ export default defineSource({
   ask: { tools: ["list_history", "list_in_progress", "list_ratings", "list_watchlist"], kind: "episode", item: (o) => (o.kind === "episode" ? "episode" : o.kind === "film" ? "film" : o.kind === "show" || o.kind === "season" ? "show" : null) },
   glance: { tools: ["list_history", "list_ratings", "list_watchlist", "list_in_progress"] },
   help: "Make a free Trakt app for Athena once. At trakt.tv/oauth/applications, choose New application, name it Athena, paste the address above under Redirect URI, and save. Then copy its Client ID into the box above. Athena signs in with PKCE, so it never needs the Client Secret. Athena reads what you watched, your watchlist and your ratings, and never changes anything.",
+  app: { clientGuide: { minutes: 2, steps: [{ title: "Make a Trakt app", sub: "Name it Athena and paste this under Redirect URI.", open: "https://trakt.tv/oauth/applications/new", copy: "redirect" }, { title: "Paste its Client ID", sub: "Trakt signs in with PKCE, so you can leave the Client Secret.", fields: "id" }] } },
 });

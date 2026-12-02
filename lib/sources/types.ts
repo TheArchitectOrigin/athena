@@ -126,6 +126,44 @@ export interface GlanceMeta {
   copied?: boolean;
 }
 
+/**
+ * One numbered setup step (app/src/components/setup-steps.ts). `copy` is Athena's redirect address, or its host alone;
+ * `fields` places the client ID, the secret, both, or the key in this step. A guide with no `fields` step gets a last
+ * "Paste it here".
+ */
+export interface GuideStep {
+  title: string;
+  sub?: string;
+  open?: string;
+  /** A path on the server typed in the form's address field (Mastodon's). */
+  openOn?: string;
+  copy?: "redirect" | "host";
+  fields?: "id" | "secret" | "both" | "key";
+}
+export interface SetupGuideMeta {
+  steps: GuideStep[];
+  heads_up?: string;
+  minutes?: number;
+}
+
+/** What the app shows for a source beyond the preset's fields. */
+export interface SourceAppMeta {
+  /** Steps for making its own sign-in client. */
+  clientGuide?: SetupGuideMeta;
+  /** Where to find its key. */
+  keyGuide?: SetupGuideMeta;
+  /** How its keys look, so a wrong paste is caught before it's sent. */
+  keyShape?: { test: RegExp; hint: string };
+  /** No mark Athena can draw faithfully: it shows its category icon (app/src/components/brand-logo.ts). */
+  noMark?: true;
+  /** Directory groups it also shows under, besides its category ("food", "habits"). */
+  alsoIn?: string[];
+  /** Terms the owner accepts by connecting, said at the foot of the add form. */
+  terms?: string;
+  /** What it can set a Team trigger off with; `order` is its place in setup's list. */
+  trigger?: { label: string; kind: string; when: string; order: number };
+}
+
 export interface SourceManifest extends ConnectorPreset {
   /** Its place in the "Add an account" directory: lower comes first. */
   order: number;
@@ -158,6 +196,8 @@ export interface SourceManifest extends ConnectorPreset {
    * "playlists", "watch-history". Panels for a capability come from `connections` and need no flag.
    */
   panels?: string[];
+  /** What the app shows for it beyond the preset's fields. */
+  app?: SourceAppMeta;
   /** Dates it keeps in Life admin, by kind ("inspection", "tax"). */
   dues?: Record<string, DueKind>;
   notifications?: SourceNotification[];
@@ -180,6 +220,9 @@ export function defineFileSource<const M extends Omit<SourceManifest, "url" | "a
 
 /** The category a source's file import sits in, in the directory: its importer's, else the source's. */
 export const importHome = (m: Pick<SourceManifest, "category" | "importer">): ConnectorCategory => m.importer?.card?.home ?? m.category;
+
+/** An account Athena never signs in to: everything it gives comes from files (Netflix). */
+export const fileAccount = (m: Pick<SourceManifest, "account" | "connections"> | undefined): boolean => !!m && m.account !== false && m.connections.every((c) => c.via === "import");
 
 /**
  * The id storage uses for a source: its provider id with hyphens as underscores ("dvsa-mot" → "dvsa_mot").

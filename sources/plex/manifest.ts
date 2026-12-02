@@ -34,4 +34,6 @@ export default defineSource({
     paste: { title: "Paste it here" },
     heads_up: `${REACHABLE} In Plex, Settings, then Remote Access should say Fully accessible outside your network.`,
   },
+  // keyShape: the whole View XML address works too: Athena takes the token out of it.
+  app: { keyShape: { test: /^(?:[A-Za-z0-9_-]{18,40}|https?:\/\/\S*[?&]X-Plex-Token=[A-Za-z0-9_-]{18,40}\S*)$/, hint: "It's the text after X-Plex-Token= in the address bar." } },
 });

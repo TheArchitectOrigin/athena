@@ -39,4 +39,5 @@ export default defineSource({
     foot: "Athena sends DVSA only the registration numbers you add.",
     added: { title: "MOT history in Life admin", sentence: "Add a registration number under Your cars, and its MOT history shows in Life admin." },
   },
+  app: { noMark: true },
 });

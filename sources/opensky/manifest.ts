@@ -26,4 +26,5 @@ export default defineSource({
     foot: "Athena sends OpenSky only the area around an airport, never anything about you or your booking.",
     added: { title: "Flights use it now", sentence: "Your flights show departed and landed on Home and the day page." },
   },
+  app: { noMark: true },
 });

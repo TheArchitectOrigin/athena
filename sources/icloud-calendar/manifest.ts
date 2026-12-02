@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
 import { APPLE_ID, ICLOUD_CALDAV_URL, ICLOUD_HELP, ICLOUD_RSVP_MARKER } from "../../lib/presets/apple";
+import { ICLOUD_APP } from "../_shared/apple/setup";
 
 export default defineSource({
   id: "icloud-calendar",
@@ -27,4 +28,5 @@ export default defineSource({
   recipes: ["calendar-meetings", "calendar-sync", "custom"],
   ask: { tools: ["search_events", "list_events", "get_event"], kind: "event" },
   help: `${ICLOUD_HELP} Athena reads your calendar, and changes it only when you turn on answering invites or adding events.`,
+  app: ICLOUD_APP,
 });

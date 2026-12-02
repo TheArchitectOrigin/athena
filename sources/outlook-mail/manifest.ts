@@ -2,6 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
 import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_DRAFT_SCOPE, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";
+import { MICROSOFT_CLIENT_GUIDE } from "../_shared/microsoft/setup";
 
 export default defineSource({
   id: "outlook-mail",
@@ -27,4 +28,5 @@ export default defineSource({
   clientIdHint: CLIENT_ID_HINT,
   ask: { tools: ["search_threads", "get_thread"], kind: "email" },
   help: `Register Athena with Microsoft once, free. ${ENTRA_STEPS} One registration covers Outlook Calendar and all your Microsoft accounts. Athena can read your mail but never send, move or delete it.`,
+  app: { clientGuide: MICROSOFT_CLIENT_GUIDE },
 });
