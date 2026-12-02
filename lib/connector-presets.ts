@@ -8,7 +8,7 @@
  */
 
 import type { AddressFields } from "./address-fields";
-import { netflixDirect } from "./presets/netflix";
+import { netflixDirect } from "../sources/netflix/preset";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
 import { GOOGLE_API_URL, type GoogleProvider } from "../sources/_shared/google/api";
@@ -188,8 +188,8 @@ export interface PresetSetup {
 }
 
 export { GMAIL_READ_SCOPE, GMAIL_DRAFT_SCOPE } from "../sources/_shared/google/api";
-export { OUTLOOK_DRAFT_SCOPE } from "./presets/microsoft";
-export { FASTMAIL_DRAFT_MARKER } from "./presets/fastmail";
+export { OUTLOOK_DRAFT_SCOPE } from "../sources/_shared/microsoft/preset";
+export { FASTMAIL_DRAFT_MARKER } from "../sources/fastmail/preset";
 
 /*
  * Drafts, answering invites and adding and moving events: each source says in its manifest whether it can, and

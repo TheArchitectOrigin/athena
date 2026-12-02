@@ -17,6 +17,7 @@ import { placeDays } from "./places-visits";
 import { eatingOut, eveningShare, loadMoneyPrefs, readHomeDays, readMoneyDays } from "./money";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { storageKeyOf } from "./sources/types";
+import { PODCAST_SOURCES } from "./capabilities/plays-registry";
 import { digestOf, findPatterns, type Outcome, type Pattern, type PatternDay, type PatternWindow, type WeeklyDigest } from "./patterns";
 
 export * from "./patterns";
@@ -158,9 +159,9 @@ export async function loadPatternDays(from: string, to: string, tz: string): Pro
   };
   span(timed.filter((r) => r.commute), (day, m) => (day.commute_minutes = m));
   const listened = timed.filter((r) => !r.commute);
-  span(listened.filter((r) => r.source === "overcast"), (day, m) => (day.podcast_minutes = m));
+  span(listened.filter((r) => PODCAST_SOURCES.includes(r.source)), (day, m) => (day.podcast_minutes = m));
   // Listening (music and podcasts) only once music minutes have come in: otherwise it's the podcasts again.
-  if (listened.some((r) => r.source !== "overcast" && (r.minutes ?? 0) > 0)) span(listened, (day, m) => (day.listen_minutes = m));
+  if (listened.some((r) => !PODCAST_SOURCES.includes(r.source) && (r.minutes ?? 0) > 0)) span(listened, (day, m) => (day.listen_minutes = m));
   return [...out.values()];
 }
 

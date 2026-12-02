@@ -50,6 +50,8 @@ export interface PlaysMeta {
   metrics?: PlayMetric[];
   /** Other `day_entries.source` values it writes, with the name Days shows for each. */
   writes?: Record<string, string>;
+  /** Its listened entries are podcast episodes, not music: Music leaves them out and Patterns counts their minutes apart. */
+  podcasts?: true;
 }
 
 /** A play to write: the owner's local day and the entry. */

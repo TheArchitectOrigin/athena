@@ -27,6 +27,7 @@ import {
 } from "../../lib/documents-rules";
 import { GoogleSession, GoogleTokenError, authorizationUrl, exchangeCode } from "../_shared/google/rest";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { googleRevoker } from "../_shared/google/revoke";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -165,6 +166,7 @@ const NOTHING = { text: "Google Docs has nothing to read here: Athena only write
 
 export const googleDocsAdapter: DirectAdapter = {
   id: "google-docs",
+  revoker: googleRevoker,
   handles: (c) => c.provider === "google-docs" && c.auth_type === "oauth",
   tools: () => [],
   serverInfo: () => ({ website_url: "https://docs.google.com" }),

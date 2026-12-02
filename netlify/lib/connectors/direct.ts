@@ -47,9 +47,21 @@ export interface AddressChoice {
   label: string;
 }
 
+/**
+ * Revoking a sign-in at the provider when its account is removed (revoke.ts). `family` groups adapters that share
+ * one OAuth client (Google's): revoking ends every sign-in the client has for that person. `revoke` returns null
+ * when there's nothing to revoke with.
+ */
+export interface SignInRevoker {
+  family: string;
+  revoke(tokens: Record<string, unknown>, client: { client_id: string; client_secret?: string } | undefined, signal: AbortSignal): Promise<Response> | null;
+}
+
 export interface DirectAdapter {
   /** "google", "microsoft": for logs and tests. */
   id: string;
+  /** Its provider's revoke endpoint, when it has one. */
+  revoker?: SignInRevoker;
   /** Does this adapter reach the account? */
   handles(connector: Pick<Connector, "provider" | "auth_type" | "oauth">): boolean;
   /** The tools the account offers, without opening it. */

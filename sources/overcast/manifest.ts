@@ -9,7 +9,7 @@ export default defineFileSource({
   category: "entertainment",
   order: 10_000,
   connections: [{ id: "file", auth: "none", via: "import", provides: ["plays"] }],
-  capabilities: { plays: { kinds: ["listened"] } },
+  capabilities: { plays: { kinds: ["listened"], podcasts: true } },
   importer: {
     format: "overcast",
     accepts: { ext: ["opml", "xml"], mime: ["text/xml", "text/x-opml", "application/xml"] },

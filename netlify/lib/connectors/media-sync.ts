@@ -128,7 +128,7 @@ export interface RecentStream {
 
 /** What a direct adapter implements to be checked hourly. */
 export interface RecentSync {
-  /** The Day entries' source ("spotify"). */
+  /** The Day entries' source: its manifest id. */
   source: string;
   /** Every tool any stream needs: the evening run leaves these to the hourly check. */
   tools: string[];

@@ -80,7 +80,7 @@ import {
   type RecipeId,
   isCustomServer,
 } from "../../../lib/connector-presets";
-import { isMicrosoftProvider } from "../../../lib/presets/microsoft";
+import { isMicrosoftProvider } from "../../../sources/_shared/microsoft/preset";
 import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";

@@ -33,6 +33,7 @@ import { mailGuard, skippedCount, type MailAccount } from "../../../netlify/lib/
 import { CALENDAR_TOOLS, chosenGoogleCalendars, googleCalendarChoices } from "./calendar";
 import { once, type CalendarChoice } from "../../../netlify/lib/connectors/calendar-choice";
 import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
+import { googleRevoker } from "./revoke";
 
 export interface GoogleDirect {
   tools: DirectTool[];
@@ -167,6 +168,7 @@ export function googleFailure(error: unknown): { status: "needs_auth" | "error";
 /** Gmail and Google Calendar in direct.ts's registry: the functions above, unchanged. */
 export const googleAdapter: DirectAdapter = {
   id: "google",
+  revoker: googleRevoker,
   handles: googleDirect,
   tools: directTools,
   serverInfo: (c) => directServerInfo(c.provider as GoogleProvider),

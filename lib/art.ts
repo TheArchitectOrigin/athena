@@ -924,7 +924,7 @@ export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[]
  * audiobooks never.
  */
 export function albumHint(e: { source: string; title: string; subtitle?: string }): ArtHint | null {
-  if ((NOT_MUSIC as readonly string[]).includes(e.source)) return null;
+  if (NOT_MUSIC.includes(e.source)) return null;
   const artist = e.subtitle?.trim();
   if (!artist || !musicKey(artist)) return null;
   const title = e.title.trim();

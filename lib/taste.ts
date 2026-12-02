@@ -15,6 +15,7 @@ import { isEncryptedPlaceholder } from "./encrypted";
 import { listReading } from "./memory";
 import { ratingField } from "./watch-read-sync";
 import { VIDEO_SOURCES } from "./capabilities/library-registry";
+import { NOT_MUSIC } from "./music";
 
 export const TASTE_AREAS = ["films", "tv", "books", "youtube", "music"] as const;
 export type TasteArea = (typeof TASTE_AREAS)[number];
@@ -128,7 +129,7 @@ export async function tasteProfile(opts: { area?: TasteArea; from?: string; to?:
   }
   if (want("music")) {
     const artists = new Map<string, number>();
-    for (const r of rows) if (r.kind === "listened" && r.source !== "overcast" && r.source !== "audible") bump(artists, r.grp ?? r.subtitle, r.count || 1);
+    for (const r of rows) if (r.kind === "listened" && !NOT_MUSIC.includes(r.source)) bump(artists, r.grp ?? r.subtitle, r.count || 1);
     out.music = {
       artists_played_most: top(artists, (artist, plays) => ({ artist, plays })),
       saved_songs: rows.filter((r) => r.source === "spotify" && r.note === "liked song").length,

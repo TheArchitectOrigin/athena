@@ -10,7 +10,7 @@
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { getOwnerTimeZone } from "../../lib/db";
 import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";
 import {
   compact,
   inWindow,
@@ -28,7 +28,7 @@ import {
   type LifeTool,
   type Window,
 } from "../../netlify/lib/connectors/feeds-shared";
-import { exchangeTraktCode, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./api";
+import { exchangeTraktCode, TRAKT_API, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./api";
 
 interface Ids {
   slug?: string;
@@ -212,8 +212,24 @@ export async function openTrakt(connector: Connector, secrets: ConnectorSecrets,
 
 const traktAccountProblem = serviceAccountProblem("trakt");
 
+/** Trakt's revoke endpoint, for a removed account (netlify/lib/connectors/revoke.ts). */
+const traktRevoker: SignInRevoker = {
+  family: "trakt",
+  revoke: (t, client, signal) => {
+    const token = typeof t.access_token === "string" && t.access_token ? t.access_token : undefined;
+    if (!token || !client?.client_id) return null;
+    return fetch(`${TRAKT_API}/oauth/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, client_id: client.client_id, client_secret: client.client_secret ?? "" }),
+      signal,
+    });
+  },
+};
+
 export const traktAdapter: DirectAdapter = {
   id: "trakt",
+  revoker: traktRevoker,
   handles: (c) => c.provider === "trakt" && c.auth_type === "oauth",
   tools: traktTools,
   serverInfo: () => ({ website_url: "https://trakt.tv" }),

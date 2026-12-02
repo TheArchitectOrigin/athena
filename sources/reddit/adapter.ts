@@ -16,7 +16,7 @@
 import { REDDIT_API_URL, REDDIT_SCOPE } from "../../lib/presets/api-b";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean, clip, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { DirectAccount, DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -274,8 +274,29 @@ export async function exchangeRedditCode(input: { code: string; redirectUri: str
   return { ...tokens, obtained_at: Date.now() };
 }
 
+/** Reddit's revoke endpoint, for a removed account (netlify/lib/connectors/revoke.ts). */
+const redditRevoker: SignInRevoker = {
+  family: "reddit",
+  revoke: (t, client, signal) => {
+    const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+    const refresh = str(t.refresh_token);
+    const token = refresh ?? str(t.access_token);
+    if (!token || !client?.client_id) return null;
+    return fetch("https://www.reddit.com/api/v1/revoke_token", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${client.client_id}:${client.client_secret ?? ""}`).toString("base64")}`,
+        "User-Agent": REDDIT_USER_AGENT,
+      },
+      body: new URLSearchParams({ token, token_type_hint: refresh ? "refresh_token" : "access_token" }),
+      signal,
+    });
+  },
+};
+
 export const redditAdapter: DirectAdapter = {
   id: "reddit",
+  revoker: redditRevoker,
   /** Your activity: read every hour without a model (activity-recent.ts). */
   handles: (c) => c.provider === "reddit" && c.auth_type === "oauth",
   tools: () => REDDIT_TOOLS,

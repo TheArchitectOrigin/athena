@@ -37,6 +37,7 @@ import {
   type LifeTool,
   type Window,
 } from "../../netlify/lib/connectors/feeds-shared";
+import { googleRevoker } from "../_shared/google/revoke";
 
 export const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
 
@@ -214,6 +215,7 @@ const youtubeAccountProblem = serviceAccountProblem("youtube");
 
 export const youtubeAdapter: DirectAdapter = {
   id: "youtube",
+  revoker: googleRevoker,
   handles: (c) => c.provider === "youtube" && c.auth_type === "oauth",
   tools: youtubeTools,
   serverInfo: () => ({ website_url: "https://www.youtube.com" }),
