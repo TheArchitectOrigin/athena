@@ -1,9 +1,9 @@
-// Travelling today: legs, the strip's window, when it asks again, and the words (lib/travel-day.ts, lib/flight-text.ts, lib/airports.ts).
+// Travelling today: legs, the strip's window, when it asks again, and the words (lib/travel-day.ts, lib/flight-text.ts, lib/capabilities/airports.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zonedToInstant } from "./dates";
 import type { TrainStatus } from "./live-travel-text";
-import { airportFor, callsignFor, flightNumberIn, terminalIn } from "./airports";
+import { airportFor, callsignFor, flightNumberIn, terminalIn } from "./capabilities/airports";
 import { bookingFlight, flightBriefingLine, flightCandidate, flightChip, flightLiveLine, flightPush, flightStatusReport, type FlightStatus } from "./flight-text";
 import { legKind, legView, liveLegs, nextRefresh, REFRESH_MS, stripPhase, stripWindow, travelLegs, travelledLine, tubeLine, type TravelBooking } from "./travel-day";
 

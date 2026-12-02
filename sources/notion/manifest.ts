@@ -2,7 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
 import { NOTION_WRITE_TOOLS } from "./tools";
-import { isNotionUrl, notionPreview } from "../../lib/link-preview-sources";
+import { isNotionUrl, notionPreview } from "./preview";
 
 export default defineSource({
   id: "notion",

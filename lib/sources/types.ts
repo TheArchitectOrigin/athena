@@ -17,6 +17,7 @@
  *  - settings: what the owner sets on its page in Settings (a key, a voice). Athena draws the form; values are
  *    stored per source and secrets sealed (netlify/lib/source-settings.ts).
  *  - directions: for a maps app, the links that open a spot in it and give directions to it (lib/embeds.ts).
+ *  - airports: airports and airlines live flight times know (lib/capabilities/airports.ts). sources/general/ lists them.
  *
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
@@ -407,6 +408,14 @@ export interface SourceManifest extends ConnectorPreset {
   settings?: readonly SourceSetting[];
   /** A maps app's links to a spot, for "Open map" and "Directions". */
   directions?: DirectionsRule[];
+  /** Airports and airlines for live flight times (lib/capabilities/airports.ts). */
+  airports?: AirportsMeta;
+}
+
+/** Rows of "IATA ICAO lat lon|name|city|other names", one airport a line, and airlines' IATA → ICAO designators. */
+export interface AirportsMeta {
+  table: string;
+  airlines: Readonly<Record<string, string>>;
 }
 
 /**

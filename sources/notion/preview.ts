@@ -1,9 +1,8 @@
 /**
- * Reading what a connected account's tool sends back, for link previews
- * (lib/link-previews.ts PreviewSource). Pure: the server opens the account
- * and calls the tool (netlify/lib/rich-links/connector-previews.ts).
+ * Notion's link previews (the manifest's `linkPreview`, read by lib/link-previews.ts). Pure: the server opens the
+ * account and calls the tool (netlify/lib/rich-links/connector-previews.ts).
  *
- * Notion: its MCP server's `notion-fetch` takes a page's address and answers
+ * Its MCP server's `notion-fetch` takes a page's address and answers
  * with JSON ({ title, text, metadata }) or with the page as Markdown-like
  * text. Only the title and the opening lines are kept; nothing is run.
  */

@@ -9,7 +9,7 @@
  * or booking id. The driver fetches through the SSRF guard, caches and rests when asked to (netlify/lib/live-flights.ts).
  */
 import type { FlightState, FlightStatus, FlightsImplementation } from "../../lib/capabilities/flights";
-import { airportByIata, callsignFor, type Airport } from "../../lib/airports";
+import { airportByIata, callsignFor, type Airport } from "../../lib/capabilities/airports";
 import { zonedParts } from "../../lib/dates";
 import { bookedTerminal, bookingAirports, bookingFlight } from "../../lib/flight-text";
 
