@@ -11,7 +11,7 @@
  * Tokens, replies and request URLs are never logged.
  */
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
-import type { StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import { getText, lifeRetryWaits, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
 
 export const TRAKT_API = "https://api.trakt.tv";

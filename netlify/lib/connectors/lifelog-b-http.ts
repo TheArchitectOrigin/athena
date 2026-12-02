@@ -12,7 +12,7 @@
 import type { SourceId } from "../../../sources/index";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
 import { DEFAULT_TZ, isValidTimeZone, zonedParts, zonedToInstant } from "../../../lib/dates";
-import { ToolInputError, clean, type StoredTokens } from "./google-api";
+import { ToolInputError, clean, type StoredTokens } from "./tool-kit";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 import { publicFetch } from "./icons";
 import { bodyUpTo } from "../body-limit";

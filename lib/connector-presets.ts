@@ -40,7 +40,7 @@ export type OAuthTokenAuth = "client_secret_basic" | "client_secret_post";
  *  - audience: sent as `audience` on the authorisation and token requests, for
  *    providers that require one (Auth0, some Okta set-ups).
  *  - google_route: Gmail and Google Calendar only. Athena calls Google's
- *    ordinary REST APIs itself (netlify/lib/connectors/google-direct.ts)
+ *    ordinary REST APIs itself (sources/_shared/google/adapter.ts)
  *    unless this is "mcp", which goes through Google's MCP server instead
  *    (in Google's Workspace Developer Preview at the time of writing).
  *    Switching keeps the sign-in: Google scopes tokens by permission, not by

@@ -1,10 +1,10 @@
 // iCloud end to end against Postgres: the real /api routes, sealing, account checks, Ask, precheck and People writes.
 // Only iCloud's network replies are stubbed (fixtures/icloud-dav.ts); everything on Athena's side is real.
-// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/connectors/icloud.db.test.ts
+// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test sources/_shared/apple/adapter.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the connector tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as F from "./fixtures/icloud-dav";
+import * as F from "../../../netlify/lib/connectors/fixtures/icloud-dav";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -46,14 +46,14 @@ function stubIcloud(state: { password: string; methods: Set<string> }) {
 
 test("iCloud: connect with one password, check, Ask, precheck, People, and a revoked password", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const realFetch = globalThis.fetch;
-  const { handleConnectorRoutes } = await import("./routes");
+  const { handleConnectorRoutes } = await import("../../../netlify/lib/connectors/routes");
   const C = await import("../../../lib/connectors");
   const { qRaw, getPerson } = await import("../../../lib/db");
-  const { answerSources } = await import("./answer-sources");
-  const { openConnector, listAllowedTools } = await import("./mcp-client");
-  const { glance, precheck } = await import("./precheck");
-  const { AthenaWriter } = await import("./runner");
-  const { contactsDirectory } = await import("./icloud-people");
+  const { answerSources } = await import("../../../netlify/lib/connectors/answer-sources");
+  const { openConnector, listAllowedTools } = await import("../../../netlify/lib/connectors/mcp-client");
+  const { glance, precheck } = await import("../../../netlify/lib/connectors/precheck");
+  const { AthenaWriter } = await import("../../../netlify/lib/connectors/runner");
+  const { contactsDirectory } = await import("../../../netlify/lib/connectors/icloud-people");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);

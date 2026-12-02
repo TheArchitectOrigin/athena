@@ -17,7 +17,7 @@
  */
 import { LASTFM_HOSTS } from "../../lib/presets/api-b";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,

@@ -9,15 +9,15 @@
  *  - isNewEventIcs checks a file is exactly that before it's PUT, with
  *    If-None-Match: * so it can only make a new file, never replace one.
  *  - deleteCreatedIcloudEvent deletes one file with If-Match on the ETag it
- *    just read. icloud-direct.ts calls it only for an event in
+ *    just read. ./adapter.ts calls it only for an event in
  *    calendar_creates. iCloud sends the guests a cancellation.
  */
 import { randomUUID } from "node:crypto";
-import { ToolInputError } from "./google-api";
-import { IcloudError, type DavSession } from "./icloud-dav";
-import { parseIcal, parseLine } from "./icloud-ical";
-import { fold, logicalLines } from "./icloud-rsvp";
-import type { CreateArgs } from "./calendar-create";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { IcloudError, type DavSession } from "./dav";
+import { parseIcal, parseLine } from "./ical";
+import { fold, logicalLines } from "./rsvp";
+import type { CreateArgs } from "../../../netlify/lib/connectors/calendar-create";
 
 const PRODID = "-//Athena//Calendar//EN";
 

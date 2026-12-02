@@ -8,9 +8,9 @@
  * or personal account with the owner's own Entra app.
  *
  * The tools keep Gmail's and Google Calendar's names, arguments and JSON
- * fields (microsoft-mail.ts, microsoft-calendar.ts), so collections,
+ * fields (./mail.ts, ./calendar.ts), so collections,
  * precheck and Ask treat an Outlook account as they treat a Google one.
- * Read-only by construction: microsoft-graph.ts only sends GETs, plus an
+ * Read-only by construction: ./graph.ts only sends GETs, plus an
  * invite reply for a calendar allowed to answer invites, and a new draft for
  * a mail account allowed to save drafts (never a send).
  */
@@ -20,12 +20,12 @@ import { canDraft, canMove, canRsvp, RSVP_TOOL } from "../../../lib/connector-pr
 /** The calendar writes behind "Let Athena add and update events" (lib/capabilities/writes.ts). */
 const EVENT_WRITES = new Set(WRITE_CAPABILITIES["calendar.write"].tools);
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { ToolInputError } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { OUTLOOK_MAIL_TOOLS, outlookPreview, outlookRuleLabels } from "./microsoft-mail";
-import { mailGuard, skippedCount } from "./mail-guard";
-import { OUTLOOK_CALENDAR_TOOLS, chosenOutlookCalendars, outlookCalendarChoices } from "./microsoft-calendar";
-import { once } from "./calendar-choice";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "../../../netlify/lib/connectors/direct";
+import { OUTLOOK_MAIL_TOOLS, outlookPreview, outlookRuleLabels } from "./mail";
+import { mailGuard, skippedCount } from "../../../netlify/lib/connectors/mail-guard";
+import { OUTLOOK_CALENDAR_TOOLS, chosenOutlookCalendars, outlookCalendarChoices } from "./calendar";
+import { once } from "../../../netlify/lib/connectors/calendar-choice";
 import {
   GraphApiError,
   GraphSession,
@@ -37,7 +37,7 @@ import {
   SCHEDULE_URL,
   type GraphContext,
   type GraphTool,
-} from "./microsoft-graph";
+} from "./graph";
 import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
 
 export function microsoftTools(connector: Pick<Connector, "provider" | "scope">): GraphTool[] {
@@ -85,7 +85,7 @@ export async function openMicrosoft(connector: Connector, secrets: ConnectorSecr
     email: me.mail || me.userPrincipalName || "",
     // Calendar: only the calendars the owner switched on (the main one alone until they choose), read once per open.
     calendars: connector.provider === "outlook-calendar" ? once(() => chosenOutlookCalendars({ get: (u) => session.get(u) }, connector.calendars)) : undefined,
-    // Outlook mail: the owner's rules, checked by every mail tool (microsoft-mail.ts).
+    // Outlook mail: the owner's rules, checked by every mail tool (./mail.ts).
     mail: connector.provider === "outlook-mail" ? mailGuard(connector) : undefined,
     now,
   };

@@ -23,7 +23,7 @@
 import { WHOOP_API_URL, WHOOP_SCOPE } from "../../lib/presets/health";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { stagesOf } from "../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,

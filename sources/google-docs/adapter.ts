@@ -25,7 +25,7 @@ import {
   markdownToDocsRequests,
   type GoogleDocsRequest,
 } from "../../lib/documents-rules";
-import { GoogleSession, GoogleTokenError, authorizationUrl, exchangeCode } from "../../netlify/lib/connectors/google-api";
+import { GoogleSession, GoogleTokenError, authorizationUrl, exchangeCode } from "../_shared/google/rest";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 
 const REQUEST_TIMEOUT_MS = 30_000;

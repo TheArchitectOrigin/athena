@@ -16,7 +16,7 @@
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { PLEX_DIRECTORY_URL } from "../../lib/presets/media-travel";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { assertPublicHost, publicFetch } from "../../netlify/lib/connectors/icons";
 import {

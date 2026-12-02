@@ -1,18 +1,18 @@
-// Run: npx tsx --test netlify/lib/connectors/icloud.test.ts
+// Run: npx tsx --test sources/_shared/apple/adapter.test.ts
 // iCloud Calendar and Contacts over CalDAV and CardDAV, with fetch stubbed and iCloud-shaped replies (fixtures/icloud-dav.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
-import { directAccountProblem, directFailure, directFor } from "./direct";
-import { davRetryWaits, icloudHost, IcloudError } from "./icloud-dav";
-import { icloudCalendarChoices, openIcloud } from "./icloud-direct";
-import { expandRule, occurrences, type IcalTime } from "./icloud-ical";
-import { eventCount, sameUpcoming } from "./precheck";
-import { oneOccurrence } from "./icloud-calendar";
-import * as F from "./fixtures/icloud-dav";
-import { contactFill, contactsDirectory, matchContact } from "./icloud-people";
-import type { OpenConnector } from "./mcp-client";
+import { directAccountProblem, directFailure, directFor } from "../../../netlify/lib/connectors/direct";
+import { davRetryWaits, icloudHost, IcloudError } from "./dav";
+import { icloudCalendarChoices, openIcloud } from "./adapter";
+import { expandRule, occurrences, type IcalTime } from "./ical";
+import { eventCount, sameUpcoming } from "../../../netlify/lib/connectors/precheck";
+import { oneOccurrence } from "./calendar";
+import * as F from "../../../netlify/lib/connectors/fixtures/icloud-dav";
+import { contactFill, contactsDirectory, matchContact } from "../../../netlify/lib/connectors/icloud-people";
+import type { OpenConnector } from "../../../netlify/lib/connectors/mcp-client";
 
 type Req = { method: string; url: string; body: string; depth?: string; auth?: string };
 type Reply = { status?: number; body?: string; location?: string };
@@ -337,7 +337,7 @@ test("precheck: list_events replies count as events", () => {
 });
 
 test("Meetings tells the agent to fill in attendees from a contacts source", async () => {
-  const { RECIPE_PROMPTS } = await import("./recipes");
+  const { RECIPE_PROMPTS } = await import("../../../netlify/lib/connectors/recipes");
   assert.match(RECIPE_PROMPTS["calendar-meetings"], /search_contacts/);
   assert.match(RECIPE_PROMPTS["calendar-meetings"], /phone, birthday and company/);
 });

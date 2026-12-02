@@ -8,11 +8,11 @@
  * The write is one conditional PUT (If-Match on the ETag Athena just read),
  * so a change made meanwhile is never overwritten: a 412 re-reads the event
  * and tries once more. Nothing here creates, moves, edits or deletes an
- * event. icloud-direct.ts offers it only with "Let Athena answer invites" on.
+ * event. ./adapter.ts offers it only with "Let Athena answer invites" on.
  */
-import { ToolInputError } from "./google-api";
-import { IcloudError, type DavSession } from "./icloud-dav";
-import { parseIcal, parseLine, parseTime, recurrenceStamp, zoneAliases } from "./icloud-ical";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { IcloudError, type DavSession } from "./dav";
+import { parseIcal, parseLine, parseTime, recurrenceStamp, zoneAliases } from "./ical";
 
 export type Partstat = "ACCEPTED" | "TENTATIVE" | "DECLINED";
 export const PARTSTAT: Readonly<Record<string, Partstat>> = { going: "ACCEPTED", maybe: "TENTATIVE", declined: "DECLINED" };

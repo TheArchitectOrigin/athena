@@ -1,7 +1,7 @@
 /**
  * Fastmail's mail tools for ./adapter.ts, over JMAP (RFC 8620, 8621).
  * The same names, arguments and JSON fields as Athena's Gmail tools
- * (google-gmail.ts), so precheck.ts, the email digest recipe and Ask read a
+ * (sources/_shared/google/gmail.ts), so precheck.ts, the email digest recipe and Ask read a
  * Fastmail account exactly as they read Gmail:
  *
  *  - a "thread" is a JMAP Thread;
@@ -17,8 +17,8 @@
  * email in Drafts (isDraftCreate). ./adapter.ts refuses any other,
  * so nothing here can send, move, flag or delete.
  */
-import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "../../netlify/lib/connectors/google-api";
-import { stripQuoted } from "../../netlify/lib/connectors/google-gmail";
+import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "../../netlify/lib/connectors/tool-kit";
+import { stripQuoted } from "../_shared/google/gmail";
 import type { DirectToolInfo } from "../../netlify/lib/connectors/direct";
 import {
   FILTERED_NOTE,

@@ -1,7 +1,7 @@
 /**
  * The owner's rules for which emails Athena reads, per Gmail, Outlook or Fastmail
  * account (`connectors.mail_rules`, sealed: migration 0043). The adapters
- * (google-gmail.ts, microsoft-mail.ts) enforce them on every search and
+ * (sources/_shared/google/gmail.ts, sources/_shared/microsoft/mail.ts) enforce them on every search and
  * read, whoever asks: collections, Ask, Talk, MCP and the briefing all go
  * through the same tools. The model is never told what the rules say.
  *

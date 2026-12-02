@@ -1,5 +1,5 @@
 /**
- * Gmail's tools for google-direct.ts, over the Gmail API
+ * Gmail's tools for ./adapter.ts, over the Gmail API
  * (gmail.googleapis.com/gmail/v1). The same names and arguments as Google's
  * Gmail MCP server, and output shaped like its (camelCase JSON), so
  * precheck.ts, gmail-drafts.ts and Ask read it unchanged. Kept compact for
@@ -13,11 +13,12 @@
  *    oldest, so the JSON always fits in one tool result.
  *
  * Reads are GETs. create_draft is the only write, it only saves a draft, and
- * google-direct.ts offers it only for an account with drafts on.
+ * ./adapter.ts offers it only for an account with drafts on.
  */
 import { randomBytes } from "node:crypto";
 import { GOOGLE_API_URL } from "../../../lib/connector-presets";
-import { GoogleApiError, ToolInputError, apiUrl, arg, clean, clip, decodeEntities, htmlToText, mapLimit, tidyText, type DirectTool, type GoogleContext } from "./google-api";
+import { GoogleApiError, apiUrl, type DirectTool, type GoogleContext } from "./rest";
+import { ToolInputError, arg, clean, clip, decodeEntities, htmlToText, mapLimit, tidyText } from "../../../netlify/lib/connectors/tool-kit";
 import {
   FILTERED_NOTE,
   REFUSED_NOTE,
@@ -33,7 +34,7 @@ import {
   type MailRules,
   type RuleMessage,
 } from "../../../lib/mail-rules";
-import { activeRules } from "./mail-guard";
+import { activeRules } from "../../../netlify/lib/connectors/mail-guard";
 
 const GMAIL = `${GOOGLE_API_URL.gmail}/users/me`;
 const enc = encodeURIComponent;
@@ -593,7 +594,7 @@ const createDraft: DirectTool = {
   },
 };
 
-/** Gmail's tools; create_draft is offered only to an account with drafts on (google-direct.ts). */
+/** Gmail's tools; create_draft is offered only to an account with drafts on (./adapter.ts). */
 export const GMAIL_TOOLS: DirectTool[] = [searchThreads, getThread, getMessage, listLabels, createDraft];
 
 // ---------- The settings page: labels to pick, and a count-only preview ----------

@@ -1,7 +1,7 @@
 /**
- * Outlook mail's tools for microsoft-direct.ts, over Microsoft Graph
+ * Outlook mail's tools for ./adapter.ts, over Microsoft Graph
  * (/me/messages). The same names, arguments and JSON fields as Athena's
- * Gmail tools (google-gmail.ts), so precheck.ts, the email digest recipe and
+ * Gmail tools (sources/_shared/google/gmail.ts), so precheck.ts, the email digest recipe and
  * Ask read an Outlook account exactly as they read Gmail:
  *
  *  - a "thread" is an Outlook conversation (conversationId);
@@ -14,13 +14,13 @@
  *
  * Every request is a GET, except create_draft: for an account with drafts
  * on ("Let Athena save drafts", Mail.ReadWrite), it saves a new draft
- * (POST /me/messages) or a draft reply (createReply). microsoft-graph.ts
+ * (POST /me/messages) or a draft reply (createReply). ./graph.ts
  * refuses any other write (isDraftCreate), so nothing here can send.
  */
 import { createHash } from "node:crypto";
-import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "./google-api";
-import { stripQuoted } from "./google-gmail";
-import { GRAPH, GraphApiError, graphUrl, person, utcIso, type DraftCreateBody, type GraphContext, type GraphTool } from "./microsoft-graph";
+import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "../../../netlify/lib/connectors/tool-kit";
+import { stripQuoted } from "../google/gmail";
+import { GRAPH, GraphApiError, graphUrl, person, utcIso, type DraftCreateBody, type GraphContext, type GraphTool } from "./graph";
 import {
   FILTERED_NOTE,
   REFUSED_NOTE,
@@ -35,7 +35,7 @@ import {
   type MailRules,
   type RuleMessage,
 } from "../../../lib/mail-rules";
-import { activeRules } from "./mail-guard";
+import { activeRules } from "../../../netlify/lib/connectors/mail-guard";
 import { MailQueryError, parseMailQuery, type MailQuery } from "../../../lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
@@ -688,7 +688,7 @@ const createDraft: GraphTool = {
   },
 };
 
-/** Outlook's tools; create_draft is offered only to an account with drafts on (microsoft-direct.ts). */
+/** Outlook's tools; create_draft is offered only to an account with drafts on (./adapter.ts). */
 export const OUTLOOK_MAIL_TOOLS: GraphTool[] = [searchThreads, getThread, getMessage, listLabels, createDraft];
 
 // ---------- The settings page: folders to pick, and a count-only preview ----------

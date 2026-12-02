@@ -15,7 +15,7 @@
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { RAINDROP_API_URL } from "../../lib/presets/life-b";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,

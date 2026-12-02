@@ -9,7 +9,7 @@
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { getOwnerTimeZone } from "../../lib/db";
-import { arg, ToolInputError } from "../../netlify/lib/connectors/google-api";
+import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   compact,

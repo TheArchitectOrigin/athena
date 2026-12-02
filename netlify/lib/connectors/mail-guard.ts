@@ -2,12 +2,12 @@
  * The owner's mail rules (lib/mail-rules.ts): the mail capability's driver.
  * guardMail checks every mail source's replies against them, whatever the
  * route (mcp-client.ts callTool). An opened account carries them too
- * (MailGuard), so Athena's own adapters (google-gmail.ts, microsoft-mail.ts,
+ * (MailGuard), so Athena's own adapters (sources/_shared/google/gmail.ts, sources/_shared/microsoft/mail.ts,
  * sources/fastmail/mail.ts) can put them in the search and count what they keep out.
  */
 import type { Connector } from "../../../lib/connectors";
 import { FILTERED_NOTE, REFUSED_NOTE, hasRules, keepsMessage, reachesOwner, threadKept, type MailLabel, type MailPreview, type MailRules, type RuleMessage } from "../../../lib/mail-rules";
-import { ToolInputError } from "./google-api";
+import { ToolInputError } from "./tool-kit";
 
 export interface MailGuard {
   /** Null when the account has no rules. */

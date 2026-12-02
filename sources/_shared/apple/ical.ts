@@ -1,5 +1,5 @@
 /**
- * iCalendar (RFC 5545) for icloud-calendar.ts: unfolding, properties and
+ * iCalendar (RFC 5545) for ./calendar.ts: unfolding, properties and
  * their parameters, VEVENTs, times in their zones, and recurring events
  * expanded into occurrences.
  *
@@ -69,7 +69,7 @@ export function parseLine(line: string): IcalProp | null {
     } else cur += ch;
   }
   parts.push(cur);
-  // vCard groups ("item1.EMAIL") are dropped here; icloud-contacts.ts reads them from the raw name.
+  // vCard groups ("item1.EMAIL") are dropped here; ./contacts.ts reads them from the raw name.
   const name = parts[0].trim().toUpperCase();
   const params: Record<string, string> = {};
   for (const p of parts.slice(1)) {

@@ -1,18 +1,18 @@
-// Run: npx tsx --test netlify/lib/connectors/microsoft.test.ts
+// Run: npx tsx --test sources/_shared/microsoft/adapter.test.ts
 // Outlook over Microsoft Graph, with fetch stubbed and recorded Graph replies (fixtures/microsoft-graph.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { CONNECTOR_PRESETS, googleDirect, presetFor } from "../../../lib/connector-presets";
-import * as F from "./fixtures/microsoft-graph";
-import { directFor, directFailure } from "./direct";
-import { googleAdapter } from "./google-direct";
-import { authorizationUrl as googleAuthorizationUrl } from "./google-api";
-import { microsoftAdapter, microsoftAccountProblem, microsoftFailure, openMicrosoft } from "./microsoft-direct";
-import { graphRetryWaits, MicrosoftTokenError, tokenStore } from "./microsoft-graph";
-import { parseGmailQuery } from "./microsoft-mail";
-import { glance, parseGmailThreads } from "./precheck";
-import type { OpenConnector } from "./mcp-client";
+import * as F from "../../../netlify/lib/connectors/fixtures/microsoft-graph";
+import { directFor, directFailure } from "../../../netlify/lib/connectors/direct";
+import { googleAdapter } from "../google/adapter";
+import { authorizationUrl as googleAuthorizationUrl } from "../google/rest";
+import { microsoftAdapter, microsoftAccountProblem, microsoftFailure, openMicrosoft } from "./adapter";
+import { graphRetryWaits, MicrosoftTokenError, tokenStore } from "./graph";
+import { parseGmailQuery } from "./mail";
+import { glance, parseGmailThreads } from "../../../netlify/lib/connectors/precheck";
+import type { OpenConnector } from "../../../netlify/lib/connectors/mcp-client";
 
 // ---------- a fetch stub that answers from the fixtures ----------
 
@@ -393,7 +393,7 @@ test("failures map to what the owner should do", async () => {
 });
 
 test("Google's failures still map through the registry as before", async () => {
-  const { GoogleTokenError } = await import("./google-api");
+  const { GoogleTokenError } = await import("../google/rest");
   assert.deepEqual(directFailure(new GoogleTokenError("invalid_grant", "x")), { status: "needs_auth", detail: "Sign in again" });
   assert.equal(microsoftFailure(new GoogleTokenError("invalid_grant", "x")), null);
 });
@@ -433,7 +433,7 @@ test("precheck: no allowed search tool means it can't tell, so the run goes ahea
 });
 
 test("replies captured live from Microsoft parse as expected, with Entra's trace ids kept out of messages", async () => {
-  const { parseGraphError } = await import("./microsoft-graph");
+  const { parseGraphError } = await import("./graph");
   const e401 = parseGraphError(401, F.LIVE_GRAPH_401, "outlook-mail");
   assert.equal(e401.code, "InvalidAuthenticationToken");
   assert.deepEqual(microsoftFailure(e401), { status: "needs_auth", detail: "Sign in again" });

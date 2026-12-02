@@ -20,7 +20,7 @@
  * reminders (notDeclined in lib/db.ts).
  *
  * iCloud Calendar answers the same way: its respond_to_event changes only
- * your own PARTSTAT, with a conditional PUT (icloud-rsvp.ts).
+ * your own PARTSTAT, with a conditional PUT (sources/_shared/apple/rsvp.ts).
  */
 
 import { AthenaInputError, getEvent, q, RSVPS, type AthenaEvent, type Rsvp } from "./db";
@@ -30,7 +30,7 @@ import { listConnectors } from "./connectors";
 export type Answer = Exclude<Rsvp, "none">;
 export const ANSWERS: readonly Answer[] = ["going", "maybe", "declined"];
 
-/** What a calendar tool says the owner replied (google-calendar.ts and microsoft-calendar.ts `myResponse`). */
+/** What a calendar tool says the owner replied (sources/_shared/google/calendar.ts and sources/_shared/microsoft/calendar.ts `myResponse`). */
 export function fromCalendar(myResponse: unknown): Rsvp {
   switch (typeof myResponse === "string" ? myResponse.toLowerCase() : "") {
     case "accepted":

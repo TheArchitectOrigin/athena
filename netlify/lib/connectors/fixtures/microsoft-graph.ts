@@ -1,6 +1,6 @@
 /**
  * Microsoft Graph v1.0 responses, recorded from a test mailbox and trimmed
- * (ids shortened, addresses replaced). Used by microsoft.test.ts.
+ * (ids shortened, addresses replaced). Used by sources/_shared/microsoft/adapter.test.ts.
  */
 
 export const ME = { "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(mail,userPrincipalName)/$entity", mail: "jordan@contoso.example", userPrincipalName: "jordan@contoso.example" };

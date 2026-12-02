@@ -4,7 +4,7 @@
  * YouTube MCP server (its published MCP servers cover Workspace, Maps and
  * others, not YouTube), so Athena calls the Data API itself.
  *
- * Sign-in, tokens and requests are google-api.ts's (the owner's own Google
+ * Sign-in, tokens and requests are sources/_shared/google/rest.ts's (the owner's own Google
  * OAuth client, the same one as Gmail's if they have it), with the
  * youtube.readonly scope. GoogleSession only sends GETs.
  *
@@ -17,7 +17,8 @@ import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import type { GoogleProvider } from "../../lib/connector-presets";
 export { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
 import { getOwnerTimeZone } from "../../lib/db";
-import { apiUrl, arg, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession, ToolInputError } from "../../netlify/lib/connectors/google-api";
+import { apiUrl, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession } from "../_shared/google/rest";
+import { arg, ToolInputError } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   beforeWindow,
@@ -39,7 +40,7 @@ import {
 
 export const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
 
-/** Google's refusal, in YouTube's words. Token problems (GoogleTokenError) stay Google's: google-direct.ts reports them. */
+/** Google's refusal, in YouTube's words. Token problems (GoogleTokenError) stay Google's: sources/_shared/google/adapter.ts reports them. */
 export function youtubeError(error: unknown): unknown {
   if (!(error instanceof GoogleApiError)) return error;
   const r = error.reasons;
@@ -187,7 +188,7 @@ export function youtubeTools() {
 
 /** GETs to the Data API as this account, with YouTube's own words for a refusal. Also the history load's (./backfill.ts). */
 export function youtubeGet(connector: Pick<Connector, "id">, secrets: ConnectorSecrets) {
-  // google-api.ts names the API in its own messages by provider; YouTube's are rewritten by youtubeError.
+  // sources/_shared/google/rest.ts names the API in its own messages by provider; YouTube's are rewritten by youtubeError.
   const session = new GoogleSession({ id: connector.id, provider: "youtube" as GoogleProvider }, secrets);
   return async <T>(path: string, params: Record<string, string | number | undefined>): Promise<T> => {
     try {

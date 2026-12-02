@@ -32,7 +32,7 @@
 import { HOME_CONNECT_API_URL, HOME_CONNECT_AUTHORIZE_URL, HOME_CONNECT_SCOPE, HOME_CONNECT_TOKEN_URL } from "../../../lib/presets/home";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { applianceName, enumTail, programName, stateLine, typeWord, type ApplianceSnapshot } from "../../../lib/home-appliances";
-import type { StoredTokens } from "./google-api";
+import type { StoredTokens } from "./tool-kit";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { LifeApiError, OAuthSession, account, lifeAccountProblem, lifeFailure, readOnly, withItems, type LifeTool, type TokenEndpoint } from "./lifelog-b-http";
 

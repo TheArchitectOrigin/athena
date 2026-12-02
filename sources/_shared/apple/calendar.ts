@@ -1,28 +1,28 @@
 /**
- * iCloud Calendar's tools for icloud-direct.ts, over CalDAV. The same names,
- * arguments and compact JSON as google-calendar.ts, so Meetings, precheck
+ * iCloud Calendar's tools for ./adapter.ts, over CalDAV. The same names,
+ * arguments and compact JSON as sources/_shared/google/calendar.ts, so Meetings, precheck
  * and Ask read an iCloud calendar as they read a Google one:
  *
  *  - one time-range REPORT per calendar, asking iCloud to expand recurring
  *    events; anything it leaves as a series is expanded here
- *    (icloud-ical.ts), so each occurrence is its own event with its own id;
+ *    (./ical.ts), so each occurrence is its own event with its own id;
  *  - times in the owner's zone, with the offset; all-day events as dates
  *    with `allDay: true`, the end date the day after they finish;
  *  - long listings in pages (Athena's own page tokens), never cut off mid-way.
  *
  * An event's id is its file on iCloud plus, for an occurrence, when it
  * originally started, so get_event can read it back with one GET.
- * Every request is a PROPFIND, REPORT or GET (icloud-dav.ts).
+ * Every request is a PROPFIND, REPORT or GET (./dav.ts).
  */
 import { isValidTimeZone } from "../../../lib/dates";
-import { ToolInputError, arg, clean, clip, mapLimit } from "./google-api";
-import { toInstant } from "./google-calendar";
+import { ToolInputError, arg, clean, clip, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import { toInstant } from "../google/calendar";
 import { CREATE_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "./calendar-create";
-import { createIcloudEvent, deleteCreatedIcloudEvent } from "./icloud-create";
-import { moveIcloudEvent } from "./icloud-move";
-import { answerIcloudInvite, PARTSTAT } from "./icloud-rsvp";
-import { DavSession, IcloudError, find, findAll, lastSegment, type DavResponse } from "./icloud-dav";
+import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "../../../netlify/lib/connectors/calendar-create";
+import { createIcloudEvent, deleteCreatedIcloudEvent } from "./create";
+import { moveIcloudEvent } from "./move";
+import { answerIcloudInvite, PARTSTAT } from "./rsvp";
+import { DavSession, IcloudError, find, findAll, lastSegment, type DavResponse } from "./dav";
 import {
   instantOf,
   isoInZone,
@@ -39,7 +39,7 @@ import {
   type IcalComponent,
   type IcalProp,
   type Occurrence,
-} from "./icloud-ical";
+} from "./ical";
 
 /** What one listing returns at most (characters of JSON), so it never needs truncating. */
 const LIST_BUDGET = 18_000;
@@ -74,9 +74,9 @@ export interface IcloudCalendarContext {
   now(): Date;
   /** The owner's calendars, read once per open. */
   calendars(): Promise<IcloudCalendar[]>;
-  /** "Let Athena answer invites" is on: respond_to_event may change your own PARTSTAT (icloud-rsvp.ts). */
+  /** "Let Athena answer invites" is on: respond_to_event may change your own PARTSTAT (./rsvp.ts). */
   answering?: boolean;
-  /** "Let Athena add and update events" is on: move_event may change one event's start and end (icloud-move.ts). */
+  /** "Let Athena add and update events" is on: move_event may change one event's start and end (./move.ts). */
   moving?: boolean;
   /** Undo of create_event: is this event one Athena added (calendar_creates)? Unset: nothing may be deleted. */
   createdByAthena?(calendarId: string, eventId: string): Promise<boolean>;
@@ -229,7 +229,7 @@ function updatedOf(e: IcalComponent): string | undefined {
   return t ? new Date(instantOf(t)).toISOString() : undefined;
 }
 
-/** One occurrence: its essentials in a list, everything useful with `detail`. Field for field as google-calendar.ts's eventOut. */
+/** One occurrence: its essentials in a list, everything useful with `detail`. Field for field as sources/_shared/google/calendar.ts's eventOut. */
 export function eventOut(o: Found, ctx: Pick<IcloudCalendarContext, "emails" | "timeZone">, detail: boolean, withCalendar = false) {
   const e = o.event;
   const mine = new Set(ctx.emails);
@@ -486,7 +486,7 @@ export function oneOccurrence(text: string, ownerZone: string, recurrenceId?: st
 
 /**
  * Your reply to one invite: only your own ATTENDEE line's PARTSTAT changes,
- * with a conditional PUT (icloud-rsvp.ts). Offered only with "Let Athena
+ * with a conditional PUT (./rsvp.ts). Offered only with "Let Athena
  * answer invites" on; iCloud tells the organiser.
  */
 const respondToEvent: IcloudTool = {
@@ -519,7 +519,7 @@ const respondToEvent: IcloudTool = {
 /**
  * A new start and end for one event the owner organises: only DTSTART and
  * DTEND change (and SEQUENCE, for guests), with a conditional PUT
- * (icloud-move.ts). Offered only with "Let Athena add and update events" on.
+ * (./move.ts). Offered only with "Let Athena add and update events" on.
  */
 const moveEvent: IcloudTool = {
   name: MOVE_TOOL,
@@ -556,7 +556,7 @@ const eventIdOf = (calendarId: string, file: string) => Buffer.from(`${calendarI
 
 /**
  * Add one event: a new file in the chosen calendar, PUT with If-None-Match: *
- * (icloud-create.ts), holding only the fields isNewEventIcs allows. iCloud
+ * (./create.ts), holding only the fields isNewEventIcs allows. iCloud
  * sends the invites. Offered only with "Let Athena add and update events" on.
  */
 const createEvent: IcloudTool = {

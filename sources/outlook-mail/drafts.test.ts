@@ -1,14 +1,14 @@
-// Run: npx tsx --test netlify/lib/connectors/outlook-drafts.test.ts
+// Run: npx tsx --test sources/outlook-mail/drafts.test.ts
 // Outlook drafts: the only mail write Athena makes to Microsoft Graph, its exact shape, and everything it refuses.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canDraft, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../../lib/connector-presets";
-import * as F from "./fixtures/microsoft-graph";
-import { microsoftTools, openMicrosoft } from "./microsoft-direct";
-import { GRAPH, GraphSession, graphRetryWaits, isDraftCreate } from "./microsoft-graph";
-import { outlookDraftRequest } from "./microsoft-mail";
-import { callTool, type OpenConnector } from "./mcp-client";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { canDraft, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../lib/connector-presets";
+import * as F from "../../netlify/lib/connectors/fixtures/microsoft-graph";
+import { microsoftTools, openMicrosoft } from "../_shared/microsoft/adapter";
+import { GRAPH, GraphSession, graphRetryWaits, isDraftCreate } from "../_shared/microsoft/graph";
+import { outlookDraftRequest } from "../_shared/microsoft/mail";
+import { callTool, type OpenConnector } from "../../netlify/lib/connectors/mcp-client";
 
 type Reply = { status?: number; body: unknown };
 type Route = (url: URL, init: RequestInit) => Reply | undefined;

@@ -9,24 +9,24 @@
  * token, the Apple ID as `username`, sealed together).
  *
  * Calendar keeps Google Calendar's tool names, arguments and JSON fields
- * (icloud-calendar.ts), so Meetings, precheck and Ask treat it as they treat
- * a Google calendar. Contacts (icloud-contacts.ts) offers search_contacts,
- * get_contact and list_contacts. Read-only by construction: icloud-dav.ts
+ * (./calendar.ts), so Meetings, precheck and Ask treat it as they treat
+ * a Google calendar. Contacts (./contacts.ts) offers search_contacts,
+ * get_contact and list_contacts. Read-only by construction: ./dav.ts
  * only sends GET, PROPFIND and REPORT, to iCloud's own hosts, plus one
  * conditional PUT of your own PARTSTAT when "Let Athena answer invites" is
- * on (respond_to_event, icloud-rsvp.ts).
+ * on (respond_to_event, ./rsvp.ts).
  */
 import { isAppleProvider, appleDirect, skippedCalendars, type AppleProvider } from "../../../lib/presets/apple";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { canMove, canRsvp } from "../../../lib/connector-presets";
 import { ledger } from "../../../lib/calendar-creates";
 
-import { ToolInputError, mapLimit } from "./google-api";
-import type { DirectAccount, DirectAdapter, DirectToolInfo } from "./direct";
-import { ownerZone } from "./lifelog-b-http";
-import { DavSession, IcloudError, NEW_PASSWORD, discover } from "./icloud-dav";
-import { ICLOUD_CALENDAR_TOOLS, eventsIn, readCalendars, type IcloudCalendar, type IcloudCalendarContext } from "./icloud-calendar";
-import { ICLOUD_CONTACTS_TOOLS, readBooks, readPeople, type Contact, type IcloudContactsContext } from "./icloud-contacts";
+import { ToolInputError, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter, DirectToolInfo } from "../../../netlify/lib/connectors/direct";
+import { ownerZone } from "../../../netlify/lib/connectors/lifelog-b-http";
+import { DavSession, IcloudError, NEW_PASSWORD, discover } from "./dav";
+import { ICLOUD_CALENDAR_TOOLS, eventsIn, readCalendars, type IcloudCalendar, type IcloudCalendarContext } from "./calendar";
+import { ICLOUD_CONTACTS_TOOLS, readBooks, readPeople, type Contact, type IcloudContactsContext } from "./contacts";
 
 const WEBSITE: Record<AppleProvider, string> = { "icloud-calendar": "https://www.icloud.com/calendar/", "icloud-contacts": "https://www.icloud.com/contacts/" };
 

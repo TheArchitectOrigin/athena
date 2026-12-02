@@ -5,15 +5,15 @@
  * adapter takes the account, sign-in, opening, listing tools, calling them
  * and reporting failures all go through that adapter, and MCP isn't used.
  *
- * Registered: Google (Gmail, Google Calendar: google-direct.ts) and Microsoft
- * (Outlook mail and calendar: microsoft-direct.ts), and for the Life log
+ * Registered: Google (Gmail, Google Calendar: sources/_shared/google/adapter.ts) and Microsoft
+ * (Outlook mail and calendar: sources/_shared/microsoft/adapter.ts), and for the Life log
  * Trakt, YouTube, Letterboxd and Goodreads. A new API-only service
  * adds one adapter here, implementing DirectAdapter below.
  */
 import type { HistoryBackfill } from "./backfill";
 import type { RecentSync } from "./media-sync";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { StoredTokens } from "./google-api";
+import type { StoredTokens } from "./tool-kit";
 import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
 import { SOURCE_SERVERS } from "../../../sources/server";

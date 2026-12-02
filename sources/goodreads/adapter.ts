@@ -19,7 +19,7 @@
  */
 import { AthenaInputError, getOwnerTimeZone } from "../../lib/db";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
-import { arg, decodeEntities, htmlToText, tidyText } from "../../netlify/lib/connectors/google-api";
+import { arg, decodeEntities, htmlToText, tidyText } from "../../netlify/lib/connectors/tool-kit";
 import { bookKey } from "../../lib/goodreads-csv";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {

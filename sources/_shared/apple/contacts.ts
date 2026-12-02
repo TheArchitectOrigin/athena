@@ -1,5 +1,5 @@
 /**
- * iCloud Contacts' tools for icloud-direct.ts, over CardDAV:
+ * iCloud Contacts' tools for ./adapter.ts, over CardDAV:
  * search_contacts, list_contacts (paged) and get_contact, each giving a
  * person's name, organisation, title, emails, phones, birthday and
  * addresses as compact JSON. Read-only.
@@ -9,9 +9,9 @@
  * them in batches (addressbook-multiget REPORTs) and searches and sorts
  * them itself. Photos are never kept, and contact groups are left out.
  */
-import { ToolInputError, arg, clean, clip, mapLimit } from "./google-api";
-import { DavSession, IcloudError, find, lastSegment, xmlText } from "./icloud-dav";
-import { parseLine, unescapeText, type IcalProp } from "./icloud-ical";
+import { ToolInputError, arg, clean, clip, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import { DavSession, IcloudError, find, lastSegment, xmlText } from "./dav";
+import { parseLine, unescapeText, type IcalProp } from "./ical";
 
 const LIST_BUDGET = 18_000;
 const BATCH = 200;

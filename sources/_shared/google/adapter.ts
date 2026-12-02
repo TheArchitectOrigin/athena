@@ -14,23 +14,24 @@
  * in lib/connector-presets.ts). Everything else (collections, recipes,
  * allowlists, drafts, Ask) calls the same tools as before:
  *  - Gmail: search_threads, get_thread, get_message, list_labels, and
- *    create_draft only for an account with drafts on (google-gmail.ts);
+ *    create_draft only for an account with drafts on (./gmail.ts);
  *  - Calendar: list_calendars, list_events, search_events, get_event, and
  *    respond_to_event only for an account allowed to answer invites
- *    (google-calendar.ts).
+ *    (./calendar.ts).
  *
- * Read-only by construction (google-api.ts): GETs, plus the one POST that
+ * Read-only by construction (./rest.ts): GETs, plus the one POST that
  * saves a draft. mcp-client's callTool refuses send, reply and forward
  * tools before anything reaches here.
  */
 import { canMove, canRsvp, GOOGLE_API_URL, googleDirect, RSVP_TOOL, type GoogleProvider } from "../../../lib/connector-presets";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { GoogleApiError, GoogleSession, GoogleTokenError, ToolInputError, DRAFTS_URL, FREEBUSY_URL, apiUrl, authorizationUrl, exchangeCode, type CreateInsert, type DirectTool, type GoogleContext, type MovePatch, type RsvpPatch } from "./google-api";
-import type { DirectAdapter } from "./direct";
-import { GMAIL_TOOLS, gmailPreview, gmailRuleLabels } from "./google-gmail";
-import { mailGuard, skippedCount, type MailAccount } from "./mail-guard";
-import { CALENDAR_TOOLS, chosenGoogleCalendars, googleCalendarChoices } from "./google-calendar";
-import { once, type CalendarChoice } from "./calendar-choice";
+import { GoogleApiError, GoogleSession, GoogleTokenError, DRAFTS_URL, FREEBUSY_URL, apiUrl, authorizationUrl, exchangeCode, type CreateInsert, type DirectTool, type GoogleContext, type MovePatch, type RsvpPatch } from "./rest";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import type { DirectAdapter } from "../../../netlify/lib/connectors/direct";
+import { GMAIL_TOOLS, gmailPreview, gmailRuleLabels } from "./gmail";
+import { mailGuard, skippedCount, type MailAccount } from "../../../netlify/lib/connectors/mail-guard";
+import { CALENDAR_TOOLS, chosenGoogleCalendars, googleCalendarChoices } from "./calendar";
+import { once, type CalendarChoice } from "../../../netlify/lib/connectors/calendar-choice";
 import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
 
 export interface GoogleDirect {
@@ -106,7 +107,7 @@ export async function openGoogle(connector: Connector, secrets: ConnectorSecrets
     timeZone,
     // Calendar: only the calendars the owner switched on (the primary alone until they choose), read once per open.
     calendars: provider === "google-calendar" ? once(() => chosenGoogleCalendars({ get }, connector.calendars)) : undefined,
-    // Gmail: the owner's rules, checked by every mail tool (google-gmail.ts).
+    // Gmail: the owner's rules, checked by every mail tool (./gmail.ts).
     mail: provider === "gmail" ? mailGuard(connector) : undefined,
     now: () => new Date(),
   };

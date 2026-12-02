@@ -6,7 +6,7 @@ import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { presetFor } from "../../lib/connector-presets";
 import * as F from "../../netlify/lib/connectors/fixtures/feeds-recorded";
 import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { retryWaits } from "../../netlify/lib/connectors/google-api";
+import { retryWaits } from "../_shared/google/rest";
 import { lifeRetryWaits } from "../../netlify/lib/connectors/feeds-shared";
 import { openYouTube, youtubeAdapter, YOUTUBE_READ_SCOPE } from "./adapter";
 import { glance } from "../../netlify/lib/connectors/precheck";

@@ -1,8 +1,8 @@
 // Outlook mail against the mail contract kit, on a stand-in for Microsoft Graph serving the kit's made-up mailbox.
 import { mailContract, MAILBOX, type KitMessage } from "../../lib/capabilities/mail.test-kit";
-import { OUTLOOK_MAIL_TOOLS } from "../../netlify/lib/connectors/microsoft-mail";
-import { ToolInputError } from "../../netlify/lib/connectors/google-api";
-import type { GraphContext } from "../../netlify/lib/connectors/microsoft-graph";
+import { OUTLOOK_MAIL_TOOLS } from "../_shared/microsoft/mail";
+import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
+import type { GraphContext } from "../_shared/microsoft/graph";
 import { guardMail, mailGuard } from "../../netlify/lib/connectors/mail-guard";
 
 const WELL_KNOWN: Record<string, string> = { inbox: "inbox-id", sentitems: "sent-id", drafts: "drafts-id", deleteditems: "trash-id", junkemail: "junk-id", archive: "archive-id" };

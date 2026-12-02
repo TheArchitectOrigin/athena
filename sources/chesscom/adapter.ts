@@ -14,7 +14,7 @@
  */
 import type { Connector } from "../../lib/connectors";
 import { CHESSCOM_HOSTS } from "../../lib/presets/media-travel";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { chessSummary, chessTool, chessUsername, clockText, type ChessGame, type ChessResult } from "../lichess/adapter";
 import {

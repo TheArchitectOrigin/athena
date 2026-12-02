@@ -41,7 +41,7 @@ import { AthenaInputError } from "../../../lib/db";
 import { homeDays, type Reading } from "../../../lib/money";
 import { isTwoRate, productOf, ratesOf, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../../lib/tariff";
 import { MeterAddressError, OCTOPUS_API_URL, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "../../../lib/presets/octopus-meters";
-import { ToolInputError } from "./google-api";
+import { ToolInputError } from "./tool-kit";
 import type { AddressChoice, DirectAccount, DirectAdapter } from "./direct";
 import type { HistoryBackfill } from "./backfill";
 import { saveHomeDays, type HomeDayFigures } from "../../../lib/money";

@@ -1,6 +1,6 @@
-// Gmail: Google's adapter (netlify/lib/connectors/google-direct.ts), shared with Google Calendar, and the mail contracts.
+// Gmail: Google's adapter (sources/_shared/google/adapter.ts), shared with Google Calendar, and the mail contracts.
 import { defineServer } from "../../netlify/lib/sources";
-import { googleAdapter } from "../../netlify/lib/connectors/google-direct";
+import { googleAdapter } from "../_shared/google/adapter";
 import { withGmailRules } from "../../lib/mail-rules";
 import { sharedMailPort } from "../../lib/capabilities/mail.server";
 import manifest from "./manifest";

@@ -7,10 +7,10 @@ import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { canRsvp, presetFor, RSVP_TOOL } from "../../../lib/connector-presets";
 import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
 import { fromCalendar } from "../../../lib/rsvp";
-import { directTools, openGoogle } from "./google-direct";
-import { GoogleSession, isRsvpPatch, retryWaits } from "./google-api";
-import { microsoftTools, openMicrosoft } from "./microsoft-direct";
-import { GraphSession, graphRetryWaits, isRsvpPost } from "./microsoft-graph";
+import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
+import { GoogleSession, isRsvpPatch, retryWaits } from "../../../sources/_shared/google/rest";
+import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
+import { GraphSession, graphRetryWaits, isRsvpPost } from "../../../sources/_shared/microsoft/graph";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 type Call = { method: string; url: URL; body: unknown };

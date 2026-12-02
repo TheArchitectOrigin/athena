@@ -19,7 +19,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { AthenaInputError } from "../../lib/db";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { isInternalAddress } from "../../netlify/lib/connectors/icons";
 import {

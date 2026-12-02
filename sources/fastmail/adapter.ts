@@ -18,7 +18,7 @@
 import { FASTMAIL_SESSION_URL, fastmailDirect } from "../../lib/presets/fastmail";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { canDraft } from "../../lib/connector-presets";
-import { ToolInputError } from "../../netlify/lib/connectors/google-api";
+import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { LifeApiError, lifeAccountProblem, lifeFailure, lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
 import { FASTMAIL_MAIL_TOOLS, NO_DRAFTS, READ_METHODS, isDraftCreate, fastmailPreview, fastmailRuleLabels, mailboxes, type FastmailContext, type JmapCall, type JmapReply } from "./mail";

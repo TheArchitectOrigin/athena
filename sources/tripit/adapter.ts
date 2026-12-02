@@ -18,7 +18,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { isValidTimeZone } from "../../lib/dates";
 import { TRIPIT_API_URL } from "../../lib/presets/media-travel";
-import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { LifeApiError, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 

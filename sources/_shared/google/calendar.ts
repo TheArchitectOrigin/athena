@@ -1,5 +1,5 @@
 /**
- * Google Calendar's tools for google-direct.ts, over the Calendar API
+ * Google Calendar's tools for ./adapter.ts, over the Calendar API
  * (www.googleapis.com/calendar/v3). The same names and arguments as Google's
  * Calendar MCP server; output is compact JSON for Claude:
  *
@@ -21,10 +21,11 @@
  * offered only with "Let Athena add and update events" on (canMove).
  */
 import { CREATE_TOOL, FREE_BUSY_TOOL, GOOGLE_API_URL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "./calendar-create";
+import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "../../../netlify/lib/connectors/calendar-create";
 import { isValidTimeZone, zonedToInstant } from "../../../lib/dates";
-import { FOCUS_TIME_PROPERTIES, GoogleApiError, ToolInputError, apiUrl, arg, clean, clip, htmlToText, mapLimit, type DirectTool, type GoogleContext } from "./google-api";
-import { MAIN_ONLY, isChosen, pickChosen, type CalendarChoice, type ChosenCalendar } from "./calendar-choice";
+import { FOCUS_TIME_PROPERTIES, GoogleApiError, apiUrl, type DirectTool, type GoogleContext } from "./rest";
+import { ToolInputError, arg, clean, clip, htmlToText, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import { MAIN_ONLY, isChosen, pickChosen, type CalendarChoice, type ChosenCalendar } from "../../../netlify/lib/connectors/calendar-choice";
 
 const CAL = GOOGLE_API_URL["google-calendar"];
 const enc = encodeURIComponent;

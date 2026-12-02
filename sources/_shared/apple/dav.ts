@@ -1,7 +1,7 @@
 /**
  * The one way Athena talks to a CalDAV or CardDAV server: WebDAV over HTTPS
  * with the owner's sign-in name and an app password (HTTP Basic), for
- * icloud-calendar.ts and icloud-contacts.ts. The server is a DavServer: its
+ * ./calendar.ts and ./contacts.ts. The server is a DavServer: its
  * name for messages, where discovery starts and which hosts may be sent the
  * password. iCloud's are ICLOUD below; davServer() makes one for any other
  * CalDAV address (Fastmail's or a Nextcloud's calendars), allowing only that
@@ -9,9 +9,9 @@
  *
  *  - Read-only by construction: `DavMethod` is GET, PROPFIND or REPORT. The
  *    writes are three, each on one event's file: `putIfMatch`, a conditional
- *    PUT to answer an invite (icloud-rsvp.ts) or move an event
- *    (icloud-move.ts); `putIfNoneMatch`, a PUT that can only make a new file,
- *    of a new event checked by isNewEventIcs (icloud-create.ts); and
+ *    PUT to answer an invite (./rsvp.ts) or move an event
+ *    (./move.ts); `putIfNoneMatch`, a PUT that can only make a new file,
+ *    of a new event checked by isNewEventIcs (./create.ts); and
  *    `deleteIfMatch`, the Undo of that, sent only for an event Athena added
  *    (calendar_creates). There's no POST, PROPPATCH or MOVE.
  *  - Only the server's own hosts. For iCloud: caldav.icloud.com and
@@ -25,7 +25,7 @@
  *    (current-user-principal), then its calendar or address book home.
  */
 import type { ConnectorSecrets } from "../../../lib/connectors";
-import { isNewEventIcs } from "./icloud-create";
+import { isNewEventIcs } from "./create";
 
 export type DavMethod = "GET" | "PROPFIND" | "REPORT";
 export type DavService = "caldav" | "carddav";
@@ -160,7 +160,7 @@ export class DavSession {
 
   /**
    * The one write: an event's file put back with only your answer changed
-   * (icloud-rsvp.ts), or only its start and end (icloud-move.ts). Only over
+   * (./rsvp.ts), or only its start and end (./move.ts). Only over
    * the version Athena read (If-Match), so a change made meanwhile is a 412,
    * never overwritten. Calendar events only.
    */

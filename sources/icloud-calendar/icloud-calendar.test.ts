@@ -5,11 +5,11 @@ import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
 import { MOVE_MARKER } from "../../lib/capabilities/calendar";
 import { ICLOUD_RSVP_MARKER } from "../../lib/presets/apple";
 import type { Connector } from "../../lib/connectors";
-import { icloudCalendarChoices, icloudTools, openIcloud } from "../../netlify/lib/connectors/icloud-direct";
-import { davRetryWaits } from "../../netlify/lib/connectors/icloud-dav";
-import { isNewEventIcs, newEventIcs } from "../../netlify/lib/connectors/icloud-create";
-import { onlyTimesChanged } from "../../netlify/lib/connectors/icloud-move";
-import { onlyPartstatChanged } from "../../netlify/lib/connectors/icloud-rsvp";
+import { icloudCalendarChoices, icloudTools, openIcloud } from "../_shared/apple/adapter";
+import { davRetryWaits } from "../_shared/apple/dav";
+import { isNewEventIcs, newEventIcs } from "../_shared/apple/create";
+import { onlyTimesChanged } from "../_shared/apple/move";
+import { onlyPartstatChanged } from "../_shared/apple/rsvp";
 import * as F from "../../netlify/lib/connectors/fixtures/icloud-dav";
 
 const CAL_HOME = "https://p42-caldav.icloud.com/123456789/calendars/";
@@ -71,7 +71,7 @@ calendarContract({
 // The DAV session is generic CalDAV: iCloud is one server; any other gets only its own host.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { davHost, davServer, ICLOUD } from "../../netlify/lib/connectors/icloud-dav";
+import { davHost, davServer, ICLOUD } from "../_shared/apple/dav";
 
 test("CalDAV: a server given by address is sent the password only at its own host, and starts at /.well-known/caldav", () => {
   const s = davServer("https://cloud.example.com");

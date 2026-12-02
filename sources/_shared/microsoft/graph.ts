@@ -1,5 +1,5 @@
 /**
- * The plumbing under microsoft-direct.ts: Microsoft's sign-in endpoints (the
+ * The plumbing under ./adapter.ts: Microsoft's sign-in endpoints (the
  * `common` tenant, so work, school and personal accounts all work), the
  * account's access token (renewed at login.microsoftonline.com and saved back
  * sealed: Microsoft hands out a new refresh token with each renewal), and GETs
@@ -22,9 +22,9 @@
 import { MICROSOFT_GRAPH_URL, type MicrosoftProvider } from "../../../lib/presets/microsoft";
 import { oauthScope } from "../../../lib/connector-presets";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import type { StoredTokens } from "./google-api";
-import type { ChosenCalendar } from "./calendar-choice";
-import type { MailGuard } from "./mail-guard";
+import type { StoredTokens } from "../../../netlify/lib/connectors/tool-kit";
+import type { ChosenCalendar } from "../../../netlify/lib/connectors/calendar-choice";
+import type { MailGuard } from "../../../netlify/lib/connectors/mail-guard";
 import { ledger } from "../../../lib/calendar-creates";
 
 export const MICROSOFT_TENANT = "common";
@@ -527,7 +527,7 @@ const CREATED_DELETE = new RegExp(`^${GRAPH_RE}/me/events/[^/?#]+$`);
 /**
  * Is this the delete that undoes one create? One event, no body. Outlook
  * sends the guests a cancellation. The shape alone isn't enough: it's sent
- * only for an event in calendar_creates (microsoft-direct.ts).
+ * only for an event in calendar_creates (./adapter.ts).
  */
 export function isCreatedDelete(url: string, body: unknown): boolean {
   return CREATED_DELETE.test(url) && body === undefined;

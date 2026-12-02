@@ -9,14 +9,14 @@
  * Refused: an event someone else organises, an all-day event, a repeating
  * event (Athena never adds a copy of one date), a cancelled one, or one
  * with DURATION when the length would change. The write is one conditional
- * PUT (If-Match on the ETag Athena just read), like icloud-rsvp.ts; a 412
- * re-reads and tries once more. icloud-direct.ts offers it only with "Let
+ * PUT (If-Match on the ETag Athena just read), like ./rsvp.ts; a 412
+ * re-reads and tries once more. ./adapter.ts offers it only with "Let
  * Athena move events you organise" on.
  */
-import { ToolInputError } from "./google-api";
-import { IcloudError, type DavSession } from "./icloud-dav";
-import { durationMs, ianaZone, instantOf, parseIcal, parseLine, parseTime, zoneAliases } from "./icloud-ical";
-import { fold, logicalLines, type Line } from "./icloud-rsvp";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
+import { IcloudError, type DavSession } from "./dav";
+import { durationMs, ianaZone, instantOf, parseIcal, parseLine, parseTime, zoneAliases } from "./ical";
+import { fold, logicalLines, type Line } from "./rsvp";
 import { zonedParts } from "../../../lib/dates";
 
 const mailOf = (line: string) =>

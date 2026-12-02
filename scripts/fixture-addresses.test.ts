@@ -76,7 +76,7 @@ test("the check itself catches a real address and passes a made-up one", () => {
   assert.deepEqual(hits('"sam@example.com" "jordan@icloud.example" "priya@mail.example" "https://caldav.icloud.com/"'), []);
   assert.equal(isFixture(join("netlify", "database", "migrations", "0005_pa-memory", "migration.sql")), false);
   assert.equal(isFixture(join("lib", "mail-rules.ts")), false, "provider detection isn't a fixture");
-  for (const path of [join("lib", "receipts.fixtures.ts"), join("app", "src", "db", "sample-mail.ts"), join("netlify", "lib", "connectors", "fixtures", "icloud-dav.ts"), join("lib", "x.test.ts")]) {
+  for (const path of [join("lib", "receipts.fixtures.ts"), join("app", "src", "db", "sample-mail.ts"), join("netlify", "lib", "connectors", "fixtures", "sources/_shared/apple/dav.ts"), join("lib", "x.test.ts")]) {
     assert.equal(isFixture(path), true, path);
   }
 });

@@ -1,8 +1,8 @@
 /**
  * The mail.drafts contract's MailPort (lib/capabilities/mail.ts), through
  * any mail account's own connection with its stored sign-in (Google's Gmail API directly,
- * google-direct.ts; Google's Gmail MCP server for an account switched to it;
- * or Microsoft Graph, microsoft-direct.ts, whose tools share Gmail's names
+ * sources/_shared/google/adapter.ts; Google's Gmail MCP server for an account switched to it;
+ * or Microsoft Graph, sources/_shared/microsoft/adapter.ts, whose tools share Gmail's names
  * and shapes): get_thread to read what a to-do came from, search_threads and
  * get_thread for a few of the owner's own sent emails (their voice), and
  * create_draft to save one. Nothing here sends; callTool refuses send tools

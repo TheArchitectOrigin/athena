@@ -21,7 +21,7 @@ export const OUTLOOK_CALENDAR_SCOPE = "offline_access User.Read Calendars.Read";
 /**
  * Outlook's draft permission. Like Google's, it's wider than drafts: it also
  * covers moving and deleting mail (not sending, which is Mail.Send, never
- * asked for). Athena uses it only for create_draft, and microsoft-graph.ts
+ * asked for). Athena uses it only for create_draft, and sources/_shared/microsoft/graph.ts
  * refuses any write but a new draft or a draft reply (isDraftCreate).
  */
 export const OUTLOOK_DRAFT_SCOPE = "Mail.ReadWrite";

@@ -16,7 +16,7 @@
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { addDays, zonedToInstant } from "../../lib/dates";
-import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/google-api";
+import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
 

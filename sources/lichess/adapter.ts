@@ -15,7 +15,7 @@
 import type { Connector } from "../../lib/connectors";
 import { AthenaInputError } from "../../lib/db";
 import { LICHESS_HOSTS } from "../../lib/presets/media-travel";
-import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,

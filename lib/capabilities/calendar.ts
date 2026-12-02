@@ -4,8 +4,8 @@
  * free or busy times when the calendar shows them). Pure: types, validators and what each source's manifest says,
  * shared by the server, the app and the tests.
  *
- * The tools are Google Calendar's names and shapes, which every calendar source answers with (google-calendar.ts,
- * microsoft-calendar.ts, icloud-calendar.ts): list_events, get_event, search_events and list_calendars to read;
+ * The tools are Google Calendar's names and shapes, which every calendar source answers with (sources/_shared/google/calendar.ts,
+ * sources/_shared/microsoft/calendar.ts, sources/_shared/apple/calendar.ts): list_events, get_event, search_events and list_calendars to read;
  * respond_to_event, move_event, create_event and undo_create_event to write, each behind its owner switch
  * (lib/capabilities/writes.ts). A new calendar source answers the same tools with the same JSON, says what it
  * provides in its manifest, and runs calendar.test-kit.ts against its own made-up fixtures.
