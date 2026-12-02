@@ -126,7 +126,7 @@ test("a source's code calls only the hosts its manifest declares", () => {
   const links = new Set(SOURCE_LINKS.map(([f, h]) => `${f} ${h}`));
   const found = SOURCE_MANIFESTS.flatMap((m) => undeclaredInSource(m));
   const extra = found.filter((x) => !links.has(x.replace(/:\d+ /, " ")));
-  assert.deepEqual(extra, [], "add the host to the manifest's `hosts`; if it's a link for people, name what holds it for that (a `website`, a `...Link`)");
+  assert.deepEqual(extra, [], "add the host to the manifest's `hosts`; if it's a link for people, name what holds it for what it is (a `website`, a `...Link`)");
   const seen = new Set(found.map((x) => x.replace(/:\d+ /, " ")));
   assert.deepEqual([...links].filter((k) => !seen.has(k)), [], "no longer there: take it out of SOURCE_LINKS");
 });

@@ -177,7 +177,9 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
         how: o.connect === "oauth" ? "with OAuth, through the owner's own client," : "with the owner's API key",
         host: o.hosts[0],
         example: o.connect === "oauth" ? "monzo" : "raindrop",
-        adapter,
+        adapter: adapter
+          .replace(/handles: \(_connector\) => [^\n]*/, "handles: (connector) => connector.provider === manifest.id,")
+          .replace(/tools: \(_connector\) => [^\n]*/, "// The tools the account offers Ask and the Life log.\n  tools: (_connector) => [],"),
         todo: usesTodo(adapter) ? TODO_LINE : "",
       }).replace('import manifest from "./manifest";\n', 'import manifest from "./manifest";\n\nfunction notBuilt(what: string): never {\n  throw new Error(`${manifest.label}: ${what} isn\'t built yet`);\n}\n'),
     ]);
@@ -310,6 +312,25 @@ async function ask(o: Partial<NewSource>, flags: Record<string, string>): Promis
 
 if (import.meta.main ?? process.argv[1]?.endsWith("new-source.ts")) {
   const flags = parseFlags(process.argv.slice(2));
+  if ("help" in flags) {
+    console.log(
+      [
+        "npm run new:source -- [flags]   Asks for anything left out.",
+        "",
+        "  --id            the folder and storage key: lowercase letters and hyphens",
+        "  --label         the service's name, as people know it",
+        "  --tagline       one line on what it gives",
+        `  --category      ${CONNECTOR_CATEGORIES.map((c) => c.id).join(", ")}`,
+        '  --regions       "*" for anywhere, or country codes: GB,IE',
+        `  --connect       ${CONNECTS.join(", ")}`,
+        "  --capabilities  what it gives, comma-separated (lib/sources/types.ts CAPABILITY_IDS)",
+        "  --host          the hosts Athena calls, comma-separated (not for mcp or file)",
+        "  --url           the MCP server's address (mcp only)",
+        "  --yes           don't ask: fail on anything missing",
+      ].join("\n"),
+    );
+    process.exit(0);
+  }
   let o = fromFlags(flags);
   const { SOURCE_MANIFESTS } = await import("../sources/index");
   const taken = new Set([...SOURCE_MANIFESTS.map((m) => m.id)]);
@@ -337,6 +358,7 @@ if (import.meta.main ?? process.argv[1]?.endsWith("new-source.ts")) {
       `  npx tsx --test sources/${source.id}/${source.id}.test.ts`,
       "                           the contract kits, once the TODO fixtures are filled in",
       "  npm test                 the registry, and that every host the code calls is in the manifest's hosts",
+      "  npm run sources:golden   once its adapter and tools are right, to record them",
       "",
       "Keep everything about it in its folder. Draw its mark from the service's own site.",
     ].join("\n"),
