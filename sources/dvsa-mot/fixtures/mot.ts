@@ -1,30 +1,4 @@
-/** DVLA and DVSA answers in their published shapes, for the car's tests. */
-/** DVLA VES v1.2.0's own example response, verbatim. */
-export const VES_SAMPLE = {
-  registrationNumber: "WN67DSO",
-  taxStatus: "Untaxed",
-  taxDueDate: "2017-12-25",
-  artEndDate: "2007-12-25",
-  motStatus: "No details held by DVLA",
-  motExpiryDate: "2008-12-25",
-  make: "ROVER",
-  monthOfFirstDvlaRegistration: "2011-11",
-  monthOfFirstRegistration: "2012-12",
-  yearOfManufacture: 2004,
-  engineCapacity: 1796,
-  co2Emissions: 0,
-  fuelType: "PETROL",
-  markedForExport: true,
-  colour: "Blue",
-  typeApproval: "N1",
-  wheelplan: "NON STANDARD",
-  revenueWeight: 1640,
-  realDrivingEmissions: "1",
-  dateOfLastV5CIssued: "2016-12-25",
-  euroStatus: "Euro 5",
-  automatedVehicle: true,
-};
-
+// DVSA MOT History answers in their published shapes, for DVSA's tests and the car's. Made-up registrations.
 /** DVSA MOT History's VehicleWithMotResponse, with the fields and enums its OpenAPI spec gives. */
 export const MOT_SAMPLE = {
   registration: "AA51AAA",

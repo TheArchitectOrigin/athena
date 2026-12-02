@@ -1,21 +1,21 @@
 /**
- * "Your cars" on the DVLA and DVSA MOT history account pages
- * (components/connector-detail.ts): the registrations Athena looks up, one
- * to add, and Remove on each. Both accounts share the list (db/car.ts).
+ * "Your cars" on a vehicle register's account page (components/connector-detail.ts,
+ * any account that provides `vehicle`): the registrations Athena looks up,
+ * one to add, and Remove on each. Every register shares the list (db/car.ts).
  * Removing a car archives its Life admin renewals.
  */
 import "../styles/car.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
-import { showRegistration } from "../../../lib/car";
+import { PLATE_EXAMPLE } from "../../../lib/car";
 import { addCar, fetchCar, removeCar, type CarView } from "../db/car";
 
 type Group = (title: string, ...children: Array<HTMLElement | null>) => HTMLElement;
 
 export function carVehiclesGroup(group: Group): HTMLElement {
   const list = h("div", { class: "card card--flush list" });
-  const input = h("input", { class: "field", type: "text", placeholder: "Registration, like AB12 CDE", "aria-label": "Registration number", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 10 }) as HTMLInputElement;
+  const input = h("input", { class: "field", type: "text", placeholder: PLATE_EXAMPLE ? `Registration, like ${PLATE_EXAMPLE}` : "Registration", "aria-label": "Registration number", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 10 }) as HTMLInputElement;
   const add = h("button", { class: "btn btn--primary btn--sm", type: "submit" }, "Add") as HTMLButtonElement;
   const form = h("form", { class: "car-add" }, input, add);
   const hint = h("p", { class: "form__hint" }, "Athena looks each car up once a day. Its MOT and tax dates go into Life admin.");
@@ -38,7 +38,7 @@ export function carVehiclesGroup(group: Group): HTMLElement {
           "div",
           { class: "row" },
           h("span", { class: "tile tile--sm", "aria-hidden": "true" }, icons.car()),
-          h("span", { class: "row__body" }, h("span", { class: "row__title" }, c.label), h("span", { class: "row__meta" }, showRegistration(c.registration))),
+          h("span", { class: "row__body" }, h("span", { class: "row__title" }, c.label), h("span", { class: "row__meta" }, c.plate)),
           remove
         );
       }),
@@ -66,7 +66,7 @@ export function carVehiclesGroup(group: Group): HTMLElement {
     }
   });
 
-  paint({ vehicles: [], keys: { dvla: false, mot: false } });
+  paint({ vehicles: [], ready: [] });
   void fetchCar().then(paint, () => undefined);
   return group("Your cars", list, hint);
 }

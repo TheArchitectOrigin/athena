@@ -144,7 +144,7 @@ test("rotation: every sealed store is counted, re-sealed and opens under the new
     await qRaw(`INSERT INTO notes (id, title) VALUES ($1, $2)`, [ROW, box.sealText("Rotation test note")]);
     const choices = [{ url: "https://example.com/", mode: "card" }];
     await qRaw(`INSERT INTO note_link_choices (note_id, payload) VALUES ($1, $2)`, [ROW, box.sealText(JSON.stringify(choices))]);
-    const car = { vehicles: [{ id: "rotation", reg: "AB12CDE" }] };
+    const car = { vehicles: [{ id: "rotation", registration: "AB12CDE", country: "GB", added_on: "2026-11-01", fetched_on: null, records: {}, assets: {} }] };
     const upsert = `INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
     await qRaw(upsert, ["car", JSON.stringify({ sealed: box.sealText(JSON.stringify(car)) })]);
     await qRaw(upsert, ["vapid", JSON.stringify({ public: "rotation-public", private: box.sealText("rotation-private"), created_at: "2019-03-01T00:00:00.000Z" })]);

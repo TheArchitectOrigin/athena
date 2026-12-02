@@ -1,6 +1,11 @@
-// DVLA's adapter, shared with DVSA's (netlify/lib/connectors/car-direct.ts): it checks the key; the car sync reads.
+// DVLA: the account's key check (sources/_shared/uk-car/adapter.ts) and the vehicle capability (./api.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { carAdapter } from "../../netlify/lib/connectors/car-direct";
+import { vehicleImplementation } from "../../lib/capabilities/vehicle";
+import { ukCarAdapter } from "../_shared/uk-car/adapter";
+import { checkDvlaKey, dvlaVehicle } from "./api";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: carAdapter });
+export default defineServer(manifest, {
+  adapter: ukCarAdapter({ provider: manifest.id, website: "https://developer-portal.driver-vehicle-licensing.api.gov.uk", check: (s) => checkDvlaKey(s) }),
+  capabilities: { vehicle: vehicleImplementation(dvlaVehicle()) },
+});
