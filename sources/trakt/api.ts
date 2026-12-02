@@ -10,9 +10,9 @@
  * api.trakt.tv. The token endpoint's POST is the one other request.
  * Tokens, replies and request URLs are never logged.
  */
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
-import type { StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import { getText, lifeRetryWaits, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import type { StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import { getText, lifeRetryWaits, ServiceError } from "#netlify/lib/connectors/feeds-shared";
 
 export const TRAKT_API = "https://api.trakt.tv";
 export const TRAKT_AUTHORIZE_URL = "https://auth.trakt.tv/oauth/authorize";

@@ -13,9 +13,9 @@ if (url) {
 }
 
 test("Whoop and Polar: sealed per source, chosen per figure, one workout counted once in the Life log line", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const H = await import("../../../lib/health");
+  const { qRaw } = await import("#lib/db");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const H = await import("#lib/health");
   await qRaw(`DELETE FROM collected_items WHERE source LIKE 'life-log%'`);
   await qRaw(`DELETE FROM notes WHERE source LIKE 'life-log%'`);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health'`);

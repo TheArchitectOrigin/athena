@@ -2,7 +2,7 @@
  * Check-in questions shared and added (lib/checkin-share.ts) in plain words: the share sheet's reach card and
  * findings, and a set's line in Settings. Pure, so the tests can read them without a DOM.
  */
-import type { CheckinSet } from "../../../lib/checkin-types";
+import type { CheckinSet } from "#lib/checkin-types";
 import { tierIcon, tierWords } from "../community/words";
 
 /** The reach card on the share sheet: always tier 1, with a line on Go deeper when one of them offers it. */

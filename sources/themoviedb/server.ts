@@ -1,12 +1,12 @@
 // TMDB: posters and details with the owner's key (./lookups.ts, ./key.ts), and the check a new key gets before it's
 // kept. No adapter: there's no account to read.
 import sharp from "sharp";
-import { defineServer } from "../../netlify/lib/sources";
-import { ArtFetchError, lookupKit, MAX_DECODE_PIXELS, safeFetch } from "../../lib/art";
+import { defineServer } from "#netlify/lib/sources";
+import { ArtFetchError, lookupKit, MAX_DECODE_PIXELS, safeFetch } from "#lib/art";
 import { art, metadata, tmdbPoster } from "./lookups";
 import manifest from "./manifest";
-import "../../lib/capabilities/art.server";
-import "../../lib/capabilities/metadata.server";
+import "#lib/capabilities/art.server";
+import "#lib/capabilities/metadata.server";
 
 /** Where the key was sealed before it was TMDB's own setting: Settings → Maps and artwork's row (migration 0108). */
 export const LEGACY_TMDB_KEY = "settings\nmaps-art\ntmdb";
@@ -35,7 +35,7 @@ export default defineServer(manifest, {
         throw tried.reason === "rejected"
           ? new TmdbKeyProblem("TMDB didn't accept that key. Copy the API key (or the read access token) again from TMDB.", 400, "bad_key")
           : new TmdbKeyProblem("Couldn't reach TMDB. Try again in a minute.", 502, "unreachable");
-      const { keepSamples } = await import("../../lib/static-map");
+      const { keepSamples } = await import("#lib/static-map");
       await keepSamples({ poster: tried.poster });
       const now = new Date().toISOString();
       return { state: { problem: null, refused_at: null, checked_at: now, connected_at: now } };

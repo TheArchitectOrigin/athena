@@ -7,9 +7,9 @@ import type { AppNudge } from "./nudges";
 import { SAMPLE_IDS } from "./sample-data";
 import { SAMPLE_EVENT_ID } from "./scheduling";
 import { samplePicks } from "./sample-ask-plans";
-import { NO_DRIVE_TIME } from "../../../lib/proactive/types";
+import { NO_DRIVE_TIME } from "#lib/proactive/types";
 import { clockTime } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 // Sample mode writes its own cards on the device, so their times follow the device's clock (lib/clock.ts).

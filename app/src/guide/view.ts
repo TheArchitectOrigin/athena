@@ -33,8 +33,8 @@ import { checkHealth, fetchConnectors, isApiKey, isSampleMode, saveTimeZone, sig
 import { saveProfile } from "../db/profile";
 import { rememberName, rememberedName } from "../components/home-personal";
 import { deviceZone } from "../lib/time";
-import { netlifyPage, type GuideStep, type SetupStatus } from "../../../lib/setup-guide";
-import { CONNECTOR_PRESETS, type RecipeId } from "../../../lib/connector-presets";
+import { netlifyPage, type GuideStep, type SetupStatus } from "#lib/setup-guide";
+import { CONNECTOR_PRESETS, type RecipeId } from "#lib/connector-presets";
 import { fetchSetup, markGuideDoneHere, putGuideOff, saveGuide } from "./api";
 import { dataKeyId, forgetSessionDataKey, sessionDataKey } from "./data-key";
 import { COUNTED, STEP_NAMES, stepOf, WORDS } from "./words";

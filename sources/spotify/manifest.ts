@@ -1,5 +1,5 @@
 // Spotify: what the owner plays, saves and puts in playlists, signed in with their own Spotify app (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { spotify } from "./player";
 
 export const SPOTIFY_API_URL = "https://api.spotify.com/v1";

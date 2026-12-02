@@ -5,7 +5,7 @@
  *   promiseLine("Finds a good price", [gift idea trigger]) → "When you save a gift idea, I'll find a good price."
  *   nextRun([{ kind: "schedule", days: [5], time: "17:00" }], wednesday) → "Friday at 17:00"
  */
-import type { Personality } from "../../../lib/team-types";
+import type { Personality } from "#lib/team-types";
 import { clockWords, connectorById, dayList, prefers12h, triggerSentence, WEEK, type TriggerLike } from "./trigger-editor-words";
 
 /** A trigger as drafted or as saved. */

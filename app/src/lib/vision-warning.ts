@@ -3,8 +3,8 @@
  * chat box, say so first, with "Send anyway" and "Use Claude Sonnet 5.5 for this message". Only when the
  * catalogue says `vision: false` for the turn's thinking model; "unknown" doesn't warn. Pure: tested alone.
  */
-import { DEFAULT_MODELS, sameRef, type CatalogueModel, type ModelRef } from "../../../lib/model-types";
-import { modelLabel } from "../../../lib/model-label";
+import { DEFAULT_MODELS, sameRef, type CatalogueModel, type ModelRef } from "#lib/model-types";
+import { modelLabel } from "#lib/model-label";
 
 /** A file the model would have to see: a photo, or a PDF's pages. */
 export const isSeen = (f: { type: string }) => f.type.startsWith("image/") || f.type === "application/pdf";

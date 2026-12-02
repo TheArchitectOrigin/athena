@@ -14,7 +14,7 @@
  */
 import { isSampleMode, request } from "./api";
 import { getSavedItem } from "./saved";
-import type { TrackerInput, TrackerPoint, TrackerPointInput, TrackerResponse, TrackersResponse, TrackerTarget, TrackerView } from "../../../lib/tracker-types";
+import type { TrackerInput, TrackerPoint, TrackerPointInput, TrackerResponse, TrackersResponse, TrackerTarget, TrackerView } from "#lib/tracker-types";
 import { cleanNumber } from "../lib/tracker-words";
 
 export type { TrackerView, TrackerPoint };

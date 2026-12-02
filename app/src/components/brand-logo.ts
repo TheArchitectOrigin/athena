@@ -10,10 +10,10 @@
 
 import { h, svg } from "../lib/dom";
 import { icons } from "./icons";
-import { presetFor } from "../../../lib/connector-presets";
+import { presetFor } from "#lib/connector-presets";
 import { darkSource } from "../lib/appearance";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_MARKS } from "../../../sources/marks";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_MARKS } from "#sources/marks";
 
 const MARKS: Record<string, string> = SOURCE_MARKS;
 

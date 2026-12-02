@@ -17,11 +17,11 @@ if (url) {
 }
 
 test("Sleep stages: the owner's payload saves, the new Shortcut's stages are sealed and read back", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { createApiKey } = await import("../../../lib/api-keys");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { getDay } = await import("../../../lib/days");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { createApiKey } = await import("#lib/api-keys");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { getDay } = await import("#lib/days");
 
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health'`);
   await qRaw(`DELETE FROM settings WHERE key = 'health_sources'`);

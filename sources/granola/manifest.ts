@@ -1,5 +1,5 @@
 // Granola: its MCP server, read through the tools the owner switches on.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const MEETING_ID = new RegExp(`(?:meeting_id|document_id|\\bid)["']?\\s*[=:]\\s*["']?(${UUID})`, "gi");

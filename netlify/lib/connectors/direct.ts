@@ -12,11 +12,11 @@
  */
 import type { HistoryBackfill } from "./backfill";
 import type { RecentSync } from "./media-sync";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 import type { StoredTokens } from "./tool-kit";
 import type { CalendarChoice } from "./calendar-choice";
 import type { MailAccount } from "./mail-guard";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { SOURCE_SERVERS } from "#sources/server";
 
 /** A tool as the account offers it: what Claude reads and what the owner sees. */
 export interface DirectToolInfo {

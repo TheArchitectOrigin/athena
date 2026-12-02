@@ -17,12 +17,12 @@
  * else about an event. Tokens, response bodies and
  * request URLs (which carry search words) are never logged.
  */
-import { GOOGLE_API_URL, type GoogleProvider } from "../../../lib/connector-presets";
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import type { ChosenCalendar } from "../../../netlify/lib/connectors/calendar-choice";
-import type { MailGuard } from "../../../netlify/lib/connectors/mail-guard";
-import { ledger } from "../../../lib/calendar-creates";
-import { ToolInputError, type StoredTokens } from "../../../netlify/lib/connectors/tool-kit";
+import { GOOGLE_API_URL, type GoogleProvider } from "#lib/connector-presets";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import type { ChosenCalendar } from "#netlify/lib/connectors/calendar-choice";
+import type { MailGuard } from "#netlify/lib/connectors/mail-guard";
+import { ledger } from "#lib/calendar-creates";
+import { ToolInputError, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
 
 export const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";

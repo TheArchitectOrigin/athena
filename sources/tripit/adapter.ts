@@ -15,12 +15,12 @@
  * Tokens, signatures and response bodies are never logged.
  */
 import { createHmac, randomBytes } from "node:crypto";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { isValidTimeZone } from "../../lib/dates";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { isValidTimeZone } from "#lib/dates";
 import { TRIPIT_API_URL } from "./manifest";
-import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { LifeApiError, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
+import { arg, clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import { LifeApiError, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
 
 export const TRIPIT_OAUTH_URL = "https://api.tripit.com/oauth";
 export const TRIPIT_AUTHORIZE_URL = "https://www.tripit.com/oauth/authorize";

@@ -9,9 +9,9 @@
  * service's own token endpoint). Keys, tokens, request URLs (Last.fm and Steam
  * put the key in the query) and response bodies are never logged.
  */
-import type { SourceId } from "../../../sources/index";
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { DEFAULT_TZ, isValidTimeZone, zonedParts, zonedToInstant } from "../../../lib/dates";
+import type { SourceId } from "#sources/index";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import { DEFAULT_TZ, isValidTimeZone, zonedParts, zonedToInstant } from "#lib/dates";
 import { ToolInputError, clean, type StoredTokens } from "./tool-kit";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 import { publicFetch } from "./icons";
@@ -279,7 +279,7 @@ export class OAuthSession {
 /** The owner's time zone (settings.timezone), for local dates. Falls back to the default when the database can't say. */
 export async function ownerZone(): Promise<string> {
   try {
-    const { getOwnerTimeZone } = await import("../../../lib/db");
+    const { getOwnerTimeZone } = await import("#lib/db");
     const tz = await getOwnerTimeZone();
     return isValidTimeZone(tz) ? tz : DEFAULT_TZ;
   } catch {

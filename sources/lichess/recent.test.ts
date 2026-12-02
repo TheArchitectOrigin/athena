@@ -1,7 +1,7 @@
 // Lichess's hourly check, faked at its own tools (netlify/lib/connectors/recent-test-kit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, ctx, fake } from "../../netlify/lib/connectors/recent-test-kit";
+import { all, ctx, fake } from "#netlify/lib/connectors/recent-test-kit";
 import { lichessRecent } from "./recent";
 
 test("Lichess: each day the cursor touches, one entry with the count and the line; no opponent anywhere", async () => {

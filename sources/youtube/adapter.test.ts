@@ -2,15 +2,15 @@
 // YouTube over the Data API v3, with fetch stubbed (fixtures/feeds-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { presetFor } from "../../lib/connector-presets";
-import * as F from "../../netlify/lib/connectors/fixtures/feeds-recorded";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { presetFor } from "#lib/connector-presets";
+import * as F from "#netlify/lib/connectors/fixtures/feeds-recorded";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
 import { retryWaits } from "../_shared/google/rest";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/feeds-shared";
+import { lifeRetryWaits } from "#netlify/lib/connectors/feeds-shared";
 import { openYouTube, youtubeAdapter, YOUTUBE_READ_SCOPE } from "./adapter";
-import { glance } from "../../netlify/lib/connectors/precheck";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { glance } from "#netlify/lib/connectors/precheck";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 beforeEach(() => {
   F.installFetch();

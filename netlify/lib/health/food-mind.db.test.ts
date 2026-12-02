@@ -17,13 +17,13 @@ if (url) {
 }
 
 test("Food, drink and mind: sealed from the Shortcut, merged with Oura, on the Day, and mood only where the owner left none", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const { createApiKey } = await import("../../../lib/api-keys");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const H = await import("../../../lib/health");
-  const { getDay, patchDay } = await import("../../../lib/days");
-  const { loadPatternDays } = await import("../../../lib/patterns-data");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const { createApiKey } = await import("#lib/api-keys");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const H = await import("#lib/health");
+  const { getDay, patchDay } = await import("#lib/days");
+  const { loadPatternDays } = await import("#lib/patterns-data");
 
   for (const t of ["day_entries", "days"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health'`);

@@ -1,9 +1,9 @@
 // Daylio's CSV export, read on the device (lib/daylio-csv.ts): activities as habits, the mood, and notes for the
 // day's journal under "From Daylio".
-import { ImportInputError, readDays, readMood, type Importer } from "../../lib/capabilities/importer";
-import { readHabitMarks } from "../../lib/capabilities/habits";
-import { habitEntries } from "../../lib/day-imports";
-import { parseDaylio, type MoodDay } from "../../lib/daylio-csv";
+import { ImportInputError, readDays, readMood, type Importer } from "#lib/capabilities/importer";
+import { readHabitMarks } from "#lib/capabilities/habits";
+import { habitEntries } from "#lib/day-imports";
+import { parseDaylio, type MoodDay } from "#lib/daylio-csv";
 
 const fail = (m: string) => new ImportInputError(m);
 

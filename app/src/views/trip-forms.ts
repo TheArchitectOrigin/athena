@@ -20,9 +20,9 @@ import { addBooking, createPurchase, createTrip, deleteLogisticsForever, editBoo
 import { relativeTime } from "../lib/format";
 import { deviceZone, localToday } from "../lib/time";
 import { BOOKING_ICON } from "../lib/trips-meta";
-import { BOOKING_LABEL, PURCHASE_LABEL, PURCHASE_STATUSES, TRANSPORT, bookingName, purchaseName } from "../../../lib/trip-text";
-import { carriers as carrierList, trackingLink } from "../../../lib/carriers";
-import { zonedParts } from "../../../lib/dates";
+import { BOOKING_LABEL, PURCHASE_LABEL, PURCHASE_STATUSES, TRANSPORT, bookingName, purchaseName } from "#lib/trip-text";
+import { carriers as carrierList, trackingLink } from "#lib/carriers";
+import { zonedParts } from "#lib/dates";
 import type { Booking, BookingFields, BookingKind, Purchase, PurchaseFields, Trip } from "../types";
 
 // ---------- time zones, from the city ----------

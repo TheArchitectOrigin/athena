@@ -1,7 +1,7 @@
 // GitHub's `work` on the contract kit (lib/capabilities/work.test-kit.ts), with made-up pull requests: the owner's
 // own, a teammate's the owner reviewed, one the owner merged for a teammate and one someone else merged.
-import * as W from "../../netlify/lib/connectors/fixtures/work-tools";
-import { workContract } from "../../lib/capabilities/work.test-kit";
+import * as W from "#netlify/lib/connectors/fixtures/work-tools";
+import { workContract } from "#lib/capabilities/work.test-kit";
 import manifest from "./manifest";
 import { githubWork } from "./server";
 

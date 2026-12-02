@@ -1,7 +1,7 @@
 // Looking things up online, in words. Run: npx tsx --test app/src/team/web-words.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Personality } from "../../../lib/team-types";
+import type { Personality } from "#lib/team-types";
 import { WEB_FOLLOWS, isPriceJob, webBlockedDetail, webChat, webDetail, webLabel, webNeededLine, webTerm, webTermSettingOff } from "./web-words";
 
 const she: Personality = { tone: "warm", traits: [], pronoun: "she", greeting: "" };

@@ -103,6 +103,6 @@ test("a capture reads nothing: the capture route and Ask's assistant never touch
   for (const m of api.matchAll(/authorized\(req, "capture"\)/g)) assert.ok(m.index! < gate, "capture-key routes sit above the gate");
 
   // The routes and the reader are the only server code that uses the matcher.
-  assert.match(read("../netlify/lib/todo-people-routes.ts"), /from "..\/..\/lib\/todo-people"/);
+  assert.match(read("../netlify/lib/todo-people-routes.ts"), /from "#lib\/todo-people"/);
   assert.doesNotMatch(read("./todo-person.ts"), /from "\.\/(db|memory)"/, "the rules do no I/O");
 });

@@ -15,7 +15,7 @@
 import { dayBucket, type DayBucket } from "./format";
 import { tagParts } from "./note-tree";
 import type { NoteType } from "../types";
-import { collator as collatorFor } from "../../../lib/region";
+import { collator as collatorFor } from "#lib/region";
 
 export type NotesSort = "updated" | "created" | "title";
 export type NotesDir = "desc" | "asc";

@@ -4,9 +4,9 @@
  * the person profile, the weekly review, Archived) says the same thing.
  */
 
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { KIND_WORD } from "#lib/custom-kind-words";
 import type { IconName } from "../components/icons";
-import { KIND_WORDS, READING_KINDS, type KindWords } from "../../../lib/watch-read";
+import { KIND_WORDS, READING_KINDS, type KindWords } from "#lib/watch-read";
 import type { ArchivableKind, AssetKind, CommitmentKind, InteractionChannel, LogisticsKind, MemoryKind, ReadingKind, SuggestionOp } from "../types";
 
 /**

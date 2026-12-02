@@ -22,13 +22,13 @@
  * or a log line, and these tools are never offered to Claude.
  */
 import { STARLING_API_URL } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
-import { addDays } from "../../lib/dates";
-import type { Mandate } from "../../lib/recurring";
-import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "#lib/capabilities/transactions";
+import { addDays } from "#lib/dates";
+import type { Mandate } from "#lib/recurring";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["api.starlingbank.com"];
 const MAX_DAYS = 31;

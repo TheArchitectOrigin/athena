@@ -27,7 +27,7 @@ import { dayMapSlot } from "../components/day-map-slot";
 import { dayRibbon } from "../components/day-ribbon";
 import { loadPatterns } from "../db/patterns";
 import { patternSlot } from "../components/patterns-block";
-import { fitsDay } from "../../../lib/patterns";
+import { fitsDay } from "#lib/patterns";
 import { moodPicker } from "../components/day-mood";
 import { entrySections } from "../components/day-sections";
 import { addDays, capital, dayHighlight, sourceName, duration, fallbackLine, type Highlight, hasHealth, hasStory, list, longDate, plural, relativeDay, weekLabel, weekStart, type HealthFigures } from "../components/day-words";
@@ -44,7 +44,7 @@ import { travelToday } from "../components/travel-today";
 import { checkinDaySection } from "../components/checkin-day";
 import { blank, onThisDay } from "./days-feed";
 import { clockTime } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches("input, textarea, select") || t.isContentEditable);
 

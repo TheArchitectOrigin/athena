@@ -9,7 +9,7 @@
  * kind or id, so this asks the editor to redraw every card it has asked for.
  */
 
-import type { LinkKind } from "../../../lib/links";
+import type { LinkKind } from "#lib/links";
 import * as rich from "../db/rich-links";
 import { findRecord, saveRecord } from "../db/records";
 import { isSampleMode } from "../db/api";

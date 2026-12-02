@@ -12,7 +12,7 @@
  */
 
 import { Node, mergeAttributes } from "@tiptap/core";
-import { ATHENA_LINK_START, formatAthenaLink, LINK_KINDS, parseLinkMode, unescapeLabel, type LinkKind, type LinkMode } from "../../../lib/links";
+import { ATHENA_LINK_START, formatAthenaLink, LINK_KINDS, parseLinkMode, unescapeLabel, type LinkKind, type LinkMode } from "#lib/links";
 import { linkDisplayLabel } from "../lib/markdown-text";
 import { linkNodeView } from "./link-view";
 

@@ -18,7 +18,7 @@
  * larger of what the note has and what the file says, never the sum.
  */
 
-import { zonedParts } from "../../lib/dates";
+import { zonedParts } from "#lib/dates";
 
 export interface TakeoutWatch {
   /** The 11-character YouTube video id. */

@@ -4,7 +4,7 @@
  * and edits, what a post weighs in What waits for you, and how the channel
  * groups into threads. Pure, so every screen and the tests share it.
  */
-import { ASSIGNMENT_LIMITS, type Assignment, type AssignmentStage, type Checkpoint, type CheckpointPreset, type DocumentFile, type Lineup, type LineupStage, type RoleKey, type StageAnswer, type StageQuestion, type StageWho, type PostWaits, type TeamPost } from "../../../lib/assignment-types";
+import { ASSIGNMENT_LIMITS, type Assignment, type AssignmentStage, type Checkpoint, type CheckpointPreset, type DocumentFile, type Lineup, type LineupStage, type RoleKey, type StageAnswer, type StageQuestion, type StageWho, type PostWaits, type TeamPost } from "#lib/assignment-types";
 
 export const ROLE_NAME: Record<RoleKey, string> = {
   engineer: "Engineer",

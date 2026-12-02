@@ -3,7 +3,7 @@
  * read well before the owner changes anything, and the catalogue grouped as
  * the Add a step sheet shows it. Pure, so it's tested.
  */
-import type { CatalogEntry, FlowStep, GoMode } from "../../../lib/flow-types";
+import type { CatalogEntry, FlowStep, GoMode } from "#lib/flow-types";
 import type { AvailableValue } from "./tree";
 
 export const GROUPS: ReadonlyArray<{ group: CatalogEntry["group"]; label: string }> = [

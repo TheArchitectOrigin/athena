@@ -17,9 +17,9 @@
  * email in Drafts (isDraftCreate). ./adapter.ts refuses any other,
  * so nothing here can send, move, flag or delete.
  */
-import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "../../netlify/lib/connectors/tool-kit";
+import { ToolInputError, arg, clean, clip, htmlToText, tidyText } from "#netlify/lib/connectors/tool-kit";
 import { stripQuoted } from "../_shared/google/gmail";
-import type { DirectToolInfo } from "../../netlify/lib/connectors/direct";
+import type { DirectToolInfo } from "#netlify/lib/connectors/direct";
 import {
   FILTERED_NOTE,
   REFUSED_NOTE,
@@ -33,9 +33,9 @@ import {
   type MailPreview,
   type MailRules,
   type RuleMessage,
-} from "../../lib/mail-rules";
-import { activeRules, type MailGuard } from "../../netlify/lib/connectors/mail-guard";
-import { MailQueryError, parseMailQuery, type MailQuery } from "../../lib/capabilities/mail";
+} from "#lib/mail-rules";
+import { activeRules, type MailGuard } from "#netlify/lib/connectors/mail-guard";
+import { MailQueryError, parseMailQuery, type MailQuery } from "#lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
 const THREAD_BODY_BUDGET = 16_000;

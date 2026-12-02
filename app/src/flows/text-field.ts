@@ -5,7 +5,7 @@
  * last focused, and it only offers values from earlier steps.
  */
 import { h } from "../lib/dom";
-import type { FlowText, ValueRef } from "../../../lib/flow-types";
+import type { FlowText, ValueRef } from "#lib/flow-types";
 import { chip, type Lookup } from "./parts";
 import { normaliseText } from "./text";
 import type { AvailableValue } from "./tree";

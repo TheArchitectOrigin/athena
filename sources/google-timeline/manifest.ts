@@ -1,7 +1,7 @@
 // Google Maps Timeline: no account. Its export file is read on the device (./parse.ts, ./sheet.ts) and only the
 // visits go to the places route, sealed with where you've been. Opened from the Places page, its card in "Add an
 // account" and a Swarm account's page. Athena never contacts Google for it.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "google-timeline",

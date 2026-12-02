@@ -15,12 +15,12 @@
  * same bearer token as the rest of the API. "Make this a skill" (a model
  * call) is POST /api/assistant/skill-draft, rate-limited with the rest of Ask.
  */
-import { AthenaInputError } from "../../lib/db";
+import { AthenaInputError } from "#lib/db";
 import { textUpTo } from "./body-limit";
-import { accountsNotice, createSkill, deleteSkill, dismissAccountsNotice, getSkill, listSkills, updateSkill, type Skill } from "../../lib/skills-store";
-import { intakeEntries, serialiseSkillMd, SKILL_LIMITS, SkillFormatError, skillTitle, type IntakeEntry, type SkillPreview } from "../../lib/skills";
-import { readSkillZip, writeSkillZip } from "../../lib/skill-zip";
-import { fetchSkillFromLink } from "../../lib/skill-fetch";
+import { accountsNotice, createSkill, deleteSkill, dismissAccountsNotice, getSkill, listSkills, updateSkill, type Skill } from "#lib/skills-store";
+import { intakeEntries, serialiseSkillMd, SKILL_LIMITS, SkillFormatError, skillTitle, type IntakeEntry, type SkillPreview } from "#lib/skills";
+import { readSkillZip, writeSkillZip } from "#lib/skill-zip";
+import { fetchSkillFromLink } from "#lib/skill-fetch";
 
 type Json = (data: unknown, status?: number) => Response;
 

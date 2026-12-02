@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { clockWords, daysWords, pageStatusLine, pageStatusParts, statusLine, triggerSentence as sentence, triggersSummary, whenWords } from "./trigger-editor-words";
 const triggerSentence = (t: Parameters<typeof sentence>[0]) => sentence(t, false);
 import { allowFor, allowSummary } from "./setup-allow";
-import type { TeamTrigger } from "../../../lib/team-types";
+import type { TeamTrigger } from "#lib/team-types";
 
 test("schedule triggers read as sentences", () => {
   assert.equal(triggerSentence({ kind: "schedule", days: [1, 2, 3, 4, 5], time: "08:00" }), "Every weekday at 08:00");

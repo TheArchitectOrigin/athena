@@ -12,10 +12,10 @@
  *  - PUT  /api/habits/:id/days/:date { progress }: set that day's count
  *    (0 clears it, which is how Undo works). Full access.
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { DataBoxError } from "../../../lib/data-box";
-import { isValidDate, zonedToday } from "../../../lib/dates";
-import { createOwnHabit, listOwnHabits, logHabit, ownHabitsOn, setHabitDay, updateOwnHabit } from "../../../lib/own-habits";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { DataBoxError } from "#lib/data-box";
+import { isValidDate, zonedToday } from "#lib/dates";
+import { createOwnHabit, listOwnHabits, logHabit, ownHabitsOn, setHabitDay, updateOwnHabit } from "#lib/own-habits";
 
 type Json = (data: unknown, status?: number) => Response;
 const today = async () => zonedToday(new Date(), await getOwnerTimeZone());

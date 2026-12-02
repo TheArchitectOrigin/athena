@@ -19,7 +19,7 @@
  * "Not this one". Memories are for the app only, never a push.
  */
 
-import type { DaySummary, Mood } from "../../../lib/day-types";
+import type { DaySummary, Mood } from "#lib/day-types";
 
 export type FirstKind = "place" | "person" | "run" | "book";
 

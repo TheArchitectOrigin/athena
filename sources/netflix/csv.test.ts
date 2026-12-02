@@ -16,8 +16,8 @@ import {
   seasonShort,
   splitTitle,
 } from "./csv";
-import { readDate } from "../../lib/csv";
-import { keepImported } from "../../lib/keep-imported";
+import { readDate } from "#lib/csv";
+import { keepImported } from "#lib/keep-imported";
 
 const csv = (rows: Array<[string, string]>) => ["Title,Date", ...rows.map(([t, d]) => `"${t.replace(/"/g, '""')}","${d}"`)].join("\r\n");
 

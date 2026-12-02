@@ -16,8 +16,8 @@ export interface WorkingHours {
   buffer: number;
 }
 
-import { defaultHours } from "../../../lib/availability";
-import { PARTS_LOCALE } from "../../../lib/dates";
+import { defaultHours } from "#lib/availability";
+import { PARTS_LOCALE } from "#lib/dates";
 export { defaultHours };
 
 export interface SlotCard {

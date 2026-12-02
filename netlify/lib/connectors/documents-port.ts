@@ -4,10 +4,10 @@
  * sources/google-docs/adapter.ts; Notion through callDocumentsWrite in mcp-client.ts. Tests swap the transports (a fake fetch, a fake MCP
  * client) so every gate still runs, or add a source of their own.
  */
-import type { DocumentsIo, DocumentsSource } from "../../../lib/capabilities/documents.server";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import type { DocumentsIo, DocumentsSource } from "#lib/capabilities/documents.server";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
-import { getConnectorWithSecrets } from "../../../lib/connectors";
+import { getConnectorWithSecrets } from "#lib/connectors";
 import { openConnector } from "./mcp-client";
 
 /** The real transports, with any a test passes in their place. */

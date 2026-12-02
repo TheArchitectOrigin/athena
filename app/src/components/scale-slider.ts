@@ -7,7 +7,7 @@
 
 import { h } from "../lib/dom";
 import { scaleSentence, scaleWords } from "./checkin-rules";
-import type { CheckinQuestion, ScaleValue } from "../../../lib/checkin-types";
+import type { CheckinQuestion, ScaleValue } from "#lib/checkin-types";
 
 export interface ScaleSlider {
   el: HTMLElement;

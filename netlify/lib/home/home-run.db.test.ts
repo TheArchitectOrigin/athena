@@ -20,11 +20,11 @@ if (url) {
 test("Home reads the meter hourly with no Claude, and the Life log leaves it to Home", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { executeRun, aiConfigured } = await import("../connectors/runner");
-  const { q, qRaw } = await import("../../../lib/db");
-  const C = await import("../../../lib/connectors");
-  const { NO_MODEL_RECIPES } = await import("../../../lib/connector-presets");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { openStrict } = await import("../../../lib/data-box");
+  const { q, qRaw } = await import("#lib/db");
+  const C = await import("#lib/connectors");
+  const { NO_MODEL_RECIPES } = await import("#lib/connector-presets");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { openStrict } = await import("#lib/data-box");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
   const F = await import("../connectors/fixtures/life-recorded");
   lifeRetryWaits.ms = [1, 1];

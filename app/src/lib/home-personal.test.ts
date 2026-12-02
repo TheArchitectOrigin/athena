@@ -16,7 +16,7 @@ import {
 } from "./home-personal";
 import { dayPart, greeting } from "./format";
 import { birthdaysToday, giftIdeas, keepingInTouch, personMoment, recordedPronoun, topicSentence, type SeenItem } from "./home-personal";
-import { styleProblems } from "../../../lib/writing-style";
+import { styleProblems } from "#lib/writing-style";
 
 const MUM = "5a3e0000-0000-4000-8000-000000000001";
 const PRIYA = "5a3e0000-0000-4000-8000-000000000002";

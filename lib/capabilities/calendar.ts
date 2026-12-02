@@ -14,7 +14,7 @@
  * adapters checking the exact shape of each request.
  */
 import type { SourceManifest } from "../sources/types";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { CalendarEventLite } from "../availability";
 
 // ---------- What a manifest says ----------

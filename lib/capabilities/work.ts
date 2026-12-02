@@ -12,7 +12,7 @@
  * Ask key on the kind, never on the source. Nothing about another person is ever kept: workItemProblem refuses a record
  * that names one.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf, STORAGE_KEY } from "../sources/types";
 
 /** What a source counts. */

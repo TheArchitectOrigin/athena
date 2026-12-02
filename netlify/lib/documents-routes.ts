@@ -19,11 +19,11 @@
  *   PUT   /api/documents/:provider/:account  { parent: { id, title } | null } → { enabled, parent }
  *   GET   /api/documents/:provider/:account/pages?q=   { pages }: for the parent picker
  */
-import { AthenaInputError } from "../../lib/db";
-import { archiveTemplate, createTemplate, exportTemplateFor, findTemplate, listTemplates, restoreTemplate, templateZip, updateTemplate } from "../../lib/templates-db";
-import { fillFromAthena, prepareSuggestions } from "../../lib/template-fill";
-import { documentAccounts, documentProviderIds, isDocumentProvider, listExports, parentState, searchParents, sendNote, setParent, undoExport } from "../../lib/documents";
-import { documentsProvider } from "../../lib/capabilities/documents";
+import { AthenaInputError } from "#lib/db";
+import { archiveTemplate, createTemplate, exportTemplateFor, findTemplate, listTemplates, restoreTemplate, templateZip, updateTemplate } from "#lib/templates-db";
+import { fillFromAthena, prepareSuggestions } from "#lib/template-fill";
+import { documentAccounts, documentProviderIds, isDocumentProvider, listExports, parentState, searchParents, sendNote, setParent, undoExport } from "#lib/documents";
+import { documentsProvider } from "#lib/capabilities/documents";
 
 type Reply = (data: unknown, status?: number) => Response;
 
@@ -77,7 +77,7 @@ export async function handleDocumentRoutes(req: Request, url: URL, segments: str
     if (third === "share" && !fourth) {
       if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
       const b = await body(req);
-      const { ownHosts } = await import("../../lib/team-share-store");
+      const { ownHosts } = await import("#lib/team-share-store");
       const made = await exportTemplateFor(tid, b, { hosts: ownHosts(new URL(req.url).origin) });
       if (b.download !== true) return reply(made);
       if (made.findings.length) return reply({ error: "Check what's flagged first: edit it out, or say it's fine to share.", findings: made.findings }, 409);

@@ -9,8 +9,8 @@
 import { getToken, isSampleMode, request } from "./api";
 import { sampleKnown } from "./flow-share";
 import { loadTemplates } from "./documents";
-import { exportTemplate, serialiseSharedTemplate, type TemplateExport, type TemplateExportContext } from "../../../lib/template-share";
-import { ShareFormatError, type Finding } from "../../../lib/team-share";
+import { exportTemplate, serialiseSharedTemplate, type TemplateExport, type TemplateExportContext } from "#lib/template-share";
+import { ShareFormatError, type Finding } from "#lib/team-share";
 
 export type { TemplateExport };
 /** What the owner can change in the share sheet. It changes the file, never the template. */

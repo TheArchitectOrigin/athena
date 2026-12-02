@@ -1,9 +1,9 @@
 // Outlook Calendar against the calendar contract kit, on a stand-in for Microsoft Graph with made-up calendars.
 import { afterEach, beforeEach } from "node:test";
-import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
-import { MOVE_MARKER } from "../../lib/capabilities/calendar";
+import { calendarContract } from "#lib/capabilities/calendar.test-kit";
+import { MOVE_MARKER } from "#lib/capabilities/calendar";
 import { OUTLOOK_CALENDAR_WRITE_SCOPE } from "../_shared/microsoft/preset";
-import type { Connector } from "../../lib/connectors";
+import type { Connector } from "#lib/connectors";
 import { microsoftAdapter, openMicrosoft } from "../_shared/microsoft/adapter";
 import { GRAPH, graphRetryWaits, isCreatePost, isCreatedDelete, isMovePatch, isRsvpPost } from "../_shared/microsoft/graph";
 import manifest from "./manifest";

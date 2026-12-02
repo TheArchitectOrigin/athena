@@ -18,7 +18,7 @@ import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { openSheet, type SheetHandle } from "./sheet";
 import { showToast } from "./toast";
-import { FIELDS, fieldInfo, parseTemplate } from "../../../lib/templates";
+import { FIELDS, fieldInfo, parseTemplate } from "#lib/templates";
 import { archiveTemplate, createTemplate, fillFromTemplate, loadProjects, loadTemplates, markPrepared, updateTemplate, type FillInput, type NoteTemplate } from "../db/documents";
 import { loadUpcoming, loadRecords } from "../db/records";
 import { loadTrips } from "../db/trips";

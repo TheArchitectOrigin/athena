@@ -6,8 +6,8 @@
  *
  * What leaves Athena: two coordinates and an arrival time for a journey; nothing for the line status. And the key.
  */
-import type { AskJson, LineLevel, LineStatus, LinesImplementation, Route, RouteImplementation, Spot } from "../../lib/capabilities/transit";
-import type { TravelMode } from "../../lib/proactive/types";
+import type { AskJson, LineLevel, LineStatus, LinesImplementation, Route, RouteImplementation, Spot } from "#lib/capabilities/transit";
+import type { TravelMode } from "#lib/proactive/types";
 import { busiestLines, TFL_LINES } from "./lines";
 
 export const TFL_JOURNEY_URL = "https://api.tfl.gov.uk/Journey/JourneyResults";

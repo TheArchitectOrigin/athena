@@ -9,7 +9,7 @@
  * service needs no change outside its own folder. Athena never sends: the owner presses Send in the service's app.
  */
 import type { SourceManifest } from "../sources/types";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf } from "../sources/types";
 
 // ---------- What a manifest says ----------

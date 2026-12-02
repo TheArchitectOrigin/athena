@@ -2,14 +2,14 @@
 // Readwise over its v2 API, with fetch stubbed and recorded replies (fixtures/reading-social-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import * as F from "../../netlify/lib/connectors/fixtures/reading-social-recorded";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import * as F from "#netlify/lib/connectors/fixtures/reading-social-recorded";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { openReadwise, readwiseAdapter, sourceName } from "./adapter";
-import { itemKinds } from "../../netlify/lib/connectors/answer-sources";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { itemKinds } from "#netlify/lib/connectors/answer-sources";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 const HOST = "readwise.io";
 const connector = (extra: Partial<Connector> = {}) => ({ id: "rw1", name: "Readwise", provider: "readwise", auth_type: "token", url: "https://readwise.io/api/v2", scope: "", ...extra }) as Connector;
@@ -201,8 +201,8 @@ test("Ask names each link: books as books, articles as pages", async () => {
 });
 
 test("a Life log run reads it, and precheck counts what's new since the last run", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
-  const { glance } = await import("../../netlify/lib/connectors/precheck");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
+  const { glance } = await import("#netlify/lib/connectors/precheck");
   F.stub(auth, exportPages);
   const c = { ...connector(), allowed_tools: ["list_highlights", "search_highlights"] } as Connector;
   const open = { connector: c, direct: await openReadwise(c, secrets, "UTC"), close: async () => undefined } as OpenConnector;

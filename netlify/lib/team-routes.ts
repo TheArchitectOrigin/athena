@@ -22,22 +22,22 @@
  *
  * Behind the same bearer token as the rest of the API.
  */
-import { MAX_ASSISTANTS, type TeamDraftResponse, type TeamQuestionsResponse, type TeamSkillPreviewResponse, type TeamActivityResponse, type TeamListResponse, type TeamMemoryResponse, type TeamRunResponse, type TeamRunsResponse } from "../../lib/team-types";
-import { createAssistant, deleteAssistant, getAssistant, listAssistants, updateAssistant } from "../../lib/team";
-import { draftAssistant, MAX_DRAFT_TEXT } from "../../lib/team-draft";
-import { forgetMemory } from "../../lib/team-memory";
-import { acceptSkillUpdate, askQuestions, attachSkill, keepSkill, MAX_QUESTIONS_TEXT, previewSkillUpdate, skillInfo } from "../../lib/team-skill-make";
-import { fitAnswers, skillGist } from "../../lib/team-skill";
+import { MAX_ASSISTANTS, type TeamDraftResponse, type TeamQuestionsResponse, type TeamSkillPreviewResponse, type TeamActivityResponse, type TeamListResponse, type TeamMemoryResponse, type TeamRunResponse, type TeamRunsResponse } from "#lib/team-types";
+import { createAssistant, deleteAssistant, getAssistant, listAssistants, updateAssistant } from "#lib/team";
+import { draftAssistant, MAX_DRAFT_TEXT } from "#lib/team-draft";
+import { forgetMemory } from "#lib/team-memory";
+import { acceptSkillUpdate, askQuestions, attachSkill, keepSkill, MAX_QUESTIONS_TEXT, previewSkillUpdate, skillInfo } from "#lib/team-skill-make";
+import { fitAnswers, skillGist } from "#lib/team-skill";
 import { modelChoiceResponse } from "./models-routes";
 import { handleAssignmentRoutes, handleKeep } from "./assignment-routes";
-import { enqueueTeamRun, finishTeamRun, getTeamRun, handOffTeamRun, listTeamActivity, listTeamRuns } from "../../lib/team-run";
-import { exportAssistant, ownHosts, shareZip } from "../../lib/team-share-store";
-import { ShareFormatError } from "../../lib/team-share";
-import { AthenaInputError } from "../../lib/db";
-import { SKILL_LIMITS } from "../../lib/skills";
+import { enqueueTeamRun, finishTeamRun, getTeamRun, handOffTeamRun, listTeamActivity, listTeamRuns } from "#lib/team-run";
+import { exportAssistant, ownHosts, shareZip } from "#lib/team-share-store";
+import { ShareFormatError } from "#lib/team-share";
+import { AthenaInputError } from "#lib/db";
+import { SKILL_LIMITS } from "#lib/skills";
 import { textUpTo } from "./body-limit";
 import { siteOrigin } from "./site-origin";
-import { locale as ownerLocale } from "../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 

@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleFlowSuggestRoutes, type FlowSuggestDeps } from "./flow-suggest-routes";
-import { binsHabit, deliveryHabit, NOW, TZ } from "../../lib/flow-suggest.fixtures";
-import type { FlowSuggestion } from "../../lib/flow-types";
+import { binsHabit, deliveryHabit, NOW, TZ } from "#lib/flow-suggest.fixtures";
+import type { FlowSuggestion } from "#lib/flow-types";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 

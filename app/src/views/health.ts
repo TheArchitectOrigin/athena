@@ -19,21 +19,21 @@ import { librarySegments } from "../components/library-nav";
 import { healthChart, routeSketch, type ChartPoint } from "../components/health-chart";
 import { openHealthLogSheet } from "../components/health-log-sheet";
 import { HEALTH, loadHealthDays, loadHealthSources, SOURCE_NAMES, type HealthChoice, type HealthDay, type HealthDays, type HealthSources, type Workout } from "../db/health";
-import { healthLine, hoursMinutes, kilos, litres, MG_PER_COFFEE, RECHARGE, stagesLine, workoutLine } from "../../../lib/health-line";
+import { healthLine, hoursMinutes, kilos, litres, MG_PER_COFFEE, RECHARGE, stagesLine, workoutLine } from "#lib/health-line";
 import "../styles/health-food.css";
 import { hasStages, stageBar, stageLegend, STAGES, UNSTAGED } from "../components/sleep-stages";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { buckets, fmt, longDay, RANGES, shortDay, type Bucket as RangeBucket, type Range } from "../components/health-range";
 import { wellnessBody } from "./health-wellness";
 import { loadCheckinSettings, loadCheckinTrends, onCheckinsChange, type CheckinTrends } from "../db/checkins";
 import { localToday } from "../lib/time";
 import { loadPatterns } from "../db/patterns";
 import { patternSlot } from "../components/patterns-block";
-import { forOutcome, type Pattern } from "../../../lib/patterns";
+import { forOutcome, type Pattern } from "#lib/patterns";
 import type { ViewId } from "../components/nav";
 import { pageHead } from "../components/page-head";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const RANGE_KEY = "athena.healthRange";
 

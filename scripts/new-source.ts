@@ -18,6 +18,7 @@ import { createInterface } from "node:readline/promises";
 import { CONNECTOR_CATEGORIES, type ConnectorCategory } from "../lib/connector-presets";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf, type CapabilityId, type SourceManifest } from "../lib/sources/types";
 import { KITS, loadContracts, type Contracts } from "./new-source-stubs";
+import { hashFor } from "./imports";
 
 export const CONNECTS = ["oauth", "key", "mcp", "file", "public", "settings"] as const;
 export type Connect = (typeof CONNECTS)[number];
@@ -185,20 +186,20 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
     ]);
   }
   if (o.connect === "settings") {
-    imports.push('import type { SettingsServer } from "../../netlify/lib/source-settings";');
+    imports.push('import type { SettingsServer } from "#netlify/lib/source-settings";');
     stubs.push(`/** Checks the key before it's kept: call ${o.label} with it once, and throw if it's refused. */\nconst settings: SettingsServer = {\n  check: async (_next, _changed) => notBuilt("settings.check"),\n};`);
     parts.push("settings");
   }
   if (o.connect === "file") {
-    imports.push('import type { ImportServer } from "../../netlify/lib/days/importer";', 'import { importer as fileImporter } from "./importer";');
+    imports.push('import type { ImportServer } from "#netlify/lib/days/importer";', 'import { importer as fileImporter } from "./importer";');
     stubs.push("const importer: ImportServer = { importer: fileImporter };");
     parts.push("importer");
     files.push(["importer.ts", fill("importer.tmpl", { ...base, importer: contracts.part("Importer", "") })]);
     files.push(["sheet.ts", fill("sheet.tmpl", base)]);
   }
   if (implemented.length) {
-    imports.push('import type { CapabilityImplementations } from "../../netlify/lib/sources";');
-    for (const file of new Set(implemented.map((c) => contracts.implemented.get(c)!))) imports.push(`import type {} from "../../${file.replace(/\.ts$/, "")}";`);
+    imports.push('import type { CapabilityImplementations } from "#netlify/lib/sources";');
+    for (const file of new Set(implemented.map((c) => contracts.implemented.get(c)!))) imports.push(`import type {} from "${hashFor(join(ROOT, file)) ?? `#${file.replace(/\.ts$/, "")}`}";`);
     for (const c of implemented) {
       let stub = contracts.capability(c, "", o.connect === "file" ? ["importer"] : ["recent"]);
       if (o.connect === "file") stub = stub.replace(/importer: \{[^]*?\n {2}\},/, "importer,");
@@ -224,13 +225,13 @@ export function render(o: NewSource, contracts: Contracts, existing: readonly So
     if (!kit) continue;
     const args = contracts.fixtures(c, { label: o.label, implementation: camel(c) }, "");
     if (!args) continue;
-    testImports.add(`import { ${kit.fn} } from "../../lib/capabilities/${kit.file}.test-kit";`);
+    testImports.add(`import { ${kit.fn} } from "#lib/capabilities/${kit.file}.test-kit";`);
     for (const n of [camel(c), "server", "manifest"]) if (new RegExp(`\\b${n}\\b`).test(args)) names.add(n);
     const async = c === "plays";
     calls.push(async ? `test(${JSON.stringify(`${o.label}: ${c}`)}, async () => {\n  await ${kit.fn}(${args});\n});` : `${kit.fn}(${args});`);
   }
   if (o.connect === "file") {
-    testImports.add('import { importerContract } from "../../lib/capabilities/importer.test-kit";');
+    testImports.add('import { importerContract } from "#lib/capabilities/importer.test-kit";');
     testImports.add('import { importer } from "./importer";');
     names.add("manifest");
     calls.push(

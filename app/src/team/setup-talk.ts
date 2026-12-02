@@ -11,8 +11,8 @@
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { prefersReducedMotion } from "../lib/motion";
-import { MAX_ANSWER } from "../../../lib/team-skill";
-import type { TeamQuestion } from "../../../lib/team-types";
+import { MAX_ANSWER } from "#lib/team-skill";
+import type { TeamQuestion } from "#lib/team-types";
 import type { SetupDraft } from "./setup-draft";
 import { allowOption } from "./setup-allow";
 import { inVoice, promiseLine, voice } from "./setup-voice";

@@ -8,7 +8,7 @@ export interface ChatDraftsSource {
   port(): Promise<ChatPort>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     "chat.drafts": ChatDraftsSource;
   }

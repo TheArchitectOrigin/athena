@@ -22,19 +22,19 @@
  *
  * Never throws: an account that can't be read keeps what it had.
  */
-import { getConnectorWithSecrets, listConnectors, setConnectorStatus, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { dataKeyConfigured } from "../../../lib/data-box";
-import { zonedParts } from "../../../lib/dates";
-import { getOwnerTimeZone } from "../../../lib/db";
-import { writeEntries, type EntryInput } from "../../../lib/days";
-import { cycleEntry, step, type ApplianceSnapshot, type ApplianceState } from "../../../lib/home-appliances";
-import { loadAppliances, saveAppliances } from "../../../lib/appliance-store";
+import { getConnectorWithSecrets, listConnectors, setConnectorStatus, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import { dataKeyConfigured } from "#lib/data-box";
+import { zonedParts } from "#lib/dates";
+import { getOwnerTimeZone } from "#lib/db";
+import { writeEntries, type EntryInput } from "#lib/days";
+import { cycleEntry, step, type ApplianceSnapshot, type ApplianceState } from "#lib/home-appliances";
+import { loadAppliances, saveAppliances } from "#lib/appliance-store";
 import { LifeApiError } from "../connectors/lifelog-b-http";
 import { homeAccounts } from "./home-accounts";
-import { connectionFor, storageKeyOf } from "../../../lib/sources/types";
-import { providesAny } from "../../../lib/capabilities/home";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { connectionFor, storageKeyOf } from "#lib/sources/types";
+import { providesAny } from "#lib/capabilities/home";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
 
 /** After a 429, how long an account is left alone. */

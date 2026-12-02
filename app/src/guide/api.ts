@@ -8,7 +8,7 @@
  */
 
 import { isSampleMode, request } from "../db/api";
-import { GUIDE_STEPS, type GuideChange, type GuideStep, type SetupStatus } from "../../../lib/setup-guide";
+import { GUIDE_STEPS, type GuideChange, type GuideStep, type SetupStatus } from "#lib/setup-guide";
 
 /** This device's note that the guide is done here, so a launch doesn't wait on the server to find out. */
 const DONE_HERE = "athena.guide";

@@ -2,8 +2,8 @@
 // answers, with a made-up key.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { artContract } from "../../lib/capabilities/art.test-kit";
-import { metadataContract } from "../../lib/capabilities/metadata.test-kit";
+import { artContract } from "#lib/capabilities/art.test-kit";
+import { metadataContract } from "#lib/capabilities/metadata.test-kit";
 import { art, metadata, tmdbAuth, tmdbMeta } from "./lookups";
 import { tmdbKeys } from "./key";
 import manifest from "./manifest";

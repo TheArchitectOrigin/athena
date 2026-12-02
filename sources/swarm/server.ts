@@ -1,5 +1,5 @@
 // Swarm's adapter, read-only over Foursquare's API (./adapter.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { swarmAdapter } from "./adapter";
 import manifest from "./manifest";
 

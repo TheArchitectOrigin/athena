@@ -6,8 +6,8 @@
  *   PUT    /api/week-moments/:monday   { kind, ref, date, art? } → { monday, moment }
  *   DELETE /api/week-moments/:monday   → { monday, moment: null }
  */
-import { AthenaInputError } from "../../lib/db";
-import { clearWeekMoment, keepWeekMoment, loadWeekMoments } from "../../lib/week-moments";
+import { AthenaInputError } from "#lib/db";
+import { clearWeekMoment, keepWeekMoment, loadWeekMoments } from "#lib/week-moments";
 
 type Reply = (data: unknown, status?: number) => Response;
 

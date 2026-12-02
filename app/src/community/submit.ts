@@ -14,7 +14,7 @@ import "../styles/community.css";
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { loadCommunityCheck } from "../db/community";
-import { KIND_FILES, type ShareKind } from "../../../lib/share-kinds";
+import { KIND_FILES, type ShareKind } from "#lib/share-kinds";
 import { submitSteps } from "./words";
 
 let submitUrl: Promise<string | null> | null = null;

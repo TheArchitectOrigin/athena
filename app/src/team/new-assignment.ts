@@ -8,7 +8,7 @@ import { openSheet } from "../components/sheet";
 import { showToast } from "../components/toast";
 import { draftLineup } from "../db/assignments";
 import { lineupCard } from "./lineup-card";
-import { ASSIGNMENT_LIMITS } from "../../../lib/assignment-types";
+import { ASSIGNMENT_LIMITS } from "#lib/assignment-types";
 
 const EXAMPLES = ["Write the launch post for offline mode, about 600 words", "Work out what the March offsite will cost for 14 people", "Rewrite the pricing page so the plans are easier to compare"];
 

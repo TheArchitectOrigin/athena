@@ -15,10 +15,10 @@ import { field, input, pickerInput, select } from "./fields";
 import { showToast } from "./toast";
 import { addSpending, CATEGORY_WORDS, money, type ManualPayment, type MoneyCategory } from "../db/life";
 import { localToday } from "../lib/time";
-import { parseAmount } from "../../../lib/manual-entry";
-import { MONEY_CATEGORIES } from "../../../lib/day-types";
-import { minorDigits, toMajor } from "../../../lib/capabilities/transactions";
-import { locale as ownerLocale, ownerCurrency, regionChoices } from "../../../lib/region";
+import { parseAmount } from "#lib/manual-entry";
+import { MONEY_CATEGORIES } from "#lib/day-types";
+import { minorDigits, toMajor } from "#lib/capabilities/transactions";
+import { locale as ownerLocale, ownerCurrency, regionChoices } from "#lib/region";
 
 /** Starting values (Ask's card): the amount in minor units of its currency. */
 export interface SpendingStart {

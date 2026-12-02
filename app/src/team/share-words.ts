@@ -3,8 +3,8 @@
  * and flagged, and what the import sheet says about where one came from and
  * what it needs. Pure, so the tests can check the words without a DOM.
  */
-import { listingIdOf } from "../../../lib/community-site";
-import type { Finding, FindingKind, Removed, ImportNeed, ImportPreview } from "../../../lib/team-share";
+import { listingIdOf } from "#lib/community-site";
+import type { Finding, FindingKind, Removed, ImportNeed, ImportPreview } from "#lib/team-share";
 import { connectorById } from "./trigger-editor-words";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

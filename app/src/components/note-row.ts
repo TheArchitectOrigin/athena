@@ -3,8 +3,8 @@ import { icons, type IconName } from "./icons";
 import { compactTime } from "../lib/format";
 import { sourceText } from "../lib/sources";
 import { linkDisplayLabel, markdownToText } from "../lib/markdown-text";
-import { replaceAthenaLinks } from "../../../lib/links";
-import { isEncryptedPlaceholder } from "../../../lib/encrypted";
+import { replaceAthenaLinks } from "#lib/links";
+import { isEncryptedPlaceholder } from "#lib/encrypted";
 import type { Note, NoteType } from "../types";
 
 export const TYPE_ICON: Record<NoteType, IconName> = {

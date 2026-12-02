@@ -13,10 +13,10 @@
  * Rate limit: 120 requests a minute per user (Raindrop's X-RateLimit-Limit
  * header); a 429 is waited out by getJson.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 import { RAINDROP_API_URL } from "./manifest";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -34,7 +34,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 const BAD_TOKEN = "Raindrop.io didn't accept the token. Make a new test token in your Athena app at app.raindrop.io/settings/integrations and paste it under Edit.";
 /** Raindrop's largest page. */

@@ -17,11 +17,11 @@
  */
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { AthenaInputError } from "../../lib/db";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { isInternalAddress } from "../../netlify/lib/connectors/icons";
+import { AthenaInputError } from "#lib/db";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import { isInternalAddress } from "#netlify/lib/connectors/icons";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -39,7 +39,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 const HELP = "Paste your profile link, like https://mastodon.social/@yourname";
 const BAD_TOKEN =

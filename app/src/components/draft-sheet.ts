@@ -27,9 +27,9 @@ import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { autoTextarea, choiceChips, field, input } from "./fields";
 import { ApiError, composeDraft, fetchConnectors, isSampleMode, saveDraftToMail } from "../db/api";
-import { canDraft, draftScopeOf, draftsUrlOf, mailName } from "../../../lib/capabilities/mail";
-import { diallingCode, mailtoLink, smsLink, telegramLink, whatsappLink } from "../../../lib/draft-links";
-import { channelLabel, chatDraftsOf, chatKeyOf, chatSources, draftWhat, type CoreChannel } from "../../../lib/capabilities/chat";
+import { canDraft, draftScopeOf, draftsUrlOf, mailName } from "#lib/capabilities/mail";
+import { diallingCode, mailtoLink, smsLink, telegramLink, whatsappLink } from "#lib/draft-links";
+import { channelLabel, chatDraftsOf, chatKeyOf, chatSources, draftWhat, type CoreChannel } from "#lib/capabilities/chat";
 import { DRAFT_CHANNEL_ORDER, draftChannels } from "./draft-settings";
 import type { AssistantChange, Commitment, DraftAccount, DraftChannel, MessageDraft, PersonRef } from "../types";
 

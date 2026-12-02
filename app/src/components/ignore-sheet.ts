@@ -11,8 +11,8 @@ import { icons } from "./icons";
 import { openSheet } from "./sheet";
 import { input } from "./fields";
 import { ignoreLikeSuggestion, type IgnoreOutcome, type IgnoreRule } from "../db/memory";
-import { ignoreChoices } from "../../../lib/suggestion-similar";
-import { readSender, readSubject, senderAddress } from "../../../lib/mail-rules";
+import { ignoreChoices } from "#lib/suggestion-similar";
+import { readSender, readSubject, senderAddress } from "#lib/mail-rules";
 import type { Suggestion } from "../types";
 
 /** "Larkspur Home <orders@larkspur.example>" → "Larkspur Home"; a bare address stays as it is. */

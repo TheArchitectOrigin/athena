@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { dueKey, dueSoon, dueWindow, dueWindowEnds } from "./due";
 import { DEFAULT_PROACTIVE, gate, mergeProactive, readProactive, ruleOn, switchedOn, type GateState } from "./gate";
 import { defaultOn, registeredRule, sourceSwitches } from "./registry";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { DueInput, Nudge, ProactiveInput } from "./types";
 
 const input = (today: string, dues: DueInput[], hour = "09:00"): ProactiveInput => ({

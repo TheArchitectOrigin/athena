@@ -13,9 +13,9 @@
  * Errors in the owner's words come back as 400s from AthenaInputError, which
  * api.ts maps like every other route.
  */
-import { AthenaInputError } from "../../lib/db";
-import { defineField, listFields, listValues, reorderFields, setFieldArchived, setValue, updateField } from "../../lib/custom-fields";
-import { isFieldKind } from "../../lib/custom-field-rules";
+import { AthenaInputError } from "#lib/db";
+import { defineField, listFields, listValues, reorderFields, setFieldArchived, setValue, updateField } from "#lib/custom-fields";
+import { isFieldKind } from "#lib/custom-field-rules";
 
 type Reply = (data: unknown, status?: number) => Response;
 

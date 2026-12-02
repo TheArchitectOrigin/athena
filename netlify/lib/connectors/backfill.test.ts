@@ -2,8 +2,8 @@
 // History on connect: what Trakt and YouTube rows become, and how the streams page. No database (backfill.db.test.ts has the engine).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { historyRow, ratingRow, traktStreams, watchlistRow, type TraktRow } from "../../../sources/trakt/backfill";
-import { subscriptionEntry, videoEntry, youtubeStreams } from "../../../sources/youtube/backfill";
+import { historyRow, ratingRow, traktStreams, watchlistRow, type TraktRow } from "#sources/trakt/backfill";
+import { subscriptionEntry, videoEntry, youtubeStreams } from "#sources/youtube/backfill";
 import { directFor } from "./direct";
 
 const TZ = "Europe/London";
@@ -144,7 +144,7 @@ test("Trakt and YouTube offer a history load; a service without one doesn't", as
 
 test("Last.fm: one listened entry per album a day, and a day split across two pages is still one entry", async () => {
   const { listensStream } = await import("./backfill-tools");
-  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
+  const { LASTFM_LISTENS } = await import("#sources/lastfm/backfill");
   const pages: Record<string, unknown> = {
     first: { items: [
       { track: "a", artist: "Bowie", album: "Low", date: "2019-03-03" },
@@ -168,7 +168,7 @@ test("Last.fm: one listened entry per album a day, and a day split across two pa
 
 test("Last.fm: each scrobble's local hour is kept on the folded entry, across a page break too", async () => {
   const { listensStream } = await import("./backfill-tools");
-  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
+  const { LASTFM_LISTENS } = await import("#sources/lastfm/backfill");
   const pages: Record<string, unknown> = {
     first: { items: [
       { track: "a", artist: "Bowie", album: "Low", date: "2019-03-03", time: "21:40" },
@@ -194,9 +194,9 @@ test("Last.fm: each scrobble's local hour is kept on the folded entry, across a 
 });
 
 test("Plex and Jellyfin plays, Letterboxd diary and Spotify saves map to entries and Watch & read", async () => {
-  const { mediaServerRows } = await import("../../../sources/_shared/media-server/rows");
-  const { letterboxdRows } = await import("../../../sources/letterboxd/backfill");
-  const { spotifySavedRows } = await import("../../../sources/spotify/backfill");
+  const { mediaServerRows } = await import("#sources/_shared/media-server/rows");
+  const { letterboxdRows } = await import("#sources/letterboxd/backfill");
+  const { spotifySavedRows } = await import("#sources/spotify/backfill");
   const plex = mediaServerRows("plex")([
     { kind: "film", title: "Arrival", year: 2016, date: "2019-03-02", id: "55", link: "https://app.plex.tv/x/55" },
     { kind: "episode", show: "Andor", season: 1, episode: 2, title: "That Would Be Me", date: "2019-03-03", show_id: "7", link: "https://app.plex.tv/x/9", show_link: "https://app.plex.tv/x/7" },
@@ -215,7 +215,7 @@ test("Plex and Jellyfin plays, Letterboxd diary and Spotify saves map to entries
 });
 
 test("the app's list of accounts that load history matches the adapters", async () => {
-  const { HISTORY_LOADS, presetFor, CONNECTOR_PRESETS } = await import("../../../lib/connector-presets");
+  const { HISTORY_LOADS, presetFor, CONNECTOR_PRESETS } = await import("#lib/connector-presets");
   const { backfillFor } = await import("./backfill");
   const withBackfill = CONNECTOR_PRESETS.filter((p) => [p.auth, ...(p.altAuth ?? [])].some((auth_type) => backfillFor({ provider: p.id, auth_type, oauth: {} }))).map((p) => p.id).sort();
   assert.deepEqual([...HISTORY_LOADS].sort(), withBackfill);
@@ -223,7 +223,7 @@ test("the app's list of accounts that load history matches the adapters", async 
 });
 
 test("every stream names the reads it needs, and each is one of the account's own tools", async () => {
-  const { CONNECTOR_PRESETS } = await import("../../../lib/connector-presets");
+  const { CONNECTOR_PRESETS } = await import("#lib/connector-presets");
   const { backfillFor } = await import("./backfill");
   const loads = CONNECTOR_PRESETS.flatMap((p) => {
     const c = { provider: p.id, auth_type: p.auth, oauth: {}, scope: "" };
@@ -243,7 +243,7 @@ test("every stream names the reads it needs, and each is one of the account's ow
 
 test("Last.fm reads up to 100,000 scrobbles; other streams keep the 20,000 default", async () => {
   const { listensStream, LISTENS_CAP } = await import("./backfill-tools");
-  const { LASTFM_LISTENS } = await import("../../../sources/lastfm/backfill");
+  const { LASTFM_LISTENS } = await import("#sources/lastfm/backfill");
   const { HISTORY_CAP } = await import("./backfill");
   assert.equal(LISTENS_CAP, 100_000);
   assert.equal(listensStream({ call: async () => ({ text: "{}", isError: false }) }, LASTFM_LISTENS).cap, 100_000);
@@ -252,7 +252,7 @@ test("Last.fm reads up to 100,000 scrobbles; other streams keep the 20,000 defau
 });
 
 test("YouTube: a liked video is watched and a playlist video is to watch, in Watch & read", async () => {
-  const { videoItem } = await import("../../../sources/youtube/backfill");
+  const { videoItem } = await import("#sources/youtube/backfill");
   const like = videoEntry({ snippet: { title: "How rivers move", publishedAt: "2019-03-14T09:00:00Z", videoOwnerChannelTitle: "Practical Engineering", resourceId: { videoId: "abcdefghijk" } } }, TZ, { id: "LL", likes: true })!;
   assert.deepEqual(videoItem(like, true), {
     kind: "video", title: "How rivers move", maker: "Practical Engineering", status: "done", at: "2019-03-14T09:00:00Z",

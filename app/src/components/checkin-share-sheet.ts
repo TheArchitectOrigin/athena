@@ -25,9 +25,9 @@ import { checkCheckinExport, downloadCheckinExport, type CheckinExport, type Che
 import { isSampleMode } from "../db/api";
 import { submitToCommunity } from "../community/submit";
 import { findingKindWords, removedWords } from "../team/share-words";
-import { offersDeeper, CHECKIN_SHARE_LIMITS } from "../../../lib/checkin-share";
-import type { CheckinQuestion } from "../../../lib/checkin-types";
-import type { Finding } from "../../../lib/team-share";
+import { offersDeeper, CHECKIN_SHARE_LIMITS } from "#lib/checkin-share";
+import type { CheckinQuestion } from "#lib/checkin-types";
+import type { Finding } from "#lib/team-share";
 import { questionWhereWords, shareFindingsLede, shareReachWords } from "./checkin-share-words";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message && !/fetch|network|Failed/i.test(error.message) ? error.message : "That didn't work. Check you're online.");

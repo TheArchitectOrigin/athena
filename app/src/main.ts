@@ -27,7 +27,7 @@ import { markSourcesStale, statusButton, type StatusActions } from "./components
 import { mountToastStack, showToast } from "./components/toast";
 import { renderConnect } from "./views/connect";
 import { fetchSetup, guideDoneHere, guidePutOff, markGuideDoneHere } from "./guide/api";
-import type { SetupStatus } from "../../lib/setup-guide";
+import type { SetupStatus } from "#lib/setup-guide";
 import { renderHome } from "./views/home";
 import { exitSampleMode, fetchConnectors, hasToken, holdsMasterToken, isSampleMode, saveTimeZone, setSampleMode, swapMasterForKey } from "./db/api";
 import { deviceZone, localToday } from "./lib/time";

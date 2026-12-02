@@ -57,7 +57,7 @@ function standIn(seen: { tools: string[] }) {
 const header = (init: RequestInit, name: string) => (init.headers as Record<string, string> | undefined)?.[name];
 
 test("Life log run: Plex and Jellyfin films and shows land in Watch & read, one item each", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mediaServerNet } = await import("../../../sources/_shared/media-server/net");
+  const { mediaServerNet } = await import("#sources/_shared/media-server/net");
   const realCheck = mediaServerNet.assertPublic;
   mediaServerNet.assertPublic = async () => undefined;
   F.installFetch();
@@ -84,8 +84,8 @@ test("Life log run: Plex and Jellyfin films and shows land in Watch & read, one 
 
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun } = await import("./runner");
-    const C = await import("../../../lib/connectors");
-    const { q, qRaw } = await import("../../../lib/db");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
     for (const t of ["custom_values", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`DELETE FROM custom_fields WHERE kind = 'reading'`);
     await qRaw(`DELETE FROM notes WHERE source LIKE 'life-log%'`);

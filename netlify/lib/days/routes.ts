@@ -17,14 +17,14 @@
  *
  * Nothing here logs a day's content.
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { DataBoxError } from "../../../lib/data-box";
-import { addDays, zonedToday } from "../../../lib/dates";
-import { attachDayArt, ART_KINDS } from "../../../lib/art";
-import { addManualEntry, removeManualEntry, daysRange, getDay, setEntryArt, hideEntry, isDayEntryKind, patchDay, readDate, searchDaysFaceted, showEntry } from "../../../lib/days";
-import { convertLifeLogNotes, planConversion } from "../../../lib/days-convert";
-import { memoryContext } from "../../../lib/day-firsts";
-import { loadMemoryPrefs, saveMemoryPrefs } from "../../../lib/day-prefs";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { DataBoxError } from "#lib/data-box";
+import { addDays, zonedToday } from "#lib/dates";
+import { attachDayArt, ART_KINDS } from "#lib/art";
+import { addManualEntry, removeManualEntry, daysRange, getDay, setEntryArt, hideEntry, isDayEntryKind, patchDay, readDate, searchDaysFaceted, showEntry } from "#lib/days";
+import { convertLifeLogNotes, planConversion } from "#lib/days-convert";
+import { memoryContext } from "#lib/day-firsts";
+import { loadMemoryPrefs, saveMemoryPrefs } from "#lib/day-prefs";
 
 type Json = (data: unknown, status?: number) => Response;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

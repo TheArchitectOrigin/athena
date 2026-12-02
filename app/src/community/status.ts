@@ -20,8 +20,8 @@ import { icons } from "../components/icons";
 import { showToast } from "../components/toast";
 import { confirmDialog } from "../components/confirm";
 import { addHash, forgetUpdates, updateFor, type UpdateCheck } from "../db/community";
-import type { ShareKind } from "../../../lib/share-kinds";
-import type { Reach } from "../../../lib/reach";
+import type { ShareKind } from "#lib/share-kinds";
+import type { Reach } from "#lib/reach";
 import { tierPhrase, versionWords } from "./words";
 
 const NOUN: Record<ShareKind, string> = { assistant: "assistant", skill: "skill", flow: "flow", checkin: "set of questions", template: "template", theme: "theme" };

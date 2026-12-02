@@ -1,10 +1,10 @@
 // BBC iPlayer's viewing history from the BBC's account data, read on the device in the owner's zone
 // (lib/iplayer-export.ts). Programmes as watched entries, `<day>:<programme id>`; each series (as watching) and film
 // (as watched) into Watch & read, as Netflix's are. News, weather and live channels stay out of Watch & read.
-import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
+import { ImportInputError, readDays, text, whole, type Importer } from "#lib/capabilities/importer";
 import { iplayerEntries } from "./entries";
-import { NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type Programme, type WatchDay } from "../../lib/iplayer-export";
-import { titleKey } from "../../lib/title-key";
+import { NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type Programme, type WatchDay } from "#lib/iplayer-export";
+import { titleKey } from "#lib/title-key";
 
 const fail = (m: string) => new ImportInputError(m);
 const PROGRAMME_KEY = /^(p[0-9a-z]{7}|[bmpw][0-9a-z]{7})$/;

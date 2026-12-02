@@ -1,7 +1,7 @@
 // What the players for links in a note share (lib/embeds.ts EmbedRule.read): the host check, a slug read as words,
 // a start time, and the iframe's allow lists. Each player takes the pasted address (https, no credentials) and its
 // lower-case host, and builds the player's address from the ids in it, on the provider's own embed host.
-import type { Embed } from "../../lib/embeds";
+import type { Embed } from "#lib/embeds";
 
 export type Player = Omit<Embed, "provider">;
 

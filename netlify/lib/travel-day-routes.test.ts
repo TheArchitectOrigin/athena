@@ -4,9 +4,9 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { zonedToInstant } from "../../lib/dates";
-import type { Booking } from "../../lib/trips";
-import type { TravelLive } from "../../lib/travel-day";
+import { zonedToInstant } from "#lib/dates";
+import type { Booking } from "#lib/trips";
+import type { TravelLive } from "#lib/travel-day";
 import { clearLiveCache, commuteDisruptions } from "./live-travel";
 import { clearFlightCache } from "./live-flights";
 import { handleTravelRoutes } from "./travel-day-routes";

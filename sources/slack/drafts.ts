@@ -13,9 +13,9 @@
  * Slack's server answers in JSON or in plain text depending on its version,
  * so both are read.
  */
-import { listConnectors, type Connector } from "../../lib/connectors";
-import type { ChatPort } from "../../lib/capabilities/chat";
-import { callTool, openConnector } from "../../netlify/lib/connectors/mcp-client";
+import { listConnectors, type Connector } from "#lib/connectors";
+import type { ChatPort } from "#lib/capabilities/chat";
+import { callTool, openConnector } from "#netlify/lib/connectors/mcp-client";
 
 const MEMBER = /^[UW][A-Z0-9]{7,}$/;
 const TEAM = /^T[A-Z0-9]{6,}$/;

@@ -10,7 +10,7 @@
  */
 
 import type { MetricPoint } from "../types";
-import { dateFormat } from "../../../lib/region";
+import { dateFormat } from "#lib/region";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 

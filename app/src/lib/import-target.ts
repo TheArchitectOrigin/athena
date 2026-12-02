@@ -3,7 +3,7 @@
  * (netlify/lib/days/import-route.ts); its GET says the owner's time zone and today, so a file is read into the days it
  * was in Athena, not the days on this device's clock.
  */
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 /** A source's import, for `request`: `/import/<source>`, with the account an attached import is for. */
 export const importPath = (source: string, account?: string) => `/import/${encodeURIComponent(source)}${account ? `?account=${encodeURIComponent(account)}` : ""}`;

@@ -1,6 +1,6 @@
 // For the hourly check's tests (activity-recent.test.ts, sources/<id>/recent.test.ts): an account faked at its own
 // tools, and a source's streams read over it.
-import type { EntryInput } from "../../../lib/days";
+import type { EntryInput } from "#lib/days";
 import type { RecentRead, RecentStream, StreamContext } from "./media-sync";
 
 export type Row = Record<string, unknown>;

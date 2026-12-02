@@ -1,6 +1,6 @@
 // ElevenLabs: Athena's voice in Talk, and its ears for Talk and dictation, with the owner's own key (./api.ts). No
 // account in the directory: the key is set on its page in Settings → Services, which ./panel.ts draws.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "elevenlabs",

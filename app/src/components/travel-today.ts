@@ -24,9 +24,9 @@ import { BOOKING_ICON } from "../lib/trips-meta";
 import { deviceZone, localToday } from "../lib/time";
 import { prefersReducedMotion } from "../lib/motion";
 import { loadDayLegs, loadTravelLive, type DayLeg } from "../db/travel-day";
-import { legView, liveLegs, liveWindow, nextRefresh, REFRESH_MS, stripPhase, stripWindow, travelledLine, tubeLine, type LegLive, type StripPhase } from "../../../lib/travel-day";
-import type { LineStatus } from "../../../lib/live-travel-text";
-import { zonedParts } from "../../../lib/dates";
+import { legView, liveLegs, liveWindow, nextRefresh, REFRESH_MS, stripPhase, stripWindow, travelledLine, tubeLine, type LegLive, type StripPhase } from "#lib/travel-day";
+import type { LineStatus } from "#lib/live-travel-text";
+import { zonedParts } from "#lib/dates";
 import { clockInText, clockOfDay, clockTime } from "../lib/clock";
 
 export interface TravelTodayOptions {

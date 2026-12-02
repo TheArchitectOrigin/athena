@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ElevenLabsError } from "../../../sources/elevenlabs/api";
-import type { WarmSpeech } from "../../../lib/capabilities/voice.server";
+import { ElevenLabsError } from "#sources/elevenlabs/api";
+import type { WarmSpeech } from "#lib/capabilities/voice.server";
 import { attachTalkSession, closeTalkSessions, IDLE_MAX_MS, KEEP_ALIVE_MS, type TalkSessionDeps, type TalkSocket } from "./session";
 import { issueTicket, redeemTicket, ticketHolder, TICKET_TTL_MS } from "./ticket";
 

@@ -28,13 +28,13 @@ import { isLogisticsKind, isMemoryKind, KIND_META as KIND } from "../lib/memory-
 import { deleteLogisticsForever, onLogisticsChange, sampleArchivedLogistics, setLogisticsArchived } from "../db/trips";
 import { loadAllFields, onCustomFieldsChange, setFieldArchived, type CustomField } from "../db/custom-fields";
 import { FIELD_TYPE_ICON } from "../lib/field-meta";
-import { fieldKindInfo } from "../../../lib/custom-field-rules";
+import { fieldKindInfo } from "#lib/custom-field-rules";
 import { deleteThread, getThread, listArchivedThreads, onThreadsChange, requestOpen, setThreadArchived, threadTitle } from "../db/ask-threads";
 import { deletePictureForGood, listArchivedPictures, onPicturesChange, restorePicture, type ArchivedPicture } from "../db/ask-pictures";
 import { fileUrl, openFileViewer } from "../components/attachments";
 import "../styles/ask-picture.css";
 import { deleteKindForever, deleteRecordForever, onKindsChange, sampleArchivedKinds, setKindArchived, setRecordArchived } from "../db/custom-kinds";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
+import { KIND_WORD } from "#lib/custom-kind-words";
 import { kindIcon } from "../lib/entity-icon";
 import type { ArchivedItem, AskThread, Note } from "../types";
 import { pageHead } from "../components/page-head";

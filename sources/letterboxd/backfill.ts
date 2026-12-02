@@ -1,8 +1,8 @@
 // History on connect: the diary (netlify/lib/connectors/backfill-tools.ts).
-import type { BackfillPage } from "../../netlify/lib/connectors/backfill";
-import { toolBackfill, type Mapped } from "../../netlify/lib/connectors/backfill-tools";
-import { clean, num, str, type Row } from "../../netlify/lib/connectors/activity-recent";
-import { titleKey, type WatchReadInput } from "../../lib/watch-read-sync";
+import type { BackfillPage } from "#netlify/lib/connectors/backfill";
+import { toolBackfill, type Mapped } from "#netlify/lib/connectors/backfill-tools";
+import { clean, num, str, type Row } from "#netlify/lib/connectors/activity-recent";
+import { titleKey, type WatchReadInput } from "#lib/watch-read-sync";
 
 /** A diary entry: a watched entry with its rating, and the film, watched, for Watch & read. */
 export function letterboxdRows(rows: Row[]): Mapped {

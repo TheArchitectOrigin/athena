@@ -18,7 +18,7 @@ import { openSheet, type SheetHandle } from "../components/sheet";
 import { confirmDialog } from "../components/confirm";
 import { showToast } from "../components/toast";
 import { forgetMemory, type TeamAssistant, type TeamAssistantInput } from "../db/team";
-import { MAX_INSTRUCTIONS, PRONOUNS, TONES, type Personality, type TeamTrigger, type TeamTriggerInput } from "../../../lib/team-types";
+import { MAX_INSTRUCTIONS, PRONOUNS, TONES, type Personality, type TeamTrigger, type TeamTriggerInput } from "#lib/team-types";
 import { renderAvatarTile } from "./avatar";
 import { ALLOW_OPTIONS, allowFor, allowOption, allowSummary } from "./setup-allow";
 import { triggerList } from "./trigger-editor";

@@ -1,5 +1,5 @@
 // ListenBrainz: every song the owner has listened to, from their public listens; no key (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org/1";
 /** Hosts a ListenBrainz profile address may be on. */

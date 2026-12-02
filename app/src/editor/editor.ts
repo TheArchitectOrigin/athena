@@ -24,7 +24,7 @@ import { PluginKey } from "@tiptap/pm/state";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
 import { mentionIcon } from "../components/mention-menu";
-import { MENTION_KIND_LABEL, type MentionResult } from "../../../lib/mentions";
+import { MENTION_KIND_LABEL, type MentionResult } from "#lib/mentions";
 import { baseExtensions } from "./extensions";
 import { TemplateBlanks } from "./template-blanks";
 import { atMenu, type AtMenu, type AtRow } from "./link-menu";
@@ -38,7 +38,7 @@ import { addLineToTodo, canAddTodo, TodoLines, type CreateTodo } from "./todo-li
 import { Dictation, beginDictation, type DictationSlot } from "./dictation";
 import type { EntityKind, EntityRef } from "../types";
 import { allowChosen, holdPreviewsIn, type OnLinkChoice } from "./link-view";
-import type { LinkChoice } from "../../../lib/links";
+import type { LinkChoice } from "#lib/links";
 
 export interface NoteEditorOptions {
   markdown: string;

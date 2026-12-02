@@ -5,15 +5,15 @@
  * (artwork and the owner's photos) fetched through the token.
  */
 
-import { daysBetween, monthDays, monthStats, screenTime, shiftDay, type MonthStats, type ScreenTime, type StatItem } from "../../../lib/watch-stats";
+import { daysBetween, monthDays, monthStats, screenTime, shiftDay, type MonthStats, type ScreenTime, type StatItem } from "#lib/watch-stats";
 import { request } from "./api";
 import { getToken, isSampleMode } from "./api";
 import { addEntry, fetchDay, fetchDays, patchDay, removeEntry, searchDays as searchOnServer, setEntryHidden as hideOnServer, type ManualEntryInput } from "./days";
 
 export type { ManualEntryInput };
-import type { Day, DayEntryKind, DayPatch, DaySearch, DaysRange } from "../../../lib/day-types";
+import type { Day, DayEntryKind, DayPatch, DaySearch, DaysRange } from "#lib/day-types";
 
-export type { Day, DayArt, DayCounts, DayEntry, DayEntryKind, DayEvent, DayHealth, DayNote, DayPatch, DayPhoto, DayPlace, DaySearch, DaySearchHit, DaySummary, DaysRange, Mood } from "../../../lib/day-types";
+export type { Day, DayArt, DayCounts, DayEntry, DayEntryKind, DayEvent, DayHealth, DayNote, DayPatch, DayPhoto, DayPlace, DaySearch, DaySearchHit, DaySummary, DaysRange, Mood } from "#lib/day-types";
 
 export type EntryKind = DayEntryKind;
 

@@ -1,5 +1,5 @@
 // Readwise Reader: Readwise's own hosted MCP server, for Ask to search what the owner saved to read. Read access only.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 /** Readwise's own hosted MCP server: Reader documents and highlights, signed in with OAuth (Athena registers itself). */
 export const READWISE_MCP_URL = "https://mcp2.readwise.io/mcp";

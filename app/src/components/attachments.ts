@@ -30,7 +30,7 @@ import {
 } from "../db/api";
 import { markFilesRemoved } from "../db/ask-threads";
 import type { AskFile } from "../types";
-import { DOCX_TYPE } from "../../../lib/assignment-types";
+import { DOCX_TYPE } from "#lib/assignment-types";
 import "../styles/attachments.css";
 
 // ---------- Limits ----------

@@ -3,8 +3,8 @@
 // Run: npx tsx --test app/src/db/sample-community.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogueIndexSchema, catalogueBundleSchema, verifyBundle } from "../../../lib/catalogue-types";
-import { reachOf } from "../../../lib/reach";
+import { catalogueIndexSchema, catalogueBundleSchema, verifyBundle } from "#lib/catalogue-types";
+import { reachOf } from "#lib/reach";
 import { sampleBundle, sampleCatalogue, sampleUpdates } from "./sample-community";
 
 test("the sample index passes the catalogue's own checks, with all six kinds and tiers", async () => {
@@ -36,7 +36,7 @@ test("sample updates point at a listed item with a newer hash and a withdrawn on
 });
 
 test("every sample flow, listed or linked, passes the checks a flow gets when it's added", async () => {
-  const { checkSharedFlowSteps, readSharedFlow } = await import("../../../lib/flow-share");
+  const { checkSharedFlowSteps, readSharedFlow } = await import("#lib/flow-share");
   const { SAMPLE_LINKS, sampleLinkFiles } = await import("../add/sample-items");
   const texts: Array<[string, string]> = [];
   for (const item of (await sampleCatalogue()).items) if (item.kind === "flow") texts.push([item.slug, (await sampleBundle(item.id))!.bundle.files.find((f) => f.path.endsWith("flow.json"))!.text]);
@@ -46,7 +46,7 @@ test("every sample flow, listed or linked, passes the checks a flow gets when it
 });
 
 test("every sample listing is named as its files name it, so the list and the preview agree", async () => {
-  const { buildPreview } = await import("../../../lib/community-add");
+  const { buildPreview } = await import("#lib/community-add");
   for (const item of (await sampleCatalogue()).items) {
     const got = (await sampleBundle(item.id))!;
     const p = await buildPreview({ files: { kind: item.kind, files: got.bundle.files, skipped: [], folder: null }, from: { catalogue: item.id }, source: { kind: "link", at: "2026-11-24T00:00:00Z" }, listing: item, existing: null });
@@ -72,7 +72,7 @@ test("sample check-in questions: listed sets read, and Sunday reset is taken dow
 
 test("sample mode adds a set as the server would: after what's there, skipping what's already here", async () => {
   const { sampleAddCheckins, sampleCheckinSettings, sampleRemoveSet } = await import("./sample-checkins");
-  const { readSharedCheckins } = await import("../../../lib/checkin-share");
+  const { readSharedCheckins } = await import("#lib/checkin-share");
   const before = await sampleCheckinSettings();
   const small = (await sampleBundle("j6k1m5n9p3q8r2s7"))!;
   const got = await sampleAddCheckins(readSharedCheckins(JSON.parse(small.bundle.files[0].text)));
@@ -119,7 +119,7 @@ test("every sample set of check-in questions says as many questions as it holds"
 });
 
 test("sample templates: a weekly review, a gratitude page and a year-end reflection, each tier 1 and readable", async () => {
-  const { readSharedTemplate } = await import("../../../lib/template-share");
+  const { readSharedTemplate } = await import("#lib/template-share");
   const index = await sampleCatalogue();
   const templates = index.items.filter((i) => i.kind === "template");
   assert.deepEqual(templates.map((t) => [t.name, t.reach.tier]), [["Gentle weekly review", 1], ["Gratitude page", 1], ["Year-end reflection", 1]]);
@@ -133,7 +133,7 @@ test("sample templates: a weekly review, a gratitude page and a year-end reflect
 
 test("sample templates already added: Gratitude page has a newer version listed, and Morning pages was taken down", async () => {
   const { SAMPLE_ADDED_TEMPLATE_ROWS, SAMPLE_TEMPLATE_IDS } = await import("./sample-community");
-  const { readSharedTemplate } = await import("../../../lib/template-share");
+  const { readSharedTemplate } = await import("#lib/template-share");
   // As db/documents.ts keeps them: each reads as a shared template would.
   for (const r of SAMPLE_ADDED_TEMPLATE_ROWS) assert.doesNotThrow(() => readSharedTemplate({ format: 1, name: r.name, summary: r.shared.summary, body: r.body }), r.name);
   const index = await sampleCatalogue();
@@ -152,9 +152,9 @@ test("sample templates already added: Gratitude page has a newer version listed,
 });
 
 test("sample themes: three with their own look, one with a single mode, each read whole; Paper lantern added at 1.0 shows an update", async () => {
-  const { readSharedTheme, themeSchemes } = await import("../../../lib/theme-share");
+  const { readSharedTheme, themeSchemes } = await import("#lib/theme-share");
   const { SAMPLE_ADDED_THEME } = await import("./sample-themes");
-  const { readOwnThemes } = await import("../../../lib/theme");
+  const { readOwnThemes } = await import("#lib/theme");
   const index = await sampleCatalogue();
   const themes = index.items.filter((i) => i.kind === "theme");
   assert.deepEqual(themes.map((t) => t.name), ["Paper lantern", "Night garden", "Risograph"]);

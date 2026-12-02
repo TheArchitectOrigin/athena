@@ -5,8 +5,8 @@
  * Setting the budget, a cap or Allow more lasts until the page reloads.
  */
 import { SAMPLE_TEAM_IDS } from "./sample-team";
-import { allowStep, budgetState, type AllowMoreBody, type BudgetPatch, type SpendLine, type SpendView } from "../../../lib/spend-types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { allowStep, budgetState, type AllowMoreBody, type BudgetPatch, type SpendLine, type SpendView } from "#lib/spend-types";
+import { locale as ownerLocale } from "#lib/region";
 
 type Scene = "under" | "near" | "reached" | "none";
 

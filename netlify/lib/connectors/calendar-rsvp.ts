@@ -6,10 +6,10 @@
  * an event.
  */
 
-import type { CalendarPort } from "../../../lib/rsvp";
-import { calendarName } from "../../../lib/rsvp";
-import { AthenaInputError } from "../../../lib/db";
-import { RSVP_TOOL } from "../../../lib/connector-presets";
+import type { CalendarPort } from "#lib/rsvp";
+import { calendarName } from "#lib/rsvp";
+import { AthenaInputError } from "#lib/db";
+import { RSVP_TOOL } from "#lib/connector-presets";
 import { callTool, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 
 export const calendarPort: CalendarPort = {

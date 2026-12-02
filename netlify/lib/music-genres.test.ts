@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ArtFetchError } from "../../lib/art";
-import { due } from "../../lib/music-genre-store";
+import { ArtFetchError } from "#lib/art";
+import { due } from "#lib/music-genre-store";
 import { learnGenres, type GenreSources } from "./music-genres";
-import { spotifyGenres } from "../../sources/spotify/genres";
+import { spotifyGenres } from "#sources/spotify/genres";
 
 const NOW = new Date("2026-11-15T12:00:00Z");
 

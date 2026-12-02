@@ -21,14 +21,14 @@ const DAY = "2026-11-03";
 const at = (hhmm: string) => Math.floor(Date.parse(`${DAY}T${hhmm}:00Z`) / 1000);
 
 test("Places: a Timeline import plus Swarm make one sealed day, with a places line and a weather line on the Day", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { AthenaWriter, executeRun } = await import("../connectors/runner");
-  const { qRaw, getNote } = await import("../../../lib/db");
-  const C = await import("../../../lib/connectors");
-  const P = await import("../../../lib/places-visits");
-  const { groupVisitsByDay } = await import("../../../lib/places-timeline");
-  const { parseTimeline } = await import("../../../sources/google-timeline/parse");
+  const { qRaw, getNote } = await import("#lib/db");
+  const C = await import("#lib/connectors");
+  const P = await import("#lib/places-visits");
+  const { groupVisitsByDay } = await import("#lib/places-timeline");
+  const { parseTimeline } = await import("#sources/google-timeline/parse");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
 
   for (const t of ["collected_items", "collection_runs", "collections", "connectors", "place_geo", "location_cache", "location_todo"]) await qRaw(`DELETE FROM ${t}`);
@@ -134,11 +134,11 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.ok(seen.swarm.some((u) => u.pathname === "/v2/users/self/checkins"));
     assert.ok(seen.nominatim.length >= 1, "the run named what was waiting");
     for (const u of seen.nominatim) assert.deepEqual([...u.searchParams.keys()].sort(), ["accept-language", "addressdetails", "format", "lat", "lon", "zoom"]);
-    const { NOMINATIM_AGENT } = await import("../../../sources/nominatim/api");
+    const { NOMINATIM_AGENT } = await import("#sources/nominatim/api");
     assert.ok(seen.agent.every((a) => a === NOMINATIM_AGENT && !/@|jordan/i.test(a)));
 
     // One Day: lunch is one visit named by Swarm, the heath by the map, the weather for where most of the day was. No note.
-    const { getDay } = await import("../../../lib/days");
+    const { getDay } = await import("#lib/days");
     const dayOf = async (opts: { places?: boolean } = {}) => (await getDay(DAY, { tz: "Europe/London", ...opts }))!;
     let day = await dayOf();
     const LINES = ["Work, lunch at Dishoom, then Hampstead Heath", "14° and rain in London"];
@@ -147,7 +147,7 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.ok(!/51\.|-0\.1|ChIJ/.test(JSON.stringify(day)), "no coordinates or ids in the day");
     assert.equal((await qRaw<{ n: number }>(`SELECT count(*)::int AS n FROM notes WHERE source LIKE 'life-log%'`))[0].n, 0, "no day note");
     const [merged] = await qRaw<{ ciphertext: string }>(`SELECT ciphertext FROM sensitive_blobs WHERE domain = 'location' AND source = 'day' AND day = $1`, [DAY]);
-    const { openStrict } = await import("../../../lib/data-box");
+    const { openStrict } = await import("#lib/data-box");
     const record = JSON.parse(openStrict(merged.ciphertext)) as { visits: Array<{ name?: string; swarm?: boolean; timeline?: boolean }> };
     assert.equal(record.visits.filter((v) => v.name === "Dishoom").length, 1, "the check-in and the Timeline visit are one");
     assert.ok(record.visits.find((v) => v.name === "Dishoom")!.swarm && record.visits.find((v) => v.name === "Dishoom")!.timeline);

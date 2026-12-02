@@ -13,7 +13,7 @@
  * IndexedDB only.
  */
 
-import { mentionsToText } from "../../../lib/mentions";
+import { mentionsToText } from "#lib/mentions";
 import { del, get, getAll, getMeta, put, setMeta } from "./idb";
 import * as api from "./api";
 import { ApiError, isSampleMode } from "./api";

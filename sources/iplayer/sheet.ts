@@ -9,16 +9,16 @@
  * say it's done. News, weather and live channels stay on your days only.
  * The flow is the shared one in download-import.ts.
  */
-import { h } from "../../app/src/lib/dom";
-import { plural } from "../../app/src/lib/format";
-import { deviceZone } from "../../app/src/lib/time";
-import { backfillMark } from "../../app/src/components/backfill-marks";
-import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "../../app/src/components/download-import";
-import { sampleIplayerExport } from "../../app/src/lib/iplayer-sample";
-import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "../../lib/iplayer-export";
+import { h } from "#app/lib/dom";
+import { plural } from "#app/lib/format";
+import { deviceZone } from "#app/lib/time";
+import { backfillMark } from "#app/components/backfill-marks";
+import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "#app/components/download-import";
+import { sampleIplayerExport } from "#app/lib/iplayer-sample";
+import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "#lib/iplayer-export";
 import { iplayerId } from "./entries";
-import { titleKey } from "../../lib/title-key";
-import "../../app/src/styles/iplayer-import.css";
+import { titleKey } from "#lib/title-key";
+import "#app/styles/iplayer-import.css";
 
 export function openIplayerImport(changed?: () => void): void {
   openDownloadImport<IplayerExport>(

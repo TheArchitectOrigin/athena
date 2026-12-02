@@ -8,7 +8,7 @@ import { h } from "../lib/dom";
 import { brandLogo } from "./brand-logo";
 import { icons } from "./icons";
 import type { AccountRow } from "../db/item-accounts";
-import { cantWorkWords, unmetNeeds } from "../../../lib/shared-limits";
+import { cantWorkWords, unmetNeeds } from "#lib/shared-limits";
 
 export interface AccountTicksOptions {
   accounts: readonly AccountRow[];

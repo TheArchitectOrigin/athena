@@ -2,9 +2,9 @@
 // The energy contract: resampling any meter to local half hours, prices in the tariff's currency, and the registry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { capabilityOf } from "../../netlify/lib/sources";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { capabilityOf } from "#netlify/lib/sources";
 import { energyCapabilityProblems, M3_TO_KWH, resampleDays, tariffCurrency, toHalfHours, type EnergyMeter } from "./energy";
 import { isHomeProvider, isSealedSync } from "./home";
 import "./energy.server";

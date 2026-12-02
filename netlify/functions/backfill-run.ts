@@ -12,8 +12,8 @@
 import type { Config } from "@netlify/functions";
 import { checkBearer } from "../lib/mcp/bearer";
 import { runBackfill } from "../lib/connectors/backfill";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUDGET_MS = 12 * 60_000;

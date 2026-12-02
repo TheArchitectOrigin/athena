@@ -6,10 +6,10 @@
  * would, closely enough for the run page: it stops at a change that waits
  * for Go, an Ask me, a Wait or an assignment, and carries on when told.
  */
-import type { CatalogEntry, Flow, FlowRun, FlowRunStep, FlowStep, FlowSuggestion, FlowTrigger, FlowValue, ValueRef } from "../../../lib/flow-types";
+import type { CatalogEntry, Flow, FlowRun, FlowRunStep, FlowStep, FlowSuggestion, FlowTrigger, FlowValue, ValueRef } from "#lib/flow-types";
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { nestValues } from "../flows/preview";
-import { triggerGives } from "../../../lib/flow-trigger-gives";
+import { triggerGives } from "#lib/flow-trigger-gives";
 
 const DAY = 86_400_000;
 

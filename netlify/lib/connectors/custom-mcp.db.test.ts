@@ -18,8 +18,8 @@ test("Custom servers: off by default, pinned, and kept apart", { skip: !url && "
   const { executeRun } = await import("./runner");
   const { listAllowedTools } = await import("./mcp-client");
   const { answerSourcesWith } = await import("./answer-sources");
-  const C = await import("../../../lib/connectors");
-  const { qRaw } = await import("../../../lib/db");
+  const C = await import("#lib/connectors");
+  const { qRaw } = await import("#lib/db");
   type Open = import("./mcp-client").OpenConnector;
 
   await qRaw(`DELETE FROM collected_items`);
@@ -30,7 +30,7 @@ test("Custom servers: off by default, pinned, and kept apart", { skip: !url && "
     const u = new URL(`https://athena.test/api/connectors/${id}`);
     const req = new Request(u, { method: "PATCH", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     const res = (await handleConnectorRoutes(req, u, u.pathname.split("/").filter(Boolean), (d, s = 200) => Response.json(d, { status: s }), u.origin))!;
-    return (await res.json()) as import("../../../lib/connectors").Connector;
+    return (await res.json()) as import("#lib/connectors").Connector;
   };
 
   const schema = { type: "object", properties: { q: { type: "string" } } };

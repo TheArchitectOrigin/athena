@@ -7,13 +7,13 @@
  */
 
 import { markdownToText } from "../lib/markdown-text";
-import { addDays, localWhen, upcomingOccurrences, zonedToday } from "../../../lib/dates";
-import { athenaLinkRegex, parseAthenaLinks, parseLinkMode, unescapeLabel, webLinkRegex, type LinkKind, type LinkMode } from "../../../lib/links";
-import { priceText } from "../../../lib/saved-kinds";
-import { savedTitle } from "../../../lib/mentions";
-import { kindWords, NEUTRAL_STATUS, progressFraction, progressWords, type ReadingKind, type ReadingProgress, type ReadingStatus } from "../../../lib/watch-read";
-import type { LinkPreview } from "../../../lib/link-previews";
-import type { SavedItem } from "../../../lib/saved-rules";
+import { addDays, localWhen, upcomingOccurrences, zonedToday } from "#lib/dates";
+import { athenaLinkRegex, parseAthenaLinks, parseLinkMode, unescapeLabel, webLinkRegex, type LinkKind, type LinkMode } from "#lib/links";
+import { priceText } from "#lib/saved-kinds";
+import { savedTitle } from "#lib/mentions";
+import { kindWords, NEUTRAL_STATUS, progressFraction, progressWords, type ReadingKind, type ReadingProgress, type ReadingStatus } from "#lib/watch-read";
+import type { LinkPreview } from "#lib/link-previews";
+import type { SavedItem } from "#lib/saved-rules";
 import type { AthenaEvent, Commitment, Note, Person, Place, ReadingItem } from "../types";
 
 // ---------- links in text (Ask, the briefing) ----------

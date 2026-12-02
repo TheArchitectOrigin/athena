@@ -1,7 +1,7 @@
 // National Rail: its key check (netlify/lib/connectors/live-travel-direct.ts keyAdapter) and live departures for
 // train bookings (transit.departures, ./board.ts).
-import { defineServer } from "../../netlify/lib/sources";
-import { keyAdapter } from "../../netlify/lib/connectors/live-travel-direct";
+import { defineServer } from "#netlify/lib/sources";
+import { keyAdapter } from "#netlify/lib/connectors/live-travel-direct";
 import { nationalRailCheck, nationalRailDepartures } from "./board";
 import manifest from "./manifest";
 

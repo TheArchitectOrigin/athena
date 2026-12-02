@@ -36,6 +36,9 @@ its own. [Run it locally](https://athena-community.netlify.app/docs/start/run-it
 - Keep a pull request to one change. Two unrelated fixes are two pull
   requests.
 - Add or update tests next to the code (`*.test.ts`).
+- Import from another top-level folder with `#` (`#lib/dates`, `#netlify/lib/sources`,
+  `#app/lib/format`, declared in `package.json` "imports"), not `../../`;
+  `npm run imports:fix` rewrites any that climb.
 - Write commit messages that say what changed and why, in the imperative:
   "Show the sleep score on Days", not "Fixed stuff".
 - If you used an AI assistant, that's fine. Read and test everything it
@@ -68,6 +71,12 @@ Keep it all in that folder. Code shared by two sources goes in
 
 The [architecture docs](https://athena-community.netlify.app/docs/architecture/)
 say how sources fit into Athena.
+
+Not ready to build one? Open a "Request a source or service" issue. A parcel
+carrier, a receipt sender or a saved-link rule is a single line, and the "Add a
+carrier, receipt sender or link rule" issue form takes the details without any
+code. When you open the pull request for a new source, add
+`?template=new_source.md` to the page's address for the source checklist.
 
 ## Before you open a pull request
 

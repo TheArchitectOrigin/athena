@@ -10,7 +10,7 @@
 import { ApiError, isSampleMode, request } from "./api";
 import { getAssistant, updateAssistant, type TeamAssistant } from "./team";
 import { sampleConsent, sampleGet, samplePatch, sampleSaveAssistantModels, sampleAssistantModels, sampleTakeBack, sampleTest, SampleRefusal, type Effective, type ModelsResponse, type TestResult } from "./sample-models";
-import type { AssistantModels, ModelRef, ModelSettings, ProviderId } from "../../../lib/model-types";
+import type { AssistantModels, ModelRef, ModelSettings, ProviderId } from "#lib/model-types";
 
 export type { Effective, ModelsResponse, TestResult };
 

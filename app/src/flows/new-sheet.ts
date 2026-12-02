@@ -7,7 +7,7 @@ import { h } from "../lib/dom";
 import { openSheet } from "../components/sheet";
 import { showToast } from "../components/toast";
 import { createFlow, draftFlow, type Flow } from "../db/flows";
-import { FLOW_LIMITS } from "../../../lib/flow-types";
+import { FLOW_LIMITS } from "#lib/flow-types";
 import { tile } from "./parts";
 import { communityHash } from "../community/words";
 

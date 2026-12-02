@@ -1,5 +1,5 @@
 // Reddit: the owner's own posts, comments, saves and upvotes, signed in with their own Reddit app (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const REDDIT_API_URL = "https://oauth.reddit.com";
 /** Read-only: who you are, your own history (posts, comments, saved, upvoted), and reading posts. No messages, no voting, no posting. */

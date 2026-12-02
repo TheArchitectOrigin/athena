@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanTag, colourFor, folderCounts, hasTag, removeTagColours, removeTagIn, renameTagColours, renameTagIn, renameTagProblem, tagTree } from "./note-tree";
-import type { NoteFolder } from "../../../lib/note-folder-rules";
+import type { NoteFolder } from "#lib/note-folder-rules";
 
 const at = "2026-01-01T00:00:00.000Z";
 const f = (id: string, parent_id: string | null = null): NoteFolder => ({ id, name: id, parent_id, created_at: at, updated_at: at });

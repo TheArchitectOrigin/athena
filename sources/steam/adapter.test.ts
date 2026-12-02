@@ -2,10 +2,10 @@
 // Steam, with fetch stubbed and recorded replies (shapes as api.steampowered.com returned them, trimmed).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { openSteam, steamAdapter, steamProfile } from "./adapter";
 
 type Reply = { status?: number; body: unknown; raw?: string };
@@ -133,7 +133,7 @@ test("a refused key is needs_auth; an unknown vanity name says so", async () => 
 });
 
 test("a Life log run reads it: allowed tools listed and called, a disallowed one left out", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
   routes = [RESOLVE, SUMMARY, RECENT, OWNED];
   const c = { ...connector(), allowed_tools: ["played_games"] } as Connector;
   const open = { connector: c, direct: await openSteam(c, secrets, "UTC"), close: async () => undefined };

@@ -1,5 +1,5 @@
 // Trakt: what the owner watches, rates and saves, signed in with their own Trakt app (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "trakt",

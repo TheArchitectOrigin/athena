@@ -23,11 +23,11 @@
  *
  * Nothing here logs a place or a coordinate.
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
 import { textUpTo } from "../body-limit";
-import { DataBoxError } from "../../../lib/data-box";
-import { addDays, isValidDate, zonedToday } from "../../../lib/dates";
-import { addManualVisit, importTimeline, listManualVisits, nameWaitingDays, placesStatus, placeVisits, removeManualVisit } from "../../../lib/places-visits";
+import { DataBoxError } from "#lib/data-box";
+import { addDays, isValidDate, zonedToday } from "#lib/dates";
+import { addManualVisit, importTimeline, listManualVisits, nameWaitingDays, placesStatus, placeVisits, removeManualVisit } from "#lib/places-visits";
 
 type Json = (data: unknown, status?: number) => Response;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

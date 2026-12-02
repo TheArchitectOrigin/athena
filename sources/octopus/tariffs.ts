@@ -1,5 +1,5 @@
 // Octopus's tariff codes and rate rows, read into lib/tariff.ts's agreements (./adapter.ts tariff()).
-import { sec, type Rate } from "../../lib/tariff";
+import { sec, type Rate } from "#lib/tariff";
 
 /** "E-1R-AGILE-FLEX-22-11-25-C" → "AGILE-FLEX-22-11-25". */
 export function productOf(tariff: string): string {

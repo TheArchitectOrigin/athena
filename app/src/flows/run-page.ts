@@ -9,7 +9,7 @@ import { icons } from "../components/icons";
 import { showToast } from "../components/toast";
 import { answerRun, getFlow, getRun, goRun, onFlowsChange, skipRun, stopRun, type Flow, type FlowRun } from "../db/flows";
 import { getAssistant, type TeamAssistant } from "../db/team";
-import type { FlowRunStep, FlowStep } from "../../../lib/flow-types";
+import type { FlowRunStep, FlowStep } from "#lib/flow-types";
 import { face, flowIcon, triggerTile } from "./parts";
 import { findStep } from "./tree";
 import { resumeWords, runHeading, runStateWords, stepTitle, triggerTitle } from "./words";

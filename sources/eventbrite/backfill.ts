@@ -1,6 +1,6 @@
 // History on connect: past orders, `eventbrite:<order id>` (netlify/lib/connectors/backfill-tools.ts).
-import { toolBackfill, type Mapped } from "../../netlify/lib/connectors/backfill-tools";
-import { clean, num, str, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { toolBackfill, type Mapped } from "#netlify/lib/connectors/backfill-tools";
+import { clean, num, str, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** An Eventbrite order: an other entry on the day the event happened (backfill.ts leaves out days still to come). */
 export function eventbriteRows(rows: Row[]): Mapped {

@@ -23,8 +23,8 @@ const { Editor } = await import("@tiptap/core");
 const { baseExtensions } = await import("./extensions");
 const model = await import("./link-model");
 const { renderLink, thingFor, loadPlayer, embedFrame, EMBED_SANDBOX } = await import("./link-render");
-const { embedFor, EMBED_FRAME_HOSTS } = await import("../../../lib/embeds");
-const { parseAthenaLinks, parseWebLinks } = await import("../../../lib/links");
+const { embedFor, EMBED_FRAME_HOSTS } = await import("#lib/embeds");
+const { parseAthenaLinks, parseWebLinks } = await import("#lib/links");
 
 const PRIYA = "5a3e0000-0000-4000-8000-000000000101";
 const NOTE = "5a3e0000-0000-4000-8000-000000000001";

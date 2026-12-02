@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dotGrid, stepOf, topPicks, answeredDays, cardOrder, checkedInLine, levelWord, mornings, mornLine, oneplace, pickChange, questionTitle, rankPicks, scaleChange, scaleValues } from "./wellness-words";
-import { PRESET_QUESTIONS, type CheckinQuestion, type CheckinTrendDay } from "../../../lib/checkin-types";
+import { PRESET_QUESTIONS, type CheckinQuestion, type CheckinTrendDay } from "#lib/checkin-types";
 
 const q = (id: string): CheckinQuestion => PRESET_QUESTIONS.find((x) => x.id === id)!;
 const own: CheckinQuestion = { id: "own_walk", type: "scale", prompt: "How much time did you spend outside?", kinds: ["evening"], levels: ["none", "a little", "some", "a lot", "all day"], mirror: null, preset: false };

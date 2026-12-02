@@ -2,7 +2,7 @@
 // YouTube reads the Data API through its own session (./adapter.ts), so the kit answers its requests, not tools.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { playsContract } from "../../lib/capabilities/plays.test-kit";
+import { playsContract } from "#lib/capabilities/plays.test-kit";
 import manifest from "./manifest";
 import server from "./server";
 

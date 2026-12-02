@@ -3,7 +3,7 @@
  * one for each state the screen has (each reach tier, an account that isn't connected, a long one, one made for a
  * newer Athena). No real person, account or place.
  */
-import type { CatalogueFile } from "../../../lib/catalogue-types";
+import type { CatalogueFile } from "#lib/catalogue-types";
 
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`;
 

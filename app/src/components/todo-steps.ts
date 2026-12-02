@@ -17,7 +17,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { prefersReducedMotion } from "../lib/motion";
 import { showToast } from "./toast";
-import { MAX_STEPS, newItemId, pastedSteps, STEP_LENGTH, stepProgress, type TodoStep } from "../../../lib/todo-details";
+import { MAX_STEPS, newItemId, pastedSteps, STEP_LENGTH, stepProgress, type TodoStep } from "#lib/todo-details";
 
 export interface StepsEditor {
   el: HTMLElement;

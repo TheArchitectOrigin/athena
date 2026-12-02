@@ -2,13 +2,13 @@
 // Whoop over API v2, with fetch stubbed and recorded replies (shapes as api.prod.whoop.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import { mergeSources, readHealthDay, healthLine, CAN_SEND, readPrefs, isHealthLine as H_isLine, withoutHealth as withoutHealthText } from "../../lib/health";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import { mergeSources, readHealthDay, healthLine, CAN_SEND, readPrefs, isHealthLine as H_isLine, withoutHealth as withoutHealthText } from "#lib/health";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "#netlify/lib/connectors/lifelog-b-http";
 import { exchangeWhoopCode, openWhoop, whoopAdapter, whoopAuthorizationUrl, whoopHealth } from "./adapter";
-import { healthContract } from "../../lib/capabilities/health.test-kit";
+import { healthContract } from "#lib/capabilities/health.test-kit";
 import manifest from "./manifest";
 
 type Reply = { status?: number; body: unknown };

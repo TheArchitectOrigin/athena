@@ -9,7 +9,7 @@
  * Netlify only runs scheduled functions on production deploys.
  */
 import type { Config } from "@netlify/functions";
-import { backfillContentLinks } from "../../lib/db";
+import { backfillContentLinks } from "#lib/db";
 
 export default async () => {
   try {

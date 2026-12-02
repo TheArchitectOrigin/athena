@@ -3,7 +3,7 @@
  * which has up to 15 minutes; the scheduler and the API only have seconds.
  * The call carries the same bearer token as the rest of /api/*.
  */
-import { finishRun } from "../../../lib/connectors";
+import { finishRun } from "#lib/connectors";
 import { HAND_OFF_MS, handedOff } from "./hand-off";
 
 export const RUN_PATH = "/api/collect-run";

@@ -1,5 +1,5 @@
 // Overcast: no account. Its OPML export is read on the device in the owner's zone (sources/overcast/importer.ts).
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "overcast",

@@ -12,7 +12,7 @@ import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
 import { fetchSettings, isSampleMode, saveDraftChannelsSetting } from "../db/api";
 import type { DraftChannel } from "../types";
-import { channelLabel, chatDraftsOf, draftChannelOrder, readChannel, type CoreChannel } from "../../../lib/capabilities/chat";
+import { channelLabel, chatDraftsOf, draftChannelOrder, readChannel, type CoreChannel } from "#lib/capabilities/chat";
 
 /** Email, Text, WhatsApp, Telegram, then each chat service in the registry. */
 export const DRAFT_CHANNEL_ORDER: DraftChannel[] = draftChannelOrder();

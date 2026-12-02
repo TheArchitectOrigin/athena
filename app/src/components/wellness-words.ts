@@ -6,9 +6,9 @@
  * it's tested on its own (wellness-words.test.ts).
  */
 
-import type { CheckinKind, CheckinQuestion, CheckinTrendDay } from "../../../lib/checkin-types";
-import { PRESET_QUESTIONS } from "../../../lib/checkin-types";
-import { addDays } from "../../../lib/dates";
+import type { CheckinKind, CheckinQuestion, CheckinTrendDay } from "#lib/checkin-types";
+import { PRESET_QUESTIONS } from "#lib/checkin-types";
+import { addDays } from "#lib/dates";
 import { fmt, shortDay, type Range } from "./health-range";
 
 /** Short card titles for Athena's own questions; the owner's questions keep their wording. */

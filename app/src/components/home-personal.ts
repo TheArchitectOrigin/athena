@@ -51,7 +51,7 @@ import {
   type SeenItem,
 } from "../lib/home-personal";
 import "../styles/home-personal.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 // ---------- loading ----------
 

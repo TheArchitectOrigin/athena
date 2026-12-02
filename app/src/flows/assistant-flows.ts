@@ -5,7 +5,7 @@
 import "../styles/flows.css";
 import { h } from "../lib/dom";
 import { listFlows, onFlowsChange, type FlowListResponse } from "../db/flows";
-import type { TeamAssistant } from "../../../lib/team-types";
+import type { TeamAssistant } from "#lib/team-types";
 import { flowCard } from "./card";
 import { flowIcon } from "./parts";
 import { openGiveSheet } from "./hand-sheet";

@@ -10,7 +10,7 @@ import { icons } from "./icons";
 import { dayIcons } from "./day-icons";
 import { routeSketch } from "./health-chart";
 import { slimStageBar } from "./sleep-stages";
-import { stagesLine } from "../../../lib/health-line";
+import { stagesLine } from "#lib/health-line";
 import { addDays, healthSentences, smoothPath, hoursMinutes, km, workoutPhrase, type HealthFigures, type HealthSentence } from "./day-words";
 import type { DayHealth } from "../db/days-app";
 import { clockOfDay } from "../lib/clock";

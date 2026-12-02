@@ -19,10 +19,10 @@
  * straight through: nothing here stores or logs either.
  */
 
-import type { TokenUsage } from "../../lib/model-prices";
+import type { TokenUsage } from "#lib/model-prices";
 import { credentials } from "./env";
-import { checkBudget, recordUsage } from "../../lib/spend";
-import { VoiceError } from "../../lib/capabilities/voice";
+import { checkBudget, recordUsage } from "#lib/spend";
+import { VoiceError } from "#lib/capabilities/voice";
 
 /** A listed gateway model (api.netlify.com/api/v1/ai-gateway/providers). */
 export const VOICE_MODEL = "gemini-3.5-flash";

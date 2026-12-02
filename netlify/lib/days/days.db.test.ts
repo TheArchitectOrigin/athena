@@ -24,16 +24,16 @@ const OLD = "2026-10-01";
 const RUN = "00000000-0000-0000-0000-0000000000aa";
 
 test("Days: a Life log run, imports, health, places, conversion, Ask and search, and one whole busy day", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { handleImportRoute } = await import("./import-route");
   const { AthenaWriter } = await import("../connectors/runner");
-  const { qRaw, q, createNote } = await import("../../../lib/db");
-  const { answerQuestion } = await import("../../../lib/answer");
+  const { qRaw, q, createNote } = await import("#lib/db");
+  const { answerQuestion } = await import("#lib/answer");
   const { answerSourcesWith } = await import("../connectors/answer-sources");
-  const { recall } = await import("../../../lib/memory");
-  const D = await import("../../../lib/days");
-  const { episodeHash } = await import("../../../sources/netflix/csv");
+  const { recall } = await import("#lib/memory");
+  const D = await import("#lib/days");
+  const { episodeHash } = await import("#sources/netflix/csv");
 
   for (const t of ["day_files", "day_entries", "days", "custom_values", "reading_items", "collected_items", "collections", "connectors", "location_todo", "location_cache", "place_geo"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM notes`);
@@ -136,7 +136,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     // ---- health: sealed, joined into the day, never note text ----
     (writer as unknown as { healthSources: string[] }).healthSources = ["strava"];
     await writer.run("athena_health_day", { date: DAY, source: "strava", workouts: [{ type: "run", minutes: 31, distance_m: 5200 }] });
-    let res = await call("POST", "/health/day", { date: DAY, steps: 12400, sleep_minutes: 460, resting_hr: 52 }, (await (await import("../../../lib/api-keys")).createApiKey("iPhone", "capture")).token);
+    let res = await call("POST", "/health/day", { date: DAY, steps: 12400, sleep_minutes: 460, resting_hr: 52 }, (await (await import("#lib/api-keys")).createApiKey("iPhone", "capture")).token);
     assert.equal(res.status, 200, res.text);
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes`))[0].n, 0, "health writes no note");
 
@@ -154,8 +154,8 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes`))[0].n, 0, "places write no note");
 
     // ---- the owner's own: mood, journal, a photo, an edited line ----
-    const { saveFile } = await import("../../../lib/files");
-    const { useFileStore } = await import("../../../lib/files");
+    const { saveFile } = await import("#lib/files");
+    const { useFileStore } = await import("#lib/files");
     const blobs = new Map<string, Uint8Array>();
     useFileStore(() => ({ set: async (k: string, v: Uint8Array) => void blobs.set(k, v), get: async (k: string) => blobs.get(k) ?? null, delete: async (k: string) => void blobs.delete(k) }) as never);
     const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"));
@@ -180,7 +180,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     // ---- the whole day, as the app reads it ----
     res = await call("GET", `/days/${DAY}`);
     assert.equal(res.status, 200, res.text);
-    const day = res.json as import("../../../lib/day-types").Day;
+    const day = res.json as import("#lib/day-types").Day;
     assert.equal(day.date, DAY);
     assert.equal(day.line, "Severance done. Bowie all afternoon.");
     assert.equal(day.line_by, "owner");
@@ -222,7 +222,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     assert.deepEqual((await call("GET", `/days?from=${DAY}&to=${DAY}`)).json.days[0].art, [art], "the calendar cell gets it too");
 
     // A capture key can't read a day.
-    const capture = (await (await import("../../../lib/api-keys")).createApiKey("Shortcut", "capture")).token;
+    const capture = (await (await import("#lib/api-keys")).createApiKey("Shortcut", "capture")).token;
     assert.equal((await call("GET", `/days/${DAY}`, undefined, capture)).status, 401);
 
     // Hide an entry: gone from the day, and a source saving it again leaves it hidden.
@@ -282,7 +282,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     assert.ok(byLine.results.some((h: { snippet: string }) => h.snippet.includes("«Bowie afternoon»")) || byLine.results.some((h: { snippet: string }) => /«Bowie»/.test(h.snippet)));
     assert.deepEqual(found.facets.places, ["Dishoom", "Home", "Work"]);
     assert.ok(found.facets.sources.includes("goodreads") && found.facets.sources.includes("readwise"));
-    const { upsertPerson, linkEntities } = await import("../../../lib/db");
+    const { upsertPerson, linkEntities } = await import("#lib/db");
     const gayle = await upsertPerson({ name: "Gayle Lee" });
     await linkEntities({ sourceType: "note", sourceId: meeting.id, targetType: "person", targetId: gayle.id, relation: "mentions" });
     const withGayle = (await call("GET", `/days/search?q=wager&person=${encodeURIComponent("gayle")}`)).json;
@@ -344,7 +344,7 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
     assert.match(where.seen, /Dishoom/);
 
     // ---- photos stay while the day uses them ----
-    const { sweepFiles } = await import("../../../lib/files");
+    const { sweepFiles } = await import("#lib/files");
     await qRaw(`UPDATE files SET created_at = now() - interval '1 hour'`);
     await sweepFiles();
     assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM files WHERE id = $1`, [photo.id]))[0].n, 1, "a day's photo isn't swept");
@@ -357,8 +357,8 @@ test("Days: a Life log run, imports, health, places, conversion, Ask and search,
 });
 
 test("Days: the one-off link repair moves links out of stored words into url, sealed, once", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw, sealer } = await import("../../../lib/db");
-  const D = await import("../../../lib/days");
+  const { qRaw, sealer } = await import("#lib/db");
+  const D = await import("#lib/days");
   const track = "https://open.spotify.com/track/2KlukXYZ";
   await qRaw(`DELETE FROM day_entries`);
   await qRaw(`DELETE FROM settings WHERE key = $1`, [D.LINK_REPAIR_KEY]);

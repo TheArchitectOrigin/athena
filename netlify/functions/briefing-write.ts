@@ -15,14 +15,14 @@
  */
 import type { Config } from "@netlify/functions";
 import { checkBearer } from "../lib/mcp/bearer";
-import { listEvents, notDeclined, reminderTimeZone } from "../../lib/db";
-import { zonedToday } from "../../lib/dates";
-import { buildBriefing } from "../../lib/briefing";
-import { writeBriefing } from "../../lib/briefing-writer";
-import { dbDeliverDeps, deliverBriefing, loadBriefingInput, loadWriterInput, briefingState } from "../../lib/briefing-run";
-import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { listEvents, notDeclined, reminderTimeZone } from "#lib/db";
+import { zonedToday } from "#lib/dates";
+import { buildBriefing } from "#lib/briefing";
+import { writeBriefing } from "#lib/briefing-writer";
+import { dbDeliverDeps, deliverBriefing, loadBriefingInput, loadWriterInput, briefingState } from "#lib/briefing-run";
+import { loadNotificationPrefs, pushConfigured, sendToAll } from "#lib/push";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 

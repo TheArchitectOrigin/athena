@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DayEntryLike } from "../../../lib/art";
+import type { DayEntryLike } from "#lib/art";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 const live = process.env.ATHENA_LIVE === "1";
@@ -24,9 +24,9 @@ test("Live art: Open Library and Steam covers onto day entries and Watch & read,
   const sharp = (await import("sharp")).default;
   const { BlobsServer } = await import("@netlify/blobs/server");
   const { getStore } = await import("@netlify/blobs");
-  const api = (await import("../../functions/api")).default;
-  const { qRaw } = await import("../../../lib/db");
-  const A = await import("../../../lib/art");
+  const api = (await import("#netlify/functions/api")).default;
+  const { qRaw } = await import("#lib/db");
+  const A = await import("#lib/art");
 
   const dir = mkdtempSync(join(tmpdir(), "athena-blobs-"));
   const server = new BlobsServer({ directory: dir, token: "blobs-token" });

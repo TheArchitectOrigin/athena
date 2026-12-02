@@ -1,6 +1,6 @@
 // Octopus Energy: half-hourly electricity and gas from the owner's meters (./adapter.ts). Never offered to Claude.
-import { defineSource } from "../../lib/sources/types";
-import type { EnergyCapability } from "../../lib/capabilities/energy";
+import { defineSource } from "#lib/sources/types";
+import type { EnergyCapability } from "#lib/capabilities/energy";
 import { OCTOPUS_FIELDS } from "./meters";
 
 export default defineSource({

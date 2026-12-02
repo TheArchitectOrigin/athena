@@ -2,7 +2,7 @@
  * FlowText (lib/flow-types.ts): words and value chips, in order. Pure
  * helpers the step sheet uses, kept apart from the page so they're tested.
  */
-import { FLOW_LIMITS, type FlowText, type ValueRef } from "../../../lib/flow-types";
+import { FLOW_LIMITS, type FlowText, type ValueRef } from "#lib/flow-types";
 
 export const sameRef = (a: ValueRef, b: ValueRef): boolean => a.from === b.from && a.key === b.key;
 export const refKey = (r: ValueRef): string => `${r.from}.${r.key}`;

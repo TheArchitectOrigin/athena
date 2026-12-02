@@ -2,7 +2,7 @@
  * What lib/watch-read-sync.ts reads from the registry for the `library` capability: each source's rating scale and
  * how to read its links. Pure: manifests only.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { storageKeyOf } from "../sources/types";
 import { stars, SYNC_KINDS, type LibraryMeta } from "./library";
 

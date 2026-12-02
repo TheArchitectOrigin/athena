@@ -1,7 +1,7 @@
 // Reddit's hourly check, faked at its own tools (netlify/lib/connectors/recent-test-kit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, ctx, fake, titles } from "../../netlify/lib/connectors/recent-test-kit";
+import { all, ctx, fake, titles } from "#netlify/lib/connectors/recent-test-kit";
 import { redditPosted, redditRecent, redditSaved } from "./recent";
 
 type Row = Record<string, unknown>;

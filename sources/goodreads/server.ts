@@ -1,8 +1,8 @@
 // Goodreads's adapter (./adapter.ts) and its library export import
 // (./library.ts).
 // Plays and Watch & read titles come from the same streams: the hourly check (lib/capabilities/plays.server.ts).
-import { defineServer } from "../../netlify/lib/sources";
-import type { ImportServer } from "../../netlify/lib/days/importer";
+import { defineServer } from "#netlify/lib/sources";
+import type { ImportServer } from "#netlify/lib/days/importer";
 import { goodreadsAdapter } from "./adapter";
 import { goodreadsRecent } from "./recent";
 import { importBooks, libraryTarget, rememberImportedBooks } from "./library";

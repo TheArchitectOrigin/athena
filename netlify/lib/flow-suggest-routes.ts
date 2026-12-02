@@ -9,9 +9,9 @@
  * or that wouldn't pass the engine's checks isn't offered. Behind the same
  * bearer token as the rest of the API.
  */
-import { FLOW_LIMITS, type FlowSuggestion } from "../../lib/flow-types";
-import { detectAll, pickSuggestions, type SuggestSignals } from "../../lib/flow-suggest";
-import { SUGGESTION_ID, type FlowReader } from "../../lib/flow-suggest-store";
+import { FLOW_LIMITS, type FlowSuggestion } from "#lib/flow-types";
+import { detectAll, pickSuggestions, type SuggestSignals } from "#lib/flow-suggest";
+import { SUGGESTION_ID, type FlowReader } from "#lib/flow-suggest-store";
 
 type Json = (data: unknown, status?: number) => Response;
 

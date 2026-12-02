@@ -2,9 +2,9 @@
 // manifest and implements it in its server module, and nothing else claims it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { capabilityOf } from "../../netlify/lib/sources";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { capabilityOf } from "#netlify/lib/sources";
 import { workInfo, workItemProblem, workSources, countsWorkFor, workCountsWords } from "./work";
 import { documentsInfoProblem, documentsProviders, DOCUMENTS_WRITE_TOOLS } from "./documents";
 import "./work.server";

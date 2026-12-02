@@ -17,11 +17,11 @@
  * or JSON { state } (no_key, key_rejected, no_places, unavailable).
  * Nothing here logs an address, a place or a coordinate.
  */
-import { getLinkPreview, isPreviewId, PreviewRateLimited, PreviewUnavailable, readPreviewPicture, takePreviewSlot } from "../../../lib/link-previews";
-import { mapCoordinates } from "../../../lib/embeds";
+import { getLinkPreview, isPreviewId, PreviewRateLimited, PreviewUnavailable, readPreviewPicture, takePreviewSlot } from "#lib/link-previews";
+import { mapCoordinates } from "#lib/embeds";
 // Previews through connected accounts (a Notion page), registered on load.
 import "./connector-previews";
-import { pinMap, placeMap, type DayMap, type MapSize, type MapTheme } from "../../../lib/static-map";
+import { pinMap, placeMap, type DayMap, type MapSize, type MapTheme } from "#lib/static-map";
 
 type Json = (data: unknown, status?: number) => Response;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

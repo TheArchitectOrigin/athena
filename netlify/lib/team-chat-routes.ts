@@ -19,11 +19,11 @@
  *
  * Behind the same bearer token as the rest of the API.
  */
-import { AthenaInputError, q, qRaw } from "../../lib/db";
-import { getAssistant } from "../../lib/team";
-import { MAX_POST, dismissPost, listChat, postToTeam } from "../../lib/team-posts";
-import type { TeamChat, TeamPost } from "../../lib/assignment-types";
-import { locale as ownerLocale } from "../../lib/region";
+import { AthenaInputError, q, qRaw } from "#lib/db";
+import { getAssistant } from "#lib/team";
+import { MAX_POST, dismissPost, listChat, postToTeam } from "#lib/team-posts";
+import type { TeamChat, TeamPost } from "#lib/assignment-types";
+import { locale as ownerLocale } from "#lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 

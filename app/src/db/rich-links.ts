@@ -29,11 +29,11 @@ import { getSavedItem, loadSavedActions, onSavedChange, runSavedAction, savedIma
 import { findCustomRecord, kindById, onKindsChange } from "./custom-kinds";
 import { mentionById } from "./mentions";
 import { deviceZone } from "../lib/time";
-import { embedFor } from "../../../lib/embeds";
+import { embedFor } from "#lib/embeds";
 import { openMapUrl as mapLink } from "../lib/map-app";
-import { normalisePreviewUrl } from "../../../lib/link-preview-url";
-import type { LinkKind } from "../../../lib/links";
-import type { LinkPreview } from "../../../lib/link-previews";
+import { normalisePreviewUrl } from "#lib/link-preview-url";
+import type { LinkKind } from "#lib/links";
+import type { LinkPreview } from "#lib/link-previews";
 import {
   asStale,
   clockFor,

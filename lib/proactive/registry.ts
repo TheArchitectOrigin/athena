@@ -12,7 +12,7 @@
  * A switch the owner hasn't touched reads as its default here. Stored switches are kept whether or not the source is
  * still connected, so one turned off stays off when the source is added back.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { CONNECTOR_PRESETS } from "../connector-presets";
 import { storageKeyOf, type CapabilityId, type SourceManifest } from "../sources/types";
 import { RULE_IDS, type CapRuleId, type CoreRuleId, type RuleId, type SourceRuleId } from "./types";

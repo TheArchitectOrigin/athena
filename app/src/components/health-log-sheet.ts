@@ -19,9 +19,9 @@ import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
 import { clearManualHealth, loadManualHealth, saveManualHealth, type ManualHealth, type Workout } from "../db/health";
 import { localToday } from "../lib/time";
-import { addDays } from "../../../lib/dates";
-import { MG_PER_COFFEE } from "../../../lib/health-line";
-import { mergeHealth, type LoggedHealth } from "../../../lib/ask-logging";
+import { addDays } from "#lib/dates";
+import { MG_PER_COFFEE } from "#lib/health-line";
+import { mergeHealth, type LoggedHealth } from "#lib/ask-logging";
 
 const KINDS = [
   { value: "", label: "No workout" },

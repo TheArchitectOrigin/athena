@@ -18,7 +18,7 @@ import { onTeamActivity, teamActivityNow } from "../lib/team-live";
 import { liveRuns, workingWords } from "../lib/team-report";
 // The Team page's status line, so a card, the picker and Ask's head say the same thing.
 import { statusLine } from "../team/trigger-editor-words";
-import type { AvatarSpec } from "../../../lib/team-types";
+import type { AvatarSpec } from "#lib/team-types";
 
 export interface Who {
   /** The assistant's id; null for Athena. */

@@ -36,8 +36,8 @@ async function setup(recipe = "email-digest", label = `signal${Math.random().toS
 
 /** Team events as Athena reads them: facets are sealed (lib/team-events.ts), so through q and facetsOf. */
 async function events(): Promise<Array<{ ref_kind: string; facets: Record<string, unknown> }>> {
-  const { q } = await import("../../../lib/db");
-  const { facetsOf } = await import("../../../lib/team-events");
+  const { q } = await import("#lib/db");
+  const { facetsOf } = await import("#lib/team-events");
   return (await q<{ ref_kind: string; facets: unknown }>(`SELECT ref_kind, facets FROM team_events ORDER BY id`)).map((r) => ({ ref_kind: r.ref_kind, facets: facetsOf(r.facets) }));
 }
 
@@ -68,11 +68,11 @@ test("an email digest keeps notes for reference mail only", { skip: !url && "set
 });
 
 test("appointments and deadlines from email become events, moved and cancelled by later emails", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM team_events`);
   await qRaw(`DELETE FROM events WHERE source LIKE 'email-digest-signal%'`);
   const { run, source } = await setup();
-  const { getCollected } = await import("../../../lib/connectors");
+  const { getCollected } = await import("#lib/connectors");
   const appt = { external_id: "t-dentist", kind: "appointment", title: "Dentist, Dr Patel", start: "2026-11-20T09:30:00+00:00", notes: "Smile Dental, High Street.", quote: "Your appointment is confirmed for Friday 20 November at 9:30.", confidence: 0.95 };
   const made = await run("athena_email_date", appt);
   assert.equal(made.action, "created");
@@ -118,11 +118,11 @@ test("appointments and deadlines from email become events, moved and cancelled b
 });
 
 test("renewals go to Life admin and move on, never backwards, never with a number", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM team_events`);
   await qRaw(`DELETE FROM assets`);
   const { run } = await setup();
-  const { getAsset, upsertAsset, listAssets } = await import("../../../lib/memory");
+  const { getAsset, upsertAsset, listAssets } = await import("#lib/memory");
   const notice = { external_id: "t-ins", name: "Car insurance", kind: "insurance", provider: "Direct Line", renews_on: "2027-01-03", quote: "Your policy renews on 3 January 2027 for £312.", confidence: 0.95 };
   const made = await run("athena_renewal", notice);
   assert.equal(made.action, "created");
@@ -154,7 +154,7 @@ test("renewals go to Life admin and move on, never backwards, never with a numbe
 });
 
 test("an account alert is a to-do for today, once a thread, and tells Team", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM team_events`);
   const { run, stats } = await setup();
   const alert = { external_id: "t-signin", service: "Google", title: "Check the new sign-in to your Google account", quote: "We noticed a new sign-in to your Google Account on a Windows device.", confidence: 0.95 };
@@ -169,7 +169,7 @@ test("an account alert is a to-do for today, once a thread, and tells Team", { s
 });
 
 test("delivery updates and to-dos set off Team events, once per status", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM team_events`);
   const { run } = await setup();
   const order = { external_id: "t-order", retailer: "Bookshop", order_number: `BK-${Date.now()}`, items: ["The Wager"], status: "ordered", status_at: "2026-11-14T10:00:00Z", quote: "Thanks for your order.", confidence: 0.95 };

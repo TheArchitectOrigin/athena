@@ -28,7 +28,7 @@ import { isSampleMode, request } from "../db/api";
 import { loadConnections } from "../db/data";
 import { loadRecords } from "../db/records";
 import { liveCard } from "../db/rich-links";
-import { addDays } from "../../../lib/dates";
+import { addDays } from "#lib/dates";
 import { localToday, whenLocal } from "../lib/time";
 import { placeStory, type StoryDay, type StoryRow } from "../lib/record-story";
 import { recentSeen, sampleStory } from "./record-timeline";
@@ -41,7 +41,7 @@ import type { Place } from "../types";
 import "../styles/places.css";
 import "../styles/manual-entry.css";
 import { clockTime } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 interface Visits {
   count: number;

@@ -1,7 +1,7 @@
 /** Each proactive rule's name, icon and what it does: Home's cards and Settings → Notifications. */
 import type { IconName } from "../components/icons";
-import type { CoreRuleId, RuleId } from "../../../lib/proactive/types";
-import { CAP_GROUPS, CAP_NOTIFICATIONS, manifestOf, sourceOfRule, sourceRule, sourceSwitches } from "../../../lib/proactive/registry";
+import type { CoreRuleId, RuleId } from "#lib/proactive/types";
+import { CAP_GROUPS, CAP_NOTIFICATIONS, manifestOf, sourceOfRule, sourceRule, sourceSwitches } from "#lib/proactive/registry";
 import { icons } from "../components/icons";
 
 /** Athena's own rules: each one's name and icon, here and in Settings → Notifications. */

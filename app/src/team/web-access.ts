@@ -15,7 +15,7 @@
  */
 import { isSampleMode, loadAskWeb } from "../db/api";
 import { SAMPLE_WEB_HINTS } from "../db/sample-team";
-import type { TeamAssistant, TeamAssistantInput, TeamDraft } from "../../../lib/team-types";
+import type { TeamAssistant, TeamAssistantInput, TeamDraft } from "#lib/team-types";
 
 /** The field the contract adds. Missing means off (older servers, older assistants). */
 export interface WebFields {

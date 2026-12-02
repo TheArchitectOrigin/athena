@@ -1,6 +1,6 @@
 // OneDrive and SharePoint: their links flagged as private before an assistant is shared (lib/team-share.ts). No
 // account, and Athena never contacts them.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "onedrive",

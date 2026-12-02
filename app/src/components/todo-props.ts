@@ -17,11 +17,11 @@ import { personPicker } from "./person-picker";
 import { contextById, liveContexts, type ContextKind } from "../db/todo-contexts";
 import { KIND_WORDS } from "./todo-context-ui";
 import { dueLabel } from "./loop-row";
-import { addDays, daysBetween } from "../../../lib/dates";
+import { addDays, daysBetween } from "#lib/dates";
 import { localToday } from "../lib/time";
-import { PRIORITY_LABEL, type TodoPriority } from "../../../lib/todo-details";
+import { PRIORITY_LABEL, type TodoPriority } from "#lib/todo-details";
 import type { PersonRef } from "../types";
-import { dateFormat } from "../../../lib/region";
+import { dateFormat } from "#lib/region";
 
 // ---------- the popover ----------
 

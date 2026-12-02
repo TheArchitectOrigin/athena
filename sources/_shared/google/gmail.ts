@@ -16,9 +16,9 @@
  * ./adapter.ts offers it only for an account with drafts on.
  */
 import { randomBytes } from "node:crypto";
-import { GOOGLE_API_URL } from "../../../lib/connector-presets";
+import { GOOGLE_API_URL } from "#lib/connector-presets";
 import { GoogleApiError, apiUrl, type DirectTool, type GoogleContext } from "./rest";
-import { ToolInputError, arg, clean, clip, decodeEntities, htmlToText, mapLimit, tidyText } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError, arg, clean, clip, decodeEntities, htmlToText, mapLimit, tidyText } from "#netlify/lib/connectors/tool-kit";
 import {
   FILTERED_NOTE,
   REFUSED_NOTE,
@@ -33,8 +33,8 @@ import {
   type MailPreview,
   type MailRules,
   type RuleMessage,
-} from "../../../lib/mail-rules";
-import { activeRules } from "../../../netlify/lib/connectors/mail-guard";
+} from "#lib/mail-rules";
+import { activeRules } from "#netlify/lib/connectors/mail-guard";
 
 const GMAIL = `${GOOGLE_API_URL.gmail}/users/me`;
 const enc = encodeURIComponent;

@@ -13,7 +13,7 @@ import { showToast } from "../components/toast";
 import { customFieldsSection } from "../components/custom-fields";
 import { deleteMemoryForever, loadGoals, onMemoryChange, saveGoal, setMemoryArchived } from "../db/memory";
 import { calendarDate, inDays, relativeTime } from "../lib/format";
-import { daysBetween } from "../../../lib/dates";
+import { daysBetween } from "#lib/dates";
 import { localToday } from "../lib/time";
 import type { Goal, GoalPeriod } from "../types";
 import type { ViewId } from "../components/nav";

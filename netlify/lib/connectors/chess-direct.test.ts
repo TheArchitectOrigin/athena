@@ -2,13 +2,13 @@
 // Lichess and Chess.com, with fetch stubbed and the replies recorded from both public APIs (fixtures/chess-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../../lib/connector-presets";
+import type { Connector } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "#lib/connector-presets";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { chessSummary } from "../../../sources/_shared/chess/chess";
-import { lichessAddress, lichessAdapter, lichessGame, openLichess } from "../../../sources/lichess/adapter";
-import { chesscomAddress, chesscomAdapter, chesscomClock, openChesscom } from "../../../sources/chesscom/adapter";
+import { chessSummary } from "#sources/_shared/chess/chess";
+import { lichessAddress, lichessAdapter, lichessGame, openLichess } from "#sources/lichess/adapter";
+import { chesscomAddress, chesscomAdapter, chesscomClock, openChesscom } from "#sources/chesscom/adapter";
 import { CHESSCOM_2026_10, CHESSCOM_2026_11, CHESSCOM_ARCHIVES, CHESSCOM_PLAYER, LICHESS_GAMES_NDJSON, LICHESS_USER } from "./fixtures/chess-recorded";
 
 type Reply = { status?: number; body?: unknown; raw?: string };

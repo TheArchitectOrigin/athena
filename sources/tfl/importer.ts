@@ -1,8 +1,8 @@
 // TfL's journey history (Oyster and contactless), CSV files read on the device (lib/tfl-csv.ts): each journey as an
 // entry in the day's commute group. Charges never leave the device.
-import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
+import { ImportInputError, readDays, text, whole, type Importer } from "#lib/capabilities/importer";
 import { tflEntries } from "./entries";
-import { parseTfl, type Journey, type JourneyDay } from "../../lib/tfl-csv";
+import { parseTfl, type Journey, type JourneyDay } from "#lib/tfl-csv";
 
 const fail = (m: string) => new ImportInputError(m);
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;

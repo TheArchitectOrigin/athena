@@ -63,23 +63,23 @@
  * reports progress; a write this deploy can't seal answers 503 (no key) and
  * one that would overwrite an undecryptable value answers 409.
  */
-import { isMoodStyle, loadMoodStyle, MOOD_STYLES, saveMoodStyle } from "../../lib/day-prefs";
-import { whatAthenaKnows } from "../../lib/knows";
-import { loadAskMoney, saveAskMoney } from "../../lib/money";
-import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, loadOwnerRegion, primeOwnerRegion, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "../../lib/profile";
+import { isMoodStyle, loadMoodStyle, MOOD_STYLES, saveMoodStyle } from "#lib/day-prefs";
+import { whatAthenaKnows } from "#lib/knows";
+import { loadAskMoney, saveAskMoney } from "#lib/money";
+import { getOwnerProfile, loadAskWeb, loadProfileSetup, parseProfileEdits, parseSetupChange, loadOwnerRegion, primeOwnerRegion, saveAskWeb, saveOwnerProfile, saveProfileSetup } from "#lib/profile";
 import type { Config, Context } from "@netlify/functions";
 import { authorized, checkBearer, credentialOf, signedInAs } from "../lib/mcp/bearer";
 import { corsOrigin, siteOrigin, siteOrigins } from "../lib/site-origin";
 import { bytesUpTo } from "../lib/body-limit";
-import { DataBoxError } from "../../lib/data-box";
-import { encryptionStatus } from "../../lib/encryption";
-import { loadNotificationPrefs, pushConfigured, pushCredential, pushEndpoint, saveNotificationPrefs, sendToAll, vapidPublicKey } from "../../lib/push";
+import { DataBoxError } from "#lib/data-box";
+import { encryptionStatus } from "#lib/encryption";
+import { loadNotificationPrefs, pushConfigured, pushCredential, pushEndpoint, saveNotificationPrefs, sendToAll, vapidPublicKey } from "#lib/push";
 import { handleConnectorRoutes, handleOAuthCallback } from "../lib/connectors/routes";
 import { handleCustomFieldRoutes } from "../lib/custom-fields-routes";
 import { handleCustomKindRoutes } from "../lib/custom-kinds-routes";
 import { handleTodoContextRoutes } from "../lib/todo-contexts-routes";
 import { handleNoteFolderRoutes } from "../lib/note-folder-routes";
-import { checkFolderId } from "../../lib/note-folders";
+import { checkFolderId } from "#lib/note-folders";
 import { handleTodoPeopleRoutes } from "../lib/todo-people-routes";
 import { handleDocumentRoutes } from "../lib/documents-routes";
 import { handleThemeRoutes } from "../lib/theme-routes";
@@ -87,84 +87,84 @@ import { handleSetupRoutes, hasSiteSession } from "../lib/setup-routes";
 import { handleRecipeRoutes } from "../lib/recipes-routes";
 import { handleWeekMomentRoutes } from "../lib/week-moments-routes";
 import { handleSpendRoutes } from "../lib/spend-routes";
-import { BudgetReached, BudgetUnchecked, replyIfBudget, spendScope, takeRunAnyway, withSpendScope } from "../../lib/spend";
+import { BudgetReached, BudgetUnchecked, replyIfBudget, spendScope, takeRunAnyway, withSpendScope } from "#lib/spend";
 import { handleTravelRoutes } from "../lib/travel-day-routes";
 import { handleCarRoutes } from "../lib/car-routes";
-import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "../../lib/capabilities/voice";
+import { MAX_AUDIO_BYTES, MIN_AUDIO_BYTES, VoiceError, audioMimeType } from "#lib/capabilities/voice";
 import { handleTalkRoutes, transcribeDictation } from "../lib/voice/routes";
 import { handleSourceSettingsRoutes } from "../lib/source-settings";
-import { applyUndo, runCapture, runPlanTool } from "../../lib/assistant";
-import { goPlan, undoPlan } from "../../lib/ask-plans";
-import { logChanges, undoActivity } from "../../lib/ask-activity";
+import { applyUndo, runCapture, runPlanTool } from "#lib/assistant";
+import { goPlan, undoPlan } from "#lib/ask-plans";
+import { logChanges, undoActivity } from "#lib/ask-activity";
 import { handleAskRoutes } from "../lib/ask-routes";
 import { handleTeamRoutes } from "../lib/team-routes";
 import { handleFlowDraftRoutes } from "../lib/flow-draft-routes";
 import { handleFlowRoutes } from "../lib/flow-routes";
-import { flowEffects, goWaitingFlowPlan, handOffFlowRun } from "../../lib/flow-effects";
+import { flowEffects, goWaitingFlowPlan, handOffFlowRun } from "#lib/flow-effects";
 import { handleModelsRoutes, modelChoiceResponse } from "../lib/models-routes";
 import { handleFlowSuggestRoutes } from "../lib/flow-suggest-routes";
-import { dismissSuggestion, listDismissed, readSignals } from "../../lib/flow-suggest-store";
+import { dismissSuggestion, listDismissed, readSignals } from "#lib/flow-suggest-store";
 // Plugs flows into triggers, owner actions and Ask (lib/flow-engine.ts).
-import { engineFlows } from "../../lib/flow-engine";
-import { messageModel } from "../../lib/models";
+import { engineFlows } from "#lib/flow-engine";
+import { messageModel } from "#lib/models";
 import { handleTeamChatRoutes, type ChatDesk } from "../lib/team-chat-routes";
-import { settlePlanPosts } from "../../lib/team-posts";
-import { noteAdded } from "../../lib/note-events";
+import { settlePlanPosts } from "#lib/team-posts";
+import { noteAdded } from "#lib/note-events";
 import { handleSkillRoutes } from "../lib/skills-routes";
 import { handleCommunityRoutes } from "../lib/community-routes";
 import { handleCommunityAddRoutes } from "../lib/community-add-routes";
-import { draftSkill } from "../../lib/skill-draft";
-import { answerEvent } from "../../lib/rsvp";
+import { draftSkill } from "#lib/skill-draft";
+import { answerEvent } from "#lib/rsvp";
 import { calendarPort } from "../lib/connectors/calendar-rsvp";
 import { schedulingPort } from "../lib/connectors/calendar-scheduling";
 import { handleSchedulingRoutes } from "../lib/scheduling/routes";
 import { handleNudgeRoutes } from "../lib/proactive/routes";
-import { aiConfigured, RateLimited } from "../../lib/ai";
-import { draftMessage, saveDraft, type DraftChannel } from "../../lib/drafts";
-import { API_KEY_SCOPES, createApiKey, listApiKeys, removeApiKey, removeOwnApiKey, type ApiKeyScope } from "../../lib/api-keys";
-import { listNoteVersions, restoreNoteVersion } from "../../lib/note-versions";
+import { aiConfigured, RateLimited } from "#lib/ai";
+import { draftMessage, saveDraft, type DraftChannel } from "#lib/drafts";
+import { API_KEY_SCOPES, createApiKey, listApiKeys, removeApiKey, removeOwnApiKey, type ApiKeyScope } from "#lib/api-keys";
+import { listNoteVersions, restoreNoteVersion } from "#lib/note-versions";
 import { handleHealthDay, handleHealthDays, handleHealthManual, handleHealthSeries, handleHealthSources, handleHealthStatus } from "../lib/health/routes";
 import { handlePlacesRoutes } from "../lib/places/routes";
 import { handleLifeRoutes } from "../lib/life/routes";
 import { handleHabitLog, handleHabitRoutes } from "../lib/habits/routes";
-import { mentionById, searchMentions } from "../../lib/mentions-db";
-import { LINK_KINDS, type LinkKind } from "../../lib/links";
-import { MENTION_LIMIT } from "../../lib/mentions";
+import { mentionById, searchMentions } from "#lib/mentions-db";
+import { LINK_KINDS, type LinkKind } from "#lib/links";
+import { MENTION_LIMIT } from "#lib/mentions";
 import { handleSavedCapture, handleSavedRoutes, readSaveBody } from "../lib/saved/routes";
 import { handleTrackerRoutes } from "../lib/trackers/routes";
 import { handleCheckinRoutes } from "../lib/checkins/routes";
 import { handleRichLinkRoutes } from "../lib/rich-links/routes";
-import { saveItem, type SaveRequest } from "../../lib/saved";
-import { captureIsLink, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "../../lib/saved-rules";
-import { getLinkChoices, setLinkChoice } from "../../lib/note-link-choices";
+import { saveItem, type SaveRequest } from "#lib/saved";
+import { captureIsLink, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "#lib/saved-rules";
+import { getLinkChoices, setLinkChoice } from "#lib/note-link-choices";
 import { handleDaysRoutes } from "../lib/days/routes";
 import { handleImportRoute } from "../lib/days/import-route";
 import { handlePatternsRoutes } from "../lib/patterns/routes";
 import { handleArtRoutes } from "../lib/days-art/routes";
-import { readingArt } from "../../lib/art";
-import { entriesInRange } from "../../lib/days";
-import { zonedToday } from "../../lib/dates";
-import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "../../lib/watch-stats";
+import { readingArt } from "#lib/art";
+import { entriesInRange } from "#lib/days";
+import { zonedToday } from "#lib/dates";
+import { daysBetween, monthDays, monthStats, screenTime, shiftDay } from "#lib/watch-stats";
 import { mailPort } from "../lib/connectors/gmail-drafts";
 import { chatPorts } from "../lib/connectors/chat-ports";
-import { chatSources, readChannel } from "../../lib/capabilities/chat";
-import { loadDraftChannels, saveDraftChannels } from "../../lib/draft-prefs";
-import { loadTagColours, saveTagColours } from "../../lib/tag-colours";
-import { loadThemePrefs, saveThemePrefs } from "../../lib/theme-prefs";
-import { parseAnswerHistory, runAsk, type AnswerOptions, type AskReply } from "../../lib/answer";
-import { runAssistantTurn } from "../../lib/team-chat";
-import { answerStage, openQuestions, readAssignment, sweepAssignments } from "../../lib/assignment-run";
+import { chatSources, readChannel } from "#lib/capabilities/chat";
+import { loadDraftChannels, saveDraftChannels } from "#lib/draft-prefs";
+import { loadTagColours, saveTagColours } from "#lib/tag-colours";
+import { loadThemePrefs, saveThemePrefs } from "#lib/theme-prefs";
+import { parseAnswerHistory, runAsk, type AnswerOptions, type AskReply } from "#lib/answer";
+import { runAssistantTurn } from "#lib/team-chat";
+import { answerStage, openQuestions, readAssignment, sweepAssignments } from "#lib/assignment-run";
 import "../lib/assignment-wiring";
-import { asTrackerChecker } from "../../lib/trackers-store";
-import { streamError, type StepSink, type StepStreamEvent } from "../../lib/steps";
-import type { TextSink } from "../../lib/ask-stream";
+import { asTrackerChecker } from "#lib/trackers-store";
+import { streamError, type StepSink, type StepStreamEvent } from "#lib/steps";
+import type { TextSink } from "#lib/ask-stream";
 import { runHost, type RunWork } from "../server/assistant/host";
 import { answerSources } from "../lib/connectors/answer-sources";
 import { importAnswerItems, parseImports } from "../lib/connectors/ask-import";
-import { deleteAskThread, listAskThreads, saveAskThread } from "../../lib/ask-threads";
-import { deletePictureForGood, listArchivedPictures, restorePicture } from "../../lib/images";
-import { isDocumentFormat, makeDocument } from "../../lib/document-make-db";
-import { attachToNote, deleteFilesForGood, detachFromNote, listNoteFiles, noteFilesInConversations, parseFileIds, readFile, saveFile, sweepFiles, unlinkThread, linkThreadFiles, MAX_FILE_BYTES, MAX_THUMB_BYTES } from "../../lib/files";
+import { deleteAskThread, listAskThreads, saveAskThread } from "#lib/ask-threads";
+import { deletePictureForGood, listArchivedPictures, restorePicture } from "#lib/images";
+import { isDocumentFormat, makeDocument } from "#lib/document-make-db";
+import { attachToNote, deleteFilesForGood, detachFromNote, listNoteFiles, noteFilesInConversations, parseFileIds, readFile, saveFile, sweepFiles, unlinkThread, linkThreadFiles, MAX_FILE_BYTES, MAX_THUMB_BYTES } from "#lib/files";
 import {
   createNote,
   getNote,
@@ -217,13 +217,13 @@ import {
   type ArchivableKind,
   type LogisticsKind,
   type MemoryKind,
-} from "../../lib/db";
-import type { ReminderRepeat } from "../../lib/reminders";
-import { loadGraph } from "../../lib/graph";
+} from "#lib/db";
+import type { ReminderRepeat } from "#lib/reminders";
+import { loadGraph } from "#lib/graph";
 import { trainStatus } from "../lib/live-travel";
 import { primeTravelKeys } from "../lib/travel-key";
-import { addBooking, createPurchase, createTrip, editBooking, editPurchase, getBooking, getPurchase, getTrip, listPurchases, listTrips, setPurchaseStatus, updateTrip, type BookingFields, type PurchaseFields } from "../../lib/trips";
-import { PURCHASE_STATUSES, type PurchaseStatus } from "../../lib/trip-text";
+import { addBooking, createPurchase, createTrip, editBooking, editPurchase, getBooking, getPurchase, getTrip, listPurchases, listTrips, setPurchaseStatus, updateTrip, type BookingFields, type PurchaseFields } from "#lib/trips";
+import { PURCHASE_STATUSES, type PurchaseStatus } from "#lib/trip-text";
 import {
   acceptSuggestion,
   addFact,
@@ -269,10 +269,10 @@ import {
   type ReadingItem,
   type ReadingStatus,
   type SuggestionStatus,
-} from "../../lib/memory";
-import { withTargets } from "../../lib/suggestion-target-db";
-import { ignoreLike, readIgnoreRule } from "../../lib/suggestion-ignore";
-import { weekReviewExtras } from "../../lib/week-review";
+} from "#lib/memory";
+import { withTargets } from "#lib/suggestion-target-db";
+import { ignoreLike, readIgnoreRule } from "#lib/suggestion-ignore";
+import { weekReviewExtras } from "#lib/week-review";
 
 const NOTE_TYPES = new Set<NoteType>(["note", "daily", "project", "area", "capture"]);
 const ENTITY_TYPE_SET = new Set<string>(ENTITY_TYPES);

@@ -2,9 +2,9 @@
 // whose choices come from the server has a source that lists them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { providersOf, SERVICE_IDS } from "../../lib/source-settings";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
+import { providersOf, SERVICE_IDS } from "#lib/source-settings";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf, type CapabilityImplementations } from "./sources";
 
 test("every source that offers a service implements it, and lists what its selects offer", () => {

@@ -23,16 +23,16 @@
  * saves a draft. mcp-client's callTool refuses send, reply and forward
  * tools before anything reaches here.
  */
-import { canMove, canRsvp, GOOGLE_API_URL, googleDirect, RSVP_TOOL, type GoogleProvider } from "../../../lib/connector-presets";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
+import { canMove, canRsvp, GOOGLE_API_URL, googleDirect, RSVP_TOOL, type GoogleProvider } from "#lib/connector-presets";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 import { GoogleApiError, GoogleSession, GoogleTokenError, DRAFTS_URL, FREEBUSY_URL, apiUrl, authorizationUrl, exchangeCode, type CreateInsert, type DirectTool, type GoogleContext, type MovePatch, type RsvpPatch } from "./rest";
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
-import type { DirectAdapter } from "../../../netlify/lib/connectors/direct";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAdapter } from "#netlify/lib/connectors/direct";
 import { GMAIL_TOOLS, gmailPreview, gmailRuleLabels } from "./gmail";
-import { mailGuard, skippedCount, type MailAccount } from "../../../netlify/lib/connectors/mail-guard";
+import { mailGuard, skippedCount, type MailAccount } from "#netlify/lib/connectors/mail-guard";
 import { CALENDAR_TOOLS, chosenGoogleCalendars, googleCalendarChoices } from "./calendar";
-import { once, type CalendarChoice } from "../../../netlify/lib/connectors/calendar-choice";
-import { offersTool, WRITE_CAPABILITIES } from "../../../lib/capabilities/writes";
+import { once, type CalendarChoice } from "#netlify/lib/connectors/calendar-choice";
+import { offersTool, WRITE_CAPABILITIES } from "#lib/capabilities/writes";
 import { googleRevoker } from "./revoke";
 
 export interface GoogleDirect {

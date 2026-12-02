@@ -20,9 +20,9 @@ import { openHabitSheet } from "../components/habit-sheet";
 import { habitDisc, habitTick } from "../components/habit-tick";
 import { onHabitsChange } from "../db/habits";
 import { pageHead } from "../components/page-head";
-import { locale as ownerLocale } from "../../../lib/region";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { storageKeyOf } from "../../../lib/sources/types";
+import { locale as ownerLocale } from "#lib/region";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { storageKeyOf } from "#lib/sources/types";
 
 /** A source that logs only the days a habit was done (its habits meta has no `skips`): "of N" would only repeat the count. */
 const onlyDone = (source: string): boolean => {

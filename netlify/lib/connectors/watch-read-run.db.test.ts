@@ -130,9 +130,9 @@ test("Life log run: Letterboxd, Trakt and Goodreads titles land in Watch & read,
 
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun, WATCH_READ_RULE } = await import("./runner");
-    const C = await import("../../../lib/connectors");
-    const { q, qRaw } = await import("../../../lib/db");
-    const { listValues } = await import("../../../lib/custom-fields");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
+    const { listValues } = await import("#lib/custom-fields");
     for (const t of ["custom_values", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`DELETE FROM custom_fields WHERE kind = 'reading'`);
     await qRaw(`DELETE FROM notes WHERE source LIKE 'life-log%'`);

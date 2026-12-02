@@ -10,8 +10,8 @@
  * most once a run. The address book is read through the account's own
  * allowed tools (callTool), so turning list_contacts off turns this off.
  */
-import { getPerson, upsertOrganisation, upsertPerson, type Person } from "../../../lib/db";
-import { findEntityByName } from "../../../lib/connectors";
+import { getPerson, upsertOrganisation, upsertPerson, type Person } from "#lib/db";
+import { findEntityByName } from "#lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 /** A contact as list_contacts gives it (sources/_shared/apple/contacts.ts's contactOut). */

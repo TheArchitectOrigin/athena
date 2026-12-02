@@ -6,8 +6,8 @@
  * nodes, never HTML.
  */
 
-import { replaceAthenaLinks, unescapeLabel, webLinkRegex } from "../../../lib/links";
-import { calloutHeadText } from "../../../lib/callouts";
+import { replaceAthenaLinks, unescapeLabel, webLinkRegex } from "#lib/links";
+import { calloutHeadText } from "#lib/callouts";
 
 /** What a link shows: "@" marks people only, so "@Dentist" reads "Dentist". */
 export function linkDisplayLabel(kind: string, label: string): string {

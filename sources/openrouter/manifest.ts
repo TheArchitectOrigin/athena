@@ -1,7 +1,7 @@
 // OpenRouter: other makers' models behind one key. Reached through Netlify AI Gateway with no setup; with the owner's
 // own key on its page, requests go on their OpenRouter account instead (./server.ts). Its ids carry the maker in front
 // ("deepseek/deepseek-v4-pro"), and only well-known makers are offered (`makers`).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { models } from "./models";
 
 export default defineSource({

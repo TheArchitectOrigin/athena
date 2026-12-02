@@ -17,11 +17,11 @@
  * No sign-in, nothing fetched but www.goodreads.com, and the widget is
  * read as text (never run).
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../lib/db";
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
-import { arg, decodeEntities, htmlToText, tidyText } from "../../netlify/lib/connectors/tool-kit";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "#lib/connectors";
+import { arg, decodeEntities, htmlToText, tidyText } from "#netlify/lib/connectors/tool-kit";
 import { bookKey } from "./csv";
-import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   compact,
   getText,
@@ -38,7 +38,7 @@ import {
   windowArgs,
   windowSchema,
   type LifeTool,
-} from "../../netlify/lib/connectors/feeds-shared";
+} from "#netlify/lib/connectors/feeds-shared";
 
 const SHELVES = ["read", "currently-reading", "to-read"] as const;
 type Shelf = (typeof SHELVES)[number];

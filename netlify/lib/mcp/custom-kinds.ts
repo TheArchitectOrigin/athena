@@ -9,7 +9,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers } from "./results";
-import { listFields } from "../../../lib/custom-fields";
+import { listFields } from "#lib/custom-fields";
 import {
   createCustomRecord,
   createKind,
@@ -22,10 +22,10 @@ import {
   updateKind,
   withRecordFields,
   type CustomKind,
-} from "../../../lib/custom-kinds";
-import { FIELD_TYPES, KIND_ICONS } from "../../../lib/custom-field-rules";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
-import { NOTE_STYLE_SHORT } from "../../../lib/writing-style";
+} from "#lib/custom-kinds";
+import { FIELD_TYPES, KIND_ICONS } from "#lib/custom-field-rules";
+import { KIND_WORD } from "#lib/custom-kind-words";
+import { NOTE_STYLE_SHORT } from "#lib/writing-style";
 
 const W = KIND_WORD;
 

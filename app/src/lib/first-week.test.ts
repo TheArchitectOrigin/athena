@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ATHENA_HELLO, FIRST_WEEK_DAYS, NAME_QUESTION, firstWeekCard, firstWeekDay, firstWeekRange, firstWeekReviewLine, firstWeekStart, yesterdayPage } from "./first-week";
-import { styleProblems } from "../../../lib/writing-style";
+import { styleProblems } from "#lib/writing-style";
 
 test("the first week is days 1 to 7 from when Athena first opened", () => {
   const started = "2026-11-09T08:10:00.000Z";

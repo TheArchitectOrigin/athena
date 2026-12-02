@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addedWords, basedOnWords, changesSomething, FLOW_CHANGE_TOOLS, goWords, makerWords, originWords, reachWords, toolStepFields } from "./words";
-import { FLOW_SHARE_TOOLS, type SharedFlowStep } from "../../../lib/flow-share";
+import { FLOW_SHARE_TOOLS, type SharedFlowStep } from "#lib/flow-share";
 
 test("where it came from: only a catalogue item is from Community", () => {
   assert.deepEqual(originWords({ from: { catalogue: "0123456789abcdef" }, listing: { id: "0123456789abcdef", version: null, featured: true, added_at: "", author: null } }), { community: true, title: "From Community", detail: "Reviewed and featured in the catalogue" });

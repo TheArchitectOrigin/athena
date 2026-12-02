@@ -7,9 +7,9 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { WorkData, WorkProjectDetail } from "../../../lib/work-stats";
+import type { WorkData, WorkProjectDetail } from "#lib/work-stats";
 
-export type { WorkData, WorkNote, WorkProject, WorkProjectDetail, WorkSpread } from "../../../lib/work-stats";
+export type { WorkData, WorkNote, WorkProject, WorkProjectDetail, WorkSpread } from "#lib/work-stats";
 
 const HOLD_MS = 60_000;
 const held = new Map<string, { at: number; value: Promise<unknown> }>();

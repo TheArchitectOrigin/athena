@@ -1,5 +1,5 @@
 // Habitify: each day's habits, with the owner's API key (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const HABITIFY_API_URL = "https://api.habitify.me";
 

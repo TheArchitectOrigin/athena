@@ -17,10 +17,10 @@ import { followRun } from "../lib/ask-run";
 import { retryAfterEvent, retryAfterSeconds } from "../lib/ask-retry";
 import { wholeReply, type AskReply } from "../lib/ask-contract";
 import { runAnywayFlag } from "./run-anyway";
-import type { MailLabel, MailPreview, MailRules } from "../../../lib/mail-rules";
-import type { Region } from "../../../lib/region";
-import type { NotificationPrefs } from "../../../lib/nudges";
-import type { AnswerTurn } from "../../../lib/answer-text";
+import type { MailLabel, MailPreview, MailRules } from "#lib/mail-rules";
+import type { Region } from "#lib/region";
+import type { NotificationPrefs } from "#lib/nudges";
+import type { AnswerTurn } from "#lib/answer-text";
 import type { TextEvent } from "../lib/ask-stream";
 import type {
   AnyRecord,
@@ -332,7 +332,7 @@ export interface ReplyStream {
   /** One of the Team's assistants this conversation is with; the server answers as it. */
   assistantId?: string;
   /** This message only, in place of the chosen thinking model: the owner picked it when warned the chosen one can't see a photo. */
-  model?: import("../../../lib/model-types").ModelRef;
+  model?: import("#lib/model-types").ModelRef;
 }
 
 /** The server keeps Ask's runs going without the app (netlify/server/assistant/runs.ts). Known once it has said so. */

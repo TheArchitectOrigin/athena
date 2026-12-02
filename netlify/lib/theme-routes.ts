@@ -8,8 +8,8 @@
  * refused (lib/theme-prefs.ts exportThemeFor). Choosing, saving and removing themes go through PUT /api/settings;
  * adding one someone shared goes through POST /api/community/add.
  */
-import { exportThemeFor, themeZip } from "../../lib/theme-prefs";
-import { AthenaInputError } from "../../lib/db";
+import { exportThemeFor, themeZip } from "#lib/theme-prefs";
+import { AthenaInputError } from "#lib/db";
 
 type Reply = (data: unknown, status?: number) => Response;
 
@@ -30,7 +30,7 @@ export async function handleThemeRoutes(req: Request, segments: string[], reply:
   } catch {
     throw new AthenaInputError("Send a JSON object");
   }
-  const { ownHosts } = await import("../../lib/team-share-store");
+  const { ownHosts } = await import("#lib/team-share-store");
   const made = await exportThemeFor(id, b, { hosts: ownHosts(new URL(req.url).origin) });
   if (b.download !== true) return reply(made);
   if (made.findings.length) return reply({ error: "Check what's flagged first: edit it out, or say it's fine to share.", findings: made.findings }, 409);

@@ -11,7 +11,7 @@
  */
 
 import type { Day, DayArt } from "../db/days-app";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export type MomentKind = "photo" | "entry" | "line";
 

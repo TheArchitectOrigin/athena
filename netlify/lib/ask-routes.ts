@@ -10,9 +10,9 @@
  * Behind the same bearer token as the rest of the API. Plans' Go and Undo
  * all are under /api/assistant (rate-limited with the rest of Ask).
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../lib/db";
-import { listActivity, undoActivity } from "../../lib/ask-activity";
-import { tonightCard } from "../../lib/watch-tonight";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { listActivity, undoActivity } from "#lib/ask-activity";
+import { tonightCard } from "#lib/watch-tonight";
 
 type Json = (data: unknown, status?: number) => Response;
 

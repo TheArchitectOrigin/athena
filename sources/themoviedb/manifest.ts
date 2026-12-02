@@ -1,8 +1,8 @@
 // TMDB: film and show posters, and their genres, running time, year and keywords for Watch & read (./lookups.ts),
 // once the owner adds a key (./key.ts): in Settings → Maps and artwork, or on its page under Services. No account: not
 // in "Add an account".
-import { defineSource } from "../../lib/sources/types";
-import type { ArtMeta } from "../../lib/capabilities/art";
+import { defineSource } from "#lib/sources/types";
+import type { ArtMeta } from "#lib/capabilities/art";
 
 export default defineSource({
   id: "themoviedb",

@@ -15,12 +15,12 @@
 import { ApiError, getToken, isSampleMode, request } from "./api";
 import { getMeta, setMeta } from "./idb";
 import { savedImageUrl } from "./saved";
-import type { GroceryItem, GroceryList, ImportMiss, Recipe, RecipeCard, RecipePrefs, TimeFilter, WeekPlan } from "../../../lib/recipe-rules";
-import { parseIngredient } from "../../../lib/recipe-units";
-import { aisleOf } from "../../../lib/grocery";
+import type { GroceryItem, GroceryList, ImportMiss, Recipe, RecipeCard, RecipePrefs, TimeFilter, WeekPlan } from "#lib/recipe-rules";
+import { parseIngredient } from "#lib/recipe-units";
+import { aisleOf } from "#lib/grocery";
 
 export type { GroceryItem, GroceryList, ImportMiss, Recipe, RecipeCard, RecipePrefs, TimeFilter, WeekPlan };
-export type { Usual } from "../../../lib/grocery-usuals";
+export type { Usual } from "#lib/grocery-usuals";
 export type Loaded<T> = T & { state: "online" | "offline" | "sample" };
 
 const sample = () => import("./sample-recipes");
@@ -83,7 +83,7 @@ export async function loadRecipes(query: RecipeQuery = {}): Promise<Loaded<{ rec
     const raw = await getMeta("recipes:grid").catch(() => undefined);
     if (!raw) throw error;
     const { recipes, tags } = JSON.parse(raw) as { recipes: RecipeCard[]; tags: string[] };
-    const { matchesTime } = await import("../../../lib/recipe-rules");
+    const { matchesTime } = await import("#lib/recipe-rules");
     const words = (query.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     return {
       recipes: recipes.filter((r) => words.every((w) => `${r.title} ${r.tags.join(" ")}`.toLowerCase().includes(w)) && (!query.tag || r.tags.includes(query.tag)) && matchesTime(r.total_minutes, query.time ?? null)),
@@ -442,7 +442,7 @@ export async function loadRecipePrefs(): Promise<RecipePrefs> {
       const kept = JSON.parse(raw) as Partial<RecipePrefs> & Pick<RecipePrefs, "pantry" | "system">;
       return { ...kept, usuals: kept.usuals !== false };
     }
-    const { DEFAULT_PANTRY } = await import("../../../lib/grocery");
+    const { DEFAULT_PANTRY } = await import("#lib/grocery");
     return { pantry: [...DEFAULT_PANTRY], system: "metric", usuals: true };
   }
 }

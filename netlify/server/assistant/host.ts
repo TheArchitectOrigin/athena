@@ -6,8 +6,8 @@
  * the run carries on without the app and can be picked up again.
  * Types only, so api.ts can import this without pulling in the server.
  */
-import type { TextSink } from "../../../lib/ask-stream";
-import type { StepSink } from "../../../lib/steps";
+import type { TextSink } from "#lib/ask-stream";
+import type { StepSink } from "#lib/steps";
 
 /** What a hosted run tells the loop (netlify/server/assistant/runs.ts). Without a host there's neither. */
 export interface RunCare {

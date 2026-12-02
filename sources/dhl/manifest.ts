@@ -1,5 +1,5 @@
 // DHL: tracking links for its parcels, on its UK page for an owner in the United Kingdom. DHL refuses automated visits, so the link follows its published format.
-import { defineCarrier } from "../../lib/capabilities/parcels";
+import { defineCarrier } from "#lib/capabilities/parcels";
 
 export default defineCarrier({
   id: "dhl",

@@ -17,10 +17,10 @@
  *
  * Behind the same bearer token as the rest of the API.
  */
-import { ASSIGNMENT_LIMITS, type Assignment, type KeptAssistant, type Lineup } from "../../lib/assignment-types";
-import { TeamFullError } from "../../lib/assignments";
-import { answerStage, changeAnswers, goAssignment, keepOnTeam, lineupFor, patchAssignment, patchStage, readAssignment, readAssignments, removeAssignment, sendBack, startAssignment, stopAssignment } from "../../lib/assignment-run";
-import { locale as ownerLocale } from "../../lib/region";
+import { ASSIGNMENT_LIMITS, type Assignment, type KeptAssistant, type Lineup } from "#lib/assignment-types";
+import { TeamFullError } from "#lib/assignments";
+import { answerStage, changeAnswers, goAssignment, keepOnTeam, lineupFor, patchAssignment, patchStage, readAssignment, readAssignments, removeAssignment, sendBack, startAssignment, stopAssignment } from "#lib/assignment-run";
+import { locale as ownerLocale } from "#lib/region";
 
 type Json = (data: unknown, status?: number) => Response;
 

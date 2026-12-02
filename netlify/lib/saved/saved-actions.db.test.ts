@@ -33,18 +33,18 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   t.after(() => server.close());
   const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  const { pageDeps } = await import("../../../lib/saved-fetch");
+  const { pageDeps } = await import("#lib/saved-fetch");
   pageDeps.fetch = (input, init) => fetch(input, init);
   pageDeps.assertPublic = async () => undefined;
   pageDeps.upgrade = (u) => u;
   const blobs = new Map<string, Uint8Array>();
-  const { useSavedStore } = await import("../../../lib/saved");
+  const { useSavedStore } = await import("#lib/saved");
   useSavedStore(() => ({ set: async (k: string, v: ArrayBuffer) => void blobs.set(k, new Uint8Array(v)), get: async (k: string) => (blobs.has(k) ? blobs.get(k)!.buffer : null), delete: async (k: string) => void blobs.delete(k) }) as never);
 
-  const api = (await import("../../functions/api")).default;
-  const mcp = (await import("../../functions/mcp")).default;
-  const { qRaw, upsertPerson, getNote, listNotes } = await import("../../../lib/db");
-  const { listReading } = await import("../../../lib/memory");
+  const api = (await import("#netlify/functions/api")).default;
+  const mcp = (await import("#netlify/functions/mcp")).default;
+  const { qRaw, upsertPerson, getNote, listNotes } = await import("#lib/db");
+  const { listReading } = await import("#lib/memory");
   await qRaw(`DELETE FROM saved_items`);
   // A clean slate for what the actions write to (a test database only), so a re-run makes the same things anew.
   for (const table of ["edges", "reading_items", "commitments", "places", "notes", "people"]) await qRaw(`DELETE FROM ${table}`);
@@ -55,7 +55,7 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : null };
   };
-  const { createApiKey } = await import("../../../lib/api-keys");
+  const { createApiKey } = await import("#lib/api-keys");
   const capture = (await createApiKey("Extension", "capture")).token;
   const listIds = async (qs = "") => ((await send("GET", `/saved${qs}`)).body.items as Array<{ id: string }>).map((i) => i.id);
 
@@ -207,7 +207,7 @@ test("Saved actions: detect, file, gift ideas, undo, Filed, and the API and MCP 
   assert.equal(out.result.undo, undefined, "MCP doesn't see the undo");
 
   // ---- Ask's tool: the same action, recorded with Undo ----
-  const { runAssistantTool, applyUndo } = await import("../../../lib/assistant");
+  const { runAssistantTool, applyUndo } = await import("#lib/assistant");
   await send("POST", `/saved/${dress.id}/actions/undo`, {});
   const ask = await runAssistantTool("file_saved_item", { saved_id: dress.id, action: "gift_idea", params: { person_id: rowan.id } });
   assert.equal(ask.changes.length, 1);

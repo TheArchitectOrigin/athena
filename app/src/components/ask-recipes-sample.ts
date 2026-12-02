@@ -4,9 +4,9 @@
  * recipe (recipe:<id>, which opens #/recipes/<id>). The real answer comes
  * from the server's find_recipes tool (lib/assistant-recipes.ts).
  */
-import type { AnswerReply, AnswerSource } from "../../../lib/answer-text";
+import type { AnswerReply, AnswerSource } from "#lib/answer-text";
 import { sampleRecipesByIngredient } from "../db/sample-recipes";
-import { minutesLabel, minutesOf } from "../../../lib/recipe-rules";
+import { minutesLabel, minutesOf } from "#lib/recipe-rules";
 
 export const isRecipeQuestion = (q: string): boolean => /\bwhat (?:can|could|should) i (?:make|cook)\b|\bcook with\b|\brecipes? (?:with|for|using)\b/i.test(q);
 

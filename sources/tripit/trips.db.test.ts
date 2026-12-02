@@ -4,8 +4,8 @@
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test sources/tripit/trips.db.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as F from "../../netlify/lib/connectors/fixtures/feeds-recorded";
-import * as T from "../../netlify/lib/connectors/fixtures/tripit";
+import * as F from "#netlify/lib/connectors/fixtures/feeds-recorded";
+import * as T from "#netlify/lib/connectors/fixtures/tripit";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -42,11 +42,11 @@ test("TripIt: sign in with the owner's app, and a run puts its trips in Trips, o
       },
     );
 
-    const { handleConnectorRoutes, handleOAuthCallback } = await import("../../netlify/lib/connectors/routes");
-    const { executeRun } = await import("../../netlify/lib/connectors/runner");
-    const C = await import("../../lib/connectors");
-    const { q, qRaw } = await import("../../lib/db");
-    const { listTrips, saveBooking } = await import("../../lib/trips");
+    const { handleConnectorRoutes, handleOAuthCallback } = await import("#netlify/lib/connectors/routes");
+    const { executeRun } = await import("#netlify/lib/connectors/runner");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
+    const { listTrips, saveBooking } = await import("#lib/trips");
     for (const t of ["trip_bookings", "trips", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const api = async (method: string, path: string, body?: unknown) => {
@@ -167,10 +167,10 @@ test("TripIt: a long history imports over several runs, from where the last one 
       },
       (u) => (u.host === "claude.test" ? { body: { id: "m", type: "message", role: "assistant", model: "stand-in", content: [{ type: "text", text: "Done." }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } } : undefined),
     );
-    const { handleConnectorRoutes } = await import("../../netlify/lib/connectors/routes");
-    const { executeRun } = await import("../../netlify/lib/connectors/runner");
-    const C = await import("../../lib/connectors");
-    const { q, qRaw } = await import("../../lib/db");
+    const { handleConnectorRoutes } = await import("#netlify/lib/connectors/routes");
+    const { executeRun } = await import("#netlify/lib/connectors/runner");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
     for (const t of ["trip_bookings", "trips", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     const api = async (method: string, path: string, body?: unknown) => {
       const u = new URL(`https://athena.test/api${path}`);

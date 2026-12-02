@@ -1,9 +1,9 @@
 // Bearable's CSV export, read on the device (lib/bearable-csv.ts): factors as habits, the mood, and symptoms and
 // energy, which are health: sealed with the day's health under "bearable", never in Days.
-import { ImportInputError, readDays, readMood, whole, type Importer } from "../../lib/capabilities/importer";
-import { habitName, readHabitMarks } from "../../lib/capabilities/habits";
-import { habitEntries } from "../../lib/day-imports";
-import { parseBearable, type BearableDay, type Symptom } from "../../lib/bearable-csv";
+import { ImportInputError, readDays, readMood, whole, type Importer } from "#lib/capabilities/importer";
+import { habitName, readHabitMarks } from "#lib/capabilities/habits";
+import { habitEntries } from "#lib/day-imports";
+import { parseBearable, type BearableDay, type Symptom } from "#lib/bearable-csv";
 
 const fail = (m: string) => new ImportInputError(m);
 

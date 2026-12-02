@@ -2,9 +2,9 @@
 // Octopus's meters as the address Athena keeps: the form's fields, the old one-line form and the addresses already saved.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkAddressFields, firstProblem } from "../../lib/address-fields";
+import { checkAddressFields, firstProblem } from "#lib/address-fields";
 import { MeterAddressError, NEED_LINE, NEED_METER, OCTOPUS_FIELDS, buildAddress, meterValues, metersOf, octopusAddress, withoutAccount } from "./meters";
-import { presetFor } from "../../lib/connector-presets";
+import { presetFor } from "#lib/connector-presets";
 
 const API = "https://api.octopus.energy/v1";
 const form = (v: unknown) => octopusAddress(JSON.stringify(v));

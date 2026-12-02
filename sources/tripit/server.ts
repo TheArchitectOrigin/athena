@@ -1,5 +1,5 @@
 // TripIt's adapter (./adapter.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { tripitAdapter } from "./adapter";
 import manifest from "./manifest";
 

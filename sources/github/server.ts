@@ -14,10 +14,10 @@
 // author.login or a plain login, and the link html_url or url; pull_request_read get_reviews answers a list of
 // reviews, each with user.login, state and submitted_at; get answers the PR with merged_by as a login (recorded
 // 12 Nov) or, as the REST API has it, {login}.
-import type { WorkPr } from "../../lib/capabilities/work";
-import type { WorkSource } from "../../lib/capabilities/work.server";
-import { defineServer } from "../../netlify/lib/sources";
-import { clean, describeShape, fieldList, isObj, json, num, ShapeUnknown, str, time, type Obj } from "../../netlify/lib/connectors/work-parse";
+import type { WorkPr } from "#lib/capabilities/work";
+import type { WorkSource } from "#lib/capabilities/work.server";
+import { defineServer } from "#netlify/lib/sources";
+import { clean, describeShape, fieldList, isObj, json, num, ShapeUnknown, str, time, type Obj } from "#netlify/lib/connectors/work-parse";
 import manifest from "./manifest";
 
 const SOURCE = "github";

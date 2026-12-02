@@ -1,5 +1,5 @@
 // Help Scout: its MCP server, read through the tools the owner switches on.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 // Tool names unpublished: empty allowlist.
 export default defineSource({

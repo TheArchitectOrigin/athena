@@ -8,6 +8,15 @@
   "engines": {
     "node": ">=24"
   },
+  "imports": {
+    "#app/*.css": "./app/src/*.css",
+    "#app/*": "./app/src/*.ts",
+    "#lib/*": "./lib/*.ts",
+    "#netlify/*": "./netlify/*.ts",
+    "#regions/*": "./regions/*.ts",
+    "#scripts/*": "./scripts/*.ts",
+    "#sources/*": "./sources/*.ts"
+  },
   "scripts": {
     "dev": "netlify dev",
     "dev:app": "vite --config app/vite.config.ts",
@@ -22,7 +31,8 @@
     "test": "tsx --test 'lib/**/*.test.ts' 'app/src/**/*.test.ts' 'netlify/**/*.test.ts' 'scripts/**/*.test.ts' 'sources/**/*.test.ts' 'regions/**/*.test.ts'",
     "check:licences": "tsx scripts/check-licences.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p app",
-    "test:db": "ATHENA_DATA_KEY=2222222222222222222222222222222222222222222222222222222222222222 tsx --test --test-concurrency=1 'lib/*.db.test.ts' 'netlify/**/*.db.test.ts' 'sources/**/*.db.test.ts'"
+    "test:db": "ATHENA_DATA_KEY=2222222222222222222222222222222222222222222222222222222222222222 tsx --test --test-concurrency=1 'lib/*.db.test.ts' 'netlify/**/*.db.test.ts' 'sources/**/*.db.test.ts'",
+    "imports:fix": "tsx scripts/fix-imports.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

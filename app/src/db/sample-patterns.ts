@@ -5,10 +5,10 @@
  * (lib/patterns.ts patternWords), so they read exactly as the owner's will.
  */
 
-import { addDays, patternWords, type Factor, type Outcome, type Pattern, type PatternWindow, type Sure } from "../../../lib/patterns";
+import { addDays, patternWords, type Factor, type Outcome, type Pattern, type PatternWindow, type Sure } from "#lib/patterns";
 import { localToday } from "../lib/time";
 import { sampleDayNow } from "./sample-days";
-import type { Day } from "../../../lib/day-types";
+import type { Day } from "#lib/day-types";
 
 interface Spec {
   factor: string;

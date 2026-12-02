@@ -12,7 +12,7 @@ import { DEFAULT_MODELS, isModelRef, needsConsent, parseRefKey, providerIds, pro
 import { clientFor } from "../llm";
 import { createMessage, type Anthropic } from "../ai";
 import { providerOf, tokenCost } from "../model-prices";
-import { forgetGatewayList, SNAPSHOT } from "../../sources/netlify-ai/models";
+import { forgetGatewayList, SNAPSHOT } from "#sources/netlify-ai/models";
 
 let remove: () => void = () => undefined;
 before(() => {

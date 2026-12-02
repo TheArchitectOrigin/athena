@@ -20,9 +20,9 @@
 import assert from "node:assert/strict";
 import type { SourceManifest } from "../sources/types";
 import { storageKeyOf } from "../sources/types";
-import type { SourceServer } from "../../netlify/lib/sources";
-import type { RecentRead, RecentStream } from "../../netlify/lib/connectors/media-sync";
-import type { BackfillPage } from "../../netlify/lib/connectors/backfill";
+import type { SourceServer } from "#netlify/lib/sources";
+import type { RecentRead, RecentStream } from "#netlify/lib/connectors/media-sync";
+import type { BackfillPage } from "#netlify/lib/connectors/backfill";
 import { playProblems, playSources, type DatedEntry } from "./plays";
 import { libraryProblems, librarySources, type WatchReadInput } from "./library";
 import { habitProblems } from "./habits";

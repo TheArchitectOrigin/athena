@@ -12,8 +12,8 @@
  */
 
 import type { IconName } from "../components/icons";
-import { LINK_MODES, defaultMode, modesFor, type LinkKind, type LinkMode } from "../../../lib/links";
-import { embedFor, isEmbeddable } from "../../../lib/embeds";
+import { LINK_MODES, defaultMode, modesFor, type LinkKind, type LinkMode } from "#lib/links";
+import { embedFor, isEmbeddable } from "#lib/embeds";
 
 export type { LinkMode };
 export const MODES = LINK_MODES;

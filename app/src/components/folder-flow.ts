@@ -14,9 +14,9 @@ import { openSheet, afterSheetClosed } from "./sheet";
 import { showToast } from "./toast";
 import { createFlow } from "../db/flows";
 import { foldersSnapshot } from "../db/folders";
-import { folderPath, type NoteFolder } from "../../../lib/note-folder-rules";
-import { newNoteWords } from "../../../lib/note-from";
-import type { FlowStep, FlowTrigger } from "../../../lib/flow-types";
+import { folderPath, type NoteFolder } from "#lib/note-folder-rules";
+import { newNoteWords } from "#lib/note-from";
+import type { FlowStep, FlowTrigger } from "#lib/flow-types";
 
 type Which = { kind: "from"; from: string } | { kind: "tag" } | { kind: "about" };
 

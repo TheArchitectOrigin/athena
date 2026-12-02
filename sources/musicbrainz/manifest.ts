@@ -1,6 +1,6 @@
 // MusicBrainz: an artist's genres from its community tags, for Music's genre radar (./lookups.ts). No key or account:
 // a public source, not in "Add an account".
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "musicbrainz",

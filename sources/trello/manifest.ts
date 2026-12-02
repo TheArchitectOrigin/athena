@@ -1,5 +1,5 @@
 // Trello: its MCP server, read through the tools the owner switches on.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 /** Trello's read permissions; no write:… scope, so cards can't be changed. */
 const TRELLO_READ_SCOPE = [

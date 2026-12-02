@@ -16,7 +16,7 @@ import { cachedNotes, pendingOps, pendingOutboxCount, sampleHidden } from "./syn
 import { del, get, getAll, getMeta, put, putAll } from "./idb";
 import { sampleMetricPoints, sampleNotes, samplePeople } from "./sample-data";
 import { isSampleMode } from "./api";
-import { edgeKindOf, parseAthenaLinks } from "../../../lib/links";
+import { edgeKindOf, parseAthenaLinks } from "#lib/links";
 
 /** Link kinds that aren't graph entities (Saved, to-dos, Watch & read): they open, but aren't connections. */
 import { markdownToText } from "../lib/markdown-text";

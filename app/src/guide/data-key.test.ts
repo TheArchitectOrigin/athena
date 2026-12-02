@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dataKeyId, makeDataKey } from "./data-key";
-import { currentKeyId } from "../../../lib/data-box";
+import { currentKeyId } from "#lib/data-box";
 
 test("a made key is 64 hex characters, and a new one each time", () => {
   const a = makeDataKey();

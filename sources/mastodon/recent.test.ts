@@ -1,7 +1,7 @@
 // Mastodon's hourly check, faked at its own tools (netlify/lib/connectors/recent-test-kit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, ctx, fake } from "../../netlify/lib/connectors/recent-test-kit";
+import { all, ctx, fake } from "#netlify/lib/connectors/recent-test-kit";
 import { mastodonRecent } from "./recent";
 
 test("Mastodon: each day from the cursor is read whole with date", async () => {

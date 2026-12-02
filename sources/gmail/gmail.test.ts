@@ -1,10 +1,10 @@
 // Gmail against the mail contract kit, on a stand-in for the Gmail API serving the kit's made-up mailbox.
-import { mailContract, MAILBOX, type KitMessage } from "../../lib/capabilities/mail.test-kit";
+import { mailContract, MAILBOX, type KitMessage } from "#lib/capabilities/mail.test-kit";
 import { GMAIL_TOOLS } from "../_shared/google/gmail";
 import { type GoogleContext } from "../_shared/google/rest";
-import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
-import { guardMail, mailGuard } from "../../netlify/lib/connectors/mail-guard";
-import type { MailRules } from "../../lib/mail-rules";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import { guardMail, mailGuard } from "#netlify/lib/connectors/mail-guard";
+import type { MailRules } from "#lib/mail-rules";
 
 const LABELS: Record<KitMessage["folder"], string[]> = { inbox: ["INBOX"], news: ["Label_9"], archive: [] };
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");

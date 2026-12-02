@@ -1,7 +1,7 @@
 // Fastmail: its JMAP adapter (./adapter.ts) and the mail contracts.
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { fastmailAdapter } from "./adapter";
-import { sharedMailPort } from "../../lib/capabilities/mail.server";
+import { sharedMailPort } from "#lib/capabilities/mail.server";
 import manifest from "./manifest";
 
 export default defineServer(manifest, {

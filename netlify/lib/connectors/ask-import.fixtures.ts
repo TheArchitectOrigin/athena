@@ -2,10 +2,10 @@
 // (stubbed in its own shapes, with send and reply on its allowlist to prove they're never offered or run),
 // and models scripted the way answer-lifelog.test.ts scripts them.
 import assert from "node:assert/strict";
-import type { Connector } from "../../../lib/connectors";
-import type { Anthropic } from "../../../lib/ai";
+import type { Connector } from "#lib/connectors";
+import type { Anthropic } from "#lib/ai";
 import type { OpenConnector } from "./mcp-client";
-import { systemText } from "../../../lib/llm/shared";
+import { systemText } from "#lib/llm/shared";
 
 export const NOW = new Date("2026-11-08T10:00:00Z");
 export const TZ = "Europe/London";

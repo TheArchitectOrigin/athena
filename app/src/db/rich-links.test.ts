@@ -3,7 +3,7 @@
 // Run: npx tsx --test app/src/db/rich-links.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { LinkPreview } from "../../../lib/link-previews";
+import type { LinkPreview } from "#lib/link-previews";
 
 // ----- a stand-in browser -----
 const store = new Map<string, string>([["athena.token", "t0ken"]]);

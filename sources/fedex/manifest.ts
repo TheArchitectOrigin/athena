@@ -1,5 +1,5 @@
 // FedEx: tracking links for its parcels. Checked 6 Nov 2026 with a sample number.
-import { defineCarrier } from "../../lib/capabilities/parcels";
+import { defineCarrier } from "#lib/capabilities/parcels";
 
 export default defineCarrier({
   id: "fedex",

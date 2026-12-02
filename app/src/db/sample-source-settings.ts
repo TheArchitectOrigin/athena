@@ -2,8 +2,8 @@
  * Sample mode's source settings and services (db/source-settings.ts): a made-up ElevenLabs account with an invented
  * voice, Netlify AI Gateway as listening's backup, and a made-up map key, kept in memory so choices can be tried.
  */
-import { servicesView, settingsComplete, type ServiceChoice, type ServiceChoices, type ServiceId, type SettingValue } from "../../../lib/source-settings";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { servicesView, settingsComplete, type ServiceChoice, type ServiceChoices, type ServiceId, type SettingValue } from "#lib/source-settings";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { ServiceState, SettingOption, SourceSettingsState } from "./source-settings";
 
 

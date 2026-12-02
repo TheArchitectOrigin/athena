@@ -1,8 +1,8 @@
 // Run: npx tsx --test sources/opensky/opensky.test.ts
 // OpenSky against the flights contract kit (lib/capabilities/flights.test-kit.ts), on made-up state vectors.
-import { flightsContract } from "../../lib/capabilities/flights.test-kit";
-import { zonedToInstant } from "../../lib/dates";
-import type { BookingLike } from "../../lib/trip-text";
+import { flightsContract } from "#lib/capabilities/flights.test-kit";
+import { zonedToInstant } from "#lib/dates";
+import type { BookingLike } from "#lib/trip-text";
 import { openSkyFlights } from "./api";
 import manifest from "./manifest";
 

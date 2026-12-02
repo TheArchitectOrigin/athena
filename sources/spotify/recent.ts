@@ -1,6 +1,6 @@
 // Spotify's hourly check (netlify/lib/connectors/media-recent.ts).
-import type { RecentSync } from "../../netlify/lib/connectors/media-sync";
-import { opened, recentPlaysStream, recentToolStream } from "../../netlify/lib/connectors/media-recent";
+import type { RecentSync } from "#netlify/lib/connectors/media-sync";
+import { opened, recentPlaysStream, recentToolStream } from "#netlify/lib/connectors/media-recent";
 import { spotifySavedRows } from "./backfill";
 
 /** Spotify: plays, and Liked Songs and saved albums on the day saved (the history load's ids). Its top items and playlists are Music's, not the Life log's. */

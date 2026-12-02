@@ -12,7 +12,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { cardDetail, leftToAnswer, plannedCount, ROUTINE_NAME, todayCheckin } from "./checkin-rules";
 import { loadCheckin, loadCheckinSettings, onCheckinsChange, type Checkin, type CheckinSettingsView } from "../db/checkins";
-import type { CheckinKind } from "../../../lib/checkin-types";
+import type { CheckinKind } from "#lib/checkin-types";
 
 const OFFER_KEY = "athena.checkins.offer";
 

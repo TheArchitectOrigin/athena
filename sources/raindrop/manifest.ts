@@ -1,5 +1,5 @@
 // Raindrop.io: links the owner saves, read with a test token from their own Raindrop app (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const RAINDROP_API_URL = "https://api.raindrop.io/rest/v1";
 

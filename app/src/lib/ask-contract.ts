@@ -11,10 +11,10 @@
  *
  * Pure, no DOM.
  */
-import type { AnswerReply, AnswerSource, AnswerTurn } from "../../../lib/answer-text";
+import type { AnswerReply, AnswerSource, AnswerTurn } from "#lib/answer-text";
 import type { AskConfirmCard, AskLineupCard, AskPlan, AssistantChange, WatchPick } from "../types";
 import type { SchedulingCard } from "../db/scheduling";
-import type { AskFlowCard } from "../../../lib/flow-types";
+import type { AskFlowCard } from "#lib/flow-types";
 
 /**
  * What a reply carries when the turn changed something, or is waiting for you to (lib/answer.ts AskActed).

@@ -22,7 +22,7 @@ import type { NodeView } from "@tiptap/pm/view";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
-import { CALLOUT_TONES, TONE_TYPE, formatCalloutHead, readCallout, toneOf, type CalloutFold, type CalloutTone } from "../../../lib/callouts";
+import { CALLOUT_TONES, TONE_TYPE, formatCalloutHead, readCallout, toneOf, type CalloutFold, type CalloutTone } from "#lib/callouts";
 
 export const TONE_LABEL: Record<CalloutTone, string> = { note: "Plain", tip: "Tip", key: "Key point", warning: "Warning" };
 export const TONE_ICON: Record<CalloutTone, IconName> = { note: "callout", tip: "bulb", key: "flag", warning: "alert" };

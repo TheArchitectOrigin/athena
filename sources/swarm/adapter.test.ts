@@ -2,10 +2,10 @@
 // Swarm over Foursquare's v2 API, with fetch stubbed (reply shapes as api.foursquare.com documents them; venues and times made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "#netlify/lib/connectors/lifelog-b-http";
 import { exchangeSwarmCode, openSwarm, PAGE, swarmAdapter, swarmAuthorizationUrl } from "./adapter";
 
 type Reply = { status?: number; body: unknown };

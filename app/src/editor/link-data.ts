@@ -10,8 +10,8 @@
  * Dates are ISO strings; the renderer words them.
  */
 
-import type { LinkKind } from "../../../lib/links";
-import { embedFor, PROVIDER_NAMES, type Embed } from "../../../lib/embeds";
+import type { LinkKind } from "#lib/links";
+import { embedFor, PROVIDER_NAMES, type Embed } from "#lib/embeds";
 
 /** GET /api/link-preview's answer (lib/link-previews.ts LinkPreview), as far as the editor reads it. */
 export interface LinkPreview {

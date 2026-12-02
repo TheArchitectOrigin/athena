@@ -2,7 +2,7 @@
 // Octopus's tariff codes and rate rows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rateAt } from "../../lib/tariff";
+import { rateAt } from "#lib/tariff";
 import { productOf, ratesOf } from "./tariffs";
 
 const s = (iso: string) => Math.floor(Date.parse(iso) / 1000);

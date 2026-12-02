@@ -8,7 +8,7 @@ import { openSheet } from "../components/sheet";
 import { showToast } from "../components/toast";
 import { listTeam, type TeamAssistant } from "../db/team";
 import { handFlow, listFlows, type Flow } from "../db/flows";
-import { MAX_ASSISTANTS } from "../../../lib/team-types";
+import { MAX_ASSISTANTS } from "#lib/team-types";
 import { pronouns } from "../team/detail-words";
 import { chain, face, flowIcon } from "./parts";
 import { triggerWords } from "./words";

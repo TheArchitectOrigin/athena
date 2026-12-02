@@ -3,13 +3,13 @@
 // on what comes back, refused reads, and a model trying to get round them. Providers are stand-ins answering by URL.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FILTERED_NOTE, REFUSED_NOTE, readRules, senderSkipped, withGmailRules, gmailGroup, type MailRules } from "../../../lib/mail-rules";
-import { GMAIL_TOOLS, gmailPreview } from "../../../sources/_shared/google/gmail";
-import { OUTLOOK_MAIL_TOOLS, firstPageUrl, outlookPreview, parseGmailQuery, withOutlookRules } from "../../../sources/_shared/microsoft/mail";
+import { FILTERED_NOTE, REFUSED_NOTE, readRules, senderSkipped, withGmailRules, gmailGroup, type MailRules } from "#lib/mail-rules";
+import { GMAIL_TOOLS, gmailPreview } from "#sources/_shared/google/gmail";
+import { OUTLOOK_MAIL_TOOLS, firstPageUrl, outlookPreview, parseGmailQuery, withOutlookRules } from "#sources/_shared/microsoft/mail";
 import { guardMail, mailGuard, type MailGuard } from "./mail-guard";
-import { type GoogleContext } from "../../../sources/_shared/google/rest";
+import { type GoogleContext } from "#sources/_shared/google/rest";
 import { ToolInputError } from "./tool-kit";
-import type { GraphContext } from "../../../sources/_shared/microsoft/graph";
+import type { GraphContext } from "#sources/_shared/microsoft/graph";
 
 const rules = (r: Partial<MailRules>): MailRules => readRules({ inbox_only: false, ...r });
 const NAME_COM: MailRules = rules({ inbox_only: true, skip_senders: ["name.com", "@Namecheap.com"], skip_subjects: ["Your receipt"], skip_labels: [{ id: "Label_7", name: "Newsletters" }] });

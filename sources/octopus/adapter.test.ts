@@ -3,10 +3,10 @@
 // fixtures (netlify/lib/connectors/fixtures/life-recorded.ts). The adapter's own tests are in life-direct.test.ts and
 // octopus-tariffs.test.ts.
 import { afterEach, beforeEach } from "node:test";
-import { energyContract } from "../../lib/capabilities/energy.test-kit";
+import { energyContract } from "#lib/capabilities/energy.test-kit";
 import { octopusAddress } from "./meters";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
-import * as F from "../../netlify/lib/connectors/fixtures/life-recorded";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
+import * as F from "#netlify/lib/connectors/fixtures/life-recorded";
 import { octopusEnergy } from "./adapter";
 import manifest from "./manifest";
 

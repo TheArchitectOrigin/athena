@@ -77,10 +77,10 @@ test("Outlook: a reply to the email a to-do came from, in the owner's voice, sav
     F.stub(graph(posts), claude(sent, ["Hi Priya,\n\nFriday works — let's lock it in.\n\nThanks,", "Hi Priya,\n\nFriday works. Let's lock it in.\n\nThanks,"]));
 
     const { handleConnectorRoutes } = await import("./routes");
-    const C = await import("../../../lib/connectors");
-    const { qRaw, upsertPerson } = await import("../../../lib/db");
-    const M = await import("../../../lib/memory");
-    const { draftMessage, saveDraft } = await import("../../../lib/drafts");
+    const C = await import("#lib/connectors");
+    const { qRaw, upsertPerson } = await import("#lib/db");
+    const M = await import("#lib/memory");
+    const { draftMessage, saveDraft } = await import("#lib/drafts");
     const { mailPort } = await import("./gmail-drafts");
     for (const t of ["collected_items", "collections", "connectors", "commitments", "interaction_people", "interactions", "identities", "facts", "people"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`DELETE FROM settings WHERE key = 'draft_channels'`);
@@ -149,10 +149,10 @@ test("WhatsApp: the channel the owner uses with Mum, short and with no sign-off"
     const posts: Array<{ url: string; body: unknown }> = [];
     const sent: Sent[] = [];
     F.stub(graph(posts), claude(sent, ["Lovely seeing you at the weekend! Could you send me the photos?\n\nThanks,", "Lovely seeing you at the weekend! Could you send me the photos?"]));
-    const { qRaw, upsertPerson } = await import("../../../lib/db");
-    const M = await import("../../../lib/memory");
-    const { draftMessage } = await import("../../../lib/drafts");
-    const { saveDraftChannels } = await import("../../../lib/draft-prefs");
+    const { qRaw, upsertPerson } = await import("#lib/db");
+    const M = await import("#lib/memory");
+    const { draftMessage } = await import("#lib/drafts");
+    const { saveDraftChannels } = await import("#lib/draft-prefs");
     const { mailPort } = await import("./gmail-drafts");
     for (const t of ["commitments", "interaction_people", "interactions", "identities", "people"]) await qRaw(`DELETE FROM ${t}`);
     // The owner uses WhatsApp (Settings → Drafts); Email and Text are on already.
@@ -197,12 +197,12 @@ test("Ask's draft_message: a Slack DM to Gayle, a receipt that opens it, and not
   try {
     const posts: Array<{ url: string; body: unknown }> = [];
     const sent: Sent[] = [];
-    const { qRaw, upsertPerson } = await import("../../../lib/db");
-    const M = await import("../../../lib/memory");
-    const { runAsk } = await import("../../../lib/answer");
+    const { qRaw, upsertPerson } = await import("#lib/db");
+    const M = await import("#lib/memory");
+    const { runAsk } = await import("#lib/answer");
     const { mailPort } = await import("./gmail-drafts");
     for (const t of ["commitments", "interaction_people", "interactions", "identities", "people"]) await qRaw(`DELETE FROM ${t}`);
-    const { saveDraftChannels } = await import("../../../lib/draft-prefs");
+    const { saveDraftChannels } = await import("#lib/draft-prefs");
     await saveDraftChannels(["email", "slack"]);
     // No Slack member saved for Gayle: Athena looks her up (by email first), and reads the owner's own Slack messages.
     const gayle = await upsertPerson({ name: "Gayle King", email: "gayle@work.example" });
@@ -240,7 +240,7 @@ test("Ask's draft_message: a Slack DM to Gayle, a receipt that opens it, and not
 
     // Two people could be Tom: nothing is saved, and the draft goes the next way.
     const tom = await upsertPerson({ name: "Tom Hale", email: "tom@home.example" });
-    const { draftMessage } = await import("../../../lib/drafts");
+    const { draftMessage } = await import("#lib/drafts");
     F.stub(graph(posts), claude(sent, ["Hi Tom, quick one about Friday."]));
     const toTom = await draftMessage({ personId: tom.id, about: "Friday" }, { mail: mailPort, chat: { slack } });
     assert.equal(toTom.channel, "email");

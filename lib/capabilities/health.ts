@@ -11,7 +11,7 @@
  * check-in answers. HEALTH_SOURCES, SOURCE_NAMES, CAN_SEND and DEFAULT_PREFS are worked out from those two and the
  * manifests, so a new health source is one folder in sources/.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { SourceManifest } from "../sources/types";
 import { storageKeyOf } from "../sources/types";
 import { addDays, isValidDate } from "../dates";

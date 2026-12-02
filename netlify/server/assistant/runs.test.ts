@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Step, StepSink } from "../../../lib/steps";
-import type { TextSink } from "../../../lib/ask-stream";
-import { RateLimited } from "../../../lib/ai";
+import type { Step, StepSink } from "#lib/steps";
+import type { TextSink } from "#lib/ask-stream";
+import { RateLimited } from "#lib/ai";
 import { createRuns, RunUnchecked, CUT_OFF_ACTING, CUT_OFF_ANSWER, CUT_OFF_WITH_CHANGES, STALE_MS, type RunRecord, type RunStore } from "./runs";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -132,7 +132,7 @@ test("stop ends the run before its next step starts", async () => {
 });
 
 test("an error reaches the app as the stream's error event, with the status the route would give", async () => {
-  const { AthenaInputError } = await import("../../../lib/db");
+  const { AthenaInputError } = await import("#lib/db");
   const runs = createRuns({ store: null });
   const opened = await runs.open(ID, "act", async () => {
     throw new AthenaInputError("Say which email account");

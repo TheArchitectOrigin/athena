@@ -1,6 +1,6 @@
 // Google Maps: journey times for Leave by, with the owner's Routes API key (./api.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { RouteCapability } from "../../lib/capabilities/transit";
+import { defineSource } from "#lib/sources/types";
+import type { RouteCapability } from "#lib/capabilities/transit";
 
 export default defineSource({
   id: "google-routes",

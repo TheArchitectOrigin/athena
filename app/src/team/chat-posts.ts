@@ -14,7 +14,7 @@ import { getThread, requestOpen, saveThread } from "../db/ask-threads";
 import { documentsProviders, loadDocumentAccounts, PROVIDER_NAME, sendToDocuments, type DocumentProvider } from "../db/documents";
 import { renderAvatarTile } from "./avatar";
 import { answerBy, FORMAT_NAME, guestLine, ownerAnswers, sizeWords } from "./assign-words";
-import type { Assignment, AssignmentStage, DocumentFile, Handoff, StageAnswer, StageQuestion, StageWho } from "../../../lib/assignment-types";
+import type { Assignment, AssignmentStage, DocumentFile, Handoff, StageAnswer, StageQuestion, StageWho } from "#lib/assignment-types";
 
 const failed = (e: unknown, fallback: string) => showToast(e instanceof Error && e.message && !/^\d{3} /.test(e.message) ? e.message : fallback, { icon: "refresh" });
 

@@ -19,10 +19,10 @@ import { historyRow, loadsHistory } from "./history-load";
 import { runCollection, saveCollection } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import { activityNoun, collectionTitle, fits, whatItSaves, whenPhrase } from "../lib/collection-words";
-import { directApi, presetFor, RECIPES } from "../../../lib/connector-presets";
-import { fileAccount } from "../../../lib/sources/types";
+import { directApi, presetFor, RECIPES } from "#lib/connector-presets";
+import { fileAccount } from "#lib/sources/types";
 import { sourceOf } from "./account-panels";
-import { workCountsWords, workKindsOf } from "../../../lib/capabilities/work";
+import { workCountsWords, workKindsOf } from "#lib/capabilities/work";
 import type { Collection, ConnectorsState, RecipeId } from "../types";
 
 export interface ConnectedContext {

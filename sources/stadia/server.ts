@@ -1,7 +1,7 @@
 // Stadia Maps' server half: its tiles (lib/capabilities/maps.server.ts), and a new key drawn into the sample map
 // before it's kept.
-import { defineServer } from "../../netlify/lib/sources";
-import { tileKeySettings, type MapTilesImplementation } from "../../lib/capabilities/maps.server";
+import { defineServer } from "#netlify/lib/sources";
+import { tileKeySettings, type MapTilesImplementation } from "#lib/capabilities/maps.server";
 import manifest from "./manifest";
 
 export const TILES: MapTilesImplementation = {

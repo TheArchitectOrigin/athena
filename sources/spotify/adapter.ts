@@ -15,9 +15,9 @@
  * misses plays on a busy day: the preset's help says to run it every few hours.
  */
 import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { arg, clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -37,7 +37,7 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 
 export const SPOTIFY_AUTHORIZE_URL = "https://accounts.spotify.com/authorize";
 export const SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token";

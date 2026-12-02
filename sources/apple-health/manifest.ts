@@ -1,8 +1,8 @@
 // Apple Health: no account. An iPhone Shortcut sends each day's figures to Athena (POST /api/health/day), set up in
 // Settings → From your iPhone. Every figure an iPhone keeps, from the phone, a watch or any app that writes to Health.
 // Its days are stored under its storage key, apple_health (lib/capabilities/health.ts healthSourcesOf).
-import { defineSource } from "../../lib/sources/types";
-import type { HealthCapability } from "../../lib/capabilities/health";
+import { defineSource } from "#lib/sources/types";
+import type { HealthCapability } from "#lib/capabilities/health";
 
 export default defineSource({
   id: "apple-health",

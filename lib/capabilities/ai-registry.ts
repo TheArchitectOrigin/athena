@@ -3,7 +3,7 @@
  * notes, prices and agreements, the gateways and what they carry, and the default models. Pure: manifests only, shared
  * by the app and the server.
  */
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import type { SourceManifest } from "../sources/types";
 import type { AiMaker, AiModelNote, AiModelRef } from "./ai";
 

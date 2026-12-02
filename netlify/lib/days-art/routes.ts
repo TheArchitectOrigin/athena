@@ -18,11 +18,11 @@
  *
  * Nothing here logs a key, a place, a title or an image address.
  */
-import { artCount, isArtId, readArt, type ArtSize } from "../../../lib/art";
-import { isValidDate } from "../../../lib/dates";
-import { secretBoxConfigured } from "../../../lib/secret-box";
-import { openBytes } from "../../../lib/data-box";
-import { dayMap, mapStore, sampleKey, SAMPLES, type MapSize, type MapTheme, type Sample } from "../../../lib/static-map";
+import { artCount, isArtId, readArt, type ArtSize } from "#lib/art";
+import { isValidDate } from "#lib/dates";
+import { secretBoxConfigured } from "#lib/secret-box";
+import { openBytes } from "#lib/data-box";
+import { dayMap, mapStore, sampleKey, SAMPLES, type MapSize, type MapTheme, type Sample } from "#lib/static-map";
 
 type Json = (data: unknown, status?: number) => Response;
 

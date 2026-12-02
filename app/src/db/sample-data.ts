@@ -7,12 +7,12 @@
  * pill (see components/status-pill.ts) — never presented as real.
  */
 
-import { addDays, zonedToInstant } from "../../../lib/dates";
+import { addDays, zonedToInstant } from "#lib/dates";
 import { deviceZone, localToday } from "../lib/time";
 import { sampleTrainTime } from "./sample-trips";
 import type { AthenaEvent, MetricPoint, Note, Organisation, Person, Place } from "../types";
-import type { NoteFolder } from "../../../lib/note-folder-rules";
-import { locale as ownerLocale } from "../../../lib/region";
+import type { NoteFolder } from "#lib/note-folder-rules";
+import { locale as ownerLocale } from "#lib/region";
 
 const now = () => new Date();
 

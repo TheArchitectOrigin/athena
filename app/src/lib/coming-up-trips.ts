@@ -10,7 +10,7 @@ import { loadPurchases, loadTrips, onLogisticsChange } from "../db/trips";
 import { dayLabel } from "./format";
 import { deviceZone, localToday } from "./time";
 import { BOOKING_ICON, PURCHASE_ICON } from "./trips-meta";
-import { bookingName, bookingStart, deliveriesComingUp, travelComingUp } from "../../../lib/trip-text";
+import { bookingName, bookingStart, deliveriesComingUp, travelComingUp } from "#lib/trip-text";
 import { clockOfDay } from "./clock";
 
 export { onLogisticsChange };

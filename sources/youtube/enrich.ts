@@ -1,7 +1,7 @@
 // YouTube's part of filling in Watch & read's details (netlify/lib/watch-enrich.ts): its videos, and the playlists they were saved to.
-import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
-import { q } from "../../lib/db";
-import type { YtVideo } from "../../netlify/lib/watch-enrich";
+import { getConnectorWithSecrets, listConnectors } from "#lib/connectors";
+import { q } from "#lib/db";
+import type { YtVideo } from "#netlify/lib/watch-enrich";
 
 /** The videos by id, from the connected YouTube account; null when none is connected. */
 export async function youtubeVideos(ids: string[]): Promise<YtVideo[] | null> {

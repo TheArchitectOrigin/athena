@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { TeamTrigger } from "../../../lib/team-types";
+import type { TeamTrigger } from "#lib/team-types";
 import { characterWords, firstStart, liveWords, looksWords, nextStart, pronouns, runLabel, startLine } from "./detail-words";
 
 // Sunday 15 November 2026, 14:00 local time.

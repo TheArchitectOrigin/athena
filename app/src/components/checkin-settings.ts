@@ -30,7 +30,7 @@ import { catalogueStatus } from "../community/status";
 import { communityHash } from "../community/words";
 import { forgetUpdates } from "../db/community";
 import { fromSetWords, removeSetBody, SETS_ANSWERS_WORDS, setMetaWords, setSwitchWords } from "./checkin-share-words";
-import { AREAS, CHECKIN_KINDS, EMOTIONS, MAX_OWN_QUESTIONS, MAX_PER_DAY, MORE_AREAS, MORE_EMOTIONS, ownMirror, type CheckinKind, type CheckinQuestion, type QuestionType } from "../../../lib/checkin-types";
+import { AREAS, CHECKIN_KINDS, EMOTIONS, MAX_OWN_QUESTIONS, MAX_PER_DAY, MORE_AREAS, MORE_EMOTIONS, ownMirror, type CheckinKind, type CheckinQuestion, type QuestionType } from "#lib/checkin-types";
 
 export const TYPE_ICON: Record<QuestionType, IconName> = { scale: "sliders", choices: "tag", areas: "target", text: "pen" };
 

@@ -4,8 +4,8 @@
  * only to those hosts, at most 2 MB. No account and no token: these feeds
  * are what the owner's public profile already shows.
  */
-import { decodeEntities, htmlToText, tidyText } from "../../netlify/lib/connectors/tool-kit";
-import { getText, ServiceError, type LifeService } from "../../netlify/lib/connectors/feeds-shared";
+import { decodeEntities, htmlToText, tidyText } from "#netlify/lib/connectors/tool-kit";
+import { getText, ServiceError, type LifeService } from "#netlify/lib/connectors/feeds-shared";
 
 const MAX_REDIRECTS = 3;
 

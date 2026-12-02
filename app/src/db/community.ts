@@ -9,15 +9,15 @@
  *   #/add                  files: picked, dropped, or from the installed app's share target (held in memory)
  * `#/community` is the catalogue itself.
  */
-import type { IntakeEntry } from "../../../lib/skills";
-import type { AddChoices, AddPreview, AddResult, CatalogueView, CommunitySettings, UpdateCheck } from "../../../lib/community-api";
+import type { IntakeEntry } from "#lib/skills";
+import type { AddChoices, AddPreview, AddResult, CatalogueView, CommunitySettings, UpdateCheck } from "#lib/community-api";
 import { ApiError, getToken, isSampleMode, request } from "./api";
-import { answersFor, buildPreview, itemFiles, NEWER_FORMAT_STATUS, sourceFor } from "../../../lib/community-add";
-import { COMMUNITY_SITE, submitPageUrl, verifyBundle } from "../../../lib/catalogue-types";
-import { importSharedFlow } from "../../../lib/flow-share";
-import { grantedTools, ShareFormatError } from "../../../lib/team-share";
-import { splitWouldLike } from "../../../lib/shared-limits";
-import { MAX_ASSISTANTS } from "../../../lib/team-types";
+import { answersFor, buildPreview, itemFiles, NEWER_FORMAT_STATUS, sourceFor } from "#lib/community-add";
+import { COMMUNITY_SITE, submitPageUrl, verifyBundle } from "#lib/catalogue-types";
+import { importSharedFlow } from "#lib/flow-share";
+import { grantedTools, ShareFormatError } from "#lib/team-share";
+import { splitWouldLike } from "#lib/shared-limits";
+import { MAX_ASSISTANTS } from "#lib/team-types";
 import { rememberSampleAdd, sampleAddedFrom, sampleBundle } from "./sample-community";
 import { sampleLinkFiles } from "../add/sample-items";
 import { addImported } from "./team-share";
@@ -26,7 +26,7 @@ import { fetchSkill, fetchSkills, saveSkill } from "./skills";
 import { flowsChanged, sampleAddSharedFlow, sampleReplaceSharedFlow } from "./flows";
 import { checkinsChanged } from "./checkins";
 import { templatesChanged } from "./documents";
-import { ATHENA_THEME_NAMES, addThemeTo, readSharedTheme, replaceThemeIn, themeFromListing, themeSwatches, THEME_FILE } from "../../../lib/theme-share";
+import { ATHENA_THEME_NAMES, addThemeTo, readSharedTheme, replaceThemeIn, themeFromListing, themeSwatches, THEME_FILE } from "#lib/theme-share";
 
 export type { AddChoices, AddPreview, AddResult, CatalogueView, CommunitySettings, UpdateCheck };
 

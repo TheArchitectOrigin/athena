@@ -1,6 +1,6 @@
 // The built-in web search: Ask's own search tool, run by Claude whichever model answers (lib/llm/web.ts). No account
 // or key. A search engine with its own API is a source of its own that provides "search.web" too.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "web-search",

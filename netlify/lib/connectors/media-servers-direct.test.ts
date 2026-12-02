@@ -2,13 +2,13 @@
 // Plex and Jellyfin, with fetch stubbed and replies in their APIs' shapes (fixtures/media-servers.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../../lib/connector-presets";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { mediaServerNet } from "../../../sources/_shared/media-server/net";
-import { openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "../../../sources/plex/adapter";
-import { jellyfinAddress, jellyfinAdapter, openJellyfin, ownerUser } from "../../../sources/jellyfin/adapter";
+import { mediaServerNet } from "#sources/_shared/media-server/net";
+import { openPlex, plexAdapter, plexToken, PLEX_UNREACHABLE } from "#sources/plex/adapter";
+import { jellyfinAddress, jellyfinAdapter, openJellyfin, ownerUser } from "#sources/jellyfin/adapter";
 import * as M from "./fixtures/media-servers";
 
 type Reply = { status?: number; body?: unknown };

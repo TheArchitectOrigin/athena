@@ -13,7 +13,7 @@
  * from it) — no separate `@types` package or local ambient declaration needed.
  */
 import { timingSafeEqual } from "node:crypto";
-import { apiKeyOf, checkApiKey, type ApiKeyScope } from "../../../lib/api-keys";
+import { apiKeyOf, checkApiKey, type ApiKeyScope } from "#lib/api-keys";
 
 export function checkBearer(req: Request): boolean {
   const expected = Netlify.env.get("MCP_BEARER_TOKEN");

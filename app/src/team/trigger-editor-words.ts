@@ -6,10 +6,10 @@
  *   triggerSentence({ kind: "schedule", days: [1,2,3,4,5], time: "08:00" }) → "Every weekday at 08:00"
  *   triggerSentence({ kind: "event", event: { source: "collected", connector: "linear" } }) → "When a Linear issue is assigned to you"
  */
-import { newNoteWords } from "../../../lib/note-from";
-import type { EventFilter, TeamAssistant, TeamTriggerInput } from "../../../lib/team-types";
+import { newNoteWords } from "#lib/note-from";
+import type { EventFilter, TeamAssistant, TeamTriggerInput } from "#lib/team-types";
 import { clockOfDay, clockTime, uses12Hour } from "../lib/clock";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
 /** Monday first, as the pills read; values are 0 = Sunday, as the server keeps them. */
 export const WEEK: ReadonlyArray<{ day: number; short: string; long: string; letter: string }> = [

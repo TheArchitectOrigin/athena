@@ -7,7 +7,7 @@
  * A place in the tree is a ListPath: the branch lists to walk through from
  * the top, as (step id, branch) pairs. [] is the flow's own list.
  */
-import { FLOW_LIMITS, type Flow, type FlowStep, type FlowValue, type ValueRef } from "../../../lib/flow-types";
+import { FLOW_LIMITS, type Flow, type FlowStep, type FlowValue, type ValueRef } from "#lib/flow-types";
 
 export type Branch = "yes" | "no" | number;
 export type ListPath = ReadonlyArray<{ step: string; branch: Branch }>;

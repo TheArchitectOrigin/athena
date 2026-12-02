@@ -1,0 +1,90 @@
+name: Request a source or service
+description: Ask for an app, account or service Athena should read from, or a new choice for one of its services (voice, maps, search, AI).
+labels: [source]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every source is one folder in `sources/`, so a request here can become a first contribution. If you'd like to build it, say so below and see [Add a source](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-source).
+
+        A parcel carrier, a receipt sender or a link rule is a one-line addition with its own form: pick "Add a carrier, receipt sender or link rule" instead.
+  - type: input
+    id: name
+    attributes:
+      label: The service
+      description: Its name and website.
+      placeholder: Example Bank, https://bank.example.com
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: What you'd like Athena to do with it
+      description: The job, in a sentence or two. "See my spending next to my days" rather than "add an API integration".
+    validations:
+      required: true
+  - type: dropdown
+    id: kinds
+    attributes:
+      label: What it would give Athena
+      description: Pick all that fit. These are Athena's capabilities; a source can offer several.
+      multiple: true
+      options:
+        - Email or calendar
+        - Contacts or chat
+        - Work items, tasks or documents
+        - Money (bank transactions, bills, regular payments)
+        - Energy or home appliances
+        - Health, habits or mood
+        - Places, trips, flights or public transport
+        - Parcels or purchases
+        - Music, films, books, games or podcasts
+        - Weather
+        - A vehicle
+        - A service choice in Settings → Services (voice, maps, place search, web search, exchange rates)
+        - An AI provider for Settings → AI models
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: connect
+    attributes:
+      label: How it connects, if you know
+      multiple: true
+      options:
+        - Sign in with the service (OAuth)
+        - An API key or token
+        - An MCP server
+        - A file you export from it
+        - Public, no account needed
+        - I don't know
+  - type: input
+    id: docs
+    attributes:
+      label: Its developer documentation
+      description: A link to the API, MCP server or export format, if there is one.
+  - type: input
+    id: where
+    attributes:
+      label: Where it's available
+      description: The countries it works in, or "anywhere".
+      placeholder: United Kingdom, Ireland
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "No"
+        - Yes, with some guidance
+        - Yes
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: "I've searched the open issues and the [sources reference](https://athena-community.netlify.app/docs/reference/sources/), and this one isn't there yet."
+          required: true
+        - label: "This holds no personal data of mine: no account names, screenshots of my data or real addresses."
+          required: true

@@ -24,8 +24,8 @@ import { shortDate } from "../lib/format";
 import { accountName } from "../team/share-words";
 import { addHash, ADD_ROUTE, checkCatalogue, fetchCatalogue, setCommunityCheck, type CatalogueView } from "../db/community";
 import { itemAccounts } from "../db/item-accounts";
-import type { CatalogueItem } from "../../../lib/catalogue-types";
-import type { ShareKind } from "../../../lib/share-kinds";
+import type { CatalogueItem } from "#lib/catalogue-types";
+import type { ShareKind } from "#lib/share-kinds";
 import { checkWords, communityHash, downloadWords, emptyKindWords, lastReadWords, filtered, hasDownloads, KIND_WORDS, readKind, readSort, tierDetail, tierIcon, tierWords, type CommunitySort, type KindFilter } from "./words";
 
 const KIND_ICON: Record<ShareKind, IconName> = { assistant: "person", skill: "book", flow: "loop", checkin: "chat", template: "copy", theme: "contrast" };

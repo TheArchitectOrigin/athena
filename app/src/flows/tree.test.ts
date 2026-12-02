@@ -1,8 +1,8 @@
 // Run: npx tsx --test app/src/flows/tree.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Flow, FlowStep } from "../../../lib/flow-types";
-import { FLOW_LIMITS } from "../../../lib/flow-types";
+import type { Flow, FlowStep } from "#lib/flow-types";
+import { FLOW_LIMITS } from "#lib/flow-types";
 import { brokenSteps, canBranchAt, canMove, countSteps, moveProblem, depthOf, findStep, hasRoom, insertStep, listAt, moveStep, newStepId, removeStep, replaceStep, valuesBefore, valuesForStep } from "./tree";
 
 const T = (key: string) => ({ from: "trigger", key });

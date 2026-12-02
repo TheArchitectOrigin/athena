@@ -27,7 +27,7 @@ import { icons } from "./icons";
 import { acceptNotes, folderMenu, newFolder } from "./folders-ui";
 import { foldersSnapshot, onFoldersChange } from "../db/folders";
 import { notesSnapshot, onNotes } from "../db/data";
-import { childFolders, folderTrail, newFolderProblem, type NoteFolder } from "../../../lib/note-folder-rules";
+import { childFolders, folderTrail, newFolderProblem, type NoteFolder } from "#lib/note-folder-rules";
 import { folderCounts, tagParts, tagTree, type TagNode } from "../lib/note-tree";
 import { notesView, onNotesView } from "../lib/notes-view";
 import { onTagColours, tagHueStyle } from "../db/tag-colours";

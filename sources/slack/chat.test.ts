@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseSlackIdentity, slackChat, slackDmLink, slackDrafts, SLACK_OPEN } from "./chat";
-import { chatInfoProblem } from "../../lib/capabilities/chat";
+import { chatInfoProblem } from "#lib/capabilities/chat";
 import manifest from "./manifest";
 
 test("Slack identities: member IDs, with or without the workspace, links and handles", () => {

@@ -13,22 +13,22 @@
  * provide it, and refuses one from a source that doesn't. A capability with no entry here is a tag: nothing is
  * required. Sources reached only through MCP, a file or email have no server module unless they implement one.
  */
-import type { CapabilityId, SourceManifest } from "../../lib/sources/types";
+import type { CapabilityId, SourceManifest } from "#lib/sources/types";
 import type { DirectAdapter } from "./connectors/direct";
 import type { ImportServer } from "./days/importer";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 // Each landed contract's server half, so every program that reads CapabilityImplementations sees it.
-import type {} from "../../lib/capabilities/plays.server";
-import type {} from "../../lib/capabilities/transactions.server";
-import type {} from "../../lib/capabilities/energy.server";
-import type {} from "../../lib/capabilities/appliances.server";
-import type {} from "../../lib/capabilities/chat.server";
-import type {} from "../../lib/capabilities/voice.server";
-import type {} from "../../lib/capabilities/maps.server";
-import type {} from "../../lib/capabilities/geocode.server";
-import type {} from "../../lib/capabilities/fx.server";
-import type {} from "../../lib/capabilities/search.server";
-import type {} from "../../lib/capabilities/ai.server";
+import type {} from "#lib/capabilities/plays.server";
+import type {} from "#lib/capabilities/transactions.server";
+import type {} from "#lib/capabilities/energy.server";
+import type {} from "#lib/capabilities/appliances.server";
+import type {} from "#lib/capabilities/chat.server";
+import type {} from "#lib/capabilities/voice.server";
+import type {} from "#lib/capabilities/maps.server";
+import type {} from "#lib/capabilities/geocode.server";
+import type {} from "#lib/capabilities/fx.server";
+import type {} from "#lib/capabilities/search.server";
+import type {} from "#lib/capabilities/ai.server";
 import type { SettingOption, SettingsServer } from "./source-settings";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */

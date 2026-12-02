@@ -5,7 +5,7 @@
  * updates it: "Update status", not "Add to Purchases".
  */
 
-import { BOOKING_LABEL, PURCHASE_LABEL, type BookingKind, type PurchaseStatus } from "../../../lib/trip-text";
+import { BOOKING_LABEL, PURCHASE_LABEL, type BookingKind, type PurchaseStatus } from "#lib/trip-text";
 import type { CommitmentKind, InteractionChannel, Suggestion } from "../types";
 import { calendarDate } from "./format";
 import { clockOfDay, clockTime } from "./clock";

@@ -21,9 +21,9 @@ import { scaleDots } from "../components/scale-dots";
 import { buckets, fmt, type RangeInfo } from "../components/health-range";
 import { dotGrid, topPicks, answeredDays, cardOrder, checkedInLine, levelWord, mean, mornings, mornLine, oneplace, pickChange, questionTitle, rankPicks, scaleChange, scaleValues, type Ranked } from "../components/wellness-words";
 import { listWords } from "../components/checkin-rules";
-import { addDays } from "../../../lib/dates";
-import { forOutcome, type Pattern } from "../../../lib/patterns";
-import type { CheckinKind, CheckinQuestion, CheckinTrendDay, CheckinTrends } from "../../../lib/checkin-types";
+import { addDays } from "#lib/dates";
+import { forOutcome, type Pattern } from "#lib/patterns";
+import type { CheckinKind, CheckinQuestion, CheckinTrendDay, CheckinTrends } from "#lib/checkin-types";
 import type { ViewId } from "../components/nav";
 
 /** The Health page's card, as views/health.ts builds it. */

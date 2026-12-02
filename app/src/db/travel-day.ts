@@ -10,7 +10,7 @@ import { isSampleMode, request } from "./api";
 import { loadTrips } from "./trips";
 import { sampleTravelLive } from "./sample-trips";
 import { deviceZone } from "../lib/time";
-import { travelLegs, type Leg, type TravelLive } from "../../../lib/travel-day";
+import { travelLegs, type Leg, type TravelLive } from "#lib/travel-day";
 import type { Booking } from "../types";
 
 export type DayLeg = Leg<Booking>;

@@ -1,5 +1,5 @@
 // History on connect: the server's watch history (netlify/lib/connectors/backfill-tools.ts).
-import { toolBackfill } from "../../netlify/lib/connectors/backfill-tools";
+import { toolBackfill } from "#netlify/lib/connectors/backfill-tools";
 import { mediaServerRows } from "../_shared/media-server/rows";
 import manifest from "./manifest";
 

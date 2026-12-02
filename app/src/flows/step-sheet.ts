@@ -8,15 +8,15 @@
 import { h } from "../lib/dom";
 import { openSheet } from "../components/sheet";
 import { confirmDialog } from "../components/confirm";
-import { FLOW_LIMITS, type CatalogEntry, type CheckOp, type FlowStep, type FlowText, type FlowValue, type ValueKind, type ValueRef } from "../../../lib/flow-types";
-import type { TeamAssistant } from "../../../lib/team-types";
+import { FLOW_LIMITS, type CatalogEntry, type CheckOp, type FlowStep, type FlowText, type FlowValue, type ValueKind, type ValueRef } from "#lib/flow-types";
+import type { TeamAssistant } from "#lib/team-types";
 import { flowIcon, face, segmented, switchInput, type Lookup } from "./parts";
 import { textField, valueTray, type TextField } from "./text-field";
 import { DRAFT_FIELDS, entryFor, changes, goLocked, isDraftTool } from "./steps";
 import { conditionWords, isEmptyText, OPS, plainText, stepTitle } from "./words";
 import { refKey } from "./text";
 import { foldersSnapshot } from "../db/folders";
-import { folderPath, folderTree } from "../../../lib/note-folder-rules";
+import { folderPath, folderTree } from "#lib/note-folder-rules";
 import { countSteps, type AvailableValue } from "./tree";
 
 export interface StepSheetOptions {

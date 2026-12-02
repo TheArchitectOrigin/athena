@@ -9,13 +9,13 @@
  * null: the strip says "Live times unavailable" and the push goes as it would have.
  */
 
-import type { BookingLike } from "../../lib/trip-text";
-import { flightCandidate, type FlightStatus } from "../../lib/flight-text";
-import type { FlightAsk, FlightsOffer } from "../../lib/capabilities/flights";
+import type { BookingLike } from "#lib/trip-text";
+import { flightCandidate, type FlightStatus } from "#lib/flight-text";
+import type { FlightAsk, FlightsOffer } from "#lib/capabilities/flights";
 import { publicFetch } from "./connectors/icons";
 import { chooseOffer, offersFor, type OfferDeps } from "./capability-offers";
 
-export type { FlightStatus } from "../../lib/flight-text";
+export type { FlightStatus } from "#lib/flight-text";
 
 export const TIMEOUT_MS = 5_000;
 

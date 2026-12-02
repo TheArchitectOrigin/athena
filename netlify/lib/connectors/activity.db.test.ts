@@ -66,7 +66,7 @@ function standIn(seen: { tools: string[]; system: string; context: string; resul
 }
 
 test("Your activity: two hourly runs, the evening run, Load history again and Ask: each thing once, never Claude for the data", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mastodonNet } = await import("../../../sources/mastodon/adapter");
+  const { mastodonNet } = await import("#sources/mastodon/adapter");
   const lookup = mastodonNet.lookup;
   mastodonNet.lookup = async () => [{ address: "151.101.1.1", family: 4 }];
   F.installFetch();
@@ -93,10 +93,10 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun } = await import("./runner");
     const B = await import("./backfill");
-    const C = await import("../../../lib/connectors");
-    const { q, qRaw } = await import("../../../lib/db");
+    const C = await import("#lib/connectors");
+    const { q, qRaw } = await import("#lib/db");
     const { lifeRetryWaits } = await import("./feeds-shared");
-    const { openStrict } = await import("../../../lib/data-box");
+    const { openStrict } = await import("#lib/data-box");
     lifeRetryWaits.ms = [1, 1];
     B.backfillTrigger.send = async () => undefined;
     for (const t of ["custom_values", "day_entries", "days", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
@@ -249,7 +249,7 @@ test("Your activity: two hourly runs, the evening run, Load history again and As
     } finally {
       await sources.close();
     }
-    const { ReadTools } = await import("../../../lib/ask-tools");
+    const { ReadTools } = await import("#lib/ask-tools");
     const ask = new ReadTools({ tz: "Europe/London", now: new Date("2026-11-07T22:00:00Z"), cite: (kind, id) => `${kind}:${id}` });
     const day = await ask.run("days", { date: "2026-11-06" });
     assert.match(day, /Chess on Lichess/);

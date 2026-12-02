@@ -10,7 +10,7 @@ import { openModelPicker, nameOf } from "../components/models-picker";
 import { notePieces, rowNote, savedWords, shownRef, type Resolved, type RowNote, type Target } from "../components/models-words";
 import { assistantModels, ConsentNeeded, freshAssistantModels, loadModels, modelsNow, onModelsChange, saveAssistantModels } from "../db/models";
 import type { TeamAssistant } from "../db/team";
-import { sameRef, type AssistantModels, type ModelRef } from "../../../lib/model-types";
+import { sameRef, type AssistantModels, type ModelRef } from "#lib/model-types";
 import { cap, pronouns } from "./detail-words";
 
 export function modelsSection(get: () => TeamAssistant): { el: HTMLElement; paint: () => void; destroy: () => void } {

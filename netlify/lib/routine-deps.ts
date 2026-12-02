@@ -3,9 +3,9 @@
  * the connected accounts and the same mail, chat and calendar ports as Ask,
  * proposing only. Kept here so lib/ stays free of the connector clients.
  */
-import { runAsk } from "../../lib/answer";
-import { saveAskThread } from "../../lib/ask-threads";
-import type { RoutineRunDeps } from "../../lib/routine-run";
+import { runAsk } from "#lib/answer";
+import { saveAskThread } from "#lib/ask-threads";
+import type { RoutineRunDeps } from "#lib/routine-run";
 import { answerSources } from "./connectors/answer-sources";
 import { calendarPort } from "./connectors/calendar-rsvp";
 import { mailPort } from "./connectors/gmail-drafts";

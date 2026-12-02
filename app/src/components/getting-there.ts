@@ -8,7 +8,7 @@ import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { showToast } from "./toast";
 import { fetchProactive, saveProactive, type TravelMode } from "../db/nudges";
-import { TRAVEL_MODES } from "../../../lib/proactive/types";
+import { TRAVEL_MODES } from "#lib/proactive/types";
 import { TRAVEL_WORDS } from "../lib/travel-words";
 
 export function gettingThere(eventId: string): HTMLElement {

@@ -6,12 +6,12 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { vehicleRegisters, type AccountStore } from "./car-api";
 import { handleCarRoutes, runCarSync } from "./car-routes";
-import { memoryCar } from "../../lib/car-sync.fixtures";
-import { clearMotToken, MOT_URL } from "../../sources/dvsa-mot/api";
-import { VES_URL } from "../../sources/dvla/api";
-import { MOT_SAMPLE } from "../../sources/dvsa-mot/fixtures/mot";
-import { VES_SAMPLE } from "../../sources/dvla/fixtures/ves";
-import type { CarCard } from "../../lib/car";
+import { memoryCar } from "#lib/car-sync.fixtures";
+import { clearMotToken, MOT_URL } from "#sources/dvsa-mot/api";
+import { VES_URL } from "#sources/dvla/api";
+import { MOT_SAMPLE } from "#sources/dvsa-mot/fixtures/mot";
+import { VES_SAMPLE } from "#sources/dvla/fixtures/ves";
+import type { CarCard } from "#lib/car";
 
 const TOKEN_URL = "https://login.microsoftonline.com/a1b2c3d4-0000-4000-8000-000000000000/oauth2/v2.0/token";
 const REG = "AB12CDE";

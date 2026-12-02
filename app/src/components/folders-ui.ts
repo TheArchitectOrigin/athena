@@ -29,7 +29,7 @@ import {
   renameFolder,
   type NoteFolder,
 } from "../db/folders";
-import { childFolders, descendants, folderTree, moveFolderProblem, newFolderProblem, MAX_FOLDER_NAME, MAX_FOLDER_DEPTH } from "../../../lib/note-folder-rules";
+import { childFolders, descendants, folderTree, moveFolderProblem, newFolderProblem, MAX_FOLDER_NAME, MAX_FOLDER_DEPTH } from "#lib/note-folder-rules";
 import { notesSnapshot } from "../db/data";
 
 /** What a dragged note row carries. */

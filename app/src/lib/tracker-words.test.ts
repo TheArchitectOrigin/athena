@@ -1,7 +1,7 @@
 // Tracking, in words. Run: npx tsx --test app/src/lib/tracker-words.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { TrackerPoint, TrackerView } from "../../../lib/tracker-types";
+import type { TrackerPoint, TrackerView } from "#lib/tracker-types";
 import { setUses12Hour } from "./clock";
 import { reachedBy, cleanNumber, cleanStates, diffWords, meets, presetsFor, readTracker, stateRuns, summaryOf, toUnits, trackerDetail, trackerGlance, trackerSentence, valueWords, whoState, whoWords, whenWords, cantWords } from "./tracker-words";
 

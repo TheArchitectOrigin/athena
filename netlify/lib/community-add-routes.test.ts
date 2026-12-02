@@ -5,11 +5,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addFrom, handleCommunityAddRoutes, parseAddLink, previewOf, readChoices, type CommunityAddDeps } from "./community-add-routes";
-import { bundleHash, type CatalogueBundle, type CatalogueItem } from "../../lib/catalogue-types";
-import { itemFiles, NEWER_FORMAT_STATUS } from "../../lib/community-add";
-import { ShareFormatError } from "../../lib/team-share";
-import type { AddPreview } from "../../lib/community-api";
-import { addThemeTo, replaceThemeIn, type ThemeList } from "../../lib/theme-share";
+import { bundleHash, type CatalogueBundle, type CatalogueItem } from "#lib/catalogue-types";
+import { itemFiles, NEWER_FORMAT_STATUS } from "#lib/community-add";
+import { ShareFormatError } from "#lib/team-share";
+import type { AddPreview } from "#lib/community-api";
+import { addThemeTo, replaceThemeIn, type ThemeList } from "#lib/theme-share";
 
 const utf8 = new TextEncoder();
 const entries = (files: Record<string, string>) => Object.entries(files).map(([path, text]) => ({ path, bytes: utf8.encode(text) }));
@@ -535,7 +535,7 @@ test("themes from the catalogue: Update replaces one the owner hasn't changed an
 });
 
 test("themes: the pure rules for update, changed copies and the 40-theme limit", async () => {
-  const { readSharedTheme, THEMES_FULL, markChanged } = await import("../../lib/theme-share");
+  const { readSharedTheme, THEMES_FULL, markChanged } = await import("#lib/theme-share");
   const shared = readSharedTheme(THEME);
   const listing = { id: "0123456789abcdef", hash: `sha256-${"a".repeat(64)}`, version: "1.0" };
   let list: ThemeList = { choice: "builtin:clay", themes: [] };

@@ -18,7 +18,7 @@ import { questionControl, type QuestionControl } from "./checkin-questions";
 import { firstOpen, isEmptyValue, ROUTINE_NAME } from "./checkin-rules";
 import { answerCheckin, askDeeper, finishCheckin, loadCheckin, type Checkin } from "../db/checkins";
 import { localToday } from "../lib/time";
-import type { CheckinKind, CheckinValue } from "../../../lib/checkin-types";
+import type { CheckinKind, CheckinValue } from "#lib/checkin-types";
 
 const QUEUED = "Saved on this device. It goes to Athena when you're back online.";
 

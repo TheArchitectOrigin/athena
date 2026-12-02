@@ -14,14 +14,14 @@
  * Nothing personal is sent: station codes, a time window and the key. No storage beyond the cache; no tables.
  */
 
-import type { BookingLike } from "../../lib/trip-text";
-import { liveCandidate, type LineStatus, type TrainStatus } from "../../lib/live-travel-text";
-import type { AskJson, DeparturesOffer, LinesOffer } from "../../lib/capabilities/transit";
+import type { BookingLike } from "#lib/trip-text";
+import { liveCandidate, type LineStatus, type TrainStatus } from "#lib/live-travel-text";
+import type { AskJson, DeparturesOffer, LinesOffer } from "#lib/capabilities/transit";
 import { knownTravelKey, readEnv, type TravelKeyDeps } from "./travel-key";
 import { chooseOffer, offersFor, ownerCountry, type OfferDeps } from "./capability-offers";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 
-export type { LineStatus, TrainStatus } from "../../lib/live-travel-text";
+export type { LineStatus, TrainStatus } from "#lib/live-travel-text";
 
 export const TIMEOUT_MS = 4_000;
 export const CACHE_MS = 2 * 60_000;

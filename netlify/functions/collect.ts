@@ -18,14 +18,14 @@
  * only. On a deploy preview, use "Run now" in the app instead.
  */
 import type { Config, Context } from "@netlify/functions";
-import { claimDueCollections, failStaleRuns } from "../../lib/connectors";
-import { NO_MODEL_RECIPES } from "../../lib/connector-presets";
+import { claimDueCollections, failStaleRuns } from "#lib/connectors";
+import { NO_MODEL_RECIPES } from "#lib/connector-presets";
 import { aiConfigured } from "../lib/connectors/runner";
 import { triggerRuns } from "../lib/connectors/trigger";
-import { backfillDayArt } from "../../lib/day-art-backfill";
+import { backfillDayArt } from "#lib/day-art-backfill";
 import { syncAppliances } from "../lib/home/appliance-sync";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const unscoped = async (_req: Request, context: Context) => {
   // Dates, money, units and words follow where the owner is.

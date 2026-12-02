@@ -1,6 +1,6 @@
 // National Rail: live departures for booked trains, with the owner's key (./board.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { DeparturesCapability } from "../../lib/capabilities/transit";
+import { defineSource } from "#lib/sources/types";
+import type { DeparturesCapability } from "#lib/capabilities/transit";
 
 export default defineSource({
   id: "national-rail",

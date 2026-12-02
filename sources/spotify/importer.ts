@@ -1,10 +1,10 @@
 // Spotify's extended streaming history (Account privacy → Download your data), read on the device in the owner's zone
 // (lib/spotify-history.ts): one listened entry per album a day, `albumDayId`, with plays per hour. The hourly check
 // writes the same ids, so a day from both is one entry.
-import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
-import { readHours } from "../../lib/day-hours";
+import { ImportInputError, readDays, text, whole, type Importer } from "#lib/capabilities/importer";
+import { readHours } from "#lib/day-hours";
 import { spotifyHistoryEntries } from "./entries";
-import { parseSpotifyHistory, sniffSpotifyName, type AlbumDay, type SpotifyDay } from "../../lib/spotify-history";
+import { parseSpotifyHistory, sniffSpotifyName, type AlbumDay, type SpotifyDay } from "#lib/spotify-history";
 
 const fail = (m: string) => new ImportInputError(m);
 

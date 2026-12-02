@@ -9,7 +9,7 @@
  */
 
 import { h } from "../lib/dom";
-import { checkAddressFields, cleanInput, type AddressFields, type AddressValues } from "../../../lib/address-fields";
+import { checkAddressFields, cleanInput, type AddressFields, type AddressValues } from "#lib/address-fields";
 import { errorText } from "../lib/connectors-ui";
 
 export interface AddressChoice {

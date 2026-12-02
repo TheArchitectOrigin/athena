@@ -1,6 +1,6 @@
 // Notion: its hosted MCP server. "Send to Notion" makes pages through it (`documents` in server.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { DocumentsInfo } from "../../lib/capabilities/documents";
+import { defineSource } from "#lib/sources/types";
+import type { DocumentsInfo } from "#lib/capabilities/documents";
 import { NOTION_WRITE_TOOLS } from "./tools";
 import { isNotionUrl, notionPreview } from "./preview";
 

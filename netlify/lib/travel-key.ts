@@ -13,9 +13,9 @@
  * held in memory only. A key is never returned to the browser, never logged
  * and never put in an error message.
  */
-import { getConnectorWithSecrets, listConnectors } from "../../lib/connectors";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import type { CapabilityId } from "../../lib/sources/types";
+import { getConnectorWithSecrets, listConnectors } from "#lib/connectors";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import type { CapabilityId } from "#lib/sources/types";
 
 /** A keyed source's id (its accounts' provider). */
 export type TravelKeyKind = string;

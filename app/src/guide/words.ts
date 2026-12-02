@@ -4,7 +4,7 @@
  * as lib/writing-style.ts asks: no filler, no em dashes, British English.
  */
 
-import type { GuideStep } from "../../../lib/setup-guide";
+import type { GuideStep } from "#lib/setup-guide";
 
 /**
  * The five steps the owner sees, in order, as the progress bar names them. Welcome comes before them and isn't

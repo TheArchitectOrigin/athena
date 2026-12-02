@@ -11,10 +11,10 @@
  * No account, a signed-out one, or an error: null, and the page is read like
  * any other.
  */
-import { listConnectors } from "../../../lib/connectors";
-import { registerPreviewSource } from "../../../lib/link-previews";
-import type { SourceManifest } from "../../../lib/sources/types";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { listConnectors } from "#lib/connectors";
+import { registerPreviewSource } from "#lib/link-previews";
+import type { SourceManifest } from "#lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { callTool, openConnector } from "../connectors/mcp-client";
 
 const TIMEOUT_MS = 8_000;

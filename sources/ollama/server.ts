@@ -1,8 +1,8 @@
 // Ollama's server half: requests go to the server's chat completions (its /v1), and its models are the ones it has
 // pulled (/api/tags), read again every few minutes. The address is checked by reading them before it's kept.
-import { AiSourceError } from "../../lib/capabilities/ai";
-import { defineServer } from "../../netlify/lib/sources";
-import type { OpenSettings } from "../../netlify/lib/source-settings";
+import { AiSourceError } from "#lib/capabilities/ai";
+import { defineServer } from "#netlify/lib/sources";
+import type { OpenSettings } from "#netlify/lib/source-settings";
 import manifest from "./manifest";
 
 const KEEP_MS = 5 * 60 * 1000;

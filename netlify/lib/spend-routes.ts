@@ -8,7 +8,7 @@
  *  - POST /api/spend/allow-more { assistant_id? }: today only, one step more ("Allow £1 more today"), for all of
  *    Athena or for one assistant's cap. Answers the new SpendView.
  */
-import { allowMore, setBudget, spendView, SpendInputError } from "../../lib/spend";
+import { allowMore, setBudget, spendView, SpendInputError } from "#lib/spend";
 
 type Json = (data: unknown, status?: number) => Response;
 

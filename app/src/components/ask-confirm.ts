@@ -35,8 +35,8 @@ import { openSpendingSheet } from "./spending-sheet";
 import { openHealthLogSheet } from "./health-log-sheet";
 import { openDayEntrySheet } from "./day-entry-sheet";
 import { openMeterReadingSheet } from "./meter-reading-sheet";
-import { confirmWords } from "../../../lib/assistant-confirm";
-import { healthFigureWords, mergeHealth, type LoggedHealth, type LogCard } from "../../../lib/ask-logging";
+import { confirmWords } from "#lib/assistant-confirm";
+import { healthFigureWords, mergeHealth, type LoggedHealth, type LogCard } from "#lib/ask-logging";
 import type { AskConfirmCard as ConfirmCard, AthenaEvent } from "../types";
 
 const ENTRY_ICON = { watched: icons.film, listened: icons.headphones, read: icons.book, played: icons.game, other: icons.star } as const;

@@ -1,7 +1,7 @@
 // Readwise's hourly check: `<day>:<link, or the title's key>` per book or article a day, count = that day's
 // highlights. Never a highlight's or note's words (asked with text: false). netlify/lib/connectors/activity-recent.ts.
-import { matchKey } from "../../lib/days";
-import { activity, allRows, clean, isoOf, MAX_DAYS, num, stream, str, type Dated, type Row } from "../../netlify/lib/connectors/activity-recent";
+import { matchKey } from "#lib/days";
+import { activity, allRows, clean, isoOf, MAX_DAYS, num, stream, str, type Dated, type Row } from "#netlify/lib/connectors/activity-recent";
 
 /** One day's highlights by book or article: counts, the book's link, where (Kindle). Never the words. */
 export function readwiseRows(date: string, rows: Row[]): Dated[] {

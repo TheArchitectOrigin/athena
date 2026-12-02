@@ -1,7 +1,7 @@
 // Run: npx tsx --test sources/national-rail/national-rail.test.ts
 // National Rail against the transit.departures contract kit (lib/capabilities/transit.test-kit.ts), on a made-up board.
-import { departuresContract } from "../../lib/capabilities/transit.test-kit";
-import type { BookingLike } from "../../lib/trip-text";
+import { departuresContract } from "#lib/capabilities/transit.test-kit";
+import type { BookingLike } from "#lib/trip-text";
 import { nationalRailDepartures } from "./board";
 import manifest from "./manifest";
 

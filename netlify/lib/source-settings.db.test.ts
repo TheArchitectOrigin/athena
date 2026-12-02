@@ -18,11 +18,11 @@ const skip = !url && "set ATHENA_TEST_DB_URL";
 const migration = (name: string) => readFileSync(join(import.meta.dirname, "../database/migrations", name, "migration.sql"), "utf8");
 
 async function setup() {
-  const { qRaw } = await import("../../lib/db");
-  const box = await import("../../lib/secret-box");
+  const { qRaw } = await import("#lib/db");
+  const box = await import("#lib/secret-box");
   const S = await import("./source-settings");
-  const { SOURCE_MANIFESTS } = await import("../../sources/index");
-  const { settingsSecretContext } = await import("../../lib/source-settings");
+  const { SOURCE_MANIFESTS } = await import("#sources/index");
+  const { settingsSecretContext } = await import("#lib/source-settings");
   const run = async (sql: string) => void (await qRaw(sql));
   const row = async <T>(key: string) => (await qRaw<{ value: T }>(`SELECT value FROM settings WHERE key = $1`, [key]))[0]?.value ?? null;
   const put = (key: string, value: unknown) => qRaw(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify(value)]);
@@ -99,7 +99,7 @@ test("0107: a map tile key moves to its source, is resealed on first read, and b
 
 test("0108: a TMDB key moves to TMDB's own setting, is resealed on first read, and a refused one stays refused", { skip }, async () => {
   const { qRaw, box, S, run, row, put, manifest, settingsSecretContext } = await setup();
-  const { tmdbKeys } = await import("../../sources/themoviedb/key");
+  const { tmdbKeys } = await import("#sources/themoviedb/key");
   await qRaw(`DELETE FROM settings WHERE key = ANY($1)`, [["maps-art", "source:themoviedb"]]);
   const at = "2026-11-22T11:00:00Z";
   const sealed = box.seal("tmdb-test-key", "settings\nmaps-art\ntmdb");

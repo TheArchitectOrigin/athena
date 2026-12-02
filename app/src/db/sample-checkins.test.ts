@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { localToday } from "../lib/time";
 import { answerSampleCheckin, sampleAddCheckins, sampleCheckin, sampleCheckinSettings, sampleRemoveSet, saveSampleCheckinSettings } from "./sample-checkins";
 import { sampleDayNow } from "./sample-days";
-import type { SharedCheckins } from "../../../lib/checkin-share";
+import type { SharedCheckins } from "#lib/checkin-share";
 
 const set = (name: string, prompt: string): SharedCheckins => ({
   format: 1,

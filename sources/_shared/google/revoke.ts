@@ -1,5 +1,5 @@
 // Google's revoke endpoint, for every Google adapter (Gmail and Calendar, Docs, YouTube): one OAuth client, one family.
-import type { SignInRevoker } from "../../../netlify/lib/connectors/direct";
+import type { SignInRevoker } from "#netlify/lib/connectors/direct";
 
 export const googleRevoker: SignInRevoker = {
   family: "google",

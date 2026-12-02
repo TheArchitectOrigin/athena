@@ -9,8 +9,8 @@
  * outright, and create_draft only ever runs for an account with drafts on.
  */
 
-import { mailName, type MailPort, type MailThreadText as GmailThread } from "../../../lib/capabilities/mail";
-import { AthenaInputError } from "../../../lib/db";
+import { mailName, type MailPort, type MailThreadText as GmailThread } from "#lib/capabilities/mail";
+import { AthenaInputError } from "#lib/db";
 import { callTool, classifyFailure, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
 
 async function withAccount<T>(connectorId: string, run: (open: OpenConnector) => Promise<T>): Promise<T> {

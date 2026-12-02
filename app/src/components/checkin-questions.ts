@@ -10,8 +10,8 @@
 import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
 import { scaleSlider } from "./scale-slider";
-import type { CheckinAnswer, CheckinQuestion, CheckinValue } from "../../../lib/checkin-types";
-import { MAX_ANSWER_CHARS } from "../../../lib/checkin-types";
+import type { CheckinAnswer, CheckinQuestion, CheckinValue } from "#lib/checkin-types";
+import { MAX_ANSWER_CHARS } from "#lib/checkin-types";
 
 export interface QuestionControl {
   el: HTMLElement;

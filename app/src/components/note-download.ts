@@ -15,7 +15,7 @@ import "../styles/note-print.css";
 import { h, svg } from "../lib/dom";
 import { showToast } from "./toast";
 import { ApiError, getToken, isSampleMode, request } from "../db/api";
-import { DOCX_TYPE, type DocumentFile, type DocumentFormat } from "../../../lib/assignment-types";
+import { DOCX_TYPE, type DocumentFile, type DocumentFormat } from "#lib/assignment-types";
 
 const line = (inner: string) =>
   svg(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`);
@@ -51,7 +51,7 @@ async function madeOnServer(noteId: string, format: DocumentFormat): Promise<{ b
 }
 
 async function madeHere(note: { title: string; body: string }, format: DocumentFormat): Promise<{ blob: Blob; name: string } | null> {
-  const { noteDocument, noteMarkdown } = await import("../../../lib/document-make");
+  const { noteDocument, noteMarkdown } = await import("#lib/document-make");
   if (!noteMarkdown(note)) return null;
   const { name, bytes } = noteDocument(note, format);
   return { blob: new Blob([bytes as BlobPart], { type: format === "docx" ? DOCX_TYPE : "text/markdown" }), name };

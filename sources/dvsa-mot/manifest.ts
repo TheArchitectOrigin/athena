@@ -1,5 +1,5 @@
 // DVSA's MOT History: each MOT test, its mileage and advisories, from a client the owner registers (lib/car-sync.ts). A GB vehicle register (lib/capabilities/vehicle.ts): ./api.ts.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { UK_PLATE } from "../_shared/uk-car/plate";
 
 const REGISTER_URL = "https://submit.forms.service.gov.uk/form/2382/register-for-mot-history-api/7519";

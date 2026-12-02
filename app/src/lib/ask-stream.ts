@@ -5,7 +5,7 @@
  * brings its checked sources; a marker cut off part-way ("[", "[1") waits for
  * the rest. The finished reply always replaces the draft.
  */
-import { citationParts } from "../../../lib/answer-text";
+import { citationParts } from "#lib/answer-text";
 
 export type TextEvent = { delta: string } | { reset: true };
 

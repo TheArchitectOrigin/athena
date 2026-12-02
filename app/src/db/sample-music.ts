@@ -8,9 +8,9 @@
  */
 
 import { addSampleArt } from "./sample-days";
-import { artistDetail, buildMusic, type ArtistDetail, type MusicData, type MusicRow } from "../../../lib/music";
-import { musicFamilies } from "../../../lib/genre-mix";
-import { playlistsView, topArtistsOf, type PlaylistsView, type StoredPlaylist } from "../../../lib/playlists";
+import { artistDetail, buildMusic, type ArtistDetail, type MusicData, type MusicRow } from "#lib/music";
+import { musicFamilies } from "#lib/genre-mix";
+import { playlistsView, topArtistsOf, type PlaylistsView, type StoredPlaylist } from "#lib/playlists";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const localToday = () => {

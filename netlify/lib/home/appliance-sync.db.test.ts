@@ -16,12 +16,12 @@ if (url) {
 const skip = !url && "set ATHENA_TEST_DB_URL";
 
 test("a programme followed from running to finished is one Days entry, and House reads what was seen", { skip }, async () => {
-  const { q, qRaw } = await import("../../../lib/db");
-  const C = await import("../../../lib/connectors");
+  const { q, qRaw } = await import("#lib/db");
+  const C = await import("#lib/connectors");
   const { syncAppliances, SLOW_DOWN_MS } = await import("./appliance-sync");
-  const { loadAppliances } = await import("../../../lib/appliance-store");
-  const { houseAppliances } = await import("../../../lib/home-appliances");
-  const { HomeConnectError } = await import("../../../sources/home-connect/adapter");
+  const { loadAppliances } = await import("#lib/appliance-store");
+  const { houseAppliances } = await import("#lib/home-appliances");
+  const { HomeConnectError } = await import("#sources/home-connect/adapter");
   await qRaw(`DELETE FROM day_entries WHERE source = 'home_connect'`);
   await qRaw(`DELETE FROM settings WHERE key = 'appliances'`);
   await qRaw(`DELETE FROM collections WHERE recipe = 'home'`);

@@ -13,7 +13,7 @@ import { listTeam, type TeamAssistant } from "../db/team";
 import { startAssignment, type Assignment } from "../db/assignments";
 import { avatarFromSeed, renderAvatarTile } from "./avatar";
 import { applyPreset, canRemove, CHECKPOINT_WORD, guestSeed, LAST_STAGE_NOTE, lineupProblem, lineupWho, moveStage, presetOf, PRESETS, removeStage, ROLE_NAME, setCheckpoint, swapStage } from "./assign-words";
-import { ROLE_KEYS, type Lineup, type RoleKey } from "../../../lib/assignment-types";
+import { ROLE_KEYS, type Lineup, type RoleKey } from "#lib/assignment-types";
 
 export interface LineupCardOptions {
   lineup: Lineup;

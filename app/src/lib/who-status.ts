@@ -5,7 +5,7 @@
  * last ran today ("Last ran 9:12") or what it watches ("Watching Linear").
  * Pure, so Home, Ask and tests share it.
  */
-import type { TeamAssistant } from "../../../lib/team-types";
+import type { TeamAssistant } from "#lib/team-types";
 import { clockTime, uses12Hour } from "./clock";
 
 /** Athena's own line in Ask's header and the picker. */

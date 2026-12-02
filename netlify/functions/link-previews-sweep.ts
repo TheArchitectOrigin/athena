@@ -8,7 +8,7 @@
  * runs scheduled functions on production deploys.
  */
 import type { Config } from "@netlify/functions";
-import { sweepLinkPreviews } from "../../lib/link-previews";
+import { sweepLinkPreviews } from "#lib/link-previews";
 
 export default async () => {
   try {

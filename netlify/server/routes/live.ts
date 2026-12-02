@@ -5,7 +5,7 @@
  * its usual sync. GET /api/live/ping says where the server ran.
  */
 import { onShutdown, type Context } from "@netlify/server";
-import { qRaw } from "../../../lib/db";
+import { qRaw } from "#lib/db";
 import { createHub, type Hub } from "../live/hub";
 import { readChanges, readWatermarks } from "../live/watch";
 import { ANON_LIMIT, fullCredential, jsonResponse, limitKey, rateLimit } from "../shared";

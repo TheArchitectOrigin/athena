@@ -13,7 +13,7 @@
  */
 
 import { localToday } from "./time";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export const FIRST_WEEK_DAYS = 7;
 

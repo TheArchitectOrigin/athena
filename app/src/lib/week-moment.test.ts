@@ -57,7 +57,7 @@ test("choices: photos, then covers (most played first, one per show), then the d
 test("the toast names the week and the moment", async () => {
   assert.equal(keptToast("2026-11-09", { label: "the Barbican one" }), "Kept. Week 46 is the Barbican one.");
   assert.equal(keptToast("2026-11-09", { label: "Saturday's line" }), "Kept. Week 46 is Saturday's line.");
-  const { styleProblems } = await import("../../../lib/writing-style");
+  const { styleProblems } = await import("#lib/writing-style");
   for (const t of ["Kept. Week 46 is the Barbican one.", "Kept. Week 46 is Saturday's line.", "Pick this week's moment", "This week's moment", "Couldn't keep it. Try again when you're online."]) assert.deepEqual(styleProblems(t), [], t);
 });
 

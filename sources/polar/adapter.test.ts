@@ -2,13 +2,13 @@
 // Polar AccessLink v3, with fetch stubbed and recorded replies (shapes as www.polaraccesslink.com returned them, trimmed; figures made up).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import { CAN_SEND, healthLine, mergeSources, readHealthDay, readPrefs } from "../../lib/health";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import { CAN_SEND, healthLine, mergeSources, readHealthDay, readPrefs } from "#lib/health";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { durationMinutes, exchangePolarCode, openPolar, polarAdapter, polarAuthorizationUrl, polarHealth } from "./adapter";
-import { healthContract } from "../../lib/capabilities/health.test-kit";
+import { healthContract } from "#lib/capabilities/health.test-kit";
 import manifest from "./manifest";
 
 type Reply = { status?: number; body?: unknown };

@@ -26,7 +26,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import { icons } from "./icons";
 import { isSampleMode } from "../db/api";
 import { decodeHeader, fetchDayMap, type DayMapResult, type DayMapState } from "../db/art-api";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import "../styles/attachments.css";
 import "../styles/days-art.css";
 import { onSchemeChange, scheme } from "../lib/appearance";

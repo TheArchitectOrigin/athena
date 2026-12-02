@@ -1,5 +1,5 @@
 // Mastodon: the owner's posts and replies on any server, with a read-only access token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 /** The only Mastodon permission Athena asks for. */
 export const MASTODON_SCOPE = "read";

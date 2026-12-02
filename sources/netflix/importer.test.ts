@@ -1,7 +1,7 @@
 // Run: npx tsx --test sources/netflix/importer.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importerContract } from "../../lib/capabilities/importer.test-kit";
+import { importerContract } from "#lib/capabilities/importer.test-kit";
 import manifest from "./manifest";
 import { netflixImporter } from "./importer";
 

@@ -11,7 +11,7 @@
 
 import { fetchSettings, isSampleMode, saveTagColoursSetting } from "./api";
 import { colourFor, tagColourKey } from "../lib/note-tree";
-import { CONTEXT_COLOURS, type ContextColour } from "../../../lib/todo-context";
+import { CONTEXT_COLOURS, type ContextColour } from "#lib/todo-context";
 
 export type TagColour = ContextColour;
 export const TAG_COLOURS: readonly TagColour[] = CONTEXT_COLOURS;

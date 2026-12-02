@@ -14,10 +14,10 @@ import { showToast } from "./toast";
 import { isSampleMode, request } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import { sampleHistory } from "../db/sample-history";
-import { HISTORY_LOADS } from "../../../lib/connector-presets";
+import { HISTORY_LOADS } from "#lib/connector-presets";
 import { historyWords, type HistoryStatus } from "../lib/history-words";
 import "../styles/history-load.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export type { HistoryProgress, HistoryStatus } from "../lib/history-words";
 export const loadsHistory = (provider: string) => (HISTORY_LOADS as readonly string[]).includes(provider);

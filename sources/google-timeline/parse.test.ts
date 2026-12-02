@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { batchVisitDays, groupVisitsByDay } from "../../lib/places-timeline";
+import { batchVisitDays, groupVisitsByDay } from "#lib/places-timeline";
 import { mergeParses, parseTimeline, readLatLng, TAKEOUT_MONTH, TimelineError } from "./parse";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");

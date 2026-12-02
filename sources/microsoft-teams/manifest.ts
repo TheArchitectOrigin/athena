@@ -1,6 +1,6 @@
 // Microsoft Teams: its call links. A link on one of its `calls` hosts is a meeting's join link (lib/call-links.ts).
 // No account, and Athena never contacts Microsoft Teams.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "microsoft-teams",

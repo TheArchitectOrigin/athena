@@ -6,8 +6,8 @@
  */
 
 import { isSampleMode, request } from "./api";
-import type { HouseData } from "../../../lib/house";
-import type { MeterReading } from "../../../lib/manual-entry";
+import type { HouseData } from "#lib/house";
+import type { MeterReading } from "#lib/manual-entry";
 
 export type { MeterReading };
 
@@ -20,7 +20,7 @@ export interface ReadingInput {
 }
 
 export type House = HouseData;
-export type { HouseBill, HouseEnergy, DailyPoint, MonthPoint } from "../../../lib/house";
+export type { HouseBill, HouseEnergy, DailyPoint, MonthPoint } from "#lib/house";
 
 export async function loadHouse(): Promise<House> {
   return isSampleMode() ? (await import("./sample-life")).sampleHouse() : request<House>("/life/house");

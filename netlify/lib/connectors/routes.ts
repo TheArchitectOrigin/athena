@@ -63,9 +63,9 @@ import {
   type CollectionInput,
   type Connector,
   type ConnectorSecrets,
-} from "../../../lib/connectors";
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { secretBoxConfigured } from "../../../lib/secret-box";
+} from "#lib/connectors";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { secretBoxConfigured } from "#lib/secret-box";
 import {
   collectionSource,
   NO_MODEL_RECIPES,
@@ -79,8 +79,8 @@ import {
   type ConnectorOAuthSettings,
   type RecipeId,
   isCustomServer,
-} from "../../../lib/connector-presets";
-import { isMicrosoftProvider } from "../../../sources/_shared/microsoft/preset";
+} from "#lib/connector-presets";
+import { isMicrosoftProvider } from "#sources/_shared/microsoft/preset";
 import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
@@ -90,21 +90,21 @@ import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, Con
 import { aiConfigured } from "./runner";
 import { lastImport } from "./day-import";
 import { backfillStatus, forgetHistory, getBackfill, startBackfill } from "./backfill";
-import { setWritePolicy } from "../../../lib/write-policy";
-import { sendPendingAnswers } from "../../../lib/rsvp";
+import { setWritePolicy } from "#lib/write-policy";
+import { sendPendingAnswers } from "#lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";
 import { triggerRuns } from "./trigger";
-import { readRules } from "../../../lib/mail-rules";
-import { isMailSource } from "../../../lib/capabilities/mail";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { DataKeyMissing } from "../../../lib/data-box";
-import { zonedToday } from "../../../lib/dates";
+import { readRules } from "#lib/mail-rules";
+import { isMailSource } from "#lib/capabilities/mail";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { DataKeyMissing } from "#lib/data-box";
+import { zonedToday } from "#lib/dates";
 import { siteOrigin } from "../site-origin";
-import { choiceStorage, isCalendarSource, rsvpScopeOf, sendsPendingOnEnable, type CalendarChoice } from "../../../lib/capabilities/calendar";
-import "../../../lib/capabilities/calendar.server";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { choiceStorage, isCalendarSource, rsvpScopeOf, sendsPendingOnEnable, type CalendarChoice } from "#lib/capabilities/calendar";
+import "#lib/capabilities/calendar.server";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 
 /** The account opened, for its labels or the rules' preview. A sign-in problem is the owner's to fix, said plainly. */

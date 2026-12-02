@@ -1,9 +1,9 @@
 // Amazon's data export (Request your data), read on the device in the owner's zone (lib/amazon-export.ts). Its days
 // are Kindle reading, Audible listening and Prime Video watching, `<day>:<ASIN>`; orders and finished titles go in
 // their own parts (sources/amazon/server.ts).
-import { ImportInputError, readDays, text, type Importer } from "../../lib/capabilities/importer";
-import { amazonEntries, AMAZON_SOURCES } from "../../lib/day-imports";
-import { parseAmazonExport, type MediaDay, type MediaItem, type MediaSource } from "../../lib/amazon-export";
+import { ImportInputError, readDays, text, type Importer } from "#lib/capabilities/importer";
+import { amazonEntries, AMAZON_SOURCES } from "#lib/day-imports";
+import { parseAmazonExport, type MediaDay, type MediaItem, type MediaSource } from "#lib/amazon-export";
 
 const fail = (m: string) => new ImportInputError(m);
 const KEY = /^[\p{L}\p{N}_:.-]{1,160}$/u;

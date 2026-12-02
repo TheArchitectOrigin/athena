@@ -18,11 +18,11 @@
  * "skipped" or "3 of 5 glasses".
  */
 import { HABITIFY_API_URL } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { zonedParts } from "../../lib/dates";
-import { ToolInputError, arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
-import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, inWindow, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { zonedParts } from "#lib/dates";
+import { ToolInputError, arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
+import { CURSOR_PROP, LifeApiError, WINDOW_PROPS, account, getJson, inWindow, lifeAccountProblem, lifeFailure, ownerZone, readOnly, when, windowOf, withItems, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
 
 const HOSTS = ["api.habitify.me"];
 const BAD_KEY = "Habitify didn't accept that API key. Copy it again from Habitify → Settings → API key, and paste it under Edit.";

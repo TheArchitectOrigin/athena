@@ -6,7 +6,7 @@
  */
 
 import { request } from "./api";
-import type { CustomField, FieldType, FieldValue } from "../../../lib/custom-field-rules";
+import type { CustomField, FieldType, FieldValue } from "#lib/custom-field-rules";
 import type { CustomKind, CustomRecord } from "../types";
 
 export async function fetchKinds(includeArchived = false): Promise<CustomKind[]> {

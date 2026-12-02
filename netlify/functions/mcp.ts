@@ -11,13 +11,13 @@
  * Function — the SDK's Web Standard Streamable HTTP transport, which speaks
  * Request/Response directly instead of needing Node's http module.
  */
-import { NOTE_BLOCKS_SYNTAX } from "../../lib/callouts";
-import { folderCounts, folderFromWords, listFolders, notesInFolder } from "../../lib/note-folders";
-import { folderPath } from "../../lib/note-folder-rules";
-import { cleanLinks, modelLinks, STEPS_RULE_SHORT, TodoDetailsError } from "../../lib/todo-details";
-import { noteAdded } from "../../lib/note-events";
+import { NOTE_BLOCKS_SYNTAX } from "#lib/callouts";
+import { folderCounts, folderFromWords, listFolders, notesInFolder } from "#lib/note-folders";
+import { folderPath } from "#lib/note-folder-rules";
+import { cleanLinks, modelLinks, STEPS_RULE_SHORT, TodoDetailsError } from "#lib/todo-details";
+import { noteAdded } from "#lib/note-events";
 // Plugs flows into the owner's own events, so a tagged note or a save starts its flows at once (lib/flow-engine.ts).
-import "../../lib/flow-engine";
+import "#lib/flow-engine";
 import type { Context } from "@netlify/functions";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -58,8 +58,8 @@ import {
   listReminders,
   type RecordKind,
   AthenaInputError,
-} from "../../lib/db";
-import { REMINDER_REPEATS } from "../../lib/reminders";
+} from "#lib/db";
+import { REMINDER_REPEATS } from "#lib/reminders";
 import {
   addFact,
   addIdentity,
@@ -79,16 +79,16 @@ import {
   upsertGoal,
   upsertReadingItem,
   weeklyReview,
-} from "../../lib/memory";
-import { NOTE_STYLE, NOTE_STYLE_SHORT, styleProblems } from "../../lib/writing-style";
-import { chatSources } from "../../lib/capabilities/chat";
-import { fillRegionWords } from "../../lib/region";
-import { modelWroteInto } from "../../lib/links";
-import { getPurchase, getTrip, listPurchases, listTrips, ownerToday, type Trip } from "../../lib/trips";
-import { bookingLine, deliveryState, purchaseName, tripLabel } from "../../lib/trip-text";
-import { PROGRESS_UNITS, READING_KINDS } from "../../lib/watch-read";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+} from "#lib/memory";
+import { NOTE_STYLE, NOTE_STYLE_SHORT, styleProblems } from "#lib/writing-style";
+import { chatSources } from "#lib/capabilities/chat";
+import { fillRegionWords } from "#lib/region";
+import { modelWroteInto } from "#lib/links";
+import { getPurchase, getTrip, listPurchases, listTrips, ownerToday, type Trip } from "#lib/trips";
+import { bookingLine, deliveryState, purchaseName, tripLabel } from "#lib/trip-text";
+import { PROGRESS_UNITS, READING_KINDS } from "#lib/watch-read";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const NOTE_TYPES = ["note", "daily", "project", "area", "capture"] as const;
 /** "record": a record in one of the owner's own kinds (list_kinds, list_records). */

@@ -1,16 +1,16 @@
 // iCloud Calendar against the calendar contract kit, on a stand-in CalDAV server with made-up calendars
 // (netlify/lib/connectors/fixtures/icloud-dav.ts).
 import { afterEach, beforeEach } from "node:test";
-import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
-import { MOVE_MARKER } from "../../lib/capabilities/calendar";
+import { calendarContract } from "#lib/capabilities/calendar.test-kit";
+import { MOVE_MARKER } from "#lib/capabilities/calendar";
 import { ICLOUD_RSVP_MARKER } from "../_shared/apple/preset";
-import type { Connector } from "../../lib/connectors";
+import type { Connector } from "#lib/connectors";
 import { icloudCalendarChoices, icloudTools, openIcloud } from "../_shared/apple/adapter";
 import { davRetryWaits } from "../_shared/apple/dav";
 import { isNewEventIcs, newEventIcs } from "../_shared/apple/create";
 import { onlyTimesChanged } from "../_shared/apple/move";
 import { onlyPartstatChanged } from "../_shared/apple/rsvp";
-import * as F from "../../netlify/lib/connectors/fixtures/icloud-dav";
+import * as F from "#netlify/lib/connectors/fixtures/icloud-dav";
 
 const CAL_HOME = "https://p42-caldav.icloud.com/123456789/calendars/";
 const realFetch = globalThis.fetch;

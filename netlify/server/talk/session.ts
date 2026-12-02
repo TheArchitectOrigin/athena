@@ -24,9 +24,9 @@
  * does, a socket per line opened ahead, for the rest of the session. The key
  * stays here.
  */
-import { VoiceError } from "../../../lib/capabilities/voice";
-import type { WarmSpeech } from "../../../lib/capabilities/voice.server";
-import { MAX_TEXT } from "../../lib/voice/routes";
+import { VoiceError } from "#lib/capabilities/voice";
+import type { WarmSpeech } from "#lib/capabilities/voice.server";
+import { MAX_TEXT } from "#netlify/lib/voice/routes";
 
 /** What the session needs from a WebSocket: the server's own, or a stand-in in tests. */
 export interface TalkSocket {

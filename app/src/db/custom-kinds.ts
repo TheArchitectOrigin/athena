@@ -36,12 +36,12 @@ import {
   registerCustomKinds,
   sameLabel,
   singular,
-} from "../../../lib/custom-field-rules";
-import { KIND_WORD } from "../../../lib/custom-kind-words";
-import { parseAthenaLinks } from "../../../lib/links";
+} from "#lib/custom-field-rules";
+import { KIND_WORD } from "#lib/custom-kind-words";
+import { parseAthenaLinks } from "#lib/links";
 import type { ArchivedItem, Connection, ConnectionState, CustomKind, CustomRecord, EntityRef } from "../types";
 import type { KindInput, RecordInput } from "./custom-kinds-api";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export type { KindInput, RecordInput };
 

@@ -5,13 +5,13 @@
  * ever shown with the "Sample data" status pill.
  */
 
-import { RENEWAL_NOTE, RENEWAL_REMIND_DAYS } from "../../../lib/car";
-import { addDays } from "../../../lib/dates";
+import { RENEWAL_NOTE, RENEWAL_REMIND_DAYS } from "#lib/car";
+import { addDays } from "#lib/dates";
 import { localToday } from "../lib/time";
 import { SAMPLE_IDS } from "./sample-data";
 import { sampleContextId as ctx } from "./todo-contexts";
 import type { Asset, Commitment, Fact, Goal, Identity, Interaction, PersonRef, ReadingItem, Suggestion } from "../types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const id = (n: number) => `5a3e0000-0000-4000-8000-${String(n).padStart(12, "0")}`;

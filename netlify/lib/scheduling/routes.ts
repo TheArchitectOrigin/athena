@@ -15,7 +15,7 @@
  * happens only here, after the owner taps Move or Add in the app's confirm
  * sheet.
  */
-import { AthenaInputError } from "../../../lib/db";
+import { AthenaInputError } from "#lib/db";
 import {
   applyCreateUndo,
   applyMoveUndo,
@@ -32,7 +32,7 @@ import {
   writableCalendars,
   type CreateKind,
   type MoveResult,
-} from "../../../lib/scheduling";
+} from "#lib/scheduling";
 import { schedulingPort } from "../connectors/calendar-scheduling";
 
 type Json = (data: unknown, status?: number) => Response;

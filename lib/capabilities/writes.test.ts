@@ -3,8 +3,8 @@
 // for the write capabilities it opts in to (Athena's own code calls them, or refuses them: mcp-client.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { directFor } from "../../netlify/lib/connectors/direct";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { directFor } from "#netlify/lib/connectors/direct";
 import { draftScopeOf } from "./mail";
 import { calendarWriteScope, MOVE_MARKER, rsvpScopeOf } from "./calendar";
 import { WRITE_CAPABILITIES, writeCapabilityOf, type WriteCapabilityId } from "./writes";
@@ -99,7 +99,7 @@ test("the setting in force: the switch is Off; past it, Allow only when picked, 
 });
 
 test("callTool refuses every declared documents write tool outright, on any route, and a write set to Off", async () => {
-  const { callTool } = await import("../../netlify/lib/connectors/mcp-client");
+  const { callTool } = await import("#netlify/lib/connectors/mcp-client");
   const { DOCUMENTS_WRITE_TOOLS } = await import("./documents");
   const notion = { id: "00000000-0000-4000-8000-0000000000aa", name: "Notion", provider: "notion", scope: "", auth_type: "oauth", oauth: {} };
   let reached = 0;

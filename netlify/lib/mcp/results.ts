@@ -16,10 +16,10 @@
  * error's name and code, never its message.
  */
 import { ZodError } from "zod";
-import { AthenaInputError } from "../../../lib/db";
-import { FieldError } from "../../../lib/custom-field-rules";
-import { SavedActionError } from "../../../lib/saved-actions";
-import { plainModelText } from "../../../lib/links";
+import { AthenaInputError } from "#lib/db";
+import { FieldError } from "#lib/custom-field-rules";
+import { SavedActionError } from "#lib/saved-actions";
+import { plainModelText } from "#lib/links";
 
 export type ToolResult = {
   content: Array<{ type: "text"; text: string }>;

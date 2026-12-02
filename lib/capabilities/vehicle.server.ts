@@ -5,7 +5,7 @@
  */
 import type { VehicleImplementation } from "./vehicle";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     vehicle: VehicleImplementation;
   }

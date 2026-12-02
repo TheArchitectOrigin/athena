@@ -4,7 +4,7 @@
  */
 import type { ArtImplementation } from "./art";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     art: ArtImplementation;
   }

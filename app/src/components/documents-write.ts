@@ -12,9 +12,9 @@ import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { loadNotionWrite, saveNotionParent, searchNotionPages, type NotionWrite } from "../db/documents";
 import { policyControl, shownPolicy } from "./write-policy";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import type { WritePolicies } from "../../../lib/capabilities/writes";
-import type { DocumentsInfo } from "../../../lib/capabilities/documents";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import type { WritePolicies } from "#lib/capabilities/writes";
+import type { DocumentsInfo } from "#lib/capabilities/documents";
 
 type Group = (title: string, ...children: Array<HTMLElement | null>) => HTMLElement;
 

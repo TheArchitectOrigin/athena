@@ -20,7 +20,7 @@ import type { IconName } from "../components/icons";
 import { atMenu, type AtMenu, type AtRow } from "./link-menu";
 import { afterInsert, insertWebLink } from "./link-editor";
 import { NO_PLAYER, pasteMode } from "./link-model";
-import { isEmbeddable } from "../../../lib/embeds";
+import { isEmbeddable } from "#lib/embeds";
 import { canAddTodo } from "./todo-line";
 
 export interface SlashOptions {

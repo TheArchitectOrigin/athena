@@ -17,9 +17,9 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { trail, statusLine, errorText } from "../lib/connectors-ui";
 import { chooseService, fetchServices, type ServiceState } from "../db/source-settings";
 import { manifestFor, servicesWords } from "./source-settings";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { providersOf, SERVICES, serviceMeta, type ServiceId } from "../../../lib/source-settings";
-import type { SourceManifest } from "../../../lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { providersOf, SERVICES, serviceMeta, type ServiceId } from "#lib/source-settings";
+import type { SourceManifest } from "#lib/sources/types";
 
 /**
  * What each service's rows and picker say. `backup` null: no backup row. `hint` heads the picker; the backup words

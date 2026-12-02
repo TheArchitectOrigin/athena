@@ -1,6 +1,6 @@
 // Gmail: Google's REST API (sources/_shared/google/adapter.ts), or Google's MCP server when the account is switched to it.
-import { defineSource } from "../../lib/sources/types";
-import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
+import { defineSource } from "#lib/sources/types";
+import type { MailDraftsOptions, MailOptions } from "#lib/capabilities/mail";
 import { GMAIL_DRAFT_SCOPE, GMAIL_READ_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";
 import { googleClientGuide } from "../_shared/google/setup";
 

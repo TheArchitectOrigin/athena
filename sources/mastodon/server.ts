@@ -1,6 +1,6 @@
 // Mastodon's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { mastodonAdapter } from "./adapter";
 import { mastodonRecent } from "./recent";
 import manifest from "./manifest";

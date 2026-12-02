@@ -18,7 +18,7 @@ import { showToast } from "./toast";
 import { personPicker } from "./person-picker";
 import { notesSnapshot } from "../db/data";
 import { loadSavedActions, runSavedAction, undoSavedAction, type ActionInfo, type SavedItem } from "../db/saved";
-import { thingLine } from "../../../lib/saved-kinds";
+import { thingLine } from "#lib/saved-kinds";
 
 const iconOf = (name: string) => (icons as Record<string, () => SVGElement>)[name] ?? icons.sparkle;
 

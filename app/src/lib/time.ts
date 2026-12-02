@@ -5,7 +5,7 @@
  * time zone the device is in right now.
  */
 
-import { browserTimeZone, localWhen, zonedToday, type DatedThing } from "../../../lib/dates";
+import { browserTimeZone, localWhen, zonedToday, type DatedThing } from "#lib/dates";
 
 /** The device's IANA time zone, e.g. "Europe/Paris". */
 export const deviceZone = (): string => browserTimeZone();

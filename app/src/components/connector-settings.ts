@@ -42,9 +42,9 @@ import { fetchConnectors, fetchRunItems, fetchRuns, isSampleMode } from "../db/a
 import { errorText, RECIPE_ICON } from "../lib/connectors-ui";
 import { collectionTitle, quietDays, whenPhrase, type RunLike } from "../lib/collection-words";
 import { agoShort, publishSources, type Problem, type SourcesHealth } from "../lib/sources-health";
-import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, isCustomServer, presetFor, RECIPES } from "../../../lib/connector-presets";
+import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, isCustomServer, presetFor, RECIPES } from "#lib/connector-presets";
 import { takeSourcesAsk } from "../lib/sources-ask";
-import { fileAccount } from "../../../lib/sources/types";
+import { fileAccount } from "#lib/sources/types";
 import { sourceOf } from "./account-panels";
 import type { Collection, Connector, ConnectorsState, RecipeId } from "../types";
 

@@ -4,7 +4,7 @@
  * what waits on you pulled out so it can be one tap away. Pure, so Home,
  * Ask and the tests share it.
  */
-import type { TeamRun } from "../../../lib/team-types";
+import type { TeamRun } from "#lib/team-types";
 import { stepLine } from "./who-status";
 
 /**

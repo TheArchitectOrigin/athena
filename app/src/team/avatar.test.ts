@@ -2,8 +2,8 @@
 // Run: npx tsx --test app/src/team/avatar.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACCENT_KEYS, ACCESSORY_IDS, FUR_KEYS, MOUTH_IDS, OUTFIT_COLOR_KEYS, SPECIES } from "../../../lib/team-types";
-import { avatarFromSeed, nameFromSeed, personalityFromSeed } from "../../../lib/team-seed";
+import { ACCENT_KEYS, ACCESSORY_IDS, FUR_KEYS, MOUTH_IDS, OUTFIT_COLOR_KEYS, SPECIES } from "#lib/team-types";
+import { avatarFromSeed, nameFromSeed, personalityFromSeed } from "#lib/team-seed";
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => `seed-${i}`);
 

@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { htmlToText, MAX_HTML_TO_TEXT } from "./tool-kit";
-import { messageText } from "../../../sources/_shared/google/gmail";
-import { eventOut } from "../../../sources/_shared/google/calendar";
+import { messageText } from "#sources/_shared/google/gmail";
+import { eventOut } from "#sources/_shared/google/calendar";
 
 const fill = (unit: string, chars: number) => unit.repeat(Math.ceil(chars / unit.length));
 const ms = (run: () => unknown) => {

@@ -6,9 +6,9 @@
  */
 
 import { localToday } from "../lib/time";
-import { planSave, siteOf, type SavedItem, type SavedKind } from "../../../lib/saved-rules";
-import { BUILTIN, describeActions, itemName } from "../../../lib/saved-action-rules";
-import type { SavedFacts, SavedThing } from "../../../lib/saved-kinds";
+import { planSave, siteOf, type SavedItem, type SavedKind } from "#lib/saved-rules";
+import { BUILTIN, describeActions, itemName } from "#lib/saved-action-rules";
+import type { SavedFacts, SavedThing } from "#lib/saved-kinds";
 import { sampleNotes, samplePeople } from "./sample-data";
 import type { ActionResult, NewSaved, SavedActions, SavedPage, SavedQuery } from "./saved";
 import { PRICED_SEEDS, seedSampleTrackers, withSamplePricesNow } from "./sample-trackers";

@@ -1,5 +1,5 @@
 // YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { googleClientGuide } from "../_shared/google/setup";
 import { youtube } from "./player";
 

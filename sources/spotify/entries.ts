@@ -1,7 +1,7 @@
 // Spotify's streaming history as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
-import { albumDayId } from "../../lib/day-imports";
-import type { SpotifyDay } from "../../lib/spotify-history";
+import type { EntryInput } from "#lib/days";
+import { albumDayId } from "#lib/day-imports";
+import type { SpotifyDay } from "#lib/spotify-history";
 
 export const SPOTIFY_SOURCE = "spotify";
 

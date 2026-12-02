@@ -14,12 +14,12 @@
  * originally started, so get_event can read it back with one GET.
  * Every request is a PROPFIND, REPORT or GET (./dav.ts).
  */
-import { CALL_LINK } from "../../../lib/call-links";
-import { isValidTimeZone } from "../../../lib/dates";
-import { ToolInputError, arg, clean, clip, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
+import { CALL_LINK } from "#lib/call-links";
+import { isValidTimeZone } from "#lib/dates";
+import { ToolInputError, arg, clean, clip, mapLimit } from "#netlify/lib/connectors/tool-kit";
 import { toInstant } from "../google/calendar";
-import { CREATE_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
-import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "../../../netlify/lib/connectors/calendar-create";
+import { CREATE_TOOL, MOVE_TOOL, RSVP_TOOL, UNDO_CREATE_TOOL } from "#lib/connector-presets";
+import { CREATE_SCHEMA, readCreateArgs, type CreatedOut } from "#netlify/lib/connectors/calendar-create";
 import { createIcloudEvent, deleteCreatedIcloudEvent } from "./create";
 import { moveIcloudEvent } from "./move";
 import { answerIcloudInvite, PARTSTAT } from "./rsvp";

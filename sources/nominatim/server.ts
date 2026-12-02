@@ -1,6 +1,6 @@
 // Nominatim's server half: place search and naming a spot (lib/capabilities/geocode.server.ts), through ./api.ts.
-import { defineServer } from "../../netlify/lib/sources";
-import type { GeocodeImplementation } from "../../lib/capabilities/geocode.server";
+import { defineServer } from "#netlify/lib/sources";
+import type { GeocodeImplementation } from "#lib/capabilities/geocode.server";
 import manifest from "./manifest";
 import { reverse, search } from "./api";
 

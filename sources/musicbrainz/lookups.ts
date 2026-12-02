@@ -1,7 +1,7 @@
 // MusicBrainz's genres (lib/capabilities/genres.ts): one search, whose artists carry their community tags with vote
 // counts, strongest kept first.
-import type { GenresImplementation } from "../../lib/capabilities/genres";
-import { artistKey } from "../../lib/genre-mix";
+import type { GenresImplementation } from "#lib/capabilities/genres";
+import { artistKey } from "#lib/genre-mix";
 
 export interface MbArtist {
   name?: string;

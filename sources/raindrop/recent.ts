@@ -1,5 +1,5 @@
 // Raindrop.io's hourly check: the history load's ids (./backfill.ts; netlify/lib/connectors/activity-recent.ts).
-import { activity, allRows, isoOf, stream } from "../../netlify/lib/connectors/activity-recent";
+import { activity, allRows, isoOf, stream } from "#netlify/lib/connectors/activity-recent";
 import { raindropRows } from "./backfill";
 
 export const raindropRecent = activity({

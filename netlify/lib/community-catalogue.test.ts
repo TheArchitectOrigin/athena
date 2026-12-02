@@ -3,11 +3,11 @@
 // Run: npx tsx --test netlify/lib/community-catalogue.test.ts
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { bundleHash, CatalogueError, type CatalogueBundle, type CatalogueIndex, type CatalogueItem } from "../../lib/catalogue-types";
+import { bundleHash, CatalogueError, type CatalogueBundle, type CatalogueIndex, type CatalogueItem } from "#lib/catalogue-types";
 import { catalogueDeps, checkIndex, compareInstalled, flowTier, getIndex, INDEX_TTL_MS, knowsAllKinds, loadBundle, RECHECK_MS, RETRY_MS, pauseKey, readableItems, toPause, type CachedIndex, type InstalledItem } from "./community-catalogue";
 import { catalogueView, communityUpdates, handleCommunityRoutes, type CommunityStore } from "./community-routes";
-import type { FlowStep } from "../../lib/flow-types";
-import { SHARE_KINDS } from "../../lib/share-kinds";
+import type { FlowStep } from "#lib/flow-types";
+import { SHARE_KINDS } from "#lib/share-kinds";
 
 const ROOT = "https://catalogue.example.com/v1";
 const T0 = new Date("2026-11-24T09:00:00Z");
@@ -503,8 +503,8 @@ test("check route: only POST", async () => {
 
 // ---------- the index's signature ----------
 import { generateKeyPairSync } from "node:crypto";
-import { listedPublicKey, signIndex } from "../../lib/catalogue-signature";
-import { CATALOGUE_SIGNING_KEYS } from "../../lib/catalogue-types";
+import { listedPublicKey, signIndex } from "#lib/catalogue-signature";
+import { CATALOGUE_SIGNING_KEYS } from "#lib/catalogue-types";
 
 /** A throwaway key pair, made for this test run only. */
 const signer = generateKeyPairSync("ed25519");

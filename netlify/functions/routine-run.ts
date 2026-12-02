@@ -12,13 +12,13 @@
  */
 import type { Config } from "@netlify/functions";
 import { checkBearer } from "../lib/mcp/bearer";
-import { reminderTimeZone } from "../../lib/db";
-import { getRoutine } from "../../lib/routines";
-import { deliverRoutines, runRoutine } from "../../lib/routine-run";
-import { loadNotificationPrefs, pushConfigured, sendToAll } from "../../lib/push";
+import { reminderTimeZone } from "#lib/db";
+import { getRoutine } from "#lib/routines";
+import { deliverRoutines, runRoutine } from "#lib/routine-run";
+import { loadNotificationPrefs, pushConfigured, sendToAll } from "#lib/push";
 import { routineDeps } from "../lib/routine-deps";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const unscoped = async (req: Request) => {
   // Dates, money, units and words follow where the owner is.

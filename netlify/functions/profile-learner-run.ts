@@ -9,9 +9,9 @@
  */
 import type { Config } from "@netlify/functions";
 import { checkBearer } from "../lib/mcp/bearer";
-import { learnerLogLine, runProfileLearner } from "../../lib/profile-learner";
-import { withSpendScope } from "../../lib/spend";
-import { primeOwnerRegion } from "../../lib/profile";
+import { learnerLogLine, runProfileLearner } from "#lib/profile-learner";
+import { withSpendScope } from "#lib/spend";
+import { primeOwnerRegion } from "#lib/profile";
 
 const unscoped = async (req: Request) => {
   // Dates, money, units and words follow where the owner is.

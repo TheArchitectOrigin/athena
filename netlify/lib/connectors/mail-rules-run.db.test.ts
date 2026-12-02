@@ -97,8 +97,8 @@ test("email digest with the inbox-only rule: no non-inbox email reaches the mode
 
     const { handleConnectorRoutes } = await import("./routes");
     const { executeRun } = await import("./runner");
-    const C = await import("../../../lib/connectors");
-    const { qRaw } = await import("../../../lib/db");
+    const C = await import("#lib/connectors");
+    const { qRaw } = await import("#lib/db");
     for (const t of ["mail_skips", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
     await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const api = async (method: string, path: string, body?: unknown) => {

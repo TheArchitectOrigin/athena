@@ -1,8 +1,8 @@
 // What AI makers' server halves share: the endpoint for the owner's own key, and a key checked before it's kept, by
 // listing the maker's models (free, and it proves the key can reach them). Nothing here logs a key.
-import { AiSourceError } from "../../../lib/capabilities/ai";
-import type { AiImplementation } from "../../../lib/capabilities/ai.server";
-import type { OpenSettings, SettingsServer } from "../../../netlify/lib/source-settings";
+import { AiSourceError } from "#lib/capabilities/ai";
+import type { AiImplementation } from "#lib/capabilities/ai.server";
+import type { OpenSettings, SettingsServer } from "#netlify/lib/source-settings";
 
 /** The owner's key from a maker's settings, or null when none is saved. */
 export const keyOf = (s: OpenSettings): string | null => (typeof s.values.api_key === "string" && s.values.api_key ? s.values.api_key : null);

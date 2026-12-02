@@ -13,7 +13,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { h } from "../lib/dom";
 import { showToast } from "../components/toast";
-import { CHOICE_MODES, holdsPreview, linkChosen, newHeldLinks, type ChoiceMode, type HeldLinks, type LinkChoice, type LinkKind } from "../../../lib/links";
+import { CHOICE_MODES, holdsPreview, linkChosen, newHeldLinks, type ChoiceMode, type HeldLinks, type LinkChoice, type LinkKind } from "#lib/links";
 import { linkData, previewFor, previewKnown, type LinkPreview, type LiveCard } from "./link-data";
 import { isBlockMode, shownMode, type LinkMode, type LinkTarget } from "./link-model";
 import { loadPlayer, renderLink, thingFor, type LinkState, type Thing } from "./link-render";

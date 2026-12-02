@@ -2,19 +2,19 @@
 // Habitify, Monzo, Starling and Octopus over their APIs, with fetch stubbed (fixtures/life-recorded.ts), and lib/money.ts's days and lines.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, directApi, presetFor } from "../../../lib/connector-presets";
-import { dayHome, homeDays, homeLine, homeMonths, isMoneyQuestion, mergeMoney, moneyDays, moneyLine, sameShop, eatingOut } from "../../../lib/money";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, directApi, presetFor } from "#lib/connector-presets";
+import { dayHome, homeDays, homeLine, homeMonths, isMoneyQuestion, mergeMoney, moneyDays, moneyLine, sameShop, eatingOut } from "#lib/money";
 import * as F from "./fixtures/life-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { habitsOn, openHabitify, progressNote } from "../../../sources/habitify/adapter";
-import { categoryFrom } from "../../../lib/capabilities/transactions";
-import { MONZO_CATEGORIES, MONZO_FULL_HISTORY_MS, exchangeMonzoCode, monzoAuthorizationUrl, openMonzo, readableWindow } from "../../../sources/monzo/adapter";
-import { STARLING_CATEGORIES, openStarling } from "../../../sources/starling/adapter";
-import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "../../../sources/octopus/adapter";
-import { openTodoist } from "../../../sources/todoist/adapter";
-import { AthenaInputError } from "../../../lib/db";
+import { habitsOn, openHabitify, progressNote } from "#sources/habitify/adapter";
+import { categoryFrom } from "#lib/capabilities/transactions";
+import { MONZO_CATEGORIES, MONZO_FULL_HISTORY_MS, exchangeMonzoCode, monzoAuthorizationUrl, openMonzo, readableWindow } from "#sources/monzo/adapter";
+import { STARLING_CATEGORIES, openStarling } from "#sources/starling/adapter";
+import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "#sources/octopus/adapter";
+import { openTodoist } from "#sources/todoist/adapter";
+import { AthenaInputError } from "#lib/db";
 
 const conn = (provider: string, auth_type: "token" | "oauth", extra: Partial<Connector> = {}) => ({ id: `${provider}1`, name: provider, provider, auth_type, url: presetFor(provider).url, scope: "", oauth: {}, ...extra }) as Connector;
 const saved: Array<{ id: string; tokens: unknown }> = [];

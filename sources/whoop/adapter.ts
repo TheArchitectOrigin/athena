@@ -21,10 +21,10 @@
  * never into an error or a log line.
  */
 import { WHOOP_API_URL, WHOOP_SCOPE } from "./manifest";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { stagesOf } from "../../lib/sleep-stages";
-import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { stagesOf } from "#lib/sleep-stages";
+import { ToolInputError, arg, clean, type StoredTokens } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -44,11 +44,11 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "../../netlify/lib/connectors/lifelog-b-http";
-import { healthRecent } from "../../netlify/lib/connectors/activity-recent";
-import { daySummary } from "../../lib/capabilities/health";
-import type { HealthImplementation } from "../../lib/capabilities/health.server";
-import { storageKeyOf } from "../../lib/sources/types";
+} from "#netlify/lib/connectors/lifelog-b-http";
+import { healthRecent } from "#netlify/lib/connectors/activity-recent";
+import { daySummary } from "#lib/capabilities/health";
+import type { HealthImplementation } from "#lib/capabilities/health.server";
+import { storageKeyOf } from "#lib/sources/types";
 import manifest from "./manifest";
 
 export const WHOOP_AUTHORIZE_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";

@@ -10,10 +10,10 @@ import { sampleSkillFrom, sampleSkillList, setSampleSkills, type AppSkill } from
 import { sampleLimits, sampleRunPlans } from "./sample-ask-plans";
 import { SAMPLE_ACCOUNTS } from "./item-accounts";
 import type { AskPlan } from "../types";
-import { assistantSkillDescription, assistantSkillName, fitAnswers, hashText, skillBasis, skillEdited, skillGist, skillStale, templateSkill, type TeamAnswer, type TeamQuestion, type TeamSkillDraft } from "../../../lib/team-skill";
-import { serialiseSkillMd } from "../../../lib/skills";
-import { avatarFromSeed, nameFromSeed, newSeed, personalityFromSeed } from "../../../lib/team-seed";
-import { MAX_ASSISTANTS, type TeamQuestionsResponse, type TeamSkillInfo, type TeamSkillPreviewResponse, type TeamSkillView, type AssistantMemory, type TeamAssistant, type TeamAssistantInput, type TeamDraft, type TeamDraftResponse, type TeamActivityResponse, type TeamListResponse, type TeamMemoryResponse, type TeamRun, type TeamRunResponse, type TeamRunsResponse, type TeamTrigger, type TeamTriggerInput, type TeamWeekday } from "../../../lib/team-types";
+import { assistantSkillDescription, assistantSkillName, fitAnswers, hashText, skillBasis, skillEdited, skillGist, skillStale, templateSkill, type TeamAnswer, type TeamQuestion, type TeamSkillDraft } from "#lib/team-skill";
+import { serialiseSkillMd } from "#lib/skills";
+import { avatarFromSeed, nameFromSeed, newSeed, personalityFromSeed } from "#lib/team-seed";
+import { MAX_ASSISTANTS, type TeamQuestionsResponse, type TeamSkillInfo, type TeamSkillPreviewResponse, type TeamSkillView, type AssistantMemory, type TeamAssistant, type TeamAssistantInput, type TeamDraft, type TeamDraftResponse, type TeamActivityResponse, type TeamListResponse, type TeamMemoryResponse, type TeamRun, type TeamRunResponse, type TeamRunsResponse, type TeamTrigger, type TeamTriggerInput, type TeamWeekday } from "#lib/team-types";
 
 export type { AssistantMemory, TeamAnswer, TeamAssistant, TeamAssistantInput, TeamDraft, TeamQuestion, TeamRun, TeamSkillInfo, TeamSkillView, TeamTrigger, TeamTriggerInput };
 

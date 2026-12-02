@@ -16,9 +16,9 @@ import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
 import { deleteReminder, fetchReminders, isSampleMode, saveReminder } from "../db/api";
 import { getMeta, setMeta } from "../db/idb";
-import { addDays, zonedParts } from "../../../lib/dates";
+import { addDays, zonedParts } from "#lib/dates";
 import { deviceZone, localToday } from "../lib/time";
-import { REMINDER_REPEATS, REPEAT_LABELS, describeWhen } from "../../../lib/reminders";
+import { REMINDER_REPEATS, REPEAT_LABELS, describeWhen } from "#lib/reminders";
 import type { EntityKind, Reminder, ReminderRepeat } from "../types";
 
 const CACHE_KEY = "reminders";

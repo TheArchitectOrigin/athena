@@ -3,7 +3,7 @@
  * added theme's origin in Appearance. Pure, so the tests can read them without a DOM.
  */
 import { tierIcon, tierWords } from "../community/words";
-import type { ThemeOrigin } from "../../../lib/theme";
+import type { ThemeOrigin } from "#lib/theme";
 
 /** The reach card on the share sheet: always tier 1. */
 export function themeReachWords(): { title: string; detail: string; icon: "shield" } {

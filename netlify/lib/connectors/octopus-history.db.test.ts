@@ -33,7 +33,7 @@ function octopusRoute(since: string, asked: Array<{ from: string; to: string }>)
 async function setup() {
   const { handleConnectorRoutes } = await import("./routes");
   const B = await import("./backfill");
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   const { lifeRetryWaits } = await import("./feeds-shared");
   lifeRetryWaits.ms = [1, 1];
   for (const t of ["collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
@@ -55,7 +55,7 @@ async function setup() {
     assert.equal(checked.status, 200, JSON.stringify(checked.json));
     return made.json.id as string;
   };
-  const homeDays = async () => (await import("../../../lib/money")).readHomeDays("2000-01-01", "2100-01-01").then((r) => [...r.days.keys()].sort());
+  const homeDays = async () => (await import("#lib/money")).readHomeDays("2000-01-01", "2100-01-01").then((r) => [...r.days.keys()].sort());
   return { api, B, connect, homeDays, triggered, qRaw };
 }
 
@@ -66,7 +66,7 @@ test("Octopus: connecting loads 24 months of meter days, carries on after runnin
     F.stub(octopusRoute("2020-01-01", asked));
     const { api, B, connect, homeDays, triggered } = await setup();
     const { historyFloor } = await import("./octopus-history");
-    const { zonedToday, addDays } = await import("../../../lib/dates");
+    const { zonedToday, addDays } = await import("#lib/dates");
     const today = zonedToday(new Date(), "UTC");
     const id = await connect();
     assert.deepEqual(triggered, [id], "checking the account starts the load in the background");
@@ -116,7 +116,7 @@ test("Octopus: connecting loads 24 months of meter days, carries on after runnin
 test("Octopus: a meter fitted recently stops at the first empty month; a new meter under Edit starts the history again", { skip }, async () => {
   F.installFetch();
   try {
-    const { zonedToday, addDays } = await import("../../../lib/dates");
+    const { zonedToday, addDays } = await import("#lib/dates");
     const today = zonedToday(new Date(), "UTC");
     const since = addDays(today, -75);
     const asked: Array<{ from: string; to: string }> = [];
@@ -147,9 +147,9 @@ test("Octopus: a meter fitted recently stops at the first empty month; a new met
 });
 
 test("House's weather: the Home place's typed address is looked up once through Places' geocoder when it has no visits", { skip }, async () => {
-  const { qRaw, upsertPlace } = await import("../../../lib/db");
-  const { placeDeps } = await import("../../../lib/static-map");
-  const { homeSpot } = await import("../../../lib/house-data");
+  const { qRaw, upsertPlace } = await import("#lib/db");
+  const { placeDeps } = await import("#lib/static-map");
+  const { homeSpot } = await import("#lib/house-data");
   await qRaw(`DELETE FROM place_geo`);
   await qRaw(`DELETE FROM places`);
   assert.equal(await homeSpot(), null, "no Home place: nothing asked");

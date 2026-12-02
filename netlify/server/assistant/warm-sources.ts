@@ -20,10 +20,10 @@
  * answer. Every tool here is a read (listAllowedTools drops writes), so
  * asking twice changes nothing.
  */
-import { AthenaInputError } from "../../../lib/db";
-import type { Connector } from "../../../lib/connectors";
-import type { AnswerSourceDeps } from "../../lib/connectors/answer-sources";
-import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type ListedTool, type OpenConnector } from "../../lib/connectors/mcp-client";
+import { AthenaInputError } from "#lib/db";
+import type { Connector } from "#lib/connectors";
+import type { AnswerSourceDeps } from "#netlify/lib/connectors/answer-sources";
+import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type ListedTool, type OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 export const MAX_AGE_MS = 10 * 60_000;
 

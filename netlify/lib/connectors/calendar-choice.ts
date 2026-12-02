@@ -7,11 +7,11 @@
  * stay off. "chosen-off" (iCloud) keeps the ids switched off in `scope`
  * (sources/_shared/apple/adapter.ts), so its new calendars are on.
  */
-import { AthenaInputError } from "../../../lib/db";
+import { AthenaInputError } from "#lib/db";
 
 /** One calendar on the account, and one a tool reads: the calendar contract (lib/capabilities/calendar.ts). */
-export type { CalendarChoice, ChosenCalendar } from "../../../lib/capabilities/calendar";
-import type { ChosenCalendar } from "../../../lib/capabilities/calendar";
+export type { CalendarChoice, ChosenCalendar } from "#lib/capabilities/calendar";
+import type { ChosenCalendar } from "#lib/capabilities/calendar";
 
 /** The main calendar alone: what Google and Outlook read until the owner chooses. */
 export const MAIN_ONLY: ChosenCalendar[] = [{ id: "primary", name: "", primary: true }];

@@ -14,12 +14,12 @@
  * the owner asks for a fresh list, or the copy kept was made by an Athena that knew fewer kinds
  * (netlify/lib/community-catalogue.ts); the daily check (netlify/functions/community-check.ts) uses the same code.
  */
-import { AthenaInputError, q } from "../../lib/db";
-import { COMMUNITY_KEY, readCommunityCheck, saveCommunityCheck, submitPageUrl } from "../../lib/community-config";
-import { CatalogueError } from "../../lib/catalogue-types";
-import type { CatalogueView, CommunitySettings, UpdateCheck } from "../../lib/community-api";
-import type { Reach } from "../../lib/reach";
-import type { CatalogueItem } from "../../lib/catalogue-types";
+import { AthenaInputError, q } from "#lib/db";
+import { COMMUNITY_KEY, readCommunityCheck, saveCommunityCheck, submitPageUrl } from "#lib/community-config";
+import { CatalogueError } from "#lib/catalogue-types";
+import type { CatalogueView, CommunitySettings, UpdateCheck } from "#lib/community-api";
+import type { Reach } from "#lib/reach";
+import type { CatalogueItem } from "#lib/catalogue-types";
 import { catalogueDeps, checkIndex, compareInstalled, flowTier, getIndex, pauseKey, readableItems, themeSwatchesFor, toPause, type InstalledItem } from "./community-catalogue";
 
 type Json = (data: unknown, status?: number) => Response;
@@ -50,7 +50,7 @@ export const dbCommunityStore: CommunityStore = {
   saveSwitch: (on) => saveCommunityCheck({ on }),
   async installed() {
     // Themes ride in the `theme` settings row with the owner's own (lib/theme-prefs.ts), not in a table of their own.
-    const themes = await (await import("../../lib/theme-prefs")).themesFromCommunity();
+    const themes = await (await import("#lib/theme-prefs")).themesFromCommunity();
     const rows = await q<InstalledItem>(
       `SELECT 'assistant' AS kind, id::text AS id, catalogue_id, catalogue_hash, catalogue_version, NOT paused AS "on" FROM team_assistants WHERE catalogue_id IS NOT NULL AND catalogue_hash IS NOT NULL
        UNION ALL
@@ -88,14 +88,14 @@ export const dbCommunityStore: CommunityStore = {
   swatches: (items) => themeSwatchesFor(items),
   async tierHere(row) {
     if (row.kind === "skill") return 2;
-    if (row.kind === "checkin") return (await import("../../lib/checkin-sets")).checkinSetTier(row.id);
-    if (row.kind === "template") return (await import("../../lib/templates-db")).templateTier(row.id);
-    if (row.kind === "theme") return (await import("../../lib/theme-prefs")).themeTier(row.id);
+    if (row.kind === "checkin") return (await import("#lib/checkin-sets")).checkinSetTier(row.id);
+    if (row.kind === "template") return (await import("#lib/templates-db")).templateTier(row.id);
+    if (row.kind === "theme") return (await import("#lib/theme-prefs")).themeTier(row.id);
     if (row.kind === "assistant") {
       const [a] = await q<{ web: boolean }>(`SELECT web FROM team_assistants WHERE id = $1::uuid`, [row.id]);
       return a ? (a.web ? 3 : 2) : null;
     }
-    const { getFlow } = await import("../../lib/flows");
+    const { getFlow } = await import("#lib/flows");
     const f = await getFlow(row.id);
     return f ? flowTier(f.steps) : null;
   },

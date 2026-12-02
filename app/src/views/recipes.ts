@@ -65,14 +65,14 @@ import {
   type TimeFilter,
   type WeekPlan,
 } from "../db/recipes";
-import { formatAmount, formatIngredient, itemFor, scaleIngredient, type Ingredient, type UnitSystem } from "../../../lib/recipe-units";
-import { clock, ingredientsForStep, stepTimers, type StepTimer } from "../../../lib/recipe-steps";
-import { groupByAisle, type Aisle } from "../../../lib/grocery";
+import { formatAmount, formatIngredient, itemFor, scaleIngredient, type Ingredient, type UnitSystem } from "#lib/recipe-units";
+import { clock, ingredientsForStep, stepTimers, type StepTimer } from "#lib/recipe-steps";
+import { groupByAisle, type Aisle } from "#lib/grocery";
 import { collapse, expand } from "../lib/finish-motion";
 import { isSampleMode } from "../db/api";
-import { minutesLabel, minutesOf } from "../../../lib/recipe-rules";
+import { minutesLabel, minutesOf } from "#lib/recipe-rules";
 import "../styles/recipes.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 type Go = (view: ViewId, opts?: { noteId?: string | null }) => void;
 interface Ctx {

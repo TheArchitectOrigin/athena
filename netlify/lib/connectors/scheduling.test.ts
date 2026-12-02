@@ -4,17 +4,17 @@
 // fetch is stubbed; every request is recorded.
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor } from "../../../lib/connector-presets";
-import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
-import { directTools, openGoogle } from "../../../sources/_shared/google/adapter";
-import { FREEBUSY_URL, GoogleSession, isFreeBusyPost, isMovePatch, isRsvpPatch, retryWaits } from "../../../sources/_shared/google/rest";
-import { parseFreeBusy } from "../../../sources/_shared/google/calendar";
-import { microsoftTools, openMicrosoft } from "../../../sources/_shared/microsoft/adapter";
-import { allowedWrite, GraphSession, graphRetryWaits, isMovePatch as isGraphMove, isRsvpPost, isSchedulePost, SCHEDULE_URL } from "../../../sources/_shared/microsoft/graph";
-import { parseSchedule } from "../../../sources/_shared/microsoft/calendar";
-import { onlyTimesChanged, rewriteTimes } from "../../../sources/_shared/apple/move";
-import { icloudTools } from "../../../sources/_shared/apple/adapter";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor } from "#lib/connector-presets";
+import { rsvpScopeOf } from "#lib/capabilities/calendar";
+import { directTools, openGoogle } from "#sources/_shared/google/adapter";
+import { FREEBUSY_URL, GoogleSession, isFreeBusyPost, isMovePatch, isRsvpPatch, retryWaits } from "#sources/_shared/google/rest";
+import { parseFreeBusy } from "#sources/_shared/google/calendar";
+import { microsoftTools, openMicrosoft } from "#sources/_shared/microsoft/adapter";
+import { allowedWrite, GraphSession, graphRetryWaits, isMovePatch as isGraphMove, isRsvpPost, isSchedulePost, SCHEDULE_URL } from "#sources/_shared/microsoft/graph";
+import { parseSchedule } from "#sources/_shared/microsoft/calendar";
+import { onlyTimesChanged, rewriteTimes } from "#sources/_shared/apple/move";
+import { icloudTools } from "#sources/_shared/apple/adapter";
 import { callTool, type OpenConnector } from "./mcp-client";
 
 type Call = { method: string; url: URL; body: unknown };

@@ -19,7 +19,7 @@
  */
 
 import WebSocket from "ws";
-import { VoiceError } from "../../lib/capabilities/voice";
+import { VoiceError } from "#lib/capabilities/voice";
 
 export const ELEVEN_API = "https://api.elevenlabs.io";
 export const ELEVEN_WSS = "wss://api.elevenlabs.io";

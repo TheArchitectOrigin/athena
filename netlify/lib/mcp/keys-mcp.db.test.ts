@@ -22,7 +22,7 @@ const skip = !url && "set ATHENA_TEST_DB_URL";
 type Reply = { status: number; body: any };
 
 async function rest(method: string, path: string, token: string | null, body?: unknown, headers: Record<string, string> = {}): Promise<Reply> {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const res = await api(
     new Request(`https://athena.test/api${path}`, {
       method,
@@ -35,7 +35,7 @@ async function rest(method: string, path: string, token: string | null, body?: u
 }
 
 async function rpc(token: string, method: string, params: unknown): Promise<Reply> {
-  const mcp = (await import("../../functions/mcp")).default;
+  const mcp = (await import("#netlify/functions/mcp")).default;
   const res = await mcp(
     new Request("https://athena.test/mcp", {
       method: "POST",
@@ -57,7 +57,7 @@ async function tool(token: string, name: string, args: unknown): Promise<{ error
 
 before(async () => {
   if (!url) return;
-  const { qRaw } = await import("../../../lib/db");
+  const { qRaw } = await import("#lib/db");
   await qRaw(`DELETE FROM settings WHERE key IN ('api_keys', 'capture_keys')`);
   await qRaw(`DELETE FROM notes`);
 });
@@ -139,7 +139,7 @@ test("a key can remove itself, whatever its scope; the master token can't", { sk
 });
 
 test("MCP reads are labelled as content, and an overwrite keeps the earlier version", { skip }, async () => {
-  const { qRaw, createNote } = await import("../../../lib/db");
+  const { qRaw, createNote } = await import("#lib/db");
   const { CONTENT_NOTICE } = await import("./results");
   const mcpKey: string = (await rest("POST", "/api-keys", MASTER, { label: "Claude", scope: "mcp" })).body.token;
 
@@ -206,7 +206,7 @@ test("MCP reads are labelled as content, and an overwrite keeps the earlier vers
   // Sealed at rest, like the note's own text.
   const [raw] = await qRaw<{ title: string; body: string }>(`SELECT title, body FROM note_versions WHERE note_id = $1`, [note.id]);
   assert.ok(!raw.body.includes("My own edit") && !raw.title.includes("Supplier"), "version text is not stored readable");
-  const { ENCRYPTED } = await import("../../../lib/encryption");
+  const { ENCRYPTED } = await import("#lib/encryption");
   assert.deepEqual(ENCRYPTED.find((t) => t.table === "note_versions")?.text, ["title", "body"]);
 
   // Writing the same text again, or only tags, keeps nothing new.
@@ -228,7 +228,7 @@ test("MCP reads are labelled as content, and an overwrite keeps the earlier vers
   assert.equal((await rest("GET", `/notes/${note.id}/versions`, mcpKey)).status, 401);
 
   // Changes that don't say who made them keep the newest 30 of their own; the owner's words stay (0095).
-  const { updateNote } = await import("../../../lib/db");
+  const { updateNote } = await import("#lib/db");
   for (let i = 1; i <= 35; i++) await updateNote(note.id, { body: `Draft ${i}` });
   kept = await versions();
   const drafts = kept.filter((v) => v.body.startsWith("Draft "));

@@ -4,8 +4,8 @@
  * Moss watches gift prices, Dot turns Linear issues into to-dos, and Wren
  * sums up the week on Fridays.
  */
-import type { TeamAssistant, TeamRun, TeamTrigger } from "../../../lib/team-types";
-import { hashText, skillBasis, type TeamQuestion, type TeamSkillMeta } from "../../../lib/team-skill";
+import type { TeamAssistant, TeamRun, TeamTrigger } from "#lib/team-types";
+import { hashText, skillBasis, type TeamQuestion, type TeamSkillMeta } from "#lib/team-skill";
 
 export const SAMPLE_TEAM_IDS = {
   moss: "5a3e0000-0000-4000-8000-0000000e0001",

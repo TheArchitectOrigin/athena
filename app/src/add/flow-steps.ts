@@ -9,12 +9,12 @@ import "../styles/flows.css";
 import { h } from "../lib/dom";
 import { badge, chip, flowIcon, givesRow, stepTile, triggerTile } from "../flows/parts";
 import { BRANCH_WORDS, conditionWords, stepTitle, triggerTitle } from "../flows/words";
-import { triggerGives } from "../../../lib/flow-trigger-gives";
-import type { FlowStep, FlowValue, ValueRef } from "../../../lib/flow-types";
-import type { SharedFlow, SharedFlowStep, SharedText } from "../../../lib/flow-share";
+import { triggerGives } from "#lib/flow-trigger-gives";
+import type { FlowStep, FlowValue, ValueRef } from "#lib/flow-types";
+import type { SharedFlow, SharedFlowStep, SharedText } from "#lib/flow-share";
 import { changesSomething, goWords, toolStepFields } from "./words";
 import { clockWords } from "../team/trigger-editor-words";
-import type { CatalogEntry } from "../../../lib/flow-types";
+import type { CatalogEntry } from "#lib/flow-types";
 
 /** Words, value chips and blanks, in order. */
 function sharedText(t: SharedText, label: (r: ValueRef) => FlowValue, askOf: (key: string) => string): HTMLElement {

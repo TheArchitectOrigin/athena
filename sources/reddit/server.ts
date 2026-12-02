@@ -1,6 +1,6 @@
 // Reddit's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { redditAdapter } from "./adapter";
 import { redditRecent } from "./recent";
 import manifest from "./manifest";

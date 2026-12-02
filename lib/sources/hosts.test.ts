@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { CORE_CONNECT } from "../../scripts/sources-index";
-import { LATEST_RELEASE_API } from "../../app/src/lib/version";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { CORE_CONNECT } from "#scripts/sources-index";
+import { LATEST_RELEASE_API } from "#app/lib/version";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 

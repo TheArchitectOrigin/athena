@@ -14,14 +14,14 @@
  */
 import "../styles/mail-rules.css";
 import { h } from "../lib/dom";
-import { mailVocabulary } from "../../../lib/capabilities/mail";
+import { mailVocabulary } from "#lib/capabilities/mail";
 import { icons } from "./icons";
 import { showToast } from "./toast";
 import { errorText } from "../lib/connectors-ui";
 import { getMailLabels, getMailRules, previewMailRules, updateConnector } from "../db/api";
-import { NO_RULES, RULE_LIMITS, hasRules, readSender, readSubject, type MailLabel, type MailPreview, type MailRules } from "../../../lib/mail-rules";
+import { NO_RULES, RULE_LIMITS, hasRules, readSender, readSubject, type MailLabel, type MailPreview, type MailRules } from "#lib/mail-rules";
 import type { Connector } from "../types";
-import { numberFormat } from "../../../lib/region";
+import { numberFormat } from "#lib/region";
 
 export interface MailRulesPort {
   load(): Promise<{ rules: MailRules; skipped_week: number; unreadable?: boolean }>;

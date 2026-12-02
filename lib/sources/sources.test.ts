@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { liveSockets, renderCsp, sourceFolders, renderArt, renderIndex, renderMarks, renderPanels, renderServer, renderSheets } from "../../scripts/sources-index";
-import { SOURCE_MANIFESTS } from "../../sources/index";
+import { liveSockets, renderCsp, sourceFolders, renderArt, renderIndex, renderMarks, renderPanels, renderServer, renderSheets } from "#scripts/sources-index";
+import { SOURCE_MANIFESTS } from "#sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
 const ROOT = join(import.meta.dirname, "..", "..");

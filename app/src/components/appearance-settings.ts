@@ -29,7 +29,7 @@ import athenaChart from "../themes/athena-chart.json";
 import { catalogueStatus, updateDot } from "../community/status";
 import { communityHash } from "../community/words";
 import { themeChangeWords, themeFromShort, themeFromWords } from "./theme-share-words";
-import { CHART_SERIES, COLOUR_KEYS, LIMITS, NAME_MAX, SCHEMES, closePairs, parseColour, readTheme, toHex, type ColourKey, type Scheme, type Theme, type ThemeChoice } from "../../../lib/theme";
+import { CHART_SERIES, COLOUR_KEYS, LIMITS, NAME_MAX, SCHEMES, closePairs, parseColour, readTheme, toHex, type ColourKey, type Scheme, type Theme, type ThemeChoice } from "#lib/theme";
 
 export const APPEARANCE_COPY = {
   heading: "Appearance",

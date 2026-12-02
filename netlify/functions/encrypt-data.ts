@@ -21,8 +21,8 @@
  *   Athena credentials: sealed 3 v1 credentials again; v1 is now retired
  */
 import type { Config } from "@netlify/functions";
-import { encryptionStatus, sealExisting } from "../../lib/encryption";
-import { retireV1Secrets } from "../../lib/secret-format";
+import { encryptionStatus, sealExisting } from "#lib/encryption";
+import { retireV1Secrets } from "#lib/secret-format";
 
 export default async () => {
   try {

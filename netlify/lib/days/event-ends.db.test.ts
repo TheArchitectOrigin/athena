@@ -20,8 +20,8 @@ const RUN = "00000000-0000-4000-8000-0000000000e1";
 
 test("events keep their end from a calendar sync, older ones gain it on the next, and the Day lists every calendar label", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const { AthenaWriter } = await import("../connectors/runner");
-  const { qRaw } = await import("../../../lib/db");
-  const D = await import("../../../lib/days");
+  const { qRaw } = await import("#lib/db");
+  const D = await import("#lib/days");
 
   for (const t of ["collected_items", "events", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"UTC"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);

@@ -21,7 +21,7 @@ import { plural } from "../lib/format";
 import { getCalendars, updateConnector, type CalendarChoice } from "../db/api";
 import { errorText } from "../lib/connectors-ui";
 import type { Connector } from "../types";
-import { choiceStorage } from "../../../lib/capabilities/calendar";
+import { choiceStorage } from "#lib/capabilities/calendar";
 
 type Account = Pick<Connector, "id" | "provider" | "scope" | "calendars">;
 

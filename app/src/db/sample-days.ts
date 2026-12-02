@@ -13,8 +13,8 @@ import type { Day, DayArt, DayCounts, DayEntry, DayEvent, DayHealth, DayPatch, D
 import { withSampleLife } from "./sample-life";
 import { withManualVisits } from "./sample-place-visits";
 import { coverTitleSvg } from "../lib/cover-ink";
-import type { DayFirst, MemoryContext, MemoryDay } from "../../../lib/memory-types";
-import { locale as ownerLocale } from "../../../lib/region";
+import type { DayFirst, MemoryContext, MemoryDay } from "#lib/memory-types";
+import { locale as ownerLocale } from "#lib/region";
 
 type Art = DayArt;
 /** A stop as the generator thinks of it; the API sends name and minutes only. */

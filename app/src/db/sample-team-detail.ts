@@ -8,7 +8,7 @@
  * The runs themselves are db/sample-team.ts `sampleRuns`: one list for
  * every screen. This file adds what a Run now says while it works.
  */
-import type { TeamRun } from "../../../lib/team-types";
+import type { TeamRun } from "#lib/team-types";
 import type { AskThread, AssistantChange } from "../types";
 import { SAMPLE_TEAM_IDS, sampleRuns, sampleRunThreadId } from "./sample-team";
 import { sampleRunPlans } from "./sample-ask-plans";

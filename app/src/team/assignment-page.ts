@@ -25,7 +25,7 @@ import { paintWho } from "./dot-colour";
 import { clock, whenShort } from "./page-words";
 import { assignmentLine, CHECKPOINT_WORD, guestLine, LAST_STAGE_NOTE, stageBadge, stageOf, stageStep } from "./assign-words";
 import { answersEl, approvalCard, documentCard, handoffEl, planCard, planElsewhere, questionCard } from "./chat-posts";
-import type { AssignmentStage } from "../../../lib/assignment-types";
+import type { AssignmentStage } from "#lib/assignment-types";
 
 const say = (e: unknown, fallback: string) => showToast(e instanceof Error && e.message && !/^\d{3} /.test(e.message) ? e.message : fallback, { icon: "refresh" });
 

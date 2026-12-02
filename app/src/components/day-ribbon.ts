@@ -9,7 +9,7 @@
 
 import { h } from "../lib/dom";
 import type { Day } from "../db/days-app";
-import { calendarLabelOrder } from "../../../lib/day-types";
+import { calendarLabelOrder } from "#lib/day-types";
 import { clockOfDay, uses12Hour } from "../lib/clock";
 
 type Lane = "move" | "cal" | "media";

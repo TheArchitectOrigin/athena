@@ -65,7 +65,7 @@ import { acceptNotes, folderMenu, newFolder, NOTE_DRAG_TYPE } from "../component
 import { notesNavigator, type NotesNav, type NotesScope } from "../components/notes-nav";
 import { hasTag, tagParts } from "../lib/note-tree";
 import { folderById, foldersSnapshot, notesIn, onFoldersChange, pathOf } from "../db/folders";
-import { childFolders, folderTrail } from "../../../lib/note-folder-rules";
+import { childFolders, folderTrail } from "#lib/note-folder-rules";
 
 export interface NotesContext {
   source: string | null;

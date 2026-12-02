@@ -6,7 +6,7 @@
  * request, which is checked again by shape (isCreateInsert, isCreatePost,
  * isNewEventIcs) before it's sent.
  */
-import { isValidTimeZone, zonedToInstant } from "../../../lib/dates";
+import { isValidTimeZone, zonedToInstant } from "#lib/dates";
 import { ToolInputError, arg } from "./tool-kit";
 
 /** sources/_shared/google/calendar.ts's toInstant, kept here so the adapters can import this file without a cycle. */

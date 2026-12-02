@@ -1,5 +1,5 @@
 // Steam's public art for its store links (lib/art.ts ArtLookup): a game's header image, by app id.
-import type { ArtLookup } from "../../lib/art";
+import type { ArtLookup } from "#lib/art";
 
 /** Steam's header image for an app. */
 export const steamHeader = (appId: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;

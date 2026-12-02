@@ -3,7 +3,7 @@
  * assistant clears it. Anything unreadable or older than two weeks is
  * dropped. Storage can be missing (private windows), so every call is safe.
  */
-import type { AvatarSpec, Personality, TeamQuestion, TeamTriggerInput } from "../../../lib/team-types";
+import type { AvatarSpec, Personality, TeamQuestion, TeamTriggerInput } from "#lib/team-types";
 
 /** 0 the job, in your words · 1 the conversation: it introduces itself, asks its questions and sets out how it'll work. */
 export type SetupStep = 0 | 1;

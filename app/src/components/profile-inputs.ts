@@ -13,7 +13,7 @@ import { personPicker } from "./person-picker";
 import { loadGoals } from "../db/memory";
 import { formatPeople, joinList, parsePeople, splitLines, splitList, type ProfileInput } from "../lib/profile-catalogue";
 import { hueFor, initials } from "../lib/format";
-import { composeRegion, readRegion, regionChoices, regionDefaults, regionLine, regionParts, regionUnitsLine, REGION_KEY, type RegionOption } from "../../../lib/region";
+import { composeRegion, readRegion, regionChoices, regionDefaults, regionLine, regionParts, regionUnitsLine, REGION_KEY, type RegionOption } from "#lib/region";
 import type { PersonRef } from "../types";
 
 export interface ProfileControl {

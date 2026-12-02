@@ -5,7 +5,7 @@
  */
 import type { FlightsImplementation } from "./flights";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     flights: FlightsImplementation;
   }

@@ -20,7 +20,7 @@
  * (glow() below).
  */
 
-import { COLOUR_KEYS, COLOUR_TOKEN, SCHEMES, canonicalColour, parseColour, toHex, toOklch, readTheme, type Scheme, type Theme } from "../../../lib/theme";
+import { COLOUR_KEYS, COLOUR_TOKEN, SCHEMES, canonicalColour, parseColour, toHex, toOklch, readTheme, type Scheme, type Theme } from "#lib/theme";
 import athena from "../themes/athena.json";
 
 /** Athena's own theme: the defaults in tokens.css, as theme data (theme-paint.test.ts checks the two agree). */

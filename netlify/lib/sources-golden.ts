@@ -4,7 +4,7 @@
  * sources-golden.json by `npm run sources:golden`; sources-golden.test.ts compares. Recorded on main before the
  * first move; regenerate only for a change that's meant to show here.
  */
-import { CONNECTOR_PRESETS, HISTORY_LOADS, directApi } from "../../lib/connector-presets";
+import { CONNECTOR_PRESETS, HISTORY_LOADS, directApi } from "#lib/connector-presets";
 import { directFor } from "./connectors/direct";
 import { backfillFor } from "./connectors/backfill";
 import { recentFor } from "./connectors/media-sync";

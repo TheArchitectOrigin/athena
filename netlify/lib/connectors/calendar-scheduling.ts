@@ -5,13 +5,13 @@
  * move_event, which callTool allows only with "Let Athena move events you
  * organise" on for that account (canMove). Like calendar-rsvp.ts.
  */
-import type { SchedulingPort, PersonBusy, Moved, Created } from "../../../lib/scheduling";
-import type { CalendarEventLite } from "../../../lib/availability";
-import { calendarName } from "../../../lib/rsvp";
-import { AthenaInputError } from "../../../lib/db";
-import { CREATE_TOOL, FREE_BUSY_TOOL, MOVE_TOOL, UNDO_CREATE_TOOL } from "../../../lib/connector-presets";
+import type { SchedulingPort, PersonBusy, Moved, Created } from "#lib/scheduling";
+import type { CalendarEventLite } from "#lib/availability";
+import { calendarName } from "#lib/rsvp";
+import { AthenaInputError } from "#lib/db";
+import { CREATE_TOOL, FREE_BUSY_TOOL, MOVE_TOOL, UNDO_CREATE_TOOL } from "#lib/connector-presets";
 import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
-import { choiceStorage } from "../../../lib/capabilities/calendar";
+import { choiceStorage } from "#lib/capabilities/calendar";
 
 /** At most this many pages of events per account and search. */
 const MAX_PAGES = 6;

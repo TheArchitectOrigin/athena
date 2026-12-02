@@ -18,7 +18,7 @@
  * refuses any other write (isDraftCreate), so nothing here can send.
  */
 import { createHash } from "node:crypto";
-import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "../../../netlify/lib/connectors/tool-kit";
+import { ToolInputError, arg, clean, clip, mapLimit, tidyText } from "#netlify/lib/connectors/tool-kit";
 import { stripQuoted } from "../google/gmail";
 import { GRAPH, GraphApiError, graphUrl, person, utcIso, type DraftCreateBody, type GraphContext, type GraphTool } from "./graph";
 import {
@@ -34,9 +34,9 @@ import {
   type MailPreview,
   type MailRules,
   type RuleMessage,
-} from "../../../lib/mail-rules";
-import { activeRules } from "../../../netlify/lib/connectors/mail-guard";
-import { MailQueryError, parseMailQuery, type MailQuery } from "../../../lib/capabilities/mail";
+} from "#lib/mail-rules";
+import { activeRules } from "#netlify/lib/connectors/mail-guard";
+import { MailQueryError, parseMailQuery, type MailQuery } from "#lib/capabilities/mail";
 
 const MESSAGE_BODY_MAX = 8_000;
 const THREAD_BODY_BUDGET = 16_000;

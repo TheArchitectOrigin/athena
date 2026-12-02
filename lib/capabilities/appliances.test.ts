@@ -2,9 +2,9 @@
 // The appliances contract: snapshots in neutral words only, and the registry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOURCE_MANIFESTS } from "../../sources/index";
-import { SOURCE_SERVERS } from "../../sources/server";
-import { capabilityOf } from "../../netlify/lib/sources";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
+import { capabilityOf } from "#netlify/lib/sources";
 import { applianceSnapshotProblem, appliancesCapabilityProblems, isRunning } from "./appliances";
 import { isHomeProvider, isSealedSync } from "./home";
 import "./appliances.server";

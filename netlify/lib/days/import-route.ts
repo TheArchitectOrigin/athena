@@ -16,14 +16,14 @@
  * that source's. `file` ({ items, days }) is the file's size as the device counted it, kept as the last import.
  * Every request is safe to repeat. Nothing here logs a value.
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { DataBoxError } from "../../../lib/data-box";
-import { zonedToday } from "../../../lib/dates";
-import { getConnector, type Connector } from "../../../lib/connectors";
-import { ImportInputError } from "../../../lib/capabilities/importer";
-import type { SourceManifest } from "../../../lib/sources/types";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { DataBoxError } from "#lib/data-box";
+import { zonedToday } from "#lib/dates";
+import { getConnector, type Connector } from "#lib/connectors";
+import { ImportInputError } from "#lib/capabilities/importer";
+import type { SourceManifest } from "#lib/sources/types";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { lastImport, rememberImport } from "../connectors/day-import";
 import { importTarget, undoImport, writeImport, type ImportCtx, type ImportServer } from "./importer";
 

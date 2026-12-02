@@ -12,8 +12,8 @@
  *
  * Nothing here logs a token, a URL with an account name in it, or a reply.
  */
-import type { SourceId } from "../../../sources/index";
-import { zonedParts, zonedToInstant, DEFAULT_TZ, isValidTimeZone } from "../../../lib/dates";
+import type { SourceId } from "#sources/index";
+import { zonedParts, zonedToInstant, DEFAULT_TZ, isValidTimeZone } from "#lib/dates";
 import { ToolInputError, arg } from "./tool-kit";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 

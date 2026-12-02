@@ -1,5 +1,5 @@
 // The steps for registering Athena with Microsoft, for Outlook mail and calendar (app/src/components/setup-steps.ts).
-import type { SetupGuideMeta } from "../../../lib/sources/types";
+import type { SetupGuideMeta } from "#lib/sources/types";
 
 export const MICROSOFT_CLIENT_GUIDE: SetupGuideMeta = {
   minutes: 5,

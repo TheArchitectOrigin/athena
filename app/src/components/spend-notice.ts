@@ -13,7 +13,7 @@ import { icons } from "./icons";
 import { showToast } from "./toast";
 import { allowMore } from "../db/spend";
 import { armRunAnyway, runAnywayUntil } from "../db/run-anyway";
-import { money, type BudgetNotice, type UncheckedNotice } from "../../../lib/spend-types";
+import { money, type BudgetNotice, type UncheckedNotice } from "#lib/spend-types";
 
 const isNotice = (n: unknown): n is BudgetNotice => !!n && typeof n === "object" && ((n as BudgetNotice).scope === "all" || (n as BudgetNotice).scope === "assistant") && typeof (n as BudgetNotice).limit === "number";
 

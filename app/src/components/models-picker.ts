@@ -20,8 +20,8 @@ import { agreementBody } from "./models-agreement";
 import { listKey, type ListKeyState } from "./models-keys";
 import { agreeTo, ConsentNeeded, modelsNow, tryModel, type ModelsResponse } from "../db/models";
 import { aOrAn, byCompany, changersWords, changesPictures, factsPhrase, companyOf, resells, defaultFor, facts, followWords, modelName, offeredFor, pickRole, savedWords, searchModels, seconds, targetLabel, testRole, untested, withdrawnWords, type Resolved, type Target } from "./models-words";
-import { needsConsent, providerIds, refKey, sameRef, type CatalogueModel, type ModelRef, type ProviderId } from "../../../lib/model-types";
-import { makerOf } from "../../../lib/capabilities/ai-registry";
+import { needsConsent, providerIds, refKey, sameRef, type CatalogueModel, type ModelRef, type ProviderId } from "#lib/model-types";
+import { makerOf } from "#lib/capabilities/ai-registry";
 
 export interface PickerOptions {
   target: Target;

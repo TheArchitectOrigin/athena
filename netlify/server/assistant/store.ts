@@ -7,7 +7,7 @@
  * live in memory only. Records are deleted after their second day.
  */
 import { getStore } from "@netlify/blobs";
-import { dataKeyConfigured, openBytes, sealBytes } from "../../../lib/data-box";
+import { dataKeyConfigured, openBytes, sealBytes } from "#lib/data-box";
 import type { RunRecord, RunStore } from "./runs";
 
 const STORE = "athena-ask-runs";

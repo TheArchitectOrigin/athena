@@ -1,6 +1,6 @@
 // Meta: its Muse and Llama models through the Llama API. Reached through Netlify AI Gateway with no setup; with the
 // owner's own key on its page, they run on their Llama API account instead (./server.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { models } from "./models";
 
 export default defineSource({

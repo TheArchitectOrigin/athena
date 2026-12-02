@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defineSource } from "../sources/types";
-import slack from "../../sources/slack/manifest";
+import slack from "#sources/slack/manifest";
 import {
   channelLabel,
   channelNoun,

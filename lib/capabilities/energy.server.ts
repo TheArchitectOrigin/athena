@@ -5,7 +5,7 @@
  */
 import type { EnergyImplementation } from "./energy";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     energy: EnergyImplementation;
   }

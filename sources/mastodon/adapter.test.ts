@@ -2,14 +2,14 @@
 // Mastodon over its REST API, with fetch and DNS stubbed and recorded replies (fixtures/reading-social-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool, directApi } from "../../lib/connector-presets";
-import * as F from "../../netlify/lib/connectors/fixtures/reading-social-recorded";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool, directApi } from "#lib/connector-presets";
+import * as F from "#netlify/lib/connectors/fixtures/reading-social-recorded";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "#netlify/lib/connectors/lifelog-b-http";
 import { mastodonAdapter, mastodonNet, mastodonProfileUrl, openMastodon, plainText } from "./adapter";
-import { itemKinds } from "../../netlify/lib/connectors/answer-sources";
-import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { itemKinds } from "#netlify/lib/connectors/answer-sources";
+import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
 
 const HOST = "mastodon.social";
 const connector = (url = "https://mastodon.social/@jordan") => ({ id: "md1", name: "Mastodon", provider: "mastodon", auth_type: "token", url, scope: "read" }) as Connector;
@@ -175,8 +175,8 @@ test("Ask names each link: posts as posts, replies as comments", async () => {
 });
 
 test("a Life log run reads it, and precheck sees whether anything's new", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
-  const { glance } = await import("../../netlify/lib/connectors/precheck");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
+  const { glance } = await import("#netlify/lib/connectors/precheck");
   F.stub(me, statuses);
   const c = { ...connector(), allowed_tools: ["my_posts"] } as Connector;
   const open = { connector: c, direct: await openMastodon(c, secrets, "UTC"), close: async () => undefined } as OpenConnector;

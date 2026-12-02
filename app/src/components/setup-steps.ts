@@ -13,8 +13,8 @@
 
 import { h } from "../lib/dom";
 import { icons } from "./icons";
-import { ownClientName, type ConnectorPreset } from "../../../lib/connector-presets";
-import type { SetupGuideMeta } from "../../../lib/sources/types";
+import { ownClientName, type ConnectorPreset } from "#lib/connector-presets";
+import type { SetupGuideMeta } from "#lib/sources/types";
 import { sourceOf } from "./account-panels";
 
 export interface SetupStep {

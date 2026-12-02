@@ -3,7 +3,7 @@
  * the installed app (sw.js keeps that one in Cache Storage until the Add screen takes it). An address can't carry
  * files, so whoever has them holds them here and opens `#/add`.
  */
-import type { IntakeEntry } from "../../../lib/skills";
+import type { IntakeEntry } from "#lib/skills";
 
 let held: File[] | null = null;
 

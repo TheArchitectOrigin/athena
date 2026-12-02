@@ -1,10 +1,10 @@
 // Netflix's viewing activity CSV (Account → Profile → Viewing activity → Download all), read on the device
 // (./csv.ts), for one of the owner's Netflix accounts. Episodes and films as watched entries; each show (as
 // watching) and film (as watched) into Watch & read under `show:<title key>` and `film:<title key>`.
-import { ImportInputError, readDays, text, type Importer } from "../../lib/capabilities/importer";
-import type { WatchReadInput } from "../../lib/capabilities/library";
+import { ImportInputError, readDays, text, type Importer } from "#lib/capabilities/importer";
+import type { WatchReadInput } from "#lib/capabilities/library";
 import { netflixEntries } from "./entries";
-import { titleKey } from "../../lib/title-key";
+import { titleKey } from "#lib/title-key";
 import { groupViewsByDay, parseViewingActivity, type DayWatch, type NetflixDay } from "./csv";
 
 const fail = (m: string) => new ImportInputError(m);

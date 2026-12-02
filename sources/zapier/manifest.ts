@@ -1,5 +1,5 @@
 // Zapier: its MCP server, read through the tools the owner switches on.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 // Zapier labels execute_zapier_read_action a read. Every
 // other Zapier tool stays unknown or write.

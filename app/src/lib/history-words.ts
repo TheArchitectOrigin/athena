@@ -1,6 +1,6 @@
 /** What the history row says (components/history-load.ts). Pure, so the tests can read it. */
 
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export interface HistoryProgress {
   state: "running" | "waiting" | "done" | "failed" | "blocked";

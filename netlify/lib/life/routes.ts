@@ -35,16 +35,16 @@
  *
  * Nothing here logs an amount, a merchant or a reading.
  */
-import { addDays, zonedParts, zonedToday } from "../../../lib/dates";
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { houseData } from "../../../lib/house-data";
-import { musicArtist, musicData } from "../../../lib/music-data";
-import type { ArtHint } from "../../../lib/art";
+import { addDays, zonedParts, zonedToday } from "#lib/dates";
+import { AthenaInputError, getOwnerTimeZone } from "#lib/db";
+import { houseData } from "#lib/house-data";
+import { musicArtist, musicData } from "#lib/music-data";
+import type { ArtHint } from "#lib/art";
 
 /** Album covers for Music, found and kept like any art (lib/art.ts): Music reads them on its next load. Never throws. */
 async function learnCovers(hints: ArtHint[]): Promise<void> {
   try {
-    const { attachArt } = await import("../../../lib/art");
+    const { attachArt } = await import("#lib/art");
     await attachArt(
       hints.map((h, i) => ({ entry: { id: String(i) }, hints: [h] })),
       { budgetMs: 8000 },
@@ -53,13 +53,13 @@ async function learnCovers(hints: ArtHint[]): Promise<void> {
     // Asked again on a later load.
   }
 }
-import { workData, workProject } from "../../../lib/work-data";
-import { loadPlaylists } from "../../../lib/playlist-store";
-import { playlistsView } from "../../../lib/playlists";
-import { DataBoxError } from "../../../lib/data-box";
-import { habitSummaries } from "../../../lib/habits";
-import { addReading, loadReadings, removeReading } from "../../../lib/meter-readings";
-import { addManualPayment, loadMoneyPrefs, manualPayments, markNotRegular, moneyMonths, regularPayments, removeManualPayment, saveMoneyPrefs } from "../../../lib/money";
+import { workData, workProject } from "#lib/work-data";
+import { loadPlaylists } from "#lib/playlist-store";
+import { playlistsView } from "#lib/playlists";
+import { DataBoxError } from "#lib/data-box";
+import { habitSummaries } from "#lib/habits";
+import { addReading, loadReadings, removeReading } from "#lib/meter-readings";
+import { addManualPayment, loadMoneyPrefs, manualPayments, markNotRegular, moneyMonths, regularPayments, removeManualPayment, saveMoneyPrefs } from "#lib/money";
 
 type Json = (data: unknown, status?: number) => Response;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

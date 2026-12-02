@@ -33,24 +33,24 @@
  * Nothing here sends a notification. Titles and ids are never logged.
  */
 import { createHash } from "node:crypto";
-import { WORDS, statKey, type Word } from "../../../lib/activity-words";
-import { getConnector, getConnectorWithSecrets, listCollections, listConnectors, type Collection, type Connector, type ConnectorSecrets, type RunStatsJson } from "../../../lib/connectors";
-import { getOwnerTimeZone, q } from "../../../lib/db";
-import { addDays, zonedToInstant, zonedToday } from "../../../lib/dates";
-import type { HealthDay } from "../../../lib/health";
-import { entriesInRange, extKeys, matchKey, MAX_ENTRIES_PER_WRITE, readRating, sameThing, touchDays, writeEntries, type DayEntry, type EntryInput } from "../../../lib/days";
-import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
+import { WORDS, statKey, type Word } from "#lib/activity-words";
+import { getConnector, getConnectorWithSecrets, listCollections, listConnectors, type Collection, type Connector, type ConnectorSecrets, type RunStatsJson } from "#lib/connectors";
+import { getOwnerTimeZone, q } from "#lib/db";
+import { addDays, zonedToInstant, zonedToday } from "#lib/dates";
+import type { HealthDay } from "#lib/health";
+import { entriesInRange, extKeys, matchKey, MAX_ENTRIES_PER_WRITE, readRating, sameThing, touchDays, writeEntries, type DayEntry, type EntryInput } from "#lib/days";
+import { syncWatchRead, type WatchReadInput } from "#lib/watch-read-sync";
 import { WAIT_AFTER_LIMIT_MS, WAIT_AFTER_TROUBLE_MS } from "./backfill";
-import { emptyHours, foldHours } from "../../../lib/day-hours";
+import { emptyHours, foldHours } from "#lib/day-hours";
 import { directFor } from "./direct";
-import { SOURCE_MANIFESTS } from "../../../sources/index";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { SOURCE_MANIFESTS } from "#sources/index";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
-import { connectionFor } from "../../../lib/sources/types";
-import { MUSIC_ORDER, writesWhole } from "../../../lib/capabilities/plays-registry";
+import { connectionFor } from "#lib/sources/types";
+import { MUSIC_ORDER, writesWhole } from "#lib/capabilities/plays-registry";
 import { playSlot } from "./media-recent";
-import { errorDetail } from "../../../lib/error-detail";
-import { locale as ownerLocale } from "../../../lib/region";
+import { errorDetail } from "#lib/error-detail";
+import { locale as ownerLocale } from "#lib/region";
 
 export { MAX_PAGES, playSlot } from "./media-recent";
 
@@ -534,7 +534,7 @@ async function dropOwn(drops: NonNullable<RecentRead["drop"]>, collection: strin
 
 /** Save a check's health days, sealed (lib/health.ts). Never logged. */
 async function saveHealth(days: HealthDay[], opts: { tz: string; now: Date; lifeLogSource?: string }): Promise<void> {
-  const { saveHealthDay } = await import("../../../lib/health");
+  const { saveHealthDay } = await import("#lib/health");
   for (const day of days) await saveHealthDay(day, { tz: opts.tz, now: opts.now, ...(opts.lifeLogSource ? { lifeLogSource: opts.lifeLogSource } : {}) });
 }
 

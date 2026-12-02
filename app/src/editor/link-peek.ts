@@ -10,7 +10,7 @@
 
 import { h } from "../lib/dom";
 import { shortDate } from "../lib/format";
-import { PROVIDER_NAMES } from "../../../lib/embeds";
+import { PROVIDER_NAMES } from "#lib/embeds";
 import { favicon, icon, KIND_ICON, kindLabel, liveDetail, type Thing } from "./link-render";
 
 export const PEEK_FIRST_MS = 380;

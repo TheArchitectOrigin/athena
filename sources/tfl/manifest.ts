@@ -1,6 +1,6 @@
 // TfL: Tube line status and London journey times, with the owner's key (./api.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { LinesCapability, RouteCapability } from "../../lib/capabilities/transit";
+import { defineSource } from "#lib/sources/types";
+import type { LinesCapability, RouteCapability } from "#lib/capabilities/transit";
 
 export default defineSource({
   id: "tfl",

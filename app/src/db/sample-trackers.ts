@@ -21,8 +21,8 @@
  * `sampleTrackersFail(true)` makes the next loads fail, for the panel's
  * "Tracking didn't load" (review shots only).
  */
-import { TRACKER_LIMITS, type Tracker, type TrackerChecker, type TrackerInput, type TrackerPoint, type TrackerPointInput, type TrackerTarget, type TrackerView } from "../../../lib/tracker-types";
-import type { SavedItem } from "../../../lib/saved-rules";
+import { TRACKER_LIMITS, type Tracker, type TrackerChecker, type TrackerInput, type TrackerPoint, type TrackerPointInput, type TrackerTarget, type TrackerView } from "#lib/tracker-types";
+import type { SavedItem } from "#lib/saved-rules";
 import { SAMPLE_TEAM_IDS } from "./sample-team";
 import { cleanNumber, currencyAffix, readTracker, sourceOf, summaryOf } from "../lib/tracker-words";
 
@@ -369,7 +369,7 @@ export const isPriceHistoryQuestion = (question: string): boolean => /\b(cheaper
 export const SAMPLE_PRICE_QUESTION = "Which gift ideas have dropped in price?";
 
 /** The answer sample mode gives: the figures from the checks above, cited, so the reply's cards match its words. */
-export async function samplePriceAnswer(): Promise<import("../../../lib/answer-text").AnswerReply> {
+export async function samplePriceAnswer(): Promise<import("#lib/answer-text").AnswerReply> {
   await ensure();
   const { sampleSavedPage } = await import("./sample-saved");
   const { readTracker: read, trackerSentence, valueWords, toUnits } = await import("../lib/tracker-words");

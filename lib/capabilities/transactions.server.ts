@@ -5,7 +5,7 @@
  */
 import type { TransactionsImplementation } from "./transactions";
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     transactions: TransactionsImplementation;
   }

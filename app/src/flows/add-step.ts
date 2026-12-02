@@ -6,7 +6,7 @@
  */
 import { h } from "../lib/dom";
 import { openSheet } from "../components/sheet";
-import type { CatalogEntry } from "../../../lib/flow-types";
+import type { CatalogEntry } from "#lib/flow-types";
 import { flowIcon, tile, stepIconName } from "./parts";
 import { GROUPS, searchCatalog, unavailable } from "./steps";
 

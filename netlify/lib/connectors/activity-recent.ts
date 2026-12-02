@@ -22,10 +22,10 @@
  * Other people's names and words never reach an entry.
  */
 import { createHash } from "node:crypto";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { addDays, zonedToday } from "../../../lib/dates";
-import type { EntryInput } from "../../../lib/days";
-import { checkHealthDay, LATE_DAYS_BACK, type HealthDay, type HealthImplementation, type HealthSource } from "../../../lib/capabilities/health";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { addDays, zonedToday } from "#lib/dates";
+import type { EntryInput } from "#lib/days";
+import { checkHealthDay, LATE_DAYS_BACK, type HealthDay, type HealthImplementation, type HealthSource } from "#lib/capabilities/health";
 import type { DirectAccount } from "./direct";
 import type { RecentRead, RecentStream, RecentSync, StreamContext, Tally } from "./media-sync";
 

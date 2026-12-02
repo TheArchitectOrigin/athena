@@ -30,19 +30,19 @@
  *
  * Titles and ids are never logged.
  */
-import { getConnector, listCollections, type Collection, type Connector, type RunStatsJson } from "../../../lib/connectors";
-import { getOwnerTimeZone, qRaw } from "../../../lib/db";
-import { addDays, zonedToInstant, zonedToday } from "../../../lib/dates";
-import { readWorkItems, saveWorkItems, workKey, type WorkItem } from "../../../lib/work";
-import type { WorkSource } from "../../../lib/capabilities/work.server";
-import { storageKeyOf } from "../../../lib/sources/types";
-import { SOURCE_SERVERS } from "../../../sources/server";
+import { getConnector, listCollections, type Collection, type Connector, type RunStatsJson } from "#lib/connectors";
+import { getOwnerTimeZone, qRaw } from "#lib/db";
+import { addDays, zonedToInstant, zonedToday } from "#lib/dates";
+import { readWorkItems, saveWorkItems, workKey, type WorkItem } from "#lib/work";
+import type { WorkSource } from "#lib/capabilities/work.server";
+import { storageKeyOf } from "#lib/sources/types";
+import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
 import { callTool, ConnectorNeedsSignIn, openConnector, type OpenConnector } from "./mcp-client";
 import { waitAfter } from "./media-sync";
 import { ShapeUnknown } from "./work-parse";
-import { errorDetail } from "../../../lib/error-detail";
-import { locale as ownerLocale } from "../../../lib/region";
+import { errorDetail } from "#lib/error-detail";
+import { locale as ownerLocale } from "#lib/region";
 
 export const RECIPE = "work-sync";
 /** Each provider's `work`, from the registry (sources/<id>/server.ts); a test can add its own. */

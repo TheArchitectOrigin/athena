@@ -4,7 +4,7 @@
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the connector tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as F from "../../../netlify/lib/connectors/fixtures/icloud-dav";
+import * as F from "#netlify/lib/connectors/fixtures/icloud-dav";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -46,14 +46,14 @@ function stubIcloud(state: { password: string; methods: Set<string> }) {
 
 test("iCloud: connect with one password, check, Ask, precheck, People, and a revoked password", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const realFetch = globalThis.fetch;
-  const { handleConnectorRoutes } = await import("../../../netlify/lib/connectors/routes");
-  const C = await import("../../../lib/connectors");
-  const { qRaw, getPerson } = await import("../../../lib/db");
-  const { answerSources } = await import("../../../netlify/lib/connectors/answer-sources");
-  const { openConnector, listAllowedTools } = await import("../../../netlify/lib/connectors/mcp-client");
-  const { glance, precheck } = await import("../../../netlify/lib/connectors/precheck");
-  const { AthenaWriter } = await import("../../../netlify/lib/connectors/runner");
-  const { contactsDirectory } = await import("../../../netlify/lib/connectors/icloud-people");
+  const { handleConnectorRoutes } = await import("#netlify/lib/connectors/routes");
+  const C = await import("#lib/connectors");
+  const { qRaw, getPerson } = await import("#lib/db");
+  const { answerSources } = await import("#netlify/lib/connectors/answer-sources");
+  const { openConnector, listAllowedTools } = await import("#netlify/lib/connectors/mcp-client");
+  const { glance, precheck } = await import("#netlify/lib/connectors/precheck");
+  const { AthenaWriter } = await import("#netlify/lib/connectors/runner");
+  const { contactsDirectory } = await import("#netlify/lib/connectors/icloud-people");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);

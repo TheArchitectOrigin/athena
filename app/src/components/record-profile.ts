@@ -46,13 +46,13 @@ import { markdownToText } from "../lib/markdown-text";
 import { sourceText } from "../lib/sources";
 import { loadConnections, notesSnapshot, onNotes } from "../db/data";
 import { deleteForever, loadRecords, OfflineError, saveRecord, setArchived } from "../db/records";
-import { nextOccurrence, daysBetween, yearsSince, isValidDate } from "../../../lib/dates";
+import { nextOccurrence, daysBetween, yearsSince, isValidDate } from "#lib/dates";
 import { deviceZone, localToday, whenLocal } from "../lib/time";
-import { formatAthenaLink } from "../../../lib/links";
+import { formatAthenaLink } from "#lib/links";
 import type { AnyRecord, AthenaEvent, Connection, EntityKind, EventKind, LinkedKind, Organisation, Person, Place, RecordKind } from "../types";
 import "../styles/record.css";
 import { clockOfDay } from "../lib/clock";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 export const RECORD_ICON: Record<RecordKind, IconName> = {
   person: "person",

@@ -7,10 +7,10 @@
  * log recipe describes them (recipes.ts). Same requests, same read-only
  * allowlist, as a collection run; no model.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { EntryInput } from "../../../lib/days";
-import { addPlay, emptyHours, hourOf } from "../../../lib/day-hours";
-import { albumDayId } from "../../../lib/day-imports";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import type { EntryInput } from "#lib/days";
+import { addPlay, emptyHours, hourOf } from "#lib/day-hours";
+import { albumDayId } from "#lib/day-imports";
 import type { BackfillPage, BackfillStream, HistoryBackfill } from "./backfill";
 import type { DirectAccount } from "./direct";
 

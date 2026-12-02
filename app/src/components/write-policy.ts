@@ -8,7 +8,7 @@
  */
 import { h } from "../lib/dom";
 import { setWritePolicy } from "../db/api";
-import { POLICY_LABEL, policyOf, WRITE_CAPABILITIES, WRITE_POLICIES, type WriteCapabilityId, type WritePolicies, type WritePolicy } from "../../../lib/capabilities/writes";
+import { POLICY_LABEL, policyOf, WRITE_CAPABILITIES, WRITE_POLICIES, type WriteCapabilityId, type WritePolicies, type WritePolicy } from "#lib/capabilities/writes";
 import { showToast } from "./toast";
 
 let seq = 0;

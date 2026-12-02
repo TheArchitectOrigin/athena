@@ -1,6 +1,6 @@
 // Apple Maps: its links in a note, shown as Athena's own still of the spot (./player.ts), and a maps app for "Open map"
 // and "Directions" (./directions.ts). No account, and nothing in a note loads from Apple.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 import { DIRECTIONS } from "./directions";
 import { appleMaps } from "./player";
 

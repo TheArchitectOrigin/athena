@@ -8,21 +8,21 @@
 //
 // The key goes to the server once and is never shown again; this device only learns whether it's set
 // (app/src/db/source-settings.ts). The form fields come from the manifest's `settings`.
-import { h } from "../../app/src/lib/dom";
-import { icons, type IconName } from "../../app/src/components/icons";
-import { openSheet } from "../../app/src/components/sheet";
-import { showToast } from "../../app/src/components/toast";
-import { hueFor, initials, relativeTime } from "../../app/src/lib/format";
-import { errorText, statusLine } from "../../app/src/lib/connectors-ui";
-import { unlockAudio } from "../../app/src/lib/audio";
-import { isSampleMode } from "../../app/src/db/api";
-import { talkSpeak } from "../../app/src/db/voice-api";
-import { fetchServices, fetchSettingOptions, fetchSourceSettings, saveSourceSettings, type ServiceState, type SourceSettingsState } from "../../app/src/db/source-settings";
-import { doesGroup, encryptionCallout, fact, forgetSource, group, privacyFoot, serviceOffer, settingsForm, sourceHero, type SourcePanel, type SourcePanelContext } from "../../app/src/components/source-settings";
-import "../../app/src/styles/voice.css";
-import { dateFormat, numberFormat } from "../../lib/region";
+import { h } from "#app/lib/dom";
+import { icons, type IconName } from "#app/components/icons";
+import { openSheet } from "#app/components/sheet";
+import { showToast } from "#app/components/toast";
+import { hueFor, initials, relativeTime } from "#app/lib/format";
+import { errorText, statusLine } from "#app/lib/connectors-ui";
+import { unlockAudio } from "#app/lib/audio";
+import { isSampleMode } from "#app/db/api";
+import { talkSpeak } from "#app/db/voice-api";
+import { fetchServices, fetchSettingOptions, fetchSourceSettings, saveSourceSettings, type ServiceState, type SourceSettingsState } from "#app/db/source-settings";
+import { doesGroup, encryptionCallout, fact, forgetSource, group, privacyFoot, serviceOffer, settingsForm, sourceHero, type SourcePanel, type SourcePanelContext } from "#app/components/source-settings";
+import "#app/styles/voice.css";
+import { dateFormat, numberFormat } from "#lib/region";
 import manifest from "./manifest";
-import { brandLogo as logo } from "../../app/src/components/brand-logo";
+import { brandLogo as logo } from "#app/components/brand-logo";
 
 const brandLogo = () => logo(manifest.id, "lg");
 
@@ -149,7 +149,7 @@ export function playVoice(opts: { voiceId?: string; previewUrl?: string | null; 
   }
   void (async () => {
     try {
-      const [{ body, sampleRate }, { playPcmStream }] = await Promise.all([talkSpeak(SAMPLE_LINE, { voiceId: opts.voiceId, source: manifest.id, signal: abort.signal }), import("../../app/src/talk/player")]);
+      const [{ body, sampleRate }, { playPcmStream }] = await Promise.all([talkSpeak(SAMPLE_LINE, { voiceId: opts.voiceId, source: manifest.id, signal: abort.signal }), import("#app/talk/player")]);
       if (ended) return;
       const p = playPcmStream(ctx, body, sampleRate);
       stopSound = () => {

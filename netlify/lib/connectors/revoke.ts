@@ -15,7 +15,7 @@
  * remaining account also uses (two Google accounts sharing one setup) is
  * left signed in at the provider: revoking would sign the other out too.
  */
-import { deleteConnector, getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
+import { deleteConnector, getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "#lib/connectors";
 import { directFor, type SignInRevoker } from "./direct";
 
 const TIMEOUT_MS = 4000;

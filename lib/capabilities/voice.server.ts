@@ -6,7 +6,7 @@
  *
  * Failures are VoiceErrors (./voice.ts) so the app can say what went wrong whichever source it was.
  */
-import type { OpenSettings } from "../../netlify/lib/source-settings";
+import type { OpenSettings } from "#netlify/lib/source-settings";
 
 /** A connection opened ahead of the words and kept across a Talk session's lines, so the handshake isn't part of the wait. */
 export interface WarmSpeech {
@@ -42,7 +42,7 @@ export interface ListenImplementation {
   live?(s: OpenSettings): Promise<{ url: string; sampleRate: number }>;
 }
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     "voice.speak": SpeakImplementation;
     "voice.listen": ListenImplementation;

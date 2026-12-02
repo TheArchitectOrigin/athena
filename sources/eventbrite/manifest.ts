@@ -1,5 +1,5 @@
 // Eventbrite: events the owner booked tickets for, read with their own private token (./adapter.ts).
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export const EVENTBRITE_API_URL = "https://www.eventbriteapi.com/v3";
 

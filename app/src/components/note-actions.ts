@@ -5,7 +5,7 @@
  * behaves the same wherever it's acted on.
  */
 
-import { isEncryptedPlaceholder } from "../../../lib/encrypted";
+import { isEncryptedPlaceholder } from "#lib/encrypted";
 import { openAsk } from "../lib/open-ask";
 import { deleteNoteLocal, resolveId, setNoteArchivedLocal } from "../db/sync";
 import { deleteFilesChoice, filesDeletedWithNote, heldNoteFiles } from "./attachments";

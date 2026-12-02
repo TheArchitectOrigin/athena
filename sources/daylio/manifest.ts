@@ -1,5 +1,5 @@
 // Daylio: no account. Its CSV export is read on the device (sources/daylio/importer.ts): activities as habits, moods and notes.
-import { defineFileSource } from "../../lib/sources/types";
+import { defineFileSource } from "#lib/sources/types";
 
 export default defineFileSource({
   id: "daylio",

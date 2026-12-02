@@ -6,12 +6,12 @@
  */
 
 import { h } from "./dom";
-import { isCalendarSource } from "../../../lib/capabilities/calendar";
+import { isCalendarSource } from "#lib/capabilities/calendar";
 import { icons, type IconName } from "../components/icons";
 import { whenPhrase } from "./collection-words";
-import { presetFor } from "../../../lib/connector-presets";
+import { presetFor } from "#lib/connector-presets";
 import type { Collection, Connector, RecipeId } from "../types";
-import type { CapabilityId, SourceConnection, SourceManifest } from "../../../lib/sources/types";
+import type { CapabilityId, SourceConnection, SourceManifest } from "#lib/sources/types";
 
 export const RECIPE_ICON: Record<RecipeId, IconName> = {
   "calendar-meetings": "calendar",

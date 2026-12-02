@@ -6,7 +6,7 @@
  * (lib/embeds.ts defaultMapApp). Whatever is picked, nothing loads from it
  * inside a note: the map in a note is always Athena's still.
  */
-import { defaultMapApp, directionsUrl, isMapApp, MAP_APP_NAMES, mapAppUrl, mapPlatform, type MapApp, type MapPlatform } from "../../../lib/embeds";
+import { defaultMapApp, directionsUrl, isMapApp, MAP_APP_NAMES, mapAppUrl, mapPlatform, type MapApp, type MapPlatform } from "#lib/embeds";
 
 export type { MapApp };
 

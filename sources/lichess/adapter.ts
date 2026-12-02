@@ -11,10 +11,10 @@
  * A game from the owner's side, the window's line and the list_games tool are
  * shared with Chess.com (sources/_shared/chess/chess.ts).
  */
-import type { Connector } from "../../lib/connectors";
+import type { Connector } from "#lib/connectors";
 import { LICHESS_HOSTS } from "./manifest";
-import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
-import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { arg, clean } from "#netlify/lib/connectors/tool-kit";
+import type { DirectAccount, DirectAdapter } from "#netlify/lib/connectors/direct";
 import {
   LifeApiError,
   account,
@@ -30,7 +30,7 @@ import {
   withItems,
   type LifeService,
   type LifeTool,
-} from "../../netlify/lib/connectors/lifelog-b-http";
+} from "#netlify/lib/connectors/lifelog-b-http";
 import { chessSummary, chessTool, chessUsername, clockText, plural, type ChessGame, type ChessResult } from "../_shared/chess/chess";
 
 export const LICHESS_API_URL = "https://lichess.org";

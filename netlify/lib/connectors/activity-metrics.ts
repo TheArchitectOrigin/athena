@@ -13,12 +13,12 @@
  * replaces the day's value. A source that isn't read gets no metric; one
  * read with nothing that day gets 0.
  */
-import { listCollections, replaceDailyMetric, type Collection, type Connector } from "../../../lib/connectors";
-import { q } from "../../../lib/db";
-import type { DayEntryKind } from "../../../lib/days";
+import { listCollections, replaceDailyMetric, type Collection, type Connector } from "#lib/connectors";
+import { q } from "#lib/db";
+import type { DayEntryKind } from "#lib/days";
 import { TOP_NOTE } from "./activity-recent";
-import { metricSources } from "../../../lib/capabilities/plays-registry";
-import type { PlayMetric } from "../../../lib/capabilities/plays";
+import { metricSources } from "#lib/capabilities/plays-registry";
+import type { PlayMetric } from "#lib/capabilities/plays";
 
 interface Row {
   id: string;

@@ -1,9 +1,9 @@
 // Google Calendar against the calendar contract kit, on a stand-in for the Calendar API with made-up calendars.
 import { afterEach, beforeEach } from "node:test";
-import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
-import { MOVE_MARKER } from "../../lib/capabilities/calendar";
+import { calendarContract } from "#lib/capabilities/calendar.test-kit";
+import { MOVE_MARKER } from "#lib/capabilities/calendar";
 import { CALENDAR_WRITE_SCOPE } from "../_shared/google/api";
-import type { Connector } from "../../lib/connectors";
+import type { Connector } from "#lib/connectors";
 import { googleAdapter, openGoogle } from "../_shared/google/adapter";
 import { isCreateInsert, isCreatedDelete, isMovePatch, isRsvpPatch, retryWaits } from "../_shared/google/rest";
 import manifest from "./manifest";

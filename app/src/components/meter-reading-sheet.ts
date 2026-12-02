@@ -15,7 +15,7 @@ import { choiceChips, field, input, pickerInput, select } from "./fields";
 import { showToast } from "./toast";
 import { addReading, type MeterReading } from "../db/house";
 import { localToday } from "../lib/time";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 type Fuel = MeterReading["fuel"];
 type Unit = MeterReading["unit"];

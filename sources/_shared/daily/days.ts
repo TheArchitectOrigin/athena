@@ -2,9 +2,9 @@
  * Local days for services that keep one record per day (Oura, Withings, Polar): a tool's window as days, paged
  * newest first. Server only.
  */
-import { zonedParts } from "../../../lib/dates";
-import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
-import { decodeCursor, encodeCursor, windowOf } from "../../../netlify/lib/connectors/lifelog-b-http";
+import { zonedParts } from "#lib/dates";
+import { ToolInputError } from "#netlify/lib/connectors/tool-kit";
+import { decodeCursor, encodeCursor, windowOf } from "#netlify/lib/connectors/lifelog-b-http";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

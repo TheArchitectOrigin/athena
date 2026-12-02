@@ -2,7 +2,7 @@
 // contract kit on made-up fixtures.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { vehicleContract } from "../../lib/capabilities/vehicle.test-kit";
+import { vehicleContract } from "#lib/capabilities/vehicle.test-kit";
 import { CarKeyError } from "../_shared/uk-car/http";
 import { checkDvlaKey, dvlaVehicle, readVes, VES_URL } from "./api";
 import { VES_SAMPLE } from "./fixtures/ves";

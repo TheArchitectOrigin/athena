@@ -6,9 +6,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Helpers } from "./results";
-import { getSaved, listSaved } from "../../../lib/saved";
-import { actionsFor, runSavedAction, savedLinks } from "../../../lib/saved-actions";
-import { thingLine } from "../../../lib/saved-kinds";
+import { getSaved, listSaved } from "#lib/saved";
+import { actionsFor, runSavedAction, savedLinks } from "#lib/saved-actions";
+import { thingLine } from "#lib/saved-kinds";
 
 const ABOUT =
   "Saved items are links, images, quotes and notes the owner kept from their phone or browser. Each has actions that fit it: " +

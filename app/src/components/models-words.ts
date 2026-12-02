@@ -5,9 +5,9 @@
  * models a role offers, newer and withdrawn models, search, and what taking an agreement
  * back changes.
  */
-import { makerOf, makers } from "../../../lib/capabilities/ai-registry";
-import { DEFAULT_MODELS, JOBS, providerIds, providerName, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel, type Tier } from "../../../lib/model-types";
-import { locale as ownerLocale } from "../../../lib/region";
+import { makerOf, makers } from "#lib/capabilities/ai-registry";
+import { DEFAULT_MODELS, JOBS, providerIds, providerName, sameRef, type AssistantModels, type CatalogueModel, type JobId, type ModelRef, type ModelSettings, type ProviderId, type ResolvedModel, type Tier } from "#lib/model-types";
+import { locale as ownerLocale } from "#lib/region";
 
 /** Who a choice is for: one of the owner's four, one background job, or one assistant's thinking or pictures. */
 export type Target =

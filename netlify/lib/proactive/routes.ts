@@ -15,8 +15,8 @@
  * through the existing routes (to-dos, /api/scheduling/move); these only
  * remember which parts were applied.
  */
-import { dismissNudge, listLiveNudges, loadMutes, loadProactivePrefs, markApplied, muteRule, nudgeById, openNudge, saveProactivePrefs, unmuteRule } from "../../../lib/proactive/store";
-import { logChanges, markNudgePartUndone, nudgeActionChange } from "../../../lib/ask-activity";
+import { dismissNudge, listLiveNudges, loadMutes, loadProactivePrefs, markApplied, muteRule, nudgeById, openNudge, saveProactivePrefs, unmuteRule } from "#lib/proactive/store";
+import { logChanges, markNudgePartUndone, nudgeActionChange } from "#lib/ask-activity";
 import { journeyPlanners } from "./directions";
 
 type Json = (data: unknown, status?: number) => Response;

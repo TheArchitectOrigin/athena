@@ -13,7 +13,7 @@ import { showToast } from "./toast";
 import { openAskOnNudge } from "../lib/ask-nudge";
 import { dismissNudge, fetchNudges, markNudgeApplied, muteRule, unmuteRule, type AppNudge, type NudgeAction } from "../db/nudges";
 import { RULES, ruleInfo } from "../lib/nudge-rules";
-import { NO_DRIVE_TIME } from "../../../lib/proactive/types";
+import { NO_DRIVE_TIME } from "#lib/proactive/types";
 import { teamNudgeFrom, teamNudgeName } from "../lib/team-nudge";
 import { renderAvatarTile } from "../team/avatar";
 import { isSampleMode } from "../db/api";

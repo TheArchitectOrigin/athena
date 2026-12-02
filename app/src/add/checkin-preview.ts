@@ -9,8 +9,8 @@ import { h } from "../lib/dom";
 import { icons } from "../components/icons";
 import { questionControl } from "../components/checkin-questions";
 import { TYPE_NAME } from "../components/checkin-rules";
-import { CHECKIN_KINDS, type CheckinKind, type CheckinQuestion } from "../../../lib/checkin-types";
-import type { SharedCheckinQuestion } from "../../../lib/checkin-share";
+import { CHECKIN_KINDS, type CheckinKind, type CheckinQuestion } from "#lib/checkin-types";
+import type { SharedCheckinQuestion } from "#lib/checkin-share";
 import { HAVE_QUESTION, routinesWords } from "./words";
 
 const groupKey = (kinds: readonly CheckinKind[]) => CHECKIN_KINDS.filter((k) => kinds.includes(k)).join("+");

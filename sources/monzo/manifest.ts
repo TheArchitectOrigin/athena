@@ -1,6 +1,6 @@
 // Monzo: what the owner spent and where, through their own Monzo app (./adapter.ts). Never offered to Claude.
-import { defineSource } from "../../lib/sources/types";
-import type { TransactionsCapability } from "../../lib/capabilities/transactions";
+import { defineSource } from "#lib/sources/types";
+import type { TransactionsCapability } from "#lib/capabilities/transactions";
 import { MONEY_SEALED } from "../_shared/copy";
 
 export const MONZO_API_URL = "https://api.monzo.com";

@@ -23,13 +23,13 @@ import { importPath, readZone, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { entriesFromZip, isZip } from "../lib/takeout-zip";
 import { FileTooBig, MAX_CSV_BYTES, readText, TOO_BIG } from "../lib/file-limits";
-import { batchDays, ImportFileError, type HabitDay } from "../../../lib/loop-csv";
+import { batchDays, ImportFileError, type HabitDay } from "#lib/loop-csv";
 import { backfillMark } from "./backfill-marks";
 import "../styles/youtube-import.css";
 import "../styles/goodreads-import.css";
 import "../styles/netflix-import.css";
 import "../styles/backfill-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;

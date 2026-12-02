@@ -28,7 +28,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import { openAsk } from "../lib/open-ask";
 import { createAssistant, draftAssistant, teamQuestions, type TeamAssistant } from "../db/team";
 import { answersFor } from "./setup-questions";
-import { MAX_ASSISTANTS, MAX_NAME, type AvatarSpec } from "../../../lib/team-types";
+import { MAX_ASSISTANTS, MAX_NAME, type AvatarSpec } from "#lib/team-types";
 import { avatarFromSeed, nameFromSeed, newSeed, personalityFromSeed, renderAvatarTile, setAvatarMood, shuffleSpec, updateAvatar, wardrobe, type AvatarMood } from "./avatar";
 import { allowFor } from "./setup-allow";
 import { jobFromText, triggersFromText } from "./setup-guess";

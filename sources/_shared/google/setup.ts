@@ -1,5 +1,5 @@
 // The steps for making a Google sign-in client, for every Google source (app/src/components/setup-steps.ts).
-import type { SetupGuideMeta } from "../../../lib/sources/types";
+import type { SetupGuideMeta } from "#lib/sources/types";
 
 /** `api` is the API to turn on, by name and by its id in Google's library ("gmail.googleapis.com"). */
 export function googleClientGuide(api: { name: string; id?: string }): SetupGuideMeta {

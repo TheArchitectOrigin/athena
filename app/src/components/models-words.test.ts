@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byCompany, facts, factsPhrase, followWords, newerWords, notePieces, offeredFor, rowNote, shownRef, savedWords, searchModels, seconds, takeBackEffects, whyWords, withdrawnWords, type Target } from "./models-words";
-import type { CatalogueModel, ModelRef, ResolvedModel } from "../../../lib/model-types";
+import type { CatalogueModel, ModelRef, ResolvedModel } from "#lib/model-types";
 
 const model = (provider: ModelRef["provider"], id: string, over: Partial<CatalogueModel> = {}): CatalogueModel => ({
   ref: { provider, model: id },

@@ -16,13 +16,13 @@ if (url) {
 }
 
 test("Octopus meters: gas only syncs gas days, both meters sync both, each meter's own error", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const api = (await import("../../functions/api")).default;
+  const api = (await import("#netlify/functions/api")).default;
   const { handleConnectorRoutes } = await import("../connectors/routes");
   const { executeRun } = await import("../connectors/runner");
-  const { q, qRaw } = await import("../../../lib/db");
-  const C = await import("../../../lib/connectors");
-  const { zonedToday, addDays } = await import("../../../lib/dates");
-  const { openStrict } = await import("../../../lib/data-box");
+  const { q, qRaw } = await import("#lib/db");
+  const C = await import("#lib/connectors");
+  const { zonedToday, addDays } = await import("#lib/dates");
+  const { openStrict } = await import("#lib/data-box");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
   const F = await import("../connectors/fixtures/life-recorded");
   lifeRetryWaits.ms = [1, 1];

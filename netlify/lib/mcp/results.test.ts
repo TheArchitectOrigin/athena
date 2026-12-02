@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { AthenaInputError } from "../../../lib/db";
-import { FieldError } from "../../../lib/custom-field-rules";
+import { AthenaInputError } from "#lib/db";
+import { FieldError } from "#lib/custom-field-rules";
 import { CONTENT_INSTRUCTIONS, CONTENT_NOTICE, TOOL_FAILED, fail, safe, sourceOf, stored } from "./results";
 
 const quiet = <T>(fn: () => T): { out: T; logged: unknown[][] } => {

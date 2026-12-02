@@ -1,6 +1,6 @@
 // Linear: its hosted MCP server. The work sync counts issues from its tools (`work` in server.ts).
-import { defineSource } from "../../lib/sources/types";
-import type { WorkInfo } from "../../lib/capabilities/work";
+import { defineSource } from "#lib/sources/types";
+import type { WorkInfo } from "#lib/capabilities/work";
 
 export default defineSource({
   id: "linear",

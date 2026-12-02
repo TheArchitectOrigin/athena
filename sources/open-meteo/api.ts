@@ -1,9 +1,9 @@
 // Open-Meteo's forecast, archive and geocoding APIs (the weather capability, lib/capabilities/weather.ts, and place
 // search for towns, lib/capabilities/geocode.ts). No key.
 // What leaves Athena: coordinates rounded to two decimals (about 1 km) and dates, or a town's name.
-import { daysBetween, WAKING_HOURS, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherImplementation } from "../../lib/capabilities/weather";
-import type { Spot } from "../../lib/capabilities/transit";
-import { GeocodeBusy, isGeoHit, type GeoHit } from "../../lib/capabilities/geocode";
+import { daysBetween, WAKING_HOURS, weatherWords, type DayWeather, type ForecastDay, type ForecastHour, type WeatherImplementation } from "#lib/capabilities/weather";
+import type { Spot } from "#lib/capabilities/transit";
+import { GeocodeBusy, isGeoHit, type GeoHit } from "#lib/capabilities/geocode";
 
 
 export const ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive";

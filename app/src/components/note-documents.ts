@@ -15,7 +15,7 @@ import { brandLogo } from "./brand-logo";
 import { showToast } from "./toast";
 import { relativeTime } from "../lib/format";
 import { documentsProviders, loadDocumentAccounts, loadExports, sendToDocuments, undoDocument, type DocumentExport, type DocumentProvider } from "../db/documents";
-import { documentsName, documentsProvider, documentsWhere } from "../../../lib/capabilities/documents";
+import { documentsName, documentsProvider, documentsWhere } from "#lib/capabilities/documents";
 
 export interface NoteDocuments {
   /** The strip that lists where this note went. */

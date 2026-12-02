@@ -24,21 +24,21 @@ import { icons } from "../components/icons";
 import { librarySegments } from "../components/library-nav";
 import { pageHead } from "../components/page-head";
 import { barChart, heatmap, radarChart } from "../components/house-charts";
-import { genreRadar } from "../../../lib/genre-mix";
+import { genreRadar } from "#lib/genre-mix";
 import { artTile, initialsOf } from "../components/day-art";
 import { openSheet } from "../components/sheet";
 import { openAsk } from "../lib/open-ask";
 import { dayHref } from "../lib/day-link";
 import { inkFor, INK, madeFill } from "../lib/cover-ink";
 import { loadArtist, loadMusic, loadPlaylist, loadPlaylists, type PlaylistDetail, type PlaylistsView, type PlaylistSummary, type ArtistDetail, type MusicAlbum, type MusicArtist, type MusicData, type MusicDay, type MusicPoint } from "../db/music";
-import { bucketLabel, monthWord, WEEKDAY_NAMES } from "../../../lib/music";
+import { bucketLabel, monthWord, WEEKDAY_NAMES } from "#lib/music";
 import type { ViewId } from "../components/nav";
 import { loadReading, onMemoryChange } from "../db/memory";
 import { listenCard, openReadingSheet } from "./reading";
 import type { ReadingItem } from "../types";
-import { isMusic, isMusicVideo, seasonFit, seasonOn, type Season } from "../../../lib/watch-meta";
+import { isMusic, isMusicVideo, seasonFit, seasonOn, type Season } from "#lib/watch-meta";
 import { showToast } from "../components/toast";
-import { locale as ownerLocale } from "../../../lib/region";
+import { locale as ownerLocale } from "#lib/region";
 
 const PERIOD_KEY = "athena.music.period";
 const read = () => {

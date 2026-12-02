@@ -13,12 +13,12 @@
  * A choice on a provider the owner hasn't agreed to is 409 { error, code: "consent_needed", provider }; an unknown
  * model, or one that can't do the role, is 400 with a code. Behind the same bearer token as the rest of the API.
  */
-import { Anthropic, createMessage, RateLimited } from "../../lib/ai";
-import { clientFor, providersConfigured, ProviderUnavailable } from "../../lib/llm";
-import { getCatalogue } from "../../lib/model-catalogue";
-import { sourcesView } from "../../lib/capabilities/ai.server";
-import { checkChoice, effectiveModels, effectiveRefs, grantConsent, loadModelSettings, ModelChoiceError, revokeConsent, updateModelSettings } from "../../lib/models";
-import { isModelRef, parseRefKey, type ModelRef } from "../../lib/model-types";
+import { Anthropic, createMessage, RateLimited } from "#lib/ai";
+import { clientFor, providersConfigured, ProviderUnavailable } from "#lib/llm/index";
+import { getCatalogue } from "#lib/model-catalogue";
+import { sourcesView } from "#lib/capabilities/ai.server";
+import { checkChoice, effectiveModels, effectiveRefs, grantConsent, loadModelSettings, ModelChoiceError, revokeConsent, updateModelSettings } from "#lib/models";
+import { isModelRef, parseRefKey, type ModelRef } from "#lib/model-types";
 
 type Json = (data: unknown, status?: number) => Response;
 

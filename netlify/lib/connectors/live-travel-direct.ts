@@ -6,7 +6,7 @@
  * Opening an account ("Check connection", and when it's added) makes the one small read-only request the source
  * names (KeyCheck.request). Nothing about the owner is sent. The key is never logged or put in a message.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
 import type { DirectAdapter } from "./direct";
 import { clearTravelKeys } from "../travel-key";
 

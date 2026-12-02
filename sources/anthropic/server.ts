@@ -1,6 +1,6 @@
 // Anthropic's server half: with the owner's key, Claude's requests go to Anthropic's own API (lib/llm builds the
 // client). The key is checked by listing models before it's kept.
-import { defineServer } from "../../netlify/lib/sources";
+import { defineServer } from "#netlify/lib/sources";
 import { keyCheck, ownKey } from "../_shared/ai/maker";
 import manifest from "./manifest";
 

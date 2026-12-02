@@ -1,5 +1,5 @@
 import { clockTime } from "./clock";
-import { dateFormat, locale as ownerLocale } from "../../../lib/region";
+import { dateFormat, locale as ownerLocale } from "#lib/region";
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 31536000],
   ["month", 2592000],

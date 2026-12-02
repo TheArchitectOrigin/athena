@@ -1,7 +1,7 @@
 // YouTube's hourly check (netlify/lib/connectors/media-recent.ts).
-import { ServiceError } from "../../netlify/lib/connectors/feeds-shared";
-import type { RecentSync } from "../../netlify/lib/connectors/media-sync";
-import { fullRead, SIX_HOURS, untilSeen } from "../../netlify/lib/connectors/media-recent";
+import { ServiceError } from "#netlify/lib/connectors/feeds-shared";
+import type { RecentSync } from "#netlify/lib/connectors/media-sync";
+import { fullRead, SIX_HOURS, untilSeen } from "#netlify/lib/connectors/media-recent";
 
 /** YouTube: liked videos hourly; videos added to the owner's playlists and new subscriptions every 6 hours (each is a whole read). */
 export const youtubeRecent: RecentSync = {

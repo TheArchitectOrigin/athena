@@ -16,11 +16,11 @@
  * The collection (what the owner owns) isn't read: owning a film says
  * nothing about having watched or liked it.
  */
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import type { EntryInput } from "../../lib/days";
-import type { WatchReadInput } from "../../lib/watch-read-sync";
-import type { BackfillPage, BackfillStream, HistoryBackfill } from "../../netlify/lib/connectors/backfill";
-import { local, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import type { EntryInput } from "#lib/days";
+import type { WatchReadInput } from "#lib/watch-read-sync";
+import type { BackfillPage, BackfillStream, HistoryBackfill } from "#netlify/lib/connectors/backfill";
+import { local, ServiceError } from "#netlify/lib/connectors/feeds-shared";
 import { TRAKT_READ, TraktSession } from "./api";
 
 interface Ids {

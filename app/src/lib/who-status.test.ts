@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statusLine, stepLine } from "./who-status";
-import type { TeamTrigger } from "../../../lib/team-types";
+import type { TeamTrigger } from "#lib/team-types";
 
 const now = new Date(2026, 10, 12, 15, 0);
 const at = (h: number, m = 0, daysAgo = 0) => new Date(2026, 10, 12 - daysAgo, h, m).toISOString();

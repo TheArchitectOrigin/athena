@@ -1,5 +1,5 @@
 // A YouTube Takeout day as Day entries (lib/day-imports.ts has the other imports').
-import type { EntryInput } from "../../lib/days";
+import type { EntryInput } from "#lib/days";
 import type { TakeoutDay } from "./takeout";
 
 export const YOUTUBE_SOURCE = "youtube";

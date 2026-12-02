@@ -5,7 +5,7 @@
  * has no sign-in, and sends the waiting answers straight away). Used by the account page's switch and by
  * an event's one-tap "Turn on".
  */
-import { rsvpScopeOf, sendsPendingOnEnable } from "../../../lib/capabilities/calendar";
+import { rsvpScopeOf, sendsPendingOnEnable } from "#lib/capabilities/calendar";
 import { fetchConnectors, signInConnector, updateConnector } from "../db/api";
 import type { Connector } from "../types";
 import { goToSignIn } from "./sign-in-redirect";

@@ -18,7 +18,7 @@ import { h } from "../lib/dom";
 import { mentionChip } from "./mention-input";
 import { linkDisplayLabel } from "../lib/markdown-text";
 import { linkHostAfter, linkPieces } from "../db/rich-links-rules";
-import type { LinkKind } from "../../../lib/links";
+import type { LinkKind } from "#lib/links";
 import "../styles/link-text.css";
 
 export { linkPieces };

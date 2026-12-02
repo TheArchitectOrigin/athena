@@ -3,7 +3,7 @@
 //   { from: "example.com", kind: "order", name: "Example Shop" },
 // Their receipts get the generic reading: the total, the date, the merchant or restaurant, and the order number or
 // ride id to dedupe by (lib/receipts-kit.ts). A sender that needs more has its own folder and receipts.ts.
-import type { ReceiptSender } from "../../lib/sources/types";
+import type { ReceiptSender } from "#lib/sources/types";
 
 export const RECEIPTS: ReceiptSender[] = [
   { from: ["deliveroo.co.uk", "deliveroo.com", "deliveroo.ie", "deliveroo.fr", "deliveroo.be", "deliveroo.it", "deliveroo.nl"], kind: "takeaway", name: "Deliveroo" },

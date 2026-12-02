@@ -3,7 +3,7 @@
  * (views/loops.ts reads and writes them; ⌘K's "To do: Errands" sets them).
  */
 
-import type { ContextFilter } from "../../../lib/todo-context";
+import type { ContextFilter } from "#lib/todo-context";
 
 export type GroupBy = "due" | "area" | "where";
 

@@ -2,10 +2,10 @@
 // Spotify over the Web API, with fetch stubbed and recorded replies (shapes as api.spotify.com returned them, trimmed).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
-import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
-import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import type { Connector, ConnectorSecrets } from "#lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "#lib/connector-presets";
+import { directFailure, directFor } from "#netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "#netlify/lib/connectors/lifelog-b-http";
 import { openSpotify, spotifyAdapter, spotifyAuthorizationUrl } from "./adapter";
 
 type Reply = { status?: number; body: unknown; headers?: Record<string, string> };
@@ -158,7 +158,7 @@ test("429 is retried, honouring Retry-After", async () => {
 });
 
 test("a Life log run reads it through the collection path", async () => {
-  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
+  const { listAllowedTools, callTool } = await import("#netlify/lib/connectors/mcp-client");
   routes = [at("/v1/me", ME), (url) => (url.pathname === "/v1/me/player/recently-played" ? { body: recent(url) } : undefined)];
   const c = { ...connector, allowed_tools: ["recently_played", "saved_tracks", "saved_albums", "top_items"] } as Connector;
   const open = { connector: c, direct: await openSpotify(c, secrets(), "UTC"), close: async () => undefined };

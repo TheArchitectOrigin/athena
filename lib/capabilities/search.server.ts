@@ -4,7 +4,7 @@
  * with its own API implements search(), and when the owner picks it in Services, Ask calls it (chosenWebSearch below,
  * lib/answer.ts).
  */
-import type { OpenSettings } from "../../netlify/lib/source-settings";
+import type { OpenSettings } from "#netlify/lib/source-settings";
 import { isWebResult, type WebResult } from "./search";
 
 export type WebSearchImplementation =
@@ -14,7 +14,7 @@ export type WebSearchImplementation =
       search(s: OpenSettings, query: string, c: { fetch: typeof fetch; limit?: number }): Promise<WebResult[]>;
     };
 
-declare module "../../netlify/lib/sources" {
+declare module "#netlify/lib/sources" {
   interface CapabilityImplementations {
     "search.web": WebSearchImplementation;
   }
@@ -61,6 +61,6 @@ export function webSearcherOf(found: ReadonlyArray<{ manifest: { label: string }
 
 /** The web search the owner picked in Services, when it isn't the built-in one; null when it is. */
 export async function chosenWebSearch(): Promise<WebSearcher | null> {
-  const { useService } = await import("../../netlify/lib/source-settings");
+  const { useService } = await import("#netlify/lib/source-settings");
   return webSearcherOf(await useService("search.web", { fallback: true }));
 }

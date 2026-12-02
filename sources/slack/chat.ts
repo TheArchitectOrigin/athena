@@ -5,7 +5,7 @@
  * A Slack identity as saved: a member ID (U…/W…), "T…/U…" or "T…:U…" with the workspace, or a handle. Slack links
  * can't carry text, so the draft sheet copies the words before it opens the DM.
  */
-import type { ChatDraftsMeta, ChatMeta } from "../../lib/capabilities/chat";
+import type { ChatDraftsMeta, ChatMeta } from "#lib/capabilities/chat";
 
 const enc = encodeURIComponent;
 

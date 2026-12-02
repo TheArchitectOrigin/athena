@@ -1,7 +1,7 @@
 // Ollama: open models on a server the owner runs. No key: its page takes the server's address, and an optional key for
 // a server behind one. Its models are whatever the server has pulled (./server.ts reads them), with no notes of
 // Athena's, so AI models says each is not tested with Athena.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "ollama",

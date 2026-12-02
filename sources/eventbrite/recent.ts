@@ -1,6 +1,6 @@
 // Eventbrite's hourly check: the history load's ids (./backfill.ts; netlify/lib/connectors/activity-recent.ts).
-import { zonedToday } from "../../lib/dates";
-import { activity, allRows, isoOf, stream } from "../../netlify/lib/connectors/activity-recent";
+import { zonedToday } from "#lib/dates";
+import { activity, allRows, isoOf, stream } from "#netlify/lib/connectors/activity-recent";
 import { eventbriteRows } from "./backfill";
 
 /** An event ends after it starts: two more days back, so a long one that was on at the last check is still read once it's past. */

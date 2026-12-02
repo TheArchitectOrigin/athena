@@ -1,6 +1,6 @@
 // Nominatim: OpenStreetMap's place search, built in, with no key or account (./api.ts). Finds addresses and towns,
 // and names the places a day's stops were.
-import { defineSource } from "../../lib/sources/types";
+import { defineSource } from "#lib/sources/types";
 
 export default defineSource({
   id: "nominatim",

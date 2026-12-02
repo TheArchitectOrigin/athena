@@ -10,4 +10,4 @@
  * through lib/team-seed.ts so the server makes the same characters.
  */
 export { renderAvatar, renderAvatarTile, setAvatarMood, updateAvatar, avatarMarkup, normalizeSpec, avatarTint, shuffleSpec, wardrobe, type LockPart, type Mood as AvatarMood, type RenderOptions as AvatarOptions } from "./kit";
-export { avatarFromSeed, nameFromSeed, newSeed, personalityFromSeed } from "../../../lib/team-seed";
+export { avatarFromSeed, nameFromSeed, newSeed, personalityFromSeed } from "#lib/team-seed";

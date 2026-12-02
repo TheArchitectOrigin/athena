@@ -24,7 +24,7 @@ import { icons } from "../components/icons";
 import { showToast } from "../components/toast";
 import { listActivity, listTeam, onTeamChange, runNow, type TeamAssistant, type TeamRun } from "../db/team";
 import { onThreadsChange, requestOpen } from "../db/ask-threads";
-import { MAX_ASSISTANTS, type AvatarSpec } from "../../../lib/team-types";
+import { MAX_ASSISTANTS, type AvatarSpec } from "#lib/team-types";
 import { renderAvatarTile, setAvatarMood } from "../team/avatar";
 import { paintWho } from "../team/dot-colour";
 import { openSetup, EXAMPLES } from "../team/setup";

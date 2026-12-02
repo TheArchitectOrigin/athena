@@ -7,7 +7,7 @@
  */
 
 import { parsePeople, splitLines } from "./profile-catalogue";
-import { placeWithArticle } from "../../../lib/day-words";
+import { placeWithArticle } from "#lib/day-words";
 
 // ---------- dates ("YYYY-MM-DD", no time zones) ----------
 

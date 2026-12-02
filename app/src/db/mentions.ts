@@ -9,7 +9,7 @@ import { isSampleMode, request } from "./api";
 import { searchEntities } from "./data";
 import { loadCommitments, loadReading } from "./memory";
 import { savedImageUrl } from "./saved";
-import { MENTION_LIMIT, rankMentions, savedTitle, shortDate, type MentionResult } from "../../../lib/mentions";
+import { MENTION_LIMIT, rankMentions, savedTitle, shortDate, type MentionResult } from "#lib/mentions";
 import type { EntityKind } from "../types";
 
 export type { MentionResult };
