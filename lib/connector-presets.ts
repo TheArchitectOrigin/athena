@@ -210,12 +210,6 @@ export {
   writesEvents,
 } from "./capabilities/calendar";
 
-/** @deprecated Read draftScopeOf (lib/capabilities/mail.ts). Each source's drafts permission, from the registry. */
-export const DRAFT_SCOPE: Readonly<Record<string, string>> = Object.fromEntries(DRAFT_SOURCES.map((id) => [id, draftScopeOf(id)!]));
-/** @deprecated Read rsvpScopeOf (lib/capabilities/calendar.ts). Each source's answering permission, from the registry. */
-export const RSVP_SCOPE: Readonly<Record<string, string>> = Object.fromEntries(CALENDAR_SOURCES.flatMap((id) => (rsvpScopeOf(id) ? [[id, rsvpScopeOf(id)!]] : [])));
-/** @deprecated Read writesEvents (lib/capabilities/calendar.ts). The sources that add and move events, from the registry. */
-export const MOVE_PROVIDERS: readonly string[] = CALENDAR_SOURCES.filter(writesEvents);
 
 /** Accounts whose history Athena loads when they're connected (netlify/lib/connectors/backfill.ts; backfill.test.ts checks the adapters agree). */
 export const HISTORY_LOADS: readonly string[] = [

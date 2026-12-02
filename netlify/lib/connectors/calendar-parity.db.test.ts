@@ -111,7 +111,8 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
   const { glance } = await import("./precheck");
   const { AthenaWriter } = await import("./runner");
   const { onlyPartstatChanged } = await import("./icloud-rsvp");
-  const { RSVP_SCOPE, presetFor } = await import("../../../lib/connector-presets");
+  const { presetFor } = await import("../../../lib/connector-presets");
+  const { rsvpScopeOf } = await import("../../../lib/capabilities/calendar");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -218,7 +219,7 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
     assert.ok(!state.seen.some((s) => s.method === "PUT"), "no switch, no PUT");
 
     // ---- switch on (with Family switched off: both kept); the earlier answer goes out straight away ----
-    const on = await api("PATCH", `/connectors/${icloud.id}`, { scope: `C77-FAMILY ${RSVP_SCOPE["icloud-calendar"]}` });
+    const on = await api("PATCH", `/connectors/${icloud.id}`, { scope: `C77-FAMILY ${rsvpScopeOf("icloud-calendar")!}` });
     assert.equal(on.status, 200, on.text);
     const puts = () => state.seen.filter((s) => s.method === "PUT");
     assert.equal(puts().length, 1, "the pending Maybe went out on turning it on");

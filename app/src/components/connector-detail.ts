@@ -33,7 +33,8 @@ import {
   toolTitle,
   trail,
 } from "../lib/connectors-ui";
-import { canDraft, canMove, canRsvp, directApi, DRAFT_SCOPE, EVENTS_SWITCH, FASTMAIL_DRAFT_MARKER, GMAIL_READ_SCOPE, isCustomServer, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../../lib/connector-presets";
+import { draftScopeOf } from "../../../lib/capabilities/mail";
+import { canDraft, canMove, canRsvp, directApi, EVENTS_SWITCH, FASTMAIL_DRAFT_MARKER, GMAIL_READ_SCOPE, isCustomServer, OUTLOOK_DRAFT_SCOPE, presetFor } from "../../../lib/connector-presets";
 import { setAnswering } from "../lib/rsvp-switch";
 import { setMoving } from "../lib/move-switch";
 import "../styles/scheduling.css";
@@ -459,7 +460,8 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
    * itself only ever calls create_draft.
    */
   function draftsGroup(): HTMLElement {
-    const scope = DRAFT_SCOPE[c.provider];
+    // The panel only shows for a source with drafts (account-panels.ts), so it has a permission to ask for.
+    const scope = draftScopeOf(c.provider)!;
     // What the permission for drafts also covers decides the wording: Microsoft's, Google's, or a key's (Fastmail).
     const outlook = scope === OUTLOOK_DRAFT_SCOPE;
     const fastmail = scope === FASTMAIL_DRAFT_MARKER;

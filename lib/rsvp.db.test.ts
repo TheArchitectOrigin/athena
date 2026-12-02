@@ -21,7 +21,8 @@ test("invites: synced, answered, sent only with the switch, undone, and declined
   const { applyUndo } = await import("./assistant");
   const { runRsvpTool } = await import("./assistant-rsvp");
   const { createConnector, setConnectorStatus, updateConnector } = await import("./connectors");
-  const { RSVP_SCOPE, presetFor } = await import("./connector-presets");
+  const { presetFor } = await import("./connector-presets");
+  const { rsvpScopeOf } = await import("./capabilities/calendar");
 
   await q(`DELETE FROM events WHERE source = 'calendar-meetings-work'`);
   const preset = presetFor("google-calendar");
@@ -96,7 +97,7 @@ test("invites: synced, answered, sent only with the switch, undone, and declined
   assert.deepEqual([review.rsvp, review.rsvp_mine], ["going", false], "you answered in the calendar itself: it wins");
 
   // ---- the switch on: the reply goes to the calendar ----
-  await updateConnector(account.id, { scope: `${preset.scope} ${RSVP_SCOPE["google-calendar"]}` });
+  await updateConnector(account.id, { scope: `${preset.scope} ${rsvpScopeOf("google-calendar")!}` });
   assert.equal((await getEvent(ids.review))!.rsvp_account?.can_send, true);
   const on = await answerEvent(ids.review, "maybe", { calendar });
   assert.equal(on.outcome, "sent");
@@ -144,7 +145,7 @@ test("invites: synced, answered, sent only with the switch, undone, and declined
   await updateConnector(account.id, { scope: preset.scope });
   await answerEvent(ids.standup, "declined", { calendar });
   sent.length = 0;
-  await updateConnector(account.id, { scope: `${preset.scope} ${RSVP_SCOPE["google-calendar"]}` });
+  await updateConnector(account.id, { scope: `${preset.scope} ${rsvpScopeOf("google-calendar")!}` });
   assert.equal(await sendPendingAnswers(account.id, { calendar }, now), 1);
   assert.deepEqual(sent.map((s) => [s.eventId, s.answer]), [["ev_standup", "declined"]]);
   assert.equal(await sendPendingAnswers(account.id, { calendar }, now), 0, "only once");

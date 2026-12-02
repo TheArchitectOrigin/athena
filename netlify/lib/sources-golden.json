@@ -1369,7 +1369,7 @@
     "custom"
    ],
    "clientIdHint": "Application (client) ID",
-   "help": "If you registered Athena for Outlook, paste the same ID and secret. If not, register it once, free. At entra.microsoft.com, open App registrations, then New registration. Name it Athena, pick the account type that includes personal Microsoft accounts, and under Redirect URI choose Web and paste the address above. Then copy the Application (client) ID, and under Certificates & secrets add a secret (24 months is the longest) and copy its Value. Athena can read your calendar but never change it."
+   "help": "If you registered Athena for Outlook, paste the same ID and secret. If not, register it once, free. At entra.microsoft.com, open App registrations, then New registration. Name it Athena, pick the account type that includes personal Microsoft accounts, and under Redirect URI choose Web and paste the address above. Then copy the Application (client) ID, and under Certificates & secrets add a secret (24 months is the longest) and copy its Value. Athena reads your calendar, and changes it only when you turn on answering invites or adding events."
   },
   {
    "id": "fastmail",
@@ -1628,7 +1628,7 @@
     "calendar-sync",
     "custom"
    ],
-   "help": "Make an app-specific password at appleid.apple.com, under Sign-In and Security, then App-Specific Passwords. Name it Athena. The same password works for Calendar and Contacts. Athena can read your calendar but never change it."
+   "help": "Make an app-specific password at appleid.apple.com, under Sign-In and Security, then App-Specific Passwords. Name it Athena. The same password works for Calendar and Contacts. Athena reads your calendar, and changes it only when you turn on answering invites or adding events."
   },
   {
    "id": "icloud-contacts",

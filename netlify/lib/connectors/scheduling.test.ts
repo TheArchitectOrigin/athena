@@ -5,7 +5,8 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor, RSVP_SCOPE } from "../../../lib/connector-presets";
+import { canMove, canRsvp, classifyTool, FREE_BUSY_TOOL, MOVE_MARKER, MOVE_TOOL, oauthScope, presetFor } from "../../../lib/connector-presets";
+import { rsvpScopeOf } from "../../../lib/capabilities/calendar";
 import { directTools, openGoogle } from "./google-direct";
 import { FREEBUSY_URL, GoogleSession, isFreeBusyPost, isMovePatch, isRsvpPatch, retryWaits } from "./google-api";
 import { parseFreeBusy } from "./google-calendar";
@@ -39,7 +40,7 @@ afterEach(() => {
 
 function account(provider: "google-calendar" | "outlook-calendar" | "icloud-calendar", opts: { move?: boolean; rsvp?: boolean } = {}): Connector {
   const p = presetFor(provider);
-  const scope = [p.scope, opts.rsvp ? RSVP_SCOPE[provider] : "", opts.move ? MOVE_MARKER : ""].filter(Boolean).join(" ");
+  const scope = [p.scope, opts.rsvp ? rsvpScopeOf(provider)! : "", opts.move ? MOVE_MARKER : ""].filter(Boolean).join(" ");
   return {
     id: "00000000-0000-4000-8000-0000000000c1",
     name: p.label,
@@ -75,11 +76,11 @@ test("the move switch is its own marker: it doesn't turn on answering, and never
   assert.equal(canMove(account("google-calendar")), false);
   assert.equal(canMove({ provider: "gmail", scope: MOVE_MARKER }), false);
   // Google and Outlook: the marker comes out, the write permission goes in.
-  assert.equal(oauthScope(g), `${presetFor("google-calendar").scope} ${RSVP_SCOPE["google-calendar"]}`);
+  assert.equal(oauthScope(g), `${presetFor("google-calendar").scope} ${rsvpScopeOf("google-calendar")!}`);
   assert.equal(oauthScope(account("outlook-calendar", { move: true })).split(" ").includes("Calendars.ReadWrite"), true);
   assert.ok(!oauthScope(account("outlook-calendar", { move: true })).includes("athena:"));
   // Both on: the permission once.
-  assert.equal(oauthScope(account("google-calendar", { move: true, rsvp: true })).split(" ").filter((s) => s === RSVP_SCOPE["google-calendar"]).length, 1);
+  assert.equal(oauthScope(account("google-calendar", { move: true, rsvp: true })).split(" ").filter((s) => s === rsvpScopeOf("google-calendar")!).length, 1);
   // Off: what it was.
   assert.equal(oauthScope(account("google-calendar")), presetFor("google-calendar").scope);
 });
