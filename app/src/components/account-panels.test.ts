@@ -29,8 +29,8 @@ test("each account gets the panels the provider checks gave it", () => {
   assert.deepEqual(panels("goodreads", "none"), ["reading-history", "|"]);
   assert.deepEqual(panels("netflix", "none"), ["viewing-history", "|"]);
   assert.deepEqual(panels("swarm", "oauth"), ["timeline", "|"]);
-  assert.deepEqual(panels("notion", "oauth"), ["|", "document-parent"]);
-  assert.deepEqual(panels("google-docs", "oauth"), ["|"]);
+  assert.deepEqual(panels("notion", "oauth"), ["|", "documents-write"]);
+  assert.deepEqual(panels("google-docs", "oauth"), ["|", "documents-write"]);
   assert.deepEqual(panels("linear", "token"), ["|"]);
   assert.deepEqual(panels("custom", "oauth"), ["|"]);
 });

@@ -10,7 +10,7 @@ export default defineSource({
   order: 570,
   regions: "*",
   hosts: ["api.steampowered.com"],
-  lifeLog: { rule: "Games (Steam)", noteHosts: /(^|\.)steam(community|powered)\.com$/ },
+  lifeLog: { step: { order: 100, text: "Games (Steam): played_games with date lists games last played that day, with hours_total. One played entry per game: note = \"<hours_total> hours in total\". Minutes for the day are today's hours_total minus the figure in the previous day's entry for that game (athena_day_read gives it); with no earlier figure, leave minutes and game_minutes_day out. private: true means the profile is hidden, not idle: say so once in the run summary and write no metric." }, rule: "Games (Steam)", noteHosts: /(^|\.)steam(community|powered)\.com$/ },
   url: "",
   urlHint: "https://steamcommunity.com/id/yourname",
   auth: "token",

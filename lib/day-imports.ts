@@ -32,7 +32,6 @@ import type { HabitDay, HabitMark } from "./loop-csv";
 import { HABIT_GROUP, HABIT_KIND, habitEntry as contractHabit, habitKey, SKIPPED_COUNT } from "./capabilities/habits";
 import type { MediaDay, MediaSource } from "./amazon-export";
 import type { ListenDay, Track } from "./apple-music-export";
-import type { WatchDay } from "./iplayer-export";
 
 // ---------- Habits, podcasts and journeys (backfill imports) ----------
 
@@ -72,14 +71,11 @@ export function amazonEntries(d: MediaDay): EntryInput[] {
   }));
 }
 
-// ---------- Apple Music and BBC iPlayer (data downloads) ----------
+// ---------- Apple Music (a data download; iPlayer's are in sources/iplayer/entries.ts) ----------
 
 export const APPLE_MUSIC_SOURCE = "apple_music";
-export const IPLAYER_SOURCE = "iplayer";
 
 export const appleMusicId = (day: string, key: string) => `${day}:${key}`;
-export const iplayerId = (day: string, key: string) => `${day}:${key}`;
-export const iplayerUrl = (pid: string) => (/^[bmpw][0-9a-z]{7}$/.test(pid) ? `https://www.bbc.co.uk/iplayer/episode/${pid}` : undefined);
 
 export function appleMusicEntries(d: ListenDay): EntryInput[] {
   return d.tracks.map((t) => ({
@@ -93,20 +89,6 @@ export function appleMusicEntries(d: ListenDay): EntryInput[] {
   }));
 }
 
-export function iplayerEntries(d: WatchDay): EntryInput[] {
-  return d.programmes.map((p) => {
-    const url = iplayerUrl(p.key);
-    return {
-      kind: "watched",
-      source: IPLAYER_SOURCE,
-      external_id: iplayerId(d.day, p.key),
-      title: p.title,
-      ...(p.episode ? { subtitle: [p.series, p.episode].filter(Boolean).join(" · "), group: p.title } : {}),
-      ...(url ? { url } : {}),
-      ...(p.minutes ? { minutes: p.minutes } : {}),
-    };
-  });
-}
 
 // ---------- Music folded by album and day (Last.fm and ListenBrainz loads, Spotify's streaming history, the hourly sync) ----------
 

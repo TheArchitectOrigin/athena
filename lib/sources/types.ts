@@ -141,6 +141,11 @@ export interface GlanceMeta {
 export interface LifeLogMeta {
   /** The heading of its rule in the recipe's step 3 ("Trakt", "Plex, Jellyfin"): dropped once Your activity writes the source whole. */
   rule?: string;
+  /**
+   * Its rule in the recipe's step 3 (netlify/lib/connectors/recipes.ts), the whole line after "- ", starting with its
+   * heading. `order` places it among the others. Sources that share a heading share one line: one of them carries it.
+   */
+  step?: { order: number; text: string };
   /** The hosts of its links, for reading an old day note's lines as its entries. */
   noteHosts?: RegExp;
   /** Its "other" entries are journeys: Patterns counts them as the commute (lib/patterns-data.ts). */

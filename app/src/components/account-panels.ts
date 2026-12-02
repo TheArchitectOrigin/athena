@@ -22,7 +22,7 @@ export type PanelId =
   | "drafts"
   | "invites"
   | "moving"
-  | "document-parent"
+  | "documents-write"
   | "vehicles";
 
 /** Where a panel sits: with what Athena reads (above the permission list), or with what it may change (below it). */
@@ -66,8 +66,8 @@ const PANELS: readonly PanelRule[] = [
   { id: "drafts", place: "writes", shows: (a) => a.provides.has("mail.drafts") },
   { id: "invites", place: "writes", shows: (a) => a.provides.has("calendar.rsvp") && a.direct && (a.auth === "oauth" || !a.problem) },
   { id: "moving", place: "writes", shows: (a) => a.provides.has("calendar.write") && a.direct && (a.auth === "oauth" || !a.problem) },
-  // "Let Athena create pages" under a page the owner picks (notion-write.ts).
-  { id: "document-parent", place: "writes", shows: (a) => a.provides.has("documents") && !!a.manifest?.capabilities.documents?.needsParent && !a.problem },
+  // "Let Athena create pages" (or docs): Off, Ask me first or Allow, under a page the owner picks where the source needs one (documents-write.ts).
+  { id: "documents-write", place: "writes", shows: (a) => a.provides.has("documents") && !a.problem },
   // The cars Athena looks up (car-vehicles.ts).
   { id: "vehicles", place: "writes", shows: (a) => a.provides.has("vehicle") && !a.problem },
 ];

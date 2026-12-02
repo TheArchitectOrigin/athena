@@ -1,6 +1,6 @@
 /**
  * Off, Ask me first or Allow for one of an account's writes (lib/capabilities/writes.ts): a segmented control under
- * the write's row on the account page (connector-detail.ts, notion-write.ts), with the line saying what Allow does.
+ * the write's row on the account page (connector-detail.ts, documents-write.ts), with the line saying what Allow does.
  *
  * Leaving Off turns the write's switch on through the code it always used (a scope, Athena's marker, a parent page),
  * so the provider's permission is still asked for only then; going back to Off turns it off. The setting itself is
@@ -32,6 +32,8 @@ export function policyControl(opts: {
   /** What the control is for, for screen readers: the row's title. */
   label: string;
   current: WritePolicy;
+  /** The line under the control, when the write's own (WRITE_CAPABILITIES) needs the source's words. */
+  allowMeans?: string;
   turn(on: boolean): Promise<void>;
   said(p: WritePolicy): string;
   done(): Promise<void>;
@@ -95,7 +97,7 @@ export function policyControl(opts: {
   }
 
   paint();
-  const line = h("p", { class: "wp__line", id: `${id}-line` }, WRITE_CAPABILITIES[opts.cap].allowMeans);
+  const line = h("p", { class: "wp__line", id: `${id}-line` }, opts.allowMeans ?? WRITE_CAPABILITIES[opts.cap].allowMeans);
   group.setAttribute("aria-describedby", line.id);
   return {
     el: h("div", { class: "wp" }, group, line),

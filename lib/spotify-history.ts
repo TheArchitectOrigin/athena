@@ -1,7 +1,7 @@
 /**
  * Spotify's "Extended streaming history", from the privacy download
  * (Account → Privacy → Extended streaming history). Pure, so the app
- * (components/spotify-history-import.ts), the server and the tests share it,
+ * (sources/spotify/sheet.ts), the server and the tests share it,
  * like lib/apple-music-export.ts.
  *
  * The zip holds Streaming_History_Audio_*.json: arrays of plays with ts

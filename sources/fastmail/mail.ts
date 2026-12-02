@@ -614,7 +614,7 @@ const createDraft: FastmailTool = {
   },
   annotations: { readOnlyHint: false },
   async run(ctx, args) {
-    if (!ctx.drafts) throw new ToolInputError("Drafts aren't turned on for this Fastmail account");
+    if (!ctx.drafts) throw new ToolInputError("Drafts are Off for this Fastmail account");
     for (const k of ["cc", "bcc", "attachments", "htmlBody"]) if (args[k] !== undefined) throw new ToolInputError(`Athena's Fastmail drafts don't take ${k}`);
     let to = arg.strings(args, "to", 50);
     const bad = to.find((a) => !PLAIN_EMAIL.test(a));

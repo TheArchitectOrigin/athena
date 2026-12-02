@@ -35,7 +35,7 @@ export interface WriteCapability {
   directOnly: boolean;
   /**
    * Written by callTool, behind the switch below. False for documents: those writes go through their own port
-   * (netlify/lib/connectors/documents-port.ts: callNotionWrite and Google Docs' request gate), never callTool.
+   * (netlify/lib/connectors/documents-port.ts: callDocumentsWrite and Google Docs' request gate), never callTool.
    */
   viaCallTool: boolean;
   /** The owner's switch, as the account page names it. */
@@ -59,7 +59,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     viaCallTool: true,
     switchName: "Drafts",
     on: canDraft,
-    off: (c) => `Drafts aren't turned on for ${c.name}`,
+    off: (c) => `Drafts are Off for ${c.name}`,
     allowMeans: "Allow saves each email Athena writes to Drafts straight away. You still send it yourself.",
   },
   "calendar.rsvp": {
@@ -68,7 +68,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     viaCallTool: true,
     switchName: RSVP_SWITCH,
     on: canRsvp,
-    off: (c) => `“${RSVP_SWITCH}” isn't on for ${c.name}`,
+    off: (c) => `“${RSVP_SWITCH}” is Off for ${c.name}`,
     viaServer: (c) => `Athena can't answer invites through ${c.name}'s server`,
     allowMeans: "Allow sends your answer as soon as you give it in Ask. Undo puts the old answer back.",
   },
@@ -78,12 +78,12 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     viaCallTool: true,
     switchName: EVENTS_SWITCH,
     on: canMove,
-    off: (c) => `“${EVENTS_SWITCH}” isn't on for ${c.name}`,
+    off: (c) => `“${EVENTS_SWITCH}” is Off for ${c.name}`,
     viaServer: (c) => `Athena can't change events through ${c.name}'s server`,
     allowMeans: "Allow adds or moves the event as soon as you ask. Undo puts it back.",
   },
   documents: {
-    // Notion's tools (documents-rules.ts notionWriteProblem checks each request); Google Docs writes through its
+    // The tools a source declares (Notion's: sources/notion/rules.ts checks each request); Google Docs writes through its
     // own request gate (googleDocsRequestProblem) and has no tools.
     tools: DOCUMENTS_WRITE_TOOLS,
     directOnly: false,

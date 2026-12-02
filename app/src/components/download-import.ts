@@ -1,9 +1,9 @@
 /**
  * The flow the Apple Music and BBC iPlayer imports share
- * (apple-music-import.ts, iplayer-import.ts): how to get the file, a
+ * (sources/apple-music/sheet.ts, sources/iplayer/sheet.ts): how to get the file, a
  * picker, reading it in steps, a preview, the import, a summary with Undo.
  * Each import brings its own words, parser and preview; this holds the
- * steps between, in the look of the Amazon import (amazon-import.ts), whose
+ * steps between, in the look of the Amazon import (sources/amazon/sheet.ts), whose
  * styles it reuses.
  *
  * Everything is read on the device. Days go to /api/import/<source> in
@@ -79,7 +79,8 @@ export interface Batch {
 }
 
 export interface DownloadImport<X> {
-  format: "apple_music" | "iplayer" | "spotify_history";
+  /** The format its manifest's importer names ("apple_music"), which picks the import route. */
+  format: string;
   title: string;
   /** The service's mark, large, for the preview. */
   mark: () => HTMLElement;

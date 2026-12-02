@@ -10,7 +10,7 @@ export default defineSource({
   order: 120,
   regions: "*",
   hosts: ["api.todoist.com"],
-  lifeLog: { rule: "Habits (Todoist)" },
+  lifeLog: { step: { order: 200, text: "Habits (Todoist): find-completed-tasks with since and until = that day (getBy completion), and find-activity with objectType task, eventType completed, dateFrom = that day, dateTo = the next day and initiatorId = the owner's id from user-info (a recurring task's completion is only in the activity, because the task stays open). A Todoist account added with a token has routines_on instead: call it with date and write what it lists. A recurring task, or one labelled habit, becomes a habit entry: title = the task's name, count 1, external_id = \"<task id>:<date>\", group \"habits\", source todoist. Other finished tasks are work, not habits: skip them. Todoist can't say what was missed, so write only what was done." }, rule: "Habits (Todoist)" },
   url: "https://ai.todoist.net/mcp",
   auth: "oauth",
   altAuth: ["token"],

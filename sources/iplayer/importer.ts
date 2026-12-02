@@ -2,7 +2,7 @@
 // (lib/iplayer-export.ts). Programmes as watched entries, `<day>:<programme id>`; each series (as watching) and film
 // (as watched) into Watch & read, as Netflix's are. News, weather and live channels stay out of Watch & read.
 import { ImportInputError, readDays, text, whole, type Importer } from "../../lib/capabilities/importer";
-import { iplayerEntries } from "../../lib/day-imports";
+import { iplayerEntries } from "./entries";
 import { NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type Programme, type WatchDay } from "../../lib/iplayer-export";
 import { titleKey } from "../../lib/netflix-csv";
 

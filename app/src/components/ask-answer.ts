@@ -526,9 +526,9 @@ const isTripQuestion = (question: string) => /\b(fl(?:y|ew|ights?)|trips?|lisbon
 const isPatternsQuestion = (question: string) => /\b(sleep\w*|slept|help(s|ed)? me|patterns?)\b/i.test(question) && !/\bpric|\belena\b/i.test(question);
 
 /** Which Life log sample answers a question: what was watched, what was posted, or a weekend of both. */
-function lifeTopic(question: string): "watch" | "reddit" | "weekend" | null {
+function lifeTopic(question: string): "watch" | "posts" | "weekend" | null {
   if (/\bpric|\belena\b/i.test(question)) return null;
-  if (/\b(reddit|post\w*|comment\w*|subreddit)\b/i.test(question)) return "reddit";
+  if (/\b(reddit|post\w*|comment\w*|subreddit)\b/i.test(question)) return "posts";
   if (/\b(watch\w*|film|films|movies?|tv|shows?|episodes?|letterboxd|trakt)\b/i.test(question)) return "watch";
   if (/\b(weekend|listen\w*|play\w*|music|songs?|tracks?|up to)\b/i.test(question)) return "weekend";
   return null;
@@ -576,7 +576,7 @@ export function sampleAnswerSteps(question: string): Array<[string, string]> | n
   if (isPatternsQuestion(question)) return [NOTES_EMPTY, ["Looking for patterns in your days", "Looked for patterns in your days"]];
   const topic = lifeTopic(question);
   if (topic === "watch") return [NOTES_EMPTY, SEARCH("Trakt"), SEARCH("Letterboxd")];
-  if (topic === "reddit") return [NOTES_EMPTY, SEARCH("Reddit")];
+  if (topic === "posts") return [NOTES_EMPTY, SEARCH("Reddit")];
   if (topic === "weekend") return [NOTES_EMPTY, SEARCH("Letterboxd"), SEARCH("Trakt"), SEARCH("Spotify"), SEARCH("Reddit")];
   return null;
 }
@@ -626,7 +626,7 @@ function sampleLifeAnswer(question: string): AnswerReply {
       "Searched your notes, Trakt and Letterboxd",
     );
   }
-  if (topic === "reddit") {
+  if (topic === "posts") {
     const mon = lastSaturday() + 5;
     return reply(
       "You asked r/espresso how fine to grind for a Flair [1], and in r/cycling you recommended a 28mm tyre for winter [2].",

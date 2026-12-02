@@ -40,6 +40,11 @@ export interface HealthCapability {
    * line), `alongside` while it's connected and another app is picked.
    */
   notes?: Partial<Record<HealthChoice, { chosen?: string; alongside?: string }>>;
+  /**
+   * The score it gives each night, on its own scale: `recovery` (0 to 100) or `recharge` (1 to 6). The Health page
+   * shows one scale at a time, from the app that leads sleep.
+   */
+  nightScore?: "recovery" | "recharge";
 }
 
 export interface HealthSourceInfo {
@@ -88,7 +93,8 @@ export function healthCapabilityProblems(raw: unknown): string[] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return ["capabilities.health: say which figures it sends, as { metrics: { sleep: 10 } }"];
   const o = raw as Record<string, unknown>;
   const out: string[] = [];
-  for (const k of Object.keys(o)) if (k !== "metrics" && k !== "notes") out.push(`capabilities.health: unknown field ${k}`);
+  for (const k of Object.keys(o)) if (k !== "metrics" && k !== "notes" && k !== "nightScore") out.push(`capabilities.health: unknown field ${k}`);
+  if (o.nightScore !== undefined && o.nightScore !== "recovery" && o.nightScore !== "recharge") out.push("capabilities.health.nightScore: recovery or recharge");
   const metrics = o.metrics && typeof o.metrics === "object" && !Array.isArray(o.metrics) ? (o.metrics as Record<string, unknown>) : null;
   if (!metrics || !Object.keys(metrics).length) out.push(`capabilities.health.metrics: list at least one of ${CHOICES.join(", ")}`);
   for (const [k, v] of Object.entries(metrics ?? {})) {

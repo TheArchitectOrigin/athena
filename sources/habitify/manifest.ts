@@ -11,7 +11,7 @@ export default defineSource({
   order: 820,
   regions: "*",
   hosts: ["api.habitify.me"],
-  lifeLog: { rule: "Habits (Habitify)" },
+  lifeLog: { step: { order: 190, text: "Habits (Habitify): habits_on with date for each day. One habit entry per habit it lists, done or not: title = the habit's name, count = 1 when done is true and 0 when it isn't, note as given (\"skipped\", \"3 of 5 glasses\"; nothing for a plain miss), external_id = \"<habit_id>:<date>\", group \"habits\", source habitify. A bad habit's done means it was avoided: write it the same way." }, rule: "Habits (Habitify)" },
   url: HABITIFY_API_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["habits"] }],

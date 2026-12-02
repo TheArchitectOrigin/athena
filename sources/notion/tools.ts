@@ -1,4 +1,4 @@
-// Notion's own MCP tools that Athena writes with, and nothing else (notionWriteProblem, lib/documents-rules.ts).
+// Notion's own MCP tools that Athena writes with, and nothing else (notionWriteProblem, ./rules.ts).
 // The manifest declares them as its documents writeTools, so callTool refuses them on every route but the documents port.
 export const NOTION_CREATE_TOOL = "notion-create-pages";
 export const NOTION_UPDATE_TOOL = "notion-update-page";

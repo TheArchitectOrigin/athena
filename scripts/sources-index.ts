@@ -1,6 +1,7 @@
 /**
- * Writes sources/index.ts (every manifest) and sources/server.ts (every server module) from the folders in
- * sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
+ * Writes sources/index.ts (every manifest), sources/server.ts (every server module), sources/art.ts (every art
+ * lookup, for lib/art.ts), and for the app only
+ * sources/marks.ts (every drawn mark) and sources/sheets.ts (every import sheet), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,11 +44,60 @@ export function renderServer(folders: string[]): string {
   ].join("\n");
 }
 
+export function renderMarks(folders: string[]): string {
+  const withMark = folders.filter((f) => existsSync(join(root, f, "mark.ts")));
+  const withFile = folders.filter((f) => existsSync(join(root, f, "file-mark.ts")));
+  const key = (f: string) => (ident(f) === f ? f : JSON.stringify(f));
+  const map = (fs: string[], suffix = "") => fs.map((f) => (!suffix && ident(f) === f ? f : `${key(f)}: ${ident(f)}${suffix}`)).join(", ");
+  return [
+    "// Written by `npm run sources:index` from the folders in sources/: every source's drawn mark (sources/<id>/mark.ts)",
+    "// and its file import's (file-mark.ts). App only, so server bundles don't carry the SVGs (lib/sources/sources.test.ts).",
+    "// Don't edit by hand.",
+    ...withMark.map((f) => `import ${ident(f)} from "./${f}/mark";`),
+    ...withFile.map((f) => `import ${ident(f)}_file from "./${f}/file-mark";`),
+    "",
+    `export const SOURCE_MARKS: Readonly<Record<string, string>> = { ${map(withMark)} };`,
+    "",
+    "/** A file import's mark, by source id. */",
+    `export const SOURCE_FILE_MARKS: Readonly<Record<string, string>> = { ${map(withFile, "_file")} };`,
+    "",
+  ].join("\n");
+}
+
+export function renderArt(folders: string[]): string {
+  const withArt = folders.filter((f) => existsSync(join(root, f, "art.ts")));
+  return [
+    "// Written by `npm run sources:index` from the folders in sources/: every source's art lookup for its links",
+    "// (sources/<id>/art.ts), which lib/art.ts reads. Don't edit by hand.",
+    'import type { ArtLookup } from "../lib/art";',
+    ...withArt.map((f) => `import ${ident(f)} from "./${f}/art";`),
+    "",
+    `export const SOURCE_ART: Readonly<Record<string, ArtLookup>> = { ${withArt.map((f) => (ident(f) === f ? f : `${JSON.stringify(f)}: ${ident(f)}`)).join(", ")} };`,
+    "",
+  ].join("\n");
+}
+
+export function renderSheets(folders: string[]): string {
+  const withSheet = folders.filter((f) => existsSync(join(root, f, "sheet.ts")));
+  return [
+    "// Written by `npm run sources:index` from the folders in sources/: every source's file import sheet",
+    "// (sources/<id>/sheet.ts), each loaded when it's opened. App only (lib/sources/sources.test.ts). Don't edit by hand.",
+    "",
+    "type Sheet = () => Promise<{ default: (changed?: () => void) => void }>;",
+    "",
+    `export const SOURCE_SHEETS: Readonly<Record<string, Sheet>> = { ${withSheet.map((f) => `${ident(f) === f ? f : JSON.stringify(f)}: () => import("./${f}/sheet")`).join(", ")} };`,
+    "",
+  ].join("\n");
+}
+
 if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
   const folders = sourceFolders();
   const files: Array<[string, string]> = [
     [join(root, "index.ts"), renderIndex(folders)],
     [join(root, "server.ts"), renderServer(folders)],
+    [join(root, "marks.ts"), renderMarks(folders)],
+    [join(root, "sheets.ts"), renderSheets(folders)],
+    [join(root, "art.ts"), renderArt(folders)],
   ];
   if (process.argv.includes("--check")) {
     const stale = files.filter(([p, text]) => !existsSync(p) || readFileSync(p, "utf8") !== text).map(([p]) => p);

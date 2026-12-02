@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseIplayer, programmeKey, readMinutes, sniffIplayer, splitProgramme } from "./iplayer-export";
-import { iplayerEntries } from "./day-imports";
+import { iplayerEntries } from "../sources/iplayer/entries";
 
 const dir = join(import.meta.dirname, "fixtures/iplayer");
 const viewing = readFileSync(join(dir, "iPlayer Viewing History.csv"), "utf8");
@@ -11,9 +11,9 @@ const account = readFileSync(join(dir, "Account Information.csv"), "utf8");
 const opts = { tz: "Europe/London", today: "2026-11-08" };
 
 test("finds the viewing file by its headers, not the account file", () => {
-  assert.equal(sniffIplayer(viewing.split("\n")[0].split(",")), "iplayer");
+  assert.equal(sniffIplayer(viewing.split("\n")[0].split(",")), "viewing");
   assert.equal(sniffIplayer(account.split("\n")[0].split(",")), null);
-  assert.equal(sniffIplayer(["Title", "Watched At", "Minutes Watched"]), "iplayer");
+  assert.equal(sniffIplayer(["Title", "Watched At", "Minutes Watched"]), "viewing");
 });
 
 test("programmes per day: series and episode, minutes, iPlayer rows only, short and future left out", async () => {

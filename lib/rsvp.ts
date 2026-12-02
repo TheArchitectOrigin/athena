@@ -148,7 +148,7 @@ export async function answerEvent(id: string, answer: Rsvp, deps: { calendar: Ca
   } else if (calendarAgrees) {
     outcome = "unchanged";
   } else if (ev.calendar_event_id && !ev.rsvp_account?.can_send) {
-    message = `Only in Athena. Turn on “Let Athena answer invites” to send it to ${calendarName(ev.rsvp_account?.provider)}.`;
+    message = `Only in Athena. Set “Let Athena answer invites” to Ask me first or Allow to send it to ${calendarName(ev.rsvp_account?.provider)}.`;
   }
   return { event: (await getEvent(id))!, outcome, message, before };
 }

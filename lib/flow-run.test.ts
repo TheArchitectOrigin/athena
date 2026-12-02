@@ -136,7 +136,7 @@ test("What Ask did is told which flow and run a change came from", async () => {
   assert.deepEqual(logged, [{ assistant: false, flowId: "flow-1", runId: "run-1" }]);
 });
 
-test("a draft always waits for Go, even saved as auto; Go writes it through the plan, told which flow and run", async () => {
+test("a draft waits for Go unless drafts are set to Allow, even saved as auto; Go writes it through the plan, told which flow and run", async () => {
   const went: unknown[] = [];
   const draft: Change = { kind: "draft", id: "d-1", action: "created", title: "Thanks for today", detail: "Email to Sam · ready to check", label: "Thanks for today", open: null, undo: null } as unknown as Change;
   const { fx, calls } = fakes({ goPlan: async (id, ctx) => (went.push([id, ctx]), { changes: [draft] }) });
@@ -149,6 +149,23 @@ test("a draft always waits for Go, even saved as auto; Go writes it through the 
   assert.deepEqual(went, [["plan-1", { assistant: false, flowId: "flow-1", runId: "run-1" }]]);
   assert.equal(state.lines[0].status, "done");
   assert.equal((state.values.draft.draft as { title: string }).title, "Thanks for today");
+});
+
+test("a draft under Allow is saved without waiting for Go, with its receipt", async () => {
+  const draft: Change = { kind: "draft", id: "d-1", action: "created", title: "Thanks for today", detail: "Email to Sam · saved to Gmail Drafts", label: "Thanks for today", open: null, undo: null } as unknown as Change;
+  const asked: unknown[] = [];
+  const { fx, calls } = fakes({
+    draftSaves: async (tool, input) => (asked.push([tool, input]), true),
+    runTool: async (name, input) => (calls.push(["tool", { name, input }]), { result: "{}", changes: [draft] }),
+  });
+  const step: FlowStep = { id: "draft", title: null, kind: "tool", tool: "draft_email", input: { person_id: ["p-1"], about: ["Thank them for today"] }, go: "ask", gives: [] };
+  const state = emptyState({});
+  const out = await walk(state, ctxOf(flowOf([step])), fx);
+  assert.equal(out.status, "done");
+  assert.equal(asked.length, 1);
+  assert.ok(!calls.some(([k]) => k === "plan"), "no plan kept: nothing to Go");
+  assert.ok(calls.some(([k, v]) => k === "tool" && (v as { name: string }).name === "draft_email"));
+  assert.equal(state.lines[0].status, "done");
 });
 
 test("a draft with no account stops the run at that step, saying why", async () => {

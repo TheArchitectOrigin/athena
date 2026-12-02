@@ -21,6 +21,8 @@ import { activityLineFromStats, activityTotal } from "../../../lib/activity-word
 import type { Collection, CollectionRun, Connector, RecipeId } from "../types";
 import { clockOfDay, clockTime, uses12Hour } from "./clock";
 import { locale as ownerLocale } from "../../../lib/region";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
+import { connectionFor } from "../../../lib/sources/types";
 
 // ---------- Server fields that land with slice D (read as optional) ----------
 
@@ -84,8 +86,12 @@ export const activityNoun = (provider: string): string => activityOf(provider) ?
 export function fits(c: Pick<Connector, "provider"> & { auth_type?: Connector["auth_type"] }, recipe: RecipeId): boolean {
   // A custom server could feed anything, so it's never assumed to fit a named recipe; it stays under "Show other accounts".
   if (recipe === "custom") return true;
-  // Todoist's habits are read by Athena itself only with an API token; signed in, they're Todoist's own server's.
-  if (recipe === "plays-watches" && c.provider === "todoist" && c.auth_type && c.auth_type !== "token") return false;
+  // Your activity reads an account itself, through what its connection provides: one that provides nothing that way
+  // (Todoist signed in to its own server, where only a token reads habits) doesn't feed it.
+  if (recipe === "plays-watches" && c.auth_type) {
+    const m = SOURCE_MANIFESTS.find((x) => x.id === c.provider);
+    if (m && !connectionFor(m, { auth_type: c.auth_type })?.provides.length) return false;
+  }
   return c.provider !== "custom" && presetFor(c.provider).recipes.includes(recipe);
 }
 

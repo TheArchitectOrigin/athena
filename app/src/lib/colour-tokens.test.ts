@@ -20,9 +20,7 @@ const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 /** Raw colours that have to stay, and why. `match` narrows an entry to the lines it covers. */
 export const ALLOWED: { path: string; ext?: string; match?: RegExp; why: string }[] = [
   { path: "app/src/styles/tokens.css", why: "Where colours are defined." },
-  { path: "app/src/components/brand-marks/", why: "Other companies' logos, drawn in their own colours." },
   { path: "app/src/components/brand-logo.ts", why: "Other companies' logos, drawn in their own colours." },
-  { path: "app/src/components/backfill-marks.ts", why: "The logos of apps you can import from, in their own colours." },
   { path: "app/src/editor/link-render.ts", match: /^\s*"?[\w-]+"?: \{ action: "[^"]+", mark: "#/, why: "Each service's own brand colour, for the letter mark on a link to it." },
   { path: "app/src/add/sample-items.ts", why: "Sample mode's made-up theme.json: a shared theme is colours, written as its author would write them." },
   { path: "app/src/db/sample-", why: "Sample mode's made-up content, standing in for pictures and colours the server would send." },

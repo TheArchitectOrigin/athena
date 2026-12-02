@@ -9,7 +9,9 @@
  *
  *  - Where art comes from (ArtHint, first that works wins): an image address
  *    an adapter returned (Letterboxd's poster in its RSS, Spotify's and
- *    Last.fm's album images), a Steam app id, a thumbnail on the owner's own
+ *    Last.fm's album images), a link's own source's public art (its
+ *    sources/<id>/art.ts: a Steam header, a Spotify cover, a Letterboxd
+ *    poster, a YouTube thumbnail), a thumbnail on the owner's own
  *    Plex or Jellyfin server, an ISBN or a title on Open Library, a film
  *    or show title on TMDB when the owner added a TMDB key, and an album
  *    (or a track, or an artist's best-known album) by name on Deezer.
@@ -34,9 +36,9 @@ import sharp, { type Sharp } from "sharp";
 import { assertPublicHost, publicFetch } from "../netlify/lib/connectors/icons";
 import { blindIndex, blindIndexes, currentKeyId, dataKeyConfigured, openBytes, sealBytes } from "./data-box";
 import { qRaw } from "./db";
-import { youtubeId } from "./watch-meta";
 import { NOT_MUSIC, TRACK_SOURCES } from "./music";
 import { VIDEO_SOURCES } from "./capabilities/library-registry";
+import { SOURCE_ART } from "../sources/art";
 
 // ---------- Shapes ----------
 
@@ -52,12 +54,9 @@ export interface ArtRef {
 /** Where an entry's art might come from. The first that gives an image wins. */
 export type ArtHint =
   | { url: string }
-  | { steam: number }
+  /** A source's own public art for one of its links (sources/<id>/art.ts): `lookup` is the source id, `ref` what it read from the link. */
+  | { lookup: string; ref: string }
   | { own: { url: string; headers?: Record<string, string>; key: string } }
-  | { spotify: string }
-  /** A YouTube video id: its thumbnail. Watch & read only. */
-  | { youtube: string }
-  | { letterboxd: string }
   | { isbn: string }
   | { book: { title: string; author?: string } }
   /** An album by name on Deezer; a track's album when `track`; no title: the artist's best-known album. Always an album cover, never the artist. */
@@ -66,6 +65,29 @@ export type ArtHint =
   | { show: { title: string; year?: number } };
 
 export type ArtSize = "sm" | "lg";
+
+/** What a source's art lookup gets to fetch with: the one safe fetch, and the host allowlist. */
+export interface ArtKit {
+  safeFetch: typeof safeFetch;
+  artUrlAllowed: typeof artUrlAllowed;
+  ArtFetchError: typeof ArtFetchError;
+}
+
+/**
+ * A source's own public art for its links, no account needed (sources/<id>/art.ts, listed in sources/art.ts): a
+ * Spotify album's cover, a Letterboxd poster, a Steam header, a YouTube thumbnail. Every host it fetches from is in
+ * ART_HOSTS, LOOKUP_HOSTS or PAGE_HOSTS below.
+ */
+export interface ArtLookup {
+  /** The kinds it gives art for: day entries' ("listened") and Ask's cited sources' ("track"). */
+  kinds: readonly string[];
+  /** What it looks up from a link of its own, or null for any other link. */
+  fromLink(url: string): string | null;
+  /** The ref's identity, kept in art_sources: never change one, or every cover is fetched again. Null when it isn't valid. */
+  key(ref: string): string | null;
+  /** The image's bytes; null when there's none (remembered for a fortnight). Throws to try again later. */
+  fetch(ref: string, kit: ArtKit): Promise<Buffer | null>;
+}
 
 // ---------- Limits ----------
 
@@ -336,10 +358,7 @@ export function sourceKey(hint: ArtHint): string | null {
       return null;
     }
   }
-  if ("steam" in hint) return Number.isInteger(hint.steam) && hint.steam > 0 ? `steam:${hint.steam}` : null;
-  if ("spotify" in hint) return spotifyPath(hint.spotify) ? `spotify:${spotifyPath(hint.spotify)}` : null;
-  if ("youtube" in hint) return /^[\w-]{11}$/.test(hint.youtube) ? `yt:${hint.youtube}` : null;
-  if ("letterboxd" in hint) return letterboxdFilm(hint.letterboxd) ? `lbx:${letterboxdFilm(hint.letterboxd)}` : null;
+  if ("lookup" in hint) return SOURCE_ART[hint.lookup]?.key(hint.ref) ?? null;
   if ("own" in hint) return hint.own.key ? `own:${hint.own.key}` : null;
   if ("isbn" in hint) {
     const isbn = hint.isbn.replace(/[^0-9Xx]/g, "").toUpperCase();
@@ -594,92 +613,13 @@ export async function deezerCover(album: { artist: string; title?: string; track
   return deezerCoverOf(albums, album.artist, title);
 }
 
-/** "album/1EoDsNmgTLtmwe1BDAVxV5" from a Spotify link to an album, track, episode or show; null otherwise. */
-export function spotifyPath(raw: string): string | null {
-  try {
-    const u = new URL(raw);
-    if (u.hostname !== "open.spotify.com") return null;
-    const m = /^\/(?:intl-[a-z-]+\/)?(album|track|episode|show)\/([A-Za-z0-9]{10,40})\/?$/.exec(u.pathname);
-    return m ? `${m[1]}/${m[2]}` : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Album art for a Spotify link, through Spotify's public oEmbed (no key). */
-export async function spotifyArt(link: string): Promise<string | null> {
-  const path = spotifyPath(link);
-  if (!path) return null;
-  const u = new URL("https://open.spotify.com/oembed");
-  u.searchParams.set("url", `https://open.spotify.com/${path}`);
-  const body = JSON.parse((await safeFetch(u.toString(), { accept: "json", maxBytes: 64 * 1024 })).toString("utf8")) as { thumbnail_url?: string };
-  return typeof body.thumbnail_url === "string" && artUrlAllowed(body.thumbnail_url) ? body.thumbnail_url : null;
-}
-
-/** "past-lives" from a Letterboxd film or diary link (letterboxd.com/film/x/ or letterboxd.com/<member>/film/x/…). */
-export function letterboxdFilm(raw: string): string | null {
-  try {
-    const u = new URL(raw);
-    if (u.hostname !== "letterboxd.com" && u.hostname !== "www.letterboxd.com") return null;
-    const m = /^\/(?:[A-Za-z0-9_]+\/)?film\/([a-z0-9-]{1,120})(?:\/|$)/.exec(u.pathname);
-    return m ? m[1] : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The poster a Letterboxd film page names in its structured data (JSON-LD "image"), or null. */
-export function letterboxdPagePoster(html: string): string | null {
-  for (const m of html.matchAll(/"image"\s*:\s*"(https:\/\/a\.ltrbxd\.com\/resized\/film-poster\/[^"]+)"/g)) {
-    const src = m[1].replace(/\\\//g, "/");
-    if (artUrlAllowed(src)) return src;
-  }
-  return null;
-}
-
-/** Steam's header image for an app. */
-export const steamHeader = (appId: number) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
-
-/** Letterboxd's diary RSS puts the poster in the item's description: its address, or null. */
-export function letterboxdPoster(descriptionHtml: string | null | undefined): string | null {
-  const m = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(descriptionHtml ?? "");
-  if (!m) return null;
-  const src = m[1].replace(/&amp;/g, "&");
-  return artUrlAllowed(src) ? src : null;
-}
-
-/** The widescreen thumbnails YouTube keeps for a video, sharpest first. Not every video has the first two. */
-export const youtubeThumbnails = (id: string): string[] => ["maxresdefault", "hq720", "mqdefault"].map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`);
-
-/** A video's thumbnail: the sharpest size it has. A missing size is a 404; anything else is thrown for later. */
-async function youtubeThumbnail(id: string): Promise<Buffer | null> {
-  for (const url of youtubeThumbnails(id)) {
-    try {
-      return await safeFetch(url);
-    } catch (error) {
-      if (error instanceof ArtFetchError && error.reason === "http" && error.message === "404") continue;
-      throw error;
-    }
-  }
-  return null;
-}
-
 /** Fetch one hint's image. Null: this source has no art (remembered); throws: try again later. */
 async function fetchHint(hint: ArtHint): Promise<Buffer | null> {
   try {
     if ("url" in hint) return await safeFetch(hint.url);
-    if ("steam" in hint) return await safeFetch(steamHeader(hint.steam));
-    if ("spotify" in hint) {
-      const url = await spotifyArt(hint.spotify);
-      return url ? await safeFetch(url) : null;
-    }
-    if ("youtube" in hint) return await youtubeThumbnail(hint.youtube);
-    if ("letterboxd" in hint) {
-      const slug = letterboxdFilm(hint.letterboxd);
-      if (!slug) return null;
-      const page = (await safeFetch(`https://letterboxd.com/film/${slug}/`, { accept: "html", maxBytes: 1024 * 1024 })).toString("utf8");
-      const url = letterboxdPagePoster(page);
-      return url ? await safeFetch(url) : null;
+    if ("lookup" in hint) {
+      const l = SOURCE_ART[hint.lookup];
+      return l ? await l.fetch(hint.ref, ART_KIT) : null;
     }
     if ("own" in hint) {
       const u = new URL(hint.own.url);
@@ -876,7 +816,6 @@ export interface ArtExtras {
   /** An image address the source returned (Letterboxd's poster, Spotify's or Last.fm's album art). */
   image?: string;
   isbn?: string;
-  steamAppId?: number;
   /** A Plex or Jellyfin thumbnail through the owner's server. */
   own?: { url: string; headers?: Record<string, string>; key: string };
   /** Release year, for a better TMDB match. */
@@ -890,19 +829,26 @@ export const ART_KINDS: readonly string[] = ["watched", "listened", "read", "hig
 /** Sources whose "watched" isn't a film or a show, so TMDB isn't asked. */
 const NOT_TMDB = new Set([...VIDEO_SOURCES, "youtube_music"]);
 
+const ART_KIT: ArtKit = { safeFetch: (...a) => safeFetch(...a), artUrlAllowed, ArtFetchError };
+
+/** A link's art from its own source (sources/<id>/art.ts), for a thing of this kind: a Spotify track's album, a Letterboxd film's poster. */
+export function linkHints(url: string | null | undefined, kind: string): ArtHint[] {
+  if (!url) return [];
+  return Object.entries(SOURCE_ART).flatMap(([lookup, l]) => {
+    if (!l.kinds.includes(kind)) return [];
+    const ref = l.fromLink(url);
+    return ref ? [{ lookup, ref }] : [];
+  });
+}
+
 /** The hints for one day entry, best first. */
 export function dayEntryHints(e: DayEntryLike, extra: ArtExtras = {}): ArtHint[] {
   if (!ART_KINDS.includes(e.kind)) return [];
   const hints: ArtHint[] = [];
   if (extra.own?.url && extra.own.key) hints.push({ own: extra.own });
   if (extra.image && artUrlAllowed(extra.image)) hints.push({ url: extra.image });
-  // From the entry's own link, no key needed: Spotify's oEmbed, a Letterboxd film page.
-  if (e.url && e.kind === "listened" && spotifyPath(e.url)) hints.push({ spotify: e.url });
-  if (e.url && e.kind === "watched" && letterboxdFilm(e.url)) hints.push({ letterboxd: e.url });
-  if (e.kind === "played") {
-    const steam = extra.steamAppId ?? Number(/store\.steampowered\.com\/app\/(\d+)/.exec(e.url ?? "")?.[1]);
-    if (Number.isInteger(steam) && steam > 0) hints.push({ steam });
-  }
+  // From the entry's own link, no key needed: Spotify's oEmbed, a Letterboxd film page, a Steam header.
+  hints.push(...linkHints(e.url, e.kind));
   if (e.kind === "read" || e.kind === "highlight") {
     if (extra.isbn) hints.push({ isbn: extra.isbn });
     if (e.title.trim()) hints.push({ book: { title: e.title, ...(e.subtitle ? { author: e.subtitle } : {}) } });
@@ -1002,10 +948,10 @@ export async function readingArt<R extends { id: string; title: string; kind: st
   const todo = items
     .map((entry, i) => {
       const hints: ArtHint[] = [];
-      const video = youtubeId(entry.url);
-      if (video) hints.push({ youtube: video });
+      const video = linkHints(entry.url, "video");
+      hints.push(...video);
       const m = READING_AS_ENTRY[entry.kind];
-      if (m && !video) hints.push(...dayEntryHints({ id: entry.id, kind: m.kind, source: entry.source ?? "manual", title: entry.title, subtitle: entry.author || undefined, url: entry.url || undefined }, m.type ? { type: m.type } : {}));
+      if (m && !video.length) hints.push(...dayEntryHints({ id: entry.id, kind: m.kind, source: entry.source ?? "manual", title: entry.title, subtitle: entry.author || undefined, url: entry.url || undefined }, m.type ? { type: m.type } : {}));
       return { i, entry, hints: entry.art ? [] : hints };
     })
     .filter((x) => x.hints.length);

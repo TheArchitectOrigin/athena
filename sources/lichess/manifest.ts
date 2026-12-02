@@ -11,7 +11,7 @@ export default defineSource({
   order: 710,
   regions: "*",
   hosts: ["lichess.org"],
-  lifeLog: { rule: "Chess (Lichess, Chess.com)", noteHosts: /(^|\.)lichess\.org$/ },
+  lifeLog: { step: { order: 140, text: "Chess (Lichess, Chess.com): list_games with date. One chess entry per site per day: title \"Chess on Lichess\" or \"Chess on Chess.com\", count = games, note = summary.line." }, rule: "Chess (Lichess, Chess.com)", noteHosts: /(^|\.)lichess\.org$/ },
   url: "",
   urlHint: "Your Lichess username",
   address: { section: "Your Lichess", label: "Username", missing: "Add your Lichess username.", text: true },

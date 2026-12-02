@@ -114,8 +114,8 @@ test("one switch, the old marker: an account that could move events can now add 
 
 test("callTool refuses create_event and its undo without the switch, and on an MCP server, before anything is sent", async () => {
   const open: OpenConnector = { connector: account("google-calendar"), direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-  await assert.rejects(callTool(open, CREATE_TOOL, ARGS), /Let Athena add and update events.*isn't on/);
-  await assert.rejects(callTool(open, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /isn't on/);
+  await assert.rejects(callTool(open, CREATE_TOOL, ARGS), /Let Athena add and update events.*is Off/);
+  await assert.rejects(callTool(open, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /is Off/);
   const mcp = { connector: account("google-calendar", true), client: {} as never, close: async () => undefined } as unknown as OpenConnector;
   await assert.rejects(callTool(mcp, CREATE_TOOL, ARGS), /can't change events through/);
   await assert.rejects(callTool(mcp, UNDO_CREATE_TOOL, { calendarId: "primary", eventId: "e1" }), /can't change events through/);

@@ -1,6 +1,6 @@
 /**
  * Apple Music listening history, from the data copy privacy.apple.com sends
- * (Apple Media Services). Pure, so the app (components/apple-music-import.ts),
+ * (Apple Media Services). Pure, so the app (sources/apple-music/sheet.ts),
  * the server and the tests share it, like lib/netflix-csv.ts.
  *
  * Two shapes of file, found by their columns, never their names (Apple

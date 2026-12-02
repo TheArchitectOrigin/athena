@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
+import { sourceFolders, renderArt, renderIndex, renderMarks, renderServer, renderSheets } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
@@ -21,10 +21,13 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-test("sources/index.ts and sources/server.ts match the folders (npm run sources:index)", () => {
+test("sources/index.ts, server.ts, marks.ts, sheets.ts and art.ts match the folders (npm run sources:index)", () => {
   const folders = sourceFolders();
   assert.equal(readFileSync(join(ROOT, "sources/index.ts"), "utf8"), renderIndex(folders));
   assert.equal(readFileSync(join(ROOT, "sources/server.ts"), "utf8"), renderServer(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/marks.ts"), "utf8"), renderMarks(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/sheets.ts"), "utf8"), renderSheets(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/art.ts"), "utf8"), renderArt(folders));
 });
 
 test("every manifest fits storage, the directory and its own connections", () => {
@@ -74,6 +77,7 @@ test("every import has a file connection, a card or an account, and one format; 
     assert.ok(m.importer.accepts.ext.length, `${m.id}: says which files it takes`);
     assert.ok(!!m.importer.card !== (m.importer.attach === "account"), `${m.id}: an import has a card, or runs from its account, not both`);
     assert.ok(existsSync(join(ROOT, "sources", m.id, "importer.ts")), `${m.id}: sources/${m.id}/importer.ts`);
+    if (m.importer.card) assert.ok(existsSync(join(ROOT, "sources", m.id, "sheet.ts")), `${m.id}: a card opens sources/${m.id}/sheet.ts`);
   }
 });
 
@@ -86,6 +90,14 @@ test("the app never imports a source's server code, and manifests import nothing
     const text = readFileSync(f, "utf8");
     assert.doesNotMatch(text, /from\s+["'][^"']*netlify\//, `${relative(ROOT, f)} imports from netlify/`);
   }
+});
+
+test("server code never imports a drawn mark or an import sheet: they're the app's", () => {
+  const appOnly = /(?:from\s+|import\()\s*["'][^"']*sources\/(?:marks|sheets|[^"'/]+\/(?:mark|file-mark|sheet))["']/;
+  for (const dir of ["lib", "netlify"])
+    for (const f of files(join(ROOT, dir)).filter((p) => !p.endsWith(".test.ts"))) assert.doesNotMatch(readFileSync(f, "utf8"), appOnly, `${relative(ROOT, f)} imports app-only source code`);
+  for (const f of files(join(ROOT, "sources")).filter((p) => !/\/(mark|file-mark|marks|sheet|sheets)\.ts$|\.test\.ts$/.test(p)))
+    assert.doesNotMatch(readFileSync(f, "utf8"), /(?:from\s+|import\()\s*["']\.{1,2}\/(?:[^"']*\/)?(?:marks?|file-mark|sheets?)["']/, `${relative(ROOT, f)} imports app-only source code`);
 });
 
 test("no source imports another source's folder: what two share is in sources/_shared/", () => {
@@ -113,29 +125,9 @@ const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "lin
  * A move into sources/ takes its line out; a new line needs a reason no manifest field could carry.
  */
 const ALLOWED: Array<[file: string, id: string, reason: string]> = [
-  ["app/src/components/amazon-import.ts", "amazon", "its file import sheet posts this format"],
-  ["app/src/components/ask-answer.ts", "reddit", "Ask's topic words for questions about posts"],
-  ["app/src/components/backfill-import.ts", "bearable", "a file format with its own import sheet spec (BackfillFormat)"],
-  ["app/src/components/backfill-import.ts", "daylio", "a file format with its own import sheet spec (BackfillFormat)"],
-  ["app/src/components/backfill-import.ts", "overcast", "a file format with its own import sheet spec (BackfillFormat)"],
-  ["app/src/components/backfill-import.ts", "tfl", "a file format with its own import sheet spec (BackfillFormat)"],
-  ["app/src/components/backfill-marks.ts", "amazon", "a file format with its own import sheet (FileImportFormat)"],
-  ["app/src/components/backfill-marks.ts", "iplayer", "a file format with its own import sheet (FileImportFormat)"],
-  ["app/src/components/brand-logo.ts", "google-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/apple.ts", "icloud-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/apple.ts", "icloud-contacts", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/documents.ts", "google-docs", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/live-travel.ts", "google-routes", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/live-travel.ts", "national-rail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/microsoft.ts", "outlook-calendar", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/microsoft.ts", "outlook-mail", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
-  ["app/src/components/brand-marks/reading-social.ts", "readwise-reader", "a drawn mark, keyed by id: marks stay app-side so their SVGs aren't in server bundles"],
   ["app/src/components/connector-settings.ts", "gmail", "sample mode's email-rules account"],
-  ["app/src/components/download-import.ts", "iplayer", "the download-file sheets' formats"],
   ["app/src/components/draft-sheet.ts", "gmail", "sample mode's mail accounts, and a draft saved with no provider (Gmail's, from before it was recorded)"],
   ["app/src/components/draft-sheet.ts", "outlook-mail", "sample mode's second mail account"],
-  ["app/src/components/iplayer-import.ts", "iplayer", "its file import sheet posts this format"],
-  ["app/src/components/notion-write.ts", "notion", "Notion's own \"Let Athena create pages\" panel"],
   ["app/src/db/documents.ts", "google-docs", "sample mode's pretend account"],
   ["app/src/db/documents.ts", "notion", "sample mode's pretend account"],
   ["app/src/db/health.ts", "oura", "sample mode's connected accounts"],
@@ -149,15 +141,8 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/editor/link-data.ts", "spotify", "sample mode's link previews"],
   ["app/src/editor/link-data.ts", "youtube", "sample mode's link previews"],
   ["app/src/editor/link-render.ts", "apple-music", "an embed's button and colour, beside other embed providers"],
-  ["app/src/lib/collection-words.ts", "todoist", "habits are read only with a token; signed in, it's Todoist's MCP"],
   ["app/src/views/ask.ts", "google-docs", "sample mode's drafts and send-to cards"],
   ["app/src/views/ask.ts", "notion", "sample mode's drafts and send-to cards"],
-  ["app/src/views/connect.ts", "amazon", "opens the format's own import sheet"],
-  ["app/src/views/connect.ts", "iplayer", "opens the format's own import sheet"],
-  ["app/src/views/habits.ts", "todoist", "Todoist logs only done days, so no \"of N\" (HabitsMeta can't say so yet)"],
-  ["app/src/views/health.ts", "polar", "recovery scales differ by service"],
-  ["app/src/views/health.ts", "strava", "workouts always merge Strava's, and the line names it"],
-  ["app/src/views/health.ts", "whoop", "recovery scales differ by service"],
   ["app/src/views/money.ts", "dropbox", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "github", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "letterboxd", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
@@ -172,20 +157,12 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/views/money.ts", "todoist", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "whoop", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "youtube", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
-  ["lib/art.ts", "letterboxd", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "spotify", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "steam", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "youtube", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/day-imports.ts", "iplayer", "the iPlayer download's Day entries source (IPLAYER_SOURCE)"],
   ["lib/drafts.ts", "gmail", "a draft saved before its provider was recorded is Gmail's"],
   ["lib/embeds.ts", "apple-music", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/embeds.ts", "spotify", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/embeds.ts", "youtube", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/flow-draft.ts", "gmail", "an example account in the flow-drafting prompt"],
-  ["lib/iplayer-export.ts", "iplayer", "the iPlayer download's entries name their source"],
-  ["lib/music-genre-store.ts", "spotify", "the same stored value, as a type"],
   ["lib/places-visits.ts", "swarm", "the check-in rows in sealed location storage are named for Swarm, and the merge reads its check-in shape"],
-  ["lib/playlists.ts", "spotify", "a value stored on playlist rows"],
   ["lib/recurring.ts", "netflix", "merchant names in an example of the merchant key, not accounts"],
   ["lib/recurring.ts", "spotify", "merchant names in an example of the merchant key, not accounts"],
   ["lib/skill-fetch.ts", "github", "a skill link to a GitHub repository, not an account"],
@@ -194,10 +171,7 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/taste.ts", "youtube", "TASTE_AREAS' public area name, part of the taste profile's API"],
   ["lib/team-share.ts", "github", "a shared folder link to a GitHub repository, not an account"],
   ["lib/trip-text.ts", "amazon", "a merchant's name in a receipt"],
-  ["netlify/lib/connectors/mcp-client.ts", "notion", "callNotionWrite checks the account is Notion's before notionWriteProblem allows its page tools"],
   ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
-  ["netlify/lib/days/amazon-import.ts", "amazon", "Amazon's order import writes its own entries"],
-  ["netlify/lib/music-genres.ts", "spotify", "where a genre came from, stored in Music's genre cache"],
 ];
 
 test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {

@@ -1,5 +1,5 @@
 /**
- * A made-up Amazon export for sample mode (components/amazon-import.ts): CSVs
+ * A made-up Amazon export for sample mode (sources/amazon/sheet.ts): CSVs
  * shaped like Amazon's, about two years of orders, returns, Kindle sessions,
  * Audible listening and Prime Video, ending yesterday. Seeded, so the
  * preview and screenshots are the same every time.

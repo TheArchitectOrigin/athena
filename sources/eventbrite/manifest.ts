@@ -11,7 +11,7 @@ export default defineSource({
   order: 900,
   regions: "*",
   hosts: ["www.eventbriteapi.com"],
-  lifeLog: { rule: "Eventbrite", noteHosts: /(^|\.)eventbrite\.[a-z.]+$/ },
+  lifeLog: { step: { order: 130, text: "Eventbrite: list_orders with date and when: past. One other entry per event on the day it happened: title = the event, subtitle = \"19:00 · the venue, the town\", url = its link, minutes when given, group \"Events\"; external_id = the order_id. Never a price or who else went." }, rule: "Eventbrite", noteHosts: /(^|\.)eventbrite\.[a-z.]+$/ },
   aliases: ["tickets", "events", "gigs", "talks"],
   url: EVENTBRITE_API_URL,
   auth: "token",

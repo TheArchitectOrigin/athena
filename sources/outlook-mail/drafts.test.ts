@@ -177,6 +177,6 @@ test("callTool refuses send, reply and forward by name, and drafts for an accoun
   for (const name of ["send_message", "send_draft", "send_mail", "reply", "reply_all", "forward", "create_reply.send"]) {
     await assert.rejects(callTool(open, name, {}), /never sends/, name);
   }
-  await assert.rejects(callTool(open, "create_draft", { to: [], body: "x" }), /Drafts aren't turned on/);
+  await assert.rejects(callTool(open, "create_draft", { to: [], body: "x" }), /Drafts are Off/);
   assert.equal(calls.filter((c) => c.init.method === "POST").length, 0);
 });

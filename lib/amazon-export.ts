@@ -1,7 +1,7 @@
 /**
  * An Amazon data export (Account → Data and privacy → Request your data):
  * a zip of folders of CSVs, sometimes with more zips inside. Pure, so the
- * app (components/amazon-import.ts) and the tests share it, like
+ * app (sources/amazon/sheet.ts) and the tests share it, like
  * lib/youtube-takeout.ts.
  *
  * Files are found by their columns, never their paths: Amazon names them
@@ -25,7 +25,7 @@
  *
  * Addresses, payment methods, gift messages and tracking numbers are never
  * read. Prices are read so the server can seal them with finance
- * (netlify/lib/days/amazon-import.ts); they never go on a purchase.
+ * (sources/amazon/orders.ts); they never go on a purchase.
  *
  * Big exports: the zip is read entry by entry (only each CSV's head until
  * it's known to be wanted), and `parseAmazonExport` takes a `pause` it

@@ -12,7 +12,7 @@ export default defineSource({
   regions: "*",
   // plex.tv's directory, then the owner's own server: any public host.
   hosts: ["clients.plex.tv", "*"],
-  lifeLog: { rule: "Plex, Jellyfin", noteHosts: /(^|\.)plex\.tv$/ },
+  lifeLog: { step: { order: 30, text: "Plex, Jellyfin: watch_history with date for that day, paging until next_cursor is gone. Films by title, episodes with group = the show. Then athena_watch_read once per film (kind film, status done, external_id = id, url = link, source plex or jellyfin) and once per show (kind tv, status reading, external_id = show_id, url = show_link). When Trakt is connected too, Plex usually scrobbles there: write the Trakt entry only, never both." }, rule: "Plex, Jellyfin", noteHosts: /(^|\.)plex\.tv$/ },
   url: PLEX_DIRECTORY_URL,
   auth: "token",
   connections: [{ id: "key", auth: "token", via: "direct", provides: ["plays", "library"] }],

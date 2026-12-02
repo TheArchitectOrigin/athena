@@ -13,5 +13,5 @@
     "noEmit": true
   },
   "include": ["lib/**/*.ts", "netlify/**/*.ts", "scripts/**/*.ts", "sources/**/*.ts", "regions/**/*.ts"],
-  "exclude": ["app", "node_modules"]
+  "exclude": ["app", "node_modules", "sources/sheets.ts", "sources/*/sheet.ts"]
 }

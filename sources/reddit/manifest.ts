@@ -11,7 +11,7 @@ export default defineSource({
   order: 540,
   regions: "*",
   hosts: ["oauth.reddit.com", "www.reddit.com"],
-  lifeLog: { rule: "Reddit and other social accounts", noteHosts: /(^|\.)reddit\.com$/ },
+  lifeLog: { step: { order: 220, text: "Reddit and other social accounts: what the owner posted, commented on or saved: the post title, the community as subtitle, a link. Never another person's username, and never the text of someone else's post or comment. Reddit: my_posts and my_comments with date for that day (posted). my_saved and my_upvoted have no dates: read the first page and save each item on today (saved); one already saved keeps its earlier day. An item marked nsfw: true is \"Saved a post in r/…\" as its title, with no link and nothing else. Bluesky, Mastodon: my_posts with date for that day. One posted entry per post: title = the owner's first words (about 80 characters), url = its link; a reply is titled \"Replied\" plus their first words, with no name; a quote post \"Quoted a post\"; a post with a content_warning has only the warning as its title. On a busy day (more than 10 posts), one posted entry with count = the posts (\"12 posts on Bluesky\") plus entries for the 3 with the most likes. \"posts_made_day\" counts these with Reddit's posts and comments." }, rule: "Reddit and other social accounts", noteHosts: /(^|\.)reddit\.com$/ },
   url: REDDIT_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["plays"] }],

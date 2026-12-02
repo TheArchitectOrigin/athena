@@ -149,7 +149,7 @@ async function moveTarget(id: string): Promise<{ event: AthenaEvent; accountId: 
   if (!event.calendar_connector_id || !event.calendar_event_id) return { event, accountId: null, can: false, why: "Athena doesn't know which calendar this event is on, so it can't move it." };
   const account = (await listConnectors()).find((c) => c.id === event.calendar_connector_id);
   if (!account) return { event, accountId: null, can: false, why: "The calendar account this event came from isn't connected any more." };
-  if (!canMove(account)) return { event, accountId: account.id, can: false, why: `Turn on “Let Athena add and update events” for ${account.name} to move it from here.` };
+  if (!canMove(account)) return { event, accountId: account.id, can: false, why: `Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} to move it from here.` };
   if (account.status !== "connected") return { event, accountId: account.id, can: false, why: `Sign in to ${account.name} again, in Sources.` };
   return { event, accountId: account.id, can: true };
 }
@@ -368,7 +368,7 @@ export async function writableCalendars(deps: { scheduling: SchedulingPort }): P
   const on = accounts.filter((c) => canMove(c) && c.status === "connected");
   if (!on.length) {
     const off = accounts[0];
-    return { calendars: [], why: off ? `Turn on “Let Athena add and update events” for ${off.name} in Sources to add events from here.` : "Connect a calendar in Sources to add events from here." };
+    return { calendars: [], why: off ? `Set “Let Athena add and update events” to Ask me first or Allow for ${off.name} in Sources to add events from here.` : "Connect a calendar in Sources to add events from here." };
   }
   const lists = await Promise.all(
     on.map(async (c) => {
@@ -499,7 +499,7 @@ export async function createEvent(
   if (attendees.length > 50 || attendees.some((a) => !EMAIL_RE.test(a.email?.trim() ?? ""))) throw new AthenaInputError("Guests: up to 50 email addresses");
   const account = (await listConnectors()).find((c) => c.id === input.account_id);
   if (!account || !isCalendarSource(account.provider)) throw new AthenaInputError("That calendar account isn't connected any more", 404);
-  if (!canMove(account)) throw new AthenaInputError(`Turn on “Let Athena add and update events” for ${account.name} to add events from here.`);
+  if (!canMove(account)) throw new AthenaInputError(`Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} to add events from here.`);
   if (account.status !== "connected") throw new AthenaInputError(`Sign in to ${account.name} again, in Sources.`);
   const tz = deps.tz ?? (await getOwnerTimeZone());
   const made = await deps.scheduling.create(account.id, {
@@ -543,7 +543,7 @@ export async function applyCreateUndo(raw: unknown, deps: { scheduling?: Schedul
   if (row.undone_at) throw new AthenaInputError("That event was already removed");
   const account = (await listConnectors()).find((c) => c.id === row.connector_id);
   if (!account) throw new AthenaInputError("The calendar account it went on isn't connected any more");
-  if (!canMove(account)) throw new AthenaInputError(`Turn on “Let Athena add and update events” for ${account.name} to take it back from here, or delete it in ${calendarName(account.provider)}.`);
+  if (!canMove(account)) throw new AthenaInputError(`Set “Let Athena add and update events” to Ask me first or Allow for ${account.name} to take it back from here, or delete it in ${calendarName(account.provider)}.`);
   await deps.scheduling.removeCreated(account.id, { calendarId: row.calendar_id, eventId: row.event_id });
   await markUndone(row.id);
   return { id: row.id, undone: true };

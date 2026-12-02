@@ -1,0 +1,2 @@
+// Sound bars rising out of a warm rose-to-coral square: listening, not Apple's note.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg-applemusic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b8a"/><stop offset="1" stop-color="#e4304b"/></linearGradient></defs><rect x="5" y="5" width="38" height="38" rx="9" fill="url(#lg-applemusic)"/><g stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M15 26v4"/><path d="M20.3 20v16"/><path d="M25.6 15v18"/><path d="M30.9 21v9"/><path d="M36.2 25v4"/></g></svg>`;

@@ -1,0 +1,2 @@
+// Broadcast arcs on Overcast's orange.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="19" fill="#f5821f"/><circle cx="24" cy="23" r="3" fill="#fff"/><path d="M18.3 28.7a8 8 0 0 1 0-11.4M29.7 17.3a8 8 0 0 1 0 11.4M14.4 32.6a13.5 13.5 0 0 1 0-19.2M33.6 13.4a13.5 13.5 0 0 1 0 19.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M24 26v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;

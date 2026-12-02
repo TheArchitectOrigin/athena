@@ -77,7 +77,7 @@ import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } fr
 import { callToolPolicy, isCallToolWrite, portOnlyRoute, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
 import { isMailSource } from "../../../lib/capabilities/mail";
 import { publicFetch, resolveServerInfo } from "./icons";
-import { notionWriteProblem } from "../../../lib/documents-rules";
+import type { DocumentsWriteRules } from "../../../lib/capabilities/documents.server";
 
 /** MCP servers and their sign-in pages: never a private address, except a local server under `netlify dev`. */
 const mcpFetch = (input: string | URL, init?: RequestInit): Promise<Response> =>
@@ -86,6 +86,7 @@ import { directAccountProblem, directFailure, directFor, type DirectAccount, typ
 import { pkcePair } from "./tool-kit";
 import { guardMail, mailGuard } from "./mail-guard";
 import { SOURCE_SERVERS } from "../../../sources/server";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { capabilityOf } from "../sources";
 import "../../../lib/capabilities/mail.server";
 
@@ -860,22 +861,21 @@ async function mcpCall(client: Client, name: string, args: Record<string, unknow
 
 // ---------- Notion: pages Athena creates (lib/documents.ts) ----------
 //
-// The one way Athena writes to a Notion account, and only with "Let Athena
-// create pages" on (a parent page chosen). Kept apart from callTool: no
-// collection, Ask answer or Claude reaches it. notionWriteProblem
-// (lib/documents-rules.ts) allows exactly notion-create-pages under that
-// parent, notion-update-page on a page in Athena's own list, and (for
-// Undo) notion-move-pages of one of those pages under Athena's own
-// "Removed by Athena" page; anything else is refused before it leaves Athena.
+// The one way Athena writes documents through an MCP server (Notion's), and only with "Let Athena create pages" on
+// (a parent page chosen). Kept apart from callTool: no collection, Ask answer or Claude reaches it. The source's own
+// gate (its `documents` writeProblem, sources/<id>/rules.ts) allows exactly the calls it makes, under that parent and
+// on pages in Athena's own list; anything else is refused before it leaves Athena. A source with no gate writes nothing.
 
-export async function callNotionWrite(
-  open: OpenConnector,
-  name: string,
-  args: Record<string, unknown>,
-  rules: { parentId: string | null; own: ReadonlySet<string>; removedId?: string | null },
-): Promise<{ text: string; isError: boolean }> {
-  if (open.connector.provider !== "notion" || !open.client) throw new AthenaInputError("Only Notion accounts can have pages made");
-  const problem = notionWriteProblem(name, args, rules);
-  if (problem) throw new AthenaInputError(`Athena won't do that in Notion: ${problem}`);
+export async function callDocumentsWrite(open: OpenConnector, name: string, args: Record<string, unknown>, rules: DocumentsWriteRules): Promise<{ text: string; isError: boolean }> {
+  const provider = open.connector.provider;
+  const gate = capabilityOf(SOURCE_SERVERS.find((s) => s.id === provider), "documents")?.writeProblem;
+  const m = SOURCE_MANIFESTS.find((x) => x.id === provider);
+  const label = m?.label ?? provider;
+  if (!gate || !open.client) throw new AthenaInputError(`Athena doesn't make pages in ${label}`);
+  // Only the tools its manifest declares for documents, whatever its gate says.
+  const declared = (m?.capabilities.documents as { writeTools?: readonly string[] } | undefined)?.writeTools ?? [];
+  if (!declared.includes(name)) throw new AthenaInputError(`Athena doesn't call ${name} in ${label}`);
+  const problem = gate(name, args, rules);
+  if (problem) throw new AthenaInputError(`Athena won't do that in ${label}: ${problem}`);
   return mcpCall(open.client, name, args);
 }
