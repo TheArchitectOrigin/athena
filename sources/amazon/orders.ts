@@ -26,17 +26,17 @@
  * Every create reports its ids so the app can offer Undo. Nothing here logs
  * an amount or a title.
  */
-import { AthenaInputError, archiveEntity, qRaw } from "../../../lib/db";
-import { dataKeyConfigured, openStrict, sealText } from "../../../lib/data-box";
-import { isValidDate, zonedToInstant } from "../../../lib/dates";
-import { extKeys, touchDays } from "../../../lib/days";
-import { savePurchase } from "../../../lib/trips";
-import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
-import { AMAZON_SOURCES, amazonEntries } from "../../../lib/day-imports";
-import { itemLabel, ORDERS_PER_REQUEST, type AmazonOrder, type FinishedTitle, type MediaDay, type MediaSource, type OrderItem, type OrderStatus } from "../../../lib/amazon-export";
-import { importToDays, type FoldResult } from "../connectors/day-import";
-import { importTarget } from "./importer";
-import { amazonImporter } from "../../../sources/amazon/importer";
+import { AthenaInputError, archiveEntity, qRaw } from "../../lib/db";
+import { dataKeyConfigured, openStrict, sealText } from "../../lib/data-box";
+import { isValidDate, zonedToInstant } from "../../lib/dates";
+import { extKeys, touchDays } from "../../lib/days";
+import { savePurchase } from "../../lib/trips";
+import { syncWatchRead, type WatchReadInput } from "../../lib/watch-read-sync";
+import { AMAZON_SOURCES, amazonEntries } from "../../lib/day-imports";
+import { itemLabel, ORDERS_PER_REQUEST, type AmazonOrder, type FinishedTitle, type MediaDay, type MediaSource, type OrderItem, type OrderStatus } from "../../lib/amazon-export";
+import { importToDays, type FoldResult } from "../../netlify/lib/connectors/day-import";
+import { importTarget } from "../../netlify/lib/days/importer";
+import { amazonImporter } from "./importer";
 
 export const AMAZON_MEMO = "file-amazon";
 export const SOURCE = "amazon_export";

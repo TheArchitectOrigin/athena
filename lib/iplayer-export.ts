@@ -73,11 +73,11 @@ const PRODUCT = ["product", "service", "platform", "productname", "application"]
 
 const any = (h: Set<string>, names: string[]) => names.some((n) => h.has(n) || [...h].some((k) => withUnit(k, n)));
 
-/** Is this CSV iPlayer viewing history? */
-export function sniffIplayer(header: string[]): "iplayer" | null {
+/** Is this CSV iPlayer viewing history? "viewing" when it is: the kind of file the download picker looks for. */
+export function sniffIplayer(header: string[]): "viewing" | null {
   const h = new Set(header.map(norm));
   if (!any(h, PROGRAMME) || !any(h, WHEN)) return null;
-  return any(h, EPISODE) || any(h, PID) || any(h, DURATION) ? "iplayer" : null;
+  return any(h, EPISODE) || any(h, PID) || any(h, DURATION) ? "viewing" : null;
 }
 
 // ---------- Cells ----------

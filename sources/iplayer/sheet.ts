@@ -16,7 +16,7 @@ import { backfillMark } from "../../app/src/components/backfill-marks";
 import { chips, count, duration, listOf, longDay, monthYear, n, openDownloadImport, ranked, tile, where, type Batch, type DaysResult } from "../../app/src/components/download-import";
 import { sampleIplayerExport } from "../../app/src/lib/iplayer-sample";
 import { batchWatchDays, NOT_FOR_WATCH_READ, parseIplayer, sniffIplayer, type IplayerExport, type WatchDay } from "../../lib/iplayer-export";
-import { iplayerId } from "../../lib/day-imports";
+import { iplayerId } from "./entries";
 import { titleKey } from "../../lib/netflix-csv";
 import "../../app/src/styles/iplayer-import.css";
 

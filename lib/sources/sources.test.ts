@@ -163,7 +163,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/assistant.ts", "slack", "the label for a Slack-channel draft"],
   ["lib/carriers.ts", "amazon", "Amazon as a parcel carrier, not the order import"],
   ["lib/data-box.ts", "slack", "the Slack identity's blind-index purpose, stored"],
-  ["lib/day-imports.ts", "iplayer", "the iPlayer download's Day entries source (IPLAYER_SOURCE)"],
   ["lib/draft-prefs.ts", "slack", "Slack's place in the draft channel order"],
   ["lib/drafts.ts", "gmail", "a draft saved before its provider was recorded is Gmail's"],
   ["lib/drafts.ts", "slack", "Slack is a draft channel and identity kind (MessageChannel, SlackPort)"],
@@ -171,7 +170,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/embeds.ts", "spotify", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/embeds.ts", "youtube", "an embed provider (beside Vimeo and Loom), not an account"],
   ["lib/flow-draft.ts", "gmail", "an example account in the flow-drafting prompt"],
-  ["lib/iplayer-export.ts", "iplayer", "the iPlayer download's entries name their source"],
   ["lib/memory.ts", "slack", "Slack is a person identity kind, stored in identities.kind and its blind indexes"],
   ["lib/places-visits.ts", "swarm", "the check-in rows in sealed location storage are named for Swarm, and the merge reads its check-in shape"],
   ["lib/recurring.ts", "netflix", "merchant names in an example of the merchant key, not accounts"],
@@ -189,7 +187,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["netlify/functions/api.ts", "slack", "the Slack identity in the people lookup's query"],
   ["netlify/functions/mcp.ts", "slack", "the Slack identity kind in the MCP tool's enum"],
   ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
-  ["netlify/lib/days/amazon-import.ts", "amazon", "Amazon's order import writes its own entries"],
 ];
 
 test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {
