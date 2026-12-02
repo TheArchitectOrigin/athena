@@ -20,6 +20,7 @@ import type { ImportServer } from "./days/importer";
 import type {} from "../../lib/capabilities/plays.server";
 import type {} from "../../lib/capabilities/transactions.server";
 import type {} from "../../lib/capabilities/energy.server";
+import type {} from "../../lib/capabilities/appliances.server";
 
 /** Each capability's implementation, keyed by capability id. Empty here; each capability's server file adds its own. */
 export interface CapabilityImplementations {}

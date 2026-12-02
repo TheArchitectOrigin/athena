@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HomeConnectError, applianceItem, homeConnectAdapter, homeConnectAuthorizationUrl, readAppliances, readProgram, readStatus } from "./homeconnect-direct";
+import { HomeConnectError, applianceItem, homeConnectAdapter, homeConnectAuthorizationUrl, readAppliances, readProgram, readStatus } from "./adapter";
 
 test("what a status reply and an active programme say", () => {
   assert.deepEqual(
     readStatus({ status: [{ key: "BSH.Common.Status.OperationState", value: "BSH.Common.EnumType.OperationState.Run" }, { key: "BSH.Common.Status.DoorState", value: "BSH.Common.EnumType.DoorState.Closed" }, { key: "BSH.Common.Status.RemoteControlActive", value: true }] }),
-    { state: "Run", door: "Closed" },
+    { state: "running", door: "Closed" },
   );
   assert.deepEqual(readStatus(null), {});
   assert.deepEqual(
@@ -47,8 +47,8 @@ test("a look: one request for the list, one per connected appliance, one more fo
   const got = await readAppliances(get);
   assert.deepEqual(asked, ["/homeappliances", "/homeappliances/BOSCH-SMV-1/status", "/homeappliances/BOSCH-SMV-1/programs/active", "/homeappliances/SIEMENS-WM-2/status"]);
   assert.deepEqual(got, [
-    { id: "BOSCH-SMV-1", name: "Dishwasher", type: "Dishwasher", brand: "Bosch", connected: true, state: "Run", program: { key: "Dishcare.Dishwasher.Program.Eco50" }, remaining_s: 600 },
-    { id: "SIEMENS-WM-2", name: "", type: "Washer", brand: "Siemens", connected: true, state: "Finished" },
+    { id: "BOSCH-SMV-1", name: "Dishwasher", type: "Dishwasher", brand: "Bosch", connected: true, state: "running", program: { key: "Dishcare.Dishwasher.Program.Eco50" }, remaining_s: 600 },
+    { id: "SIEMENS-WM-2", name: "", type: "Washer", brand: "Siemens", connected: true, state: "finished" },
     { id: "NEFF-OVEN-3", name: "Oven", type: "Oven", brand: "Neff", connected: false },
   ]);
   assert.deepEqual(applianceItem(got[0]), { name: "Dishwasher", what: "Dishwasher", brand: "Bosch", now: "Running Eco 50, 10m left", programme: "Eco 50", minutes_left: 10 });
@@ -67,7 +67,7 @@ test("an appliance that went offline, or stopped, between the list and its statu
     if (path.endsWith("/status")) return { data: { status: [{ key: "BSH.Common.Status.OperationState", value: "x.Run" }] } } as T;
     throw new HomeConnectError(404, "no programme");
   });
-  assert.deepEqual(stopped, [{ id: "A-1", name: "Dishwasher", type: "Dishwasher", brand: "Bosch", connected: true, state: "Run" }]);
+  assert.deepEqual(stopped, [{ id: "A-1", name: "Dishwasher", type: "Dishwasher", brand: "Bosch", connected: true, state: "running" }]);
   await assert.rejects(
     readAppliances(async <T>(path: string) => {
       if (path === "/homeappliances") return list as T;

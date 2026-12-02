@@ -21,7 +21,7 @@ test("a programme followed from running to finished is one Days entry, and House
   const { syncAppliances, SLOW_DOWN_MS } = await import("./appliance-sync");
   const { loadAppliances } = await import("../../../lib/appliance-store");
   const { houseAppliances } = await import("../../../lib/home-appliances");
-  const { HomeConnectError } = await import("../connectors/homeconnect-direct");
+  const { HomeConnectError } = await import("../../../sources/home-connect/adapter");
   await qRaw(`DELETE FROM day_entries WHERE source = 'home_connect'`);
   await qRaw(`DELETE FROM settings WHERE key = 'appliances'`);
   await qRaw(`DELETE FROM collections WHERE recipe = 'home'`);
@@ -31,7 +31,7 @@ test("a programme followed from running to finished is one Days entry, and House
   // Not signed in yet (needs_auth): nothing is read.
   let reads = 0;
   const dish = { id: "BOSCH-SMV-1", name: "Dishwasher", type: "Dishwasher", brand: "Bosch", connected: true };
-  const running = async () => (reads++, [{ ...dish, state: "Run", program: { key: "Dishcare.Dishwasher.Program.Eco50" }, elapsed_s: 1800 }]);
+  const running = async () => (reads++, [{ ...dish, state: "running" as const, program: { key: "Dishcare.Dishwasher.Program.Eco50" }, elapsed_s: 1800 }]);
   assert.deepEqual(await syncAppliances({ now: new Date("2026-11-11T19:00:00Z"), read: running }), { accounts: 0, finished: 0 });
   assert.equal(reads, 0);
 
@@ -59,7 +59,7 @@ test("a programme followed from running to finished is one Days entry, and House
   assert.equal(houseAppliances(await loadAppliances())[0].running, true);
 
   // An hour on it has finished: one entry, on the local day it ended, the start from the appliance's own count.
-  const finished = async () => [{ ...dish, state: "Finished" }];
+  const finished = async () => [{ ...dish, state: "finished" as const }];
   const later = new Date(new Date("2026-11-11T19:30:00Z").getTime() + SLOW_DOWN_MS + 60_000);
   assert.deepEqual(await syncAppliances({ now: later, read: finished }), { accounts: 1, finished: 1 });
   // The same look again finds nothing new.

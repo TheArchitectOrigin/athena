@@ -1,5 +1,6 @@
-// Home Connect: what the owner's appliances are doing, read-only (netlify/lib/connectors/homeconnect-direct.ts).
+// Home Connect: what the owner's appliances are doing, read-only (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { AppliancesCapability } from "../../lib/capabilities/appliances";
 import { HOME_CONNECT_API_URL, HOME_CONNECT_SCOPE } from "../../lib/presets/home";
 
 export default defineSource({
@@ -15,7 +16,7 @@ export default defineSource({
   url: HOME_CONNECT_API_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["appliances"] }],
-  capabilities: { appliances: {} },
+  capabilities: { appliances: {} satisfies AppliancesCapability },
   scope: HOME_CONNECT_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Home Connect",

@@ -25,6 +25,7 @@ import { ConnectorNeedsSignIn, openConnector, type OpenConnector } from "../conn
 import { syncMoneyHome } from "../connectors/money-sync";
 import { syncAppliances } from "./appliance-sync";
 import { isHomeProvider } from "./home-accounts";
+import { providesAny } from "../../../lib/capabilities/home";
 import { errorDetail } from "../../../lib/error-detail";
 
 /** How long the banks and meter get for their history steps in one run. Background functions have 15 minutes. */
@@ -63,7 +64,8 @@ export async function runHome(collection: Pick<Collection, "connector_ids">, dep
       blocked.push(id);
       continue;
     }
-    if (c.provider === "home-connect") {
+    // Appliances get the 15-minute look's reading (appliance-sync.ts), not an opened account.
+    if (providesAny(c.provider, ["appliances"])) {
       appliances.add(id);
       continue;
     }

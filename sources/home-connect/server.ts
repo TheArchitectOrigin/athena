@@ -1,6 +1,7 @@
-// Home Connect's adapter, read-only: Monitor and IdentifyAppliance only (netlify/lib/connectors/homeconnect-direct.ts).
+// Home Connect: its adapter (./adapter.ts), read-only (Monitor and IdentifyAppliance only), and the appliances
+// capability (lib/capabilities/appliances.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { homeConnectAdapter } from "../../netlify/lib/connectors/homeconnect-direct";
+import { homeConnectAdapter, homeConnectAppliances } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: homeConnectAdapter });
+export default defineServer(manifest, { adapter: homeConnectAdapter, capabilities: { appliances: homeConnectAppliances } });
