@@ -1,10 +1,9 @@
 /**
  * Writes sources/index.ts (every manifest), sources/server.ts (every server module), sources/art.ts (every art
- * lookup, for lib/art.ts), and for the app only
- * sources/marks.ts (every drawn mark) and sources/sheets.ts (every import sheet), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
+ * lookup, for lib/art.ts), and for the app only sources/marks.ts (every drawn mark), sources/sheets.ts (every import
+ * sheet) and sources/panels.ts (every settings page a source draws itself), from the folders in sources/. Checked in:
+ * Netlify's function bundler can't expand a glob, so both sides read these files.
  * It also writes the CSP's frame-src in netlify.toml from every embed line's frames (lib/embeds.ts EMBED_FRAME_HOSTS).
- * sources/marks.ts (every drawn mark), sources/sheets.ts (every import sheet) and sources/panels.ts (every settings
- * page a source draws itself), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
