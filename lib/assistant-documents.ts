@@ -23,7 +23,7 @@ import { fieldInfo } from "./templates";
 import { fillFromAthena } from "./template-fill";
 import { DOCUMENT_FORMATS } from "./assignment-types";
 import { deleteDocument, makeNoteDocument, stageMaking } from "./document-make-db";
-import { documentAccounts, documentsName, listExports, sendNote, undoExport } from "./documents";
+import { documentAccounts, documentsName, listExports, noAccountWhy, sendNote, undoExport } from "./documents";
 import type { WriteCapabilityId } from "./capabilities/writes";
 import { documentsProvider, documentsProviders, isDocumentProvider } from "./capabilities/documents";
 
@@ -148,7 +148,7 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
     if (!note) throw new AthenaInputError("That note isn't there any more");
     const to = input.to;
     const account = (await documentAccounts()).find((a) => a.provider === to);
-    if (!account) throw new AthenaInputError(`Add a ${documentsName(to)} account first, under Sources`);
+    if (!account) throw new AthenaInputError(await noAccountWhy(to));
     // Allow on that account (lib/write-policy.ts): made now, through the same rules, with Undo.
     if (await ctx.allows?.(account.id, "documents")) {
       const sent = await sendNote(note.id, to, { connectorId: account.id });

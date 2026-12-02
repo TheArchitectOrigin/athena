@@ -136,7 +136,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/components/draft-sheet.ts", "outlook-mail", "sample mode's second mail account"],
   ["app/src/components/draft-sheet.ts", "slack", "Slack is a draft channel (DraftChannel), not only a source"],
   ["app/src/components/iplayer-import.ts", "iplayer", "its file import sheet posts this format"],
-  ["app/src/components/notion-write.ts", "notion", "Notion's own \"Let Athena create pages\" panel"],
   ["app/src/components/person-memory.ts", "slack", "Slack is a person identity kind (@handle)"],
   ["app/src/db/documents.ts", "google-docs", "sample mode's pretend account"],
   ["app/src/db/documents.ts", "notion", "sample mode's pretend account"],

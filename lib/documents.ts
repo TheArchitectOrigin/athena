@@ -88,7 +88,8 @@ export async function documentAccounts(): Promise<DocumentAccount[]> {
     const p = documentsProvider(c.provider) ?? (extra[c.provider] ? { needsParent: false } : undefined);
     if (!p) continue;
     if (!p.needsParent) {
-      out.push({ id: c.id, provider: c.provider, name: c.name, label: c.account_label });
+      // Set to Off on its account page (lib/write-policy.ts): not somewhere a note can go.
+      if (c.write_policy?.documents !== "off") out.push({ id: c.id, provider: c.provider, name: c.name, label: c.account_label });
       continue;
     }
     const parent = picked.get(c.id);
@@ -142,8 +143,15 @@ export async function ownedIds(connectorId: string): Promise<Set<string>> {
 async function pickAccount(to: DocumentProvider, connectorId?: string): Promise<DocumentAccount> {
   const accounts = (await documentAccounts()).filter((a) => a.provider === to);
   const account = connectorId ? accounts.find((a) => a.id === connectorId) : accounts[0];
-  if (!account) throw new AthenaInputError(documentsProvider(to)?.setup ?? `Add a ${documentsName(to)} account in Sources first`);
+  if (!account) throw new AthenaInputError(await noAccountWhy(to, connectorId));
   return account;
+}
+
+/** Why there's nowhere to send a note: the account is set to Off, or there isn't one ready. */
+export async function noAccountWhy(to: DocumentProvider, connectorId?: string): Promise<string> {
+  const off = (await listConnectors()).find((c) => c.provider === to && c.status === "connected" && c.write_policy?.documents === "off" && (!connectorId || c.id === connectorId));
+  if (off) return `Sending to ${documentsName(to)} is Off for ${off.name}. Set it to Ask me first or Allow in Sources.`;
+  return documentsProvider(to)?.setup ?? `Add a ${documentsName(to)} account in Sources first`;
 }
 
 /** What a source works with for one account: what Athena made there, its folder, and the parent the owner picked. */

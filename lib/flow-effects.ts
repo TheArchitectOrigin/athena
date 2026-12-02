@@ -7,8 +7,9 @@
  *
  * A draft step's Go writes the draft with Ask's own code and accounts (lib/assistant.ts runAssistantTool, the same
  * mail and Slack ports Ask gets) and keeps it as a change to read and save from What Ask did and the run. Nothing is
- * sent, and nothing is saved to Gmail or Outlook Drafts until the owner taps Save there, unless the owner set that
- * account's drafts to Allow (lib/write-policy.ts): then Go saves it to Drafts, with a receipt.
+ * sent, and nothing is saved to Gmail or Outlook Drafts until the owner taps Save there, unless the owner set the
+ * email accounts' drafts to Allow (lib/write-policy.ts draftsAllowed): then the step saves it to Drafts without
+ * waiting for Go, with a receipt.
  */
 import type { Change } from "./assistant";
 import type { ConfirmCard } from "./assistant-confirm";
@@ -43,7 +44,7 @@ export function flowActivity<C extends { source: string }>(given: C, ctx: LogCon
 /** A draft step with no account to write it in. */
 export const NO_DRAFT_ACCOUNT = "No email account is connected, so there's nowhere to write this draft. Connect Gmail or Outlook in Sources, then try again.";
 /** An email account is connected, but drafts aren't on for it. */
-export const DRAFTS_OFF = "Drafts aren't turned on for your email account. Turn them on in Sources, then try again.";
+export const DRAFTS_OFF = "Drafts are Off for your email account. Set them to Ask me first or Allow in Sources, then try again.";
 
 /**
  * A draft step's Go, as changes: the draft Ask wrote, kept for the owner to read (and, for an email, save to their
@@ -102,14 +103,25 @@ export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } 
       const answers = await askJev({ [subject.what]: subject.text }, { about: noul(`Is this ${subject.what} about ${about}?`) }, { timeoutMs: 6000 });
       return answers ? { sure: answers.about.noul } : null;
     },
+    async draftSaves(tool, input) {
+      if (!ports.gmail || (tool !== "draft_email" && input.channel !== "email")) return false;
+      return (await import("./write-policy")).draftsAllowed();
+    },
     async runTool(name, input, o) {
-      const { isReadTool } = await import("./flow-catalog");
+      const { isReadTool, isDraftTool } = await import("./flow-catalog");
       if (isReadTool(name)) {
         const [{ ReadTools }, { guardText }] = await Promise.all([import("./ask-tools"), import("./jev")]);
         const reads = new ReadTools({ cite: (kind, id) => `${kind}:${id}`, tz, now: now(), money: o.money, guard: async (t) => (await guardText(t)).text });
         return { result: await reads.run(name, input), changes: [] };
       }
       const { runAssistantTool } = await import("./assistant");
+      if (isDraftTool(name)) {
+        // A draft under Allow (draftSaves): Ask's own draft code and accounts, as Go uses, so it's saved to Drafts.
+        const { randomUUID } = await import("node:crypto");
+        const out = await runAssistantTool(name, input, { ...ports, now: now(), tz });
+        const changes = draftChanges(out, randomUUID);
+        return { result: out.result, changes };
+      }
       const out = await runAssistantTool(name, input, { now: now(), tz });
       return { result: out.result, changes: out.changes };
     },

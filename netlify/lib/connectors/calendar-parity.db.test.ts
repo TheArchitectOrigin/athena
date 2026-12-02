@@ -215,7 +215,7 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
     state.seen.length = 0;
     const off = await answer("maybe");
     assert.equal(off.outcome, "saved");
-    assert.match(off.message, /Only in Athena\. Turn on “Let Athena answer invites” to send it to iCloud Calendar/);
+    assert.match(off.message, /Only in Athena\. Set “Let Athena answer invites” to Ask me first or Allow to send it to iCloud Calendar/);
     assert.ok(!state.seen.some((s) => s.method === "PUT"), "no switch, no PUT");
 
     // ---- switch on (with Family switched off: both kept); the earlier answer goes out straight away ----

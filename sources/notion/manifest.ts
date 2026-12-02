@@ -26,7 +26,7 @@ export default defineSource({
       where: "under {parent}",
       undone: "Moved to Removed by Athena in Notion",
       undoneToast: "Moved to Removed by Athena in Notion",
-      setup: "Turn on “Let Athena create pages” for Notion in Sources",
+      setup: "Set “Let Athena create pages” to Ask me first or Allow for Notion in Sources",
       link: "https://www.notion.so/{id}",
       writeTools: NOTION_WRITE_TOOLS,
     } satisfies DocumentsInfo,

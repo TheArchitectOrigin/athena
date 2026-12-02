@@ -86,7 +86,7 @@ export const notionDocuments: DocumentsSource = {
   },
   undo: async (ctx, { id }) => {
     onlyMine(ctx, id);
-    if (!ctx.parent) throw new AthenaInputError("Turn on “Let Athena create pages” again to undo this");
+    if (!ctx.parent) throw new AthenaInputError("Set “Let Athena create pages” to Ask me first or Allow again to undo this");
     return withNotion(ctx, async (open) => {
       const own = new Set(ctx.owned);
       let removed = ctx.folder;

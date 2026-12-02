@@ -38,7 +38,7 @@ import { canDraft, canMove, canRsvp, directApi, EVENTS_SWITCH, FASTMAIL_DRAFT_MA
 import { setAnswering } from "../lib/rsvp-switch";
 import { setMoving } from "../lib/move-switch";
 import "../styles/scheduling.css";
-import { notionWriteGroup } from "./notion-write";
+import { documentsWriteGroup } from "./documents-write";
 import { policyControl, shownPolicy } from "./write-policy";
 import { carVehiclesGroup } from "./car-vehicles";
 import { historyRow } from "./history-load";
@@ -764,8 +764,8 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
         return invitesGroup();
       case "moving":
         return movingGroup();
-      case "document-parent":
-        return notionWriteGroup(c.id, group, c.write_policy);
+      case "documents-write":
+        return documentsWriteGroup(c, group, c.write_policy) ?? h("div", {});
       case "vehicles":
         return carVehiclesGroup(group);
     }

@@ -46,6 +46,17 @@ export async function allowsWithoutCard(connectorId: string | null | undefined, 
   return (await writePolicy(connectorId, cap)) === "allow";
 }
 
+/**
+ * Does a draft written now go straight to Drafts, whichever account it lands in? Every connected account with drafts
+ * on is set to Allow, and there's at least one. A flow's draft step reads this before it writes: the account is picked
+ * only as the draft is written (the thread's own first), so one set to Ask me first means the step waits for Go.
+ */
+export async function draftsAllowed(): Promise<boolean> {
+  const rows = await q<Row>(`SELECT id, provider, scope, status, auth_type, oauth, write_policy, write_parent_id FROM connectors WHERE status = 'connected'`);
+  const on = rows.filter((r) => providesWrite(r, "mail.drafts")).map((r) => inForce(r, "mail.drafts")).filter((p) => p !== "off");
+  return on.length > 0 && on.every((p) => p === "allow");
+}
+
 /** Save the owner's choice for one write (PUT /api/connectors/:id/write-policy). Returns every stored choice. */
 export async function setWritePolicy(connectorId: string, cap: unknown, policy: unknown): Promise<WritePolicies> {
   if (!isWriteCapability(cap)) throw new AthenaInputError("capability: mail.drafts, calendar.rsvp, calendar.write or documents");

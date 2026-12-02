@@ -20,7 +20,7 @@ test("Off, Ask me first and Allow: drafts, invites, events and Notion pages, in 
   const { presetFor, MOVE_MARKER } = await import("./connector-presets");
   const { draftScopeOf } = await import("./capabilities/mail");
   const { rsvpScopeOf } = await import("./capabilities/calendar");
-  const { setWritePolicy, writePolicy } = await import("./write-policy");
+  const { draftsAllowed, setWritePolicy, writePolicy } = await import("./write-policy");
   const { Session, runAssistantTool, applyUndo } = await import("./assistant");
   const { draftChanges } = await import("./flow-effects");
   const { setDocumentSources } = await import("./documents");
@@ -142,15 +142,17 @@ test("Off, Ask me first and Allow: drafts, invites, events and Notion pages, in 
     saved.length = 0;
     let flow = await flowDraft();
     assert.equal(flow[0].detail, "Email to Rowan · saved to Gmail Drafts", "Allow: the flow's Go saves it");
+    assert.equal(await draftsAllowed(), true, "Allow on the only drafts account: the flow's step saves without waiting for Go");
     assert.equal(saved.length, 1);
     await setWritePolicy(gmail.id, "mail.drafts", "ask");
     flow = await flowDraft();
     assert.equal(flow[0].detail, "Email to Rowan · ready to check, then save to Gmail Drafts", "Ask me first: kept to read and save");
+    assert.equal(await draftsAllowed(), false, "Ask me first: the step waits for Go");
     assert.equal(saved.length, 1);
     await setWritePolicy(gmail.id, "mail.drafts", "off");
     assert.equal(await writePolicy(gmail.id, "mail.drafts"), "off", "Off stored narrows a switch that's still on");
     await updateConnector(gmail.id, { scope: gp.scope });
-    await assert.rejects(flowDraft(), /Drafts aren't turned on/, "Off: the flow's step stops with a clear line");
+    await assert.rejects(flowDraft(), /Drafts are Off/, "Off: the flow's step stops with a clear line");
     assert.equal(saved.length, 1);
 
     // ---------- invites ----------

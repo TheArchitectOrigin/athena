@@ -144,6 +144,8 @@ export interface FlowEffects {
   runTool(name: string, input: Record<string, unknown>, opts: { money: boolean }): Promise<{ result: string; changes: Change[] }>;
   /** What Ask did (lib/ask-activity.ts logChanges). */
   log(changes: Change[], ctx: LogContext): Promise<Change[]>;
+  /** Would this draft step save to Drafts now, without Go? Only an email, with drafts set to Allow (lib/write-policy.ts draftsAllowed). */
+  draftSaves?(tool: string, input: Record<string, unknown>): Promise<boolean>;
   /** Keep a change for Go as an Ask plan; its id. */
   savePlan(step: { label: string; tool: string; input: Record<string, unknown> }): Promise<string>;
   /** Go on a kept plan, through Ask's plan code (a draft through Ask's draft code and accounts). `error`: the step didn't work. `ticked`: the steps the owner ticked (all when left out). */
@@ -381,8 +383,10 @@ async function runStep(step: FlowStep, state: RunState, ctx: RunContext, fx: Flo
         line("skipped", `Would ${lowerFirst(what)}`);
         return { kind: "next" };
       }
-      // A draft always waits for Go, whatever was saved: Go only writes it, and nothing is sent.
-      if (changes && (step.go === "ask" || isDraftTool(step.tool))) {
+      // A draft waits for Go unless the owner set its email account's drafts to Allow: then it's saved to Drafts now,
+      // with a receipt. Nothing is sent either way.
+      const waits = isDraftTool(step.tool) ? !(await fx.draftSaves?.(step.tool, input)) : step.go === "ask";
+      if (changes && waits) {
         const plan_id = await fx.savePlan({ label: what, tool: step.tool, input });
         line("waiting", "Waits for your approval", { pending: { text: what, plan_id } });
         state.waiting = { step_id: step.id, kind: "go", plan_id, tool: step.tool, input };
