@@ -4,13 +4,12 @@
  * programmes on Days, House's lines) is in lib/home-appliances.ts.
  *
  * Sources. An appliance hub is a source whose manifest lists `appliances` under capabilities and whose server module
- * implements AppliancesImplementation: read() every appliance on the account, with its state in the neutral words
+ * implements AppliancesImplementation (./appliances.server.ts): read() every appliance on the account, with its state in the neutral words
  * below. The 15-minute look (netlify/lib/home/appliance-sync.ts) reads every account whose source provides it.
  *
  * States. Each source maps its own words onto one list, so House and Days never read a vendor's: Home Connect's
  * "Run" is running, its "Inactive" off. `detail` keeps what the list folds together, for the line House shows.
  */
-import type { Connector, ConnectorSecrets } from "../connectors";
 
 /** What an appliance is doing. */
 export const APPLIANCE_STATES = ["idle", "running", "paused", "finished", "needs_action", "off"] as const;
@@ -96,12 +95,4 @@ export function appliancesCapabilityProblems(raw: unknown): string[] {
   return Object.keys(raw).map((k) => `capabilities.appliances: unknown field ${k}`);
 }
 
-// ---------- What a source implements (sources/<id>/server.ts) ----------
-
-export interface AppliancesImplementation {
-  /**
-   * Every appliance on the account at this look, in the neutral words. An appliance that can't be read just now comes
-   * back without a state. A refused read throws (LifeApiError: 429 to slow down, `owner` to sign in again).
-   */
-  read(connector: Pick<Connector, "id" | "url" | "provider">, secrets: ConnectorSecrets): Promise<ApplianceSnapshot[]>;
-}
+// What a source implements is in ./appliances.server.ts: it names the server's Connector types, which this pure file doesn't load.

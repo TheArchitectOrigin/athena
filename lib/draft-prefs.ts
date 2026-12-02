@@ -1,6 +1,6 @@
 /**
  * Which messaging apps the owner uses, for drafts (lib/drafts.ts): Email,
- * Text, WhatsApp, Telegram and Slack, each on or off. Email and Text are on
+ * Text, WhatsApp, Telegram and each chat service, each on or off. Email and Text are on
  * until the owner changes it. Drafts are only offered on apps that are on,
  * and a person's usual channel falls back to the next one when it's off.
  *
@@ -8,19 +8,23 @@
  * and served by GET/PUT /api/settings; the app keeps a copy in localStorage.
  */
 import { AthenaInputError, q } from "./db";
-import type { MessageChannel } from "./writing-style";
+import { draftChannelOrder, readChannel, type MessageChannel } from "./capabilities/chat";
 
-export const DRAFT_CHANNEL_ORDER: readonly MessageChannel[] = ["email", "text", "whatsapp", "telegram", "slack"];
+/** Email, Text, WhatsApp, Telegram, then each chat service (`chat:<storage key>`). */
+export const DRAFT_CHANNEL_ORDER: readonly MessageChannel[] = draftChannelOrder();
 export const DEFAULT_DRAFT_CHANNELS: readonly MessageChannel[] = ["email", "text"];
 const KEY = "draft_channels";
 
-const isChannel = (v: unknown): v is MessageChannel => typeof v === "string" && (DRAFT_CHANNEL_ORDER as readonly string[]).includes(v);
+const isChannel = (v: unknown): boolean => readChannel(v) !== null;
 
-/** What's stored, checked: known apps, in the usual order, at least one. Anything else is the default. */
+/**
+ * What's stored, checked: known apps, in the usual order, at least one. Anything else is the default. A chat service
+ * saved by its storage key alone, as before chat channels, reads as its channel.
+ */
 export function readDraftChannels(raw: unknown): MessageChannel[] {
   if (!Array.isArray(raw)) return [...DEFAULT_DRAFT_CHANNELS];
-  const on = new Set(raw.filter(isChannel));
-  const list = DRAFT_CHANNEL_ORDER.filter((c) => on.has(c));
+  const on = new Set(raw.map(readChannel));
+  const list = draftChannelOrder().filter((c) => on.has(c));
   return list.length ? list : [...DEFAULT_DRAFT_CHANNELS];
 }
 
@@ -34,7 +38,7 @@ export async function loadDraftChannels(): Promise<MessageChannel[]> {
 }
 
 export async function saveDraftChannels(raw: unknown): Promise<MessageChannel[]> {
-  if (!Array.isArray(raw) || raw.some((c) => !isChannel(c))) throw new AthenaInputError(`draft_channels: a list of ${DRAFT_CHANNEL_ORDER.join(", ")}`);
+  if (!Array.isArray(raw) || raw.some((c) => !isChannel(c))) throw new AthenaInputError(`draft_channels: a list of ${draftChannelOrder().join(", ")}`);
   if (!raw.length) throw new AthenaInputError("Keep at least one messaging app on");
   const list = readDraftChannels(raw);
   await q(

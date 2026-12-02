@@ -16,11 +16,12 @@
  * sources/index.ts lists every manifest; `npm run sources:index` writes it.
  */
 import type { ConnectorAuthType, ConnectorCategory, ConnectorPreset } from "../connector-presets";
-import type { ExternalKind } from "../answer";
+import type { ExternalKind } from "../answer-text";
 import type { PlaysMeta } from "../capabilities/plays";
 import type { LibraryMeta } from "../capabilities/library";
 import type { HabitsMeta } from "../capabilities/habits";
 import type { ImporterMeta } from "../capabilities/importer";
+import type { ChatDraftsMeta, ChatMeta } from "../capabilities/chat";
 
 /** Every kind of data or action a source can provide. */
 export const CAPABILITY_IDS = [
@@ -30,6 +31,8 @@ export const CAPABILITY_IDS = [
   "calendar.rsvp",
   "calendar.write",
   "contacts",
+  "chat",
+  "chat.drafts",
   "work",
   "documents",
   "tasks",
@@ -96,6 +99,8 @@ export interface CapabilityMeta {
   plays: PlaysMeta;
   library: LibraryMeta;
   habits: HabitsMeta;
+  chat: ChatMeta;
+  "chat.drafts": ChatDraftsMeta;
 }
 type MetaOf<K extends CapabilityId> = K extends keyof CapabilityMeta ? CapabilityMeta[K] : Record<string, unknown>;
 

@@ -338,19 +338,27 @@ CREATE INDEX facts_archived_idx ON facts (archived_at DESC) WHERE archived_at IS
 
 -- ---------- Identities: how to recognise a person in other systems ----------
 -- Values are normalised on write (emails lowercased, phones digits only, names
--- trimmed + lowercased) so agents can resolve "priya@acme.example" or a Slack
+-- trimmed + lowercased) so agents can resolve "priya@acme.example" or a chat
 -- handle to one person. people.email/phone are also checked when resolving.
+-- A chat handle is kind 'chat' with its service's storage key in source (0105);
+-- one saved before 0105 has that key as its kind too.
 CREATE TABLE identities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   person_id UUID NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('email', 'phone', 'slack', 'alias', 'other')),
+  kind TEXT NOT NULL,
   value TEXT NOT NULL,                       -- encrypted (0012); matched via value_bidx
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   value_bidx TEXT,                           -- blind index (0012): an alias like a name, a phone by its last ten digits
-  UNIQUE (kind, value)
+  source TEXT,                               -- a chat handle's service, by storage key (0105)
+  UNIQUE (kind, value),
+  CONSTRAINT identities_kind_check CHECK (
+    (kind IN ('email', 'phone', 'alias', 'other') AND source IS NULL)
+    OR (kind NOT IN ('email', 'phone', 'alias', 'other') AND source IS NOT NULL AND source ~ '^[a-z_]{2,30}$')
+  )
 );
 CREATE INDEX identities_person_idx ON identities (person_id);
 CREATE INDEX identities_value_bidx_idx ON identities (kind, value_bidx);
+CREATE INDEX identities_source_bidx_idx ON identities (source, value_bidx) WHERE source IS NOT NULL;
 
 -- ---------- Suggestions: the review inbox ----------
 -- What an agent wasn't sure enough to write directly. Accepting applies

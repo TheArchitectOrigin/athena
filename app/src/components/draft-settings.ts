@@ -12,21 +12,28 @@ import { icons, type IconName } from "./icons";
 import { showToast } from "./toast";
 import { fetchSettings, isSampleMode, saveDraftChannelsSetting } from "../db/api";
 import type { DraftChannel } from "../types";
+import { channelLabel, chatDraftsOf, draftChannelOrder, readChannel, type CoreChannel } from "../../../lib/capabilities/chat";
 
-export const DRAFT_CHANNEL_ORDER: DraftChannel[] = ["email", "text", "whatsapp", "telegram", "slack"];
+/** Email, Text, WhatsApp, Telegram, then each chat service in the registry. */
+export const DRAFT_CHANNEL_ORDER: DraftChannel[] = draftChannelOrder();
 const DEFAULT: DraftChannel[] = ["email", "text"];
 const KEY = "athena.drafts.channels";
 
-const APPS: Record<DraftChannel, { label: string; sub: string; icon: IconName }> = {
-  email: { label: "Email", sub: "Gmail or Outlook Drafts, or your mail app", icon: "mail" },
-  text: { label: "Text", sub: "Opens Messages with it filled in", icon: "chat" },
-  whatsapp: { label: "WhatsApp", sub: "Opens the chat with it filled in", icon: "chat" },
-  telegram: { label: "Telegram", sub: "Opens Telegram, and you pick the chat", icon: "send" },
-  slack: { label: "Slack", sub: "Copies it and opens the DM", icon: "chat" },
+const APPS: Record<CoreChannel, { sub: string; icon: IconName }> = {
+  email: { sub: "Gmail or Outlook Drafts, or your mail app", icon: "mail" },
+  text: { sub: "Opens Messages with it filled in", icon: "chat" },
+  whatsapp: { sub: "Opens the chat with it filled in", icon: "chat" },
+  telegram: { sub: "Opens Telegram, and you pick the chat", icon: "send" },
 };
+/** A channel's row: a chat service's line comes from its manifest. */
+const appOf = (c: DraftChannel): { label: string; sub: string; icon: IconName } => ({
+  label: channelLabel(c),
+  ...(APPS[c as CoreChannel] ?? { sub: chatDraftsOf(c)?.drafts.sub ?? "", icon: "chat" as IconName }),
+});
 
+/** A saved list, checked. A chat service saved by its storage key alone, as before chat channels, reads as its channel. */
 const tidy = (raw: unknown): DraftChannel[] => {
-  const on = new Set(Array.isArray(raw) ? raw : []);
+  const on = new Set(Array.isArray(raw) ? raw.map(readChannel) : []);
   const list = DRAFT_CHANNEL_ORDER.filter((c) => on.has(c));
   return list.length ? list : [...DEFAULT];
 };
@@ -66,8 +73,8 @@ export function draftSettingsSection(): { el: HTMLElement; destroy: () => void }
   const paint = (list: DraftChannel[]) => switches.forEach((sw, c) => (sw.checked = list.includes(c)));
 
   const row = (c: DraftChannel) => {
-    const app = APPS[c];
-    const id = `draft-app-${c}`;
+    const app = appOf(c);
+    const id = `draft-app-${c.replace(":", "-")}`;
     const sw = h("input", { type: "checkbox", role: "switch", class: "switch", id, "aria-describedby": `${id}-sub` }) as HTMLInputElement;
     switches.set(c, sw);
     sw.addEventListener("change", async () => {

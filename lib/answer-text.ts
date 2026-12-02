@@ -14,6 +14,12 @@
 import type { Pattern } from "./patterns";
 import type { ModelRef } from "./model-types";
 
+/** What Ask can cite from Athena's own records (lib/ask-tools.ts). */
+export type CiteKind = "note" | "person" | "todo" | "record" | "day" | "saved" | "goal" | "trip" | "purchase" | "recipe" | "watch" | "work";
+
+/** A cited item from outside Athena's own records: an account's item, a web page (lib/answer.ts). */
+export type ExternalKind = Exclude<AnswerSourceKind, CiteKind>;
+
 export type AnswerSourceKind =
   | "note"
   | "person"

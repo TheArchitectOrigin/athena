@@ -31,10 +31,11 @@
  * (lib/capabilities/appliances.ts, homeConnectAppliances below), with Home
  * Connect's operation states mapped onto the contract's (HOME_CONNECT_STATES).
  */
+import type { AppliancesImplementation } from "../../lib/capabilities/appliances.server";
 import { HOME_CONNECT_API_URL, HOME_CONNECT_AUTHORIZE_URL, HOME_CONNECT_SCOPE, HOME_CONNECT_TOKEN_URL } from "../../lib/presets/home";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { applianceName, enumTail, programName, stateLine, typeWord, type ApplianceSnapshot } from "../../lib/home-appliances";
-import type { ApplianceDetail, ApplianceStatus, AppliancesImplementation } from "../../lib/capabilities/appliances";
+import type { ApplianceDetail, ApplianceStatus } from "../../lib/capabilities/appliances";
 import type { StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import { LifeApiError, OAuthSession, account, lifeAccountProblem, lifeFailure, readOnly, withItems, type LifeTool, type TokenEndpoint } from "../../netlify/lib/connectors/lifelog-b-http";

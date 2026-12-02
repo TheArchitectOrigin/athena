@@ -1,5 +1,5 @@
 /**
- * lib/drafts.ts's SlackPort, through a connected Slack account's own MCP
+ * Slack's chat.drafts port (lib/capabilities/chat.ts ChatPort), through a connected Slack account's own MCP
  * server, read-only, with the owner's allowed tools only:
  *
  *  - findMember: slack_search_users, by the person's email first, then by
@@ -14,7 +14,7 @@
  * so both are read.
  */
 import { listConnectors, type Connector } from "../../lib/connectors";
-import type { SlackPort } from "../../lib/drafts";
+import type { ChatPort } from "../../lib/capabilities/chat";
 import { callTool, openConnector } from "../../netlify/lib/connectors/mcp-client";
 
 const MEMBER = /^[UW][A-Z0-9]{7,}$/;
@@ -144,7 +144,7 @@ async function call(connectorId: string, tool: string, args: Record<string, unkn
   }
 }
 
-export const slackPort: SlackPort = {
+export const slackPort: ChatPort = {
   async findMember(person) {
     for (const { c, tool } of await accountsWith("slack_search_users")) {
       for (const query of [person.email, person.name].filter((q): q is string => !!q?.trim())) {
@@ -153,7 +153,8 @@ export const slackPort: SlackPort = {
           if (!text) continue;
           const found = matchSlackUser(parseSlackUsers(text), person);
           if (found === "ambiguous") return "ambiguous";
-          if (found) return { user: found.id, team: found.team };
+          // Saved with the workspace when Slack says which, so the DM link opens in the right one.
+          if (found) return found.team ? `${found.team}/${found.id}` : found.id;
         } catch (error) {
           console.warn("Athena drafts: Slack user lookup failed", error instanceof Error ? error.message : error);
         }

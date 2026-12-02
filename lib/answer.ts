@@ -120,7 +120,7 @@ import { dayWords } from "./days";
 import { plainWebLinks } from "./links";
 import { loadSkillTools, noteSkillUses } from "./skills-ask";
 import { AccountScope, scopedPorts, scopedSources } from "./shared-scope";
-import { limitForPicked, limitForSkill, slackAccountIds } from "./shared-scope-db";
+import { limitForPicked, limitForSkill, chatAccountIds } from "./shared-scope-db";
 import { skillTitle } from "./skills";
 import { ANY_OBJECT, pickTools, rememberRefused, wasRefused } from "./ask-tool-pick";
 import { sourceCovers } from "./answer-art";
@@ -130,7 +130,8 @@ import type { AskLineup } from "./assignment-types";
 import type { AskFlowCard } from "./flow-types";
 import type { SchedulingCard } from "./assistant-scheduling";
 import type { ConfirmCard } from "./assistant-confirm";
-import type { GmailPort, SlackPort } from "./drafts";
+import type { GmailPort } from "./drafts";
+import type { ChatPorts } from "./capabilities/chat";
 import type { CalendarPort } from "./rsvp";
 import type { SchedulingPort } from "./scheduling";
 import { PLAN_RULE, PROPOSE_RULE, PlanDraft, WAITS_NOTE, planCard, planLimit, savePlan, withoutStep, type PlanCard, type PlanMode } from "./ask-plans";
@@ -204,7 +205,8 @@ const MAX_RELATED = 3;
 // ---------- Connected accounts (the port) ----------
 
 /** What a connected account's items are, for icons and "Searched …". */
-export type ExternalKind = Exclude<AnswerSourceKind, CiteKind>;
+export type { ExternalKind } from "./answer-text";
+import type { ExternalKind } from "./answer-text";
 
 export interface SourceTool {
   name: string;
@@ -282,7 +284,7 @@ export interface AnswerDeps {
   region?: () => Promise<Region | null>;
   /** What the write tools reach a connected account through, each only to prepare a card for the owner's tap (lib/assistant-confirm.ts). */
   gmail?: GmailPort;
-  slack?: SlackPort;
+  chat?: ChatPorts;
   calendar?: CalendarPort;
   scheduling?: SchedulingPort;
 }
@@ -1558,7 +1560,7 @@ export async function runAsk(question: string, deps: AnswerDeps, opts: AnswerOpt
     if (allBlocks.length) guard.sawOthers("file");
 
     // The write side (lib/assistant.ts): every change is queued first, so nothing is made while the model is still reading.
-    const ports = scopedPorts({ gmail: deps.gmail, slack: deps.slack, calendar: deps.calendar, scheduling: deps.scheduling }, scope, slackAccountIds);
+    const ports = scopedPorts({ gmail: deps.gmail, chat: deps.chat, calendar: deps.calendar, scheduling: deps.scheduling }, scope, chatAccountIds);
     const session = new Session(now, tz, { client, ...ports, capture: false, files: shared, money, sawCollected: () => guard.sawOthers("collected") });
     const draft = (session.draft = new PlanDraft(planMode));
     // A Team assistant's allowlist (lib/team-chat.ts): those changes run without waiting for Go, where the guard lets them.

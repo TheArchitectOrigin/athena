@@ -61,7 +61,8 @@ import { isEncryptedPlaceholder } from "./encrypted";
 import { formatAthenaLink, linkKindOf, modelWroteInto, plainModelText } from "./links";
 import { zonedParts, zonedToInstant, zonedToday } from "./dates";
 import { guardText } from "./jev";
-import { CHANNEL_LABEL, DRAFT_CHANNELS, draftMessage, draftProviderName, saveDraft, type DraftChannel, type EmailDraft, type GmailPort, type SlackPort } from "./drafts";
+import { DRAFT_CHANNELS, draftMessage, draftProviderName, draftWhat, saveDraft, type DraftChannel, type EmailDraft, type GmailPort } from "./drafts";
+import { chatChannel, chatSources, readChannel, type ChatPorts } from "./capabilities/chat";
 import { FIELD_GUIDANCE, FIELD_TOOLS, FIELD_TOOL_NAMES, applyFieldUndo, isFieldUndo, runFieldTool, type FieldOpenKind, type FieldUndo } from "./assistant-fields";
 import { KIND_GUIDANCE, KIND_TOOLS, KIND_TOOL_NAMES, applyKindUndo, isKindUndo, runKindTool, type KindUndo } from "./assistant-kinds";
 import { allowsWithoutCard } from "./write-policy";
@@ -638,6 +639,9 @@ async function applyTravelUndo(raw: unknown): Promise<void> {
   }
 }
 
+/** Chat services drafts can go to, named in draft_message's description. */
+const CHAT_DRAFTS = chatSources().filter((c) => c.drafts);
+
 /** Every tool the assistant offers (exported so a check can send them to the API: their grammar has a size limit). */
 export const TOOLS: Anthropic.Tool[] = [
   {
@@ -870,7 +874,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "draft_message",
     description:
-      "Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram or a Slack DM. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one (\"text Priya\", \"WhatsApp Mum\", \"Slack Gayle\"); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there, unless they set that account to Allow (the result says which). It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.",
+      `Write a message for the owner to send themselves: an email, a text, a WhatsApp, a Telegram${CHAT_DRAFTS.map((c) => ` or a ${c.drafts!.noun} (channel "${chatChannel(c.key)}")`).join("")}. A follow-up, a chase, a thank-you, a reply. Leave channel out to use the one they usually use with that person; set it when the owner names one ("text Priya", "WhatsApp Mum"${CHAT_DRAFTS.map((c) => `, "${c.name} Gayle"`).join("")}); otherwise it only uses the apps they've switched on. The app shows it for the owner to read; an email is saved to their Gmail or Outlook Drafts only when they tap Save there, unless they set that account to Allow (the result says which). It is never sent. find_people first; give todo_id when it's about one of their to-dos (find_todos), so it can reply in the right email thread.`,
     input_schema: {
       type: "object",
       properties: {
@@ -1073,7 +1077,8 @@ const inputs = {
   }),
   read_note: z.object({ id: UUID }),
   draft_email: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), todo_id: UUID.optional() }),
-  draft_message: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), channel: z.enum(DRAFT_CHANNELS as [DraftChannel, ...DraftChannel[]]).optional(), todo_id: UUID.optional() }),
+  // A chat service's channel named by its storage key alone, as in a plan saved before chat channels, reads as its channel.
+  draft_message: z.object({ person_id: UUID, about: z.string().min(1).max(1_000), channel: z.preprocess((v) => readChannel(v) ?? v, z.enum(DRAFT_CHANNELS as [DraftChannel, ...DraftChannel[]])).optional(), todo_id: UUID.optional() }),
   add_to_list: z
     .object({
       item: z.string().min(1).max(500),
@@ -1266,7 +1271,7 @@ export class Session {
   constructor(
     private readonly now: Date,
     private readonly tz: string,
-    private readonly deps: { client: Anthropic; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort; capture: boolean; files?: Map<string, FileMeta>; money?: boolean; /** A find returned text from a note that was collected, not written by the owner (lib/ask-guard.ts isCollected). */ sawCollected?: () => void },
+    private readonly deps: { client: Anthropic; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort; capture: boolean; files?: Map<string, FileMeta>; money?: boolean; /** A find returned text from a note that was collected, not written by the owner (lib/ask-guard.ts isCollected). */ sawCollected?: () => void },
   ) {
     this.reads = new ReadTools({ cite: (kind, id) => `${kind}:${id}`, tz, now, money: !!deps.money, guard: async (t) => (await guardText(t)).text });
   }
@@ -1708,16 +1713,16 @@ export class Session {
       case "draft_email":
       case "draft_message": {
         const input = inputs.draft_message.parse(name === "draft_email" ? { ...(raw as object), channel: "email" } : raw);
-        const { gmail: mail, slack, client } = this.deps;
+        const { gmail: mail, chat, client } = this.deps;
         if (!mail) throw new Error("Drafting messages isn't available here.");
         const person = await this.personOrThrow(input.person_id);
-        const draft = await draftMessage({ personId: person.id, commitmentId: input.todo_id, about: input.about, channel: input.channel }, { mail, slack, client });
+        const draft = await draftMessage({ personId: person.id, commitmentId: input.todo_id, about: input.about, channel: input.channel }, { mail, chat, client });
         // Never saved from here: an email that could go into Gmail or Outlook Drafts waits as a
         // card, and it's saved only when the owner taps Save in the draft sheet (POST /api/drafts). Anything else waits in the reply.
         const account = draft.channel === "email" ? draft.accounts[0] : undefined;
         // Allow on that account (lib/write-policy.ts): saved to its Drafts now, with a receipt. Still never sent.
         if (account && this.skipCard(name) && (await allowsWithoutCard(account.id, "mail.drafts"))) {
-          const saved = await saveDraft({ connector_id: account.id, to: draft.to.map((t) => t.email), subject: draft.subject, body: draft.body, reply: draft.reply }, { mail, slack, client });
+          const saved = await saveDraft({ connector_id: account.id, to: draft.to.map((t) => t.email), subject: draft.subject, body: draft.body, reply: draft.reply }, { mail, chat, client });
           const where = draftProviderName(saved.provider);
           return this.record({
             kind: "draft",
@@ -1735,7 +1740,7 @@ export class Session {
         }
         const draftId: string = crypto.randomUUID();
         const first = person.name.split(/\s+/)[0];
-        const what = draft.channel === "email" ? "Email" : draft.channel === "slack" ? "Slack message" : draft.channel === "telegram" ? "Telegram message" : CHANNEL_LABEL[draft.channel];
+        const what = draftWhat(draft.channel);
         const where = "ready to send";
         return this.record({
           kind: "draft",
@@ -1968,7 +1973,7 @@ This message came from outside the app, through the owner's iPhone Shortcut (Sir
 /**
  * The only tools a capture gets: a capture key files
  * and nothing else. No tool here reads anything
- * back, and none reaches mail, Slack or a calendar.
+ * back, and none reaches mail, a chat service or a calendar.
  */
 export const CAPTURE_TOOLS: ReadonlySet<string> = new Set(["save_note", "add_todo", "add_reminder", "add_to_list", "add_to_grocery_list", "add_to_watch_read"]);
 
@@ -2063,19 +2068,19 @@ export const ATTACH_NOTE = ` When the owner asks you to keep, file or save a fil
 export async function runAssistantTool(
   name: string,
   input: unknown,
-  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort; /** Tests: the model a draft is written with. */ client?: Anthropic } = {},
+  opts: { now?: Date; tz?: string; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort; /** Tests: the model a draft is written with. */ client?: Anthropic } = {},
 ): Promise<{ result: string; changes: Change[]; confirm: ConfirmCard[] }> {
   // Under the owner's Go on a plan an imported assistant proposed: its limit holds, and a refusal stops Go to ask (lib/shared-scope.ts).
   const ports = await portsForGo(opts);
-  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: opts.client ?? (null as unknown as Anthropic), capture: false, gmail: ports.gmail, slack: ports.slack, calendar: ports.calendar, scheduling: ports.scheduling });
+  const session = new Session(opts.now ?? new Date(), opts.tz ?? (await getOwnerTimeZone()), { client: opts.client ?? (null as unknown as Anthropic), capture: false, gmail: ports.gmail, chat: ports.chat, calendar: ports.calendar, scheduling: ports.scheduling });
   const result = await session.run(name, input);
   return { result, changes: [...session.changes], confirm: [...session.confirm] };
 }
 
 /** The ports, limited when a Go runs a plan an imported assistant proposed (lib/shared-scope.ts limitedForGo). */
-async function portsForGo<T extends { gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort }>(opts: T): Promise<T> {
-  const [{ limitedForGo }, { slackAccountIds }] = await Promise.all([import("./shared-scope"), import("./shared-scope-db")]);
-  return limitedForGo(opts, slackAccountIds);
+async function portsForGo<T extends { gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort }>(opts: T): Promise<T> {
+  const [{ limitedForGo }, { chatAccountIds }] = await Promise.all([import("./shared-scope"), import("./shared-scope-db")]);
+  return limitedForGo(opts, chatAccountIds);
 }
 
 /**
@@ -2086,7 +2091,7 @@ async function portsForGo<T extends { gmail?: GmailPort; slack?: SlackPort; cale
 export async function runPlanTool(
   name: string,
   input: unknown,
-  opts: { now?: Date; tz?: string; gmail?: GmailPort; slack?: SlackPort; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
+  opts: { now?: Date; tz?: string; gmail?: GmailPort; chat?: ChatPorts; calendar?: CalendarPort; scheduling?: SchedulingPort } = {},
 ): Promise<Change[]> {
   const now = opts.now ?? new Date();
   const tz = opts.tz ?? (await getOwnerTimeZone());
@@ -2116,7 +2121,7 @@ export async function runCapture(text: string, opts: { client?: Anthropic; now?:
   const now = opts.now ?? new Date();
   const tz = opts.tz ?? (await getOwnerTimeZone());
   const client = opts.client ?? new Anthropic();
-  // No mail, Slack or calendar port reaches a capture's session, and it never plans.
+  // No mail, chat or calendar port reaches a capture's session, and it never plans.
   const session = new Session(now, tz, { client, capture: true });
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: text.trim() }];
   const tools = TOOLS.filter((t) => CAPTURE_TOOLS.has(t.name));

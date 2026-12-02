@@ -1,6 +1,7 @@
 /**
  * Draft messages for the owner to send themselves, in their own voice: an
- * email, a text, a WhatsApp or a Slack DM. Claude writes one from what
+ * email, a text, a WhatsApp, a Telegram or a message on a chat service
+ * (lib/capabilities/chat.ts). Claude writes one from what
  * Athena knows: the to-do it's for, the person, what you've noted about
  * them, your last catch-ups, the call notes or email thread the to-do came
  * from, and a few of the owner's own sent emails for their voice. The owner
@@ -10,7 +11,7 @@
  *    came from an email (only accounts they've turned drafts on for:
  *    canDraft), or open it ready-filled in their mail app (mailto:);
  *  - text and WhatsApp: open Messages or WhatsApp with it filled in;
- *  - Slack: copy it and open the DM.
+ *  - a chat service: open the chat with them, as its manifest says.
  *
  * Athena never sends. Mail accounts are reached through MailPort, so lib/
  * stays free of the connector client; netlify/lib/connectors/gmail-drafts.ts
@@ -20,13 +21,13 @@
 import { z } from "zod";
 import { Anthropic } from "./ai";
 import { jobMessage } from "./models";
-import { messageStyle, messageStyleProblems, type MessageChannel } from "./writing-style";
+import { messageStyle, messageStyleProblems } from "./writing-style";
+import { channelLabel, channelNoun, chatChannel, chatDraftsOf, chatKeyOf, chatSources, draftChannelOrder, type ChatPort, type ChatPorts, type MessageChannel } from "./capabilities/chat";
 import { AthenaInputError, getNote, getPerson, type Person } from "./db";
 import { addIdentity, getCommitment, listFacts, listIdentities, listInteractions, type Commitment, type Identity, type Interaction } from "./memory";
 import { getCollected, listCollections, listConnectors, type Connector } from "./connectors";
 import { canDraft, draftScopeOf, mailName, type MailPort, type MailThreadText } from "./capabilities/mail";
-import { DRAFT_CHANNEL_ORDER, loadDraftChannels } from "./draft-prefs";
-import { parseSlackIdentity } from "./draft-links";
+import { loadDraftChannels } from "./draft-prefs";
 import { guardText } from "./jev";
 
 const BUDGET_MS = 90_000;
@@ -34,7 +35,8 @@ const MAX_CONTEXT_CHARS = 2_000;
 const VOICE_BUDGET_MS = 8_000;
 
 export type DraftChannel = MessageChannel;
-export const DRAFT_CHANNELS: readonly DraftChannel[] = DRAFT_CHANNEL_ORDER;
+/** Every draft channel: the core ones, then each chat service's `chat:<storage key>`. */
+export const DRAFT_CHANNELS: readonly DraftChannel[] = draftChannelOrder();
 /** A source drafts can be saved to (lib/capabilities/mail.ts DRAFT_SOURCES). */
 export type DraftProvider = string;
 
@@ -43,16 +45,8 @@ export type { MailPort };
 /** The old name, kept for callers that still use it. */
 export type GmailPort = MailPort;
 
-/** What Athena needs from a Slack account: read-only lookups (sources/slack/drafts.ts). */
-export interface SlackPort {
-  /**
-   * The person's Slack member, matched by email first, then by exact name.
-   * "ambiguous" when more than one could be them: Athena doesn't guess.
-   */
-  findMember(person: { name: string; email: string | null }): Promise<{ user: string; team: string | null } | "ambiguous" | null>;
-  /** A few of the owner's own recent Slack messages, as plain text, for their voice. Empty when none can be read. */
-  ownMessages(): Promise<string[]>;
-}
+/** What Athena needs from a chat service's account: read-only lookups (lib/capabilities/chat.ts). */
+export type { ChatPort, ChatPorts } from "./capabilities/chat";
 
 /** A thread as plain text (lib/capabilities/mail.ts). */
 export type GmailThread = MailThreadText;
@@ -75,8 +69,8 @@ export interface MessageDraft {
   body: string;
   /** Their number, for a text or WhatsApp. */
   phone: string | null;
-  /** Their Slack identity (member ID or handle), for the DM link. */
-  slack: string | null;
+  /** Their handle on each chat service Athena knows one for, by storage key, for the link that opens the chat. */
+  chat: Record<string, string>;
   /** A reply inside the email thread the to-do came from. */
   reply: { connector_id: string; message_id: string } | null;
   /** Mail accounts it can be saved to (only those with drafts turned on), the thread's own first. */
@@ -111,8 +105,8 @@ export interface DraftDeps {
   /** Mail accounts (mail.drafts). The field below is its old name. */
   mail?: MailPort;
   gmail?: MailPort;
-  /** A Slack account: member lookups and the owner's own messages. */
-  slack?: SlackPort;
+  /** Chat services' accounts, by storage key: handle lookups and the owner's own messages. */
+  chat?: ChatPorts;
   /** The apps the owner uses; unset: the saved setting. */
   enabled?: DraftChannel[];
   client?: Anthropic;
@@ -126,22 +120,24 @@ const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const accountLabel = (c: Connector) => (c.account_label ? `${c.account_label.charAt(0).toUpperCase()}${c.account_label.slice(1)}` : c.name);
 const isMail = (c: Connector) => !!draftScopeOf(c.provider) && c.status === "connected";
 const portOf = (deps: DraftDeps): MailPort | null => deps.mail ?? deps.gmail ?? null;
-export const CHANNEL_LABEL: Readonly<Record<DraftChannel, string>> = { email: "Email", text: "Text", whatsapp: "WhatsApp", telegram: "Telegram", slack: "Slack" };
+/** A channel's name: "Email", "WhatsApp", or a chat service's own. */
+export const CHANNEL_LABEL = channelLabel;
+export { draftWhat } from "./capabilities/chat";
 
 // ---------- Which channel ----------
 
-/** How each channel can reach someone: their email, phone and Slack identity. */
+/** How each channel can reach someone: their email, phone and handle on each chat service (by storage key). */
 export interface Reach {
   email: string | null;
   phone: string | null;
-  slack: string | null;
+  chat: Record<string, string>;
 }
 
 /** What a catch-up was over, as a draft channel. Null when it wasn't a message (a meeting, a call). */
 export function interactionChannel(i: Pick<Interaction, "channel" | "source">): DraftChannel | null {
   const source = (i.source ?? "").toLowerCase();
   if (i.channel === "email") return "email";
-  if (/slack/.test(source)) return "slack";
+  for (const s of chatSources()) if (s.drafts && (s.drafts.interactionSource?.test(source) ?? (source.includes(s.key) || source.includes(s.id)))) return chatChannel(s.key);
   if (/whatsapp/.test(source)) return "whatsapp";
   if (/telegram/.test(source)) return "telegram";
   if (i.channel === "message") return /email|gmail|outlook|mail/.test(source) ? "email" : "text";
@@ -153,7 +149,7 @@ export function interactionChannel(i: Pick<Interaction, "channel" | "source">): 
  * with them (your last 20 catch-ups, most often first, then most recent),
  * among the apps you use (`enabled`) that can reach them. When their usual
  * one is off, the next one. With no history: your apps in order (email,
- * text, WhatsApp, Telegram, Slack), the first that can reach them.
+ * text, WhatsApp, Telegram, then each chat service), the first that can reach them.
  * `available` lists every channel you use that can reach them, the chosen
  * one first. Telegram needs no number: its share picker chooses the chat.
  */
@@ -164,9 +160,13 @@ export function chooseChannel(opts: {
   enabled?: readonly DraftChannel[];
 }): { channel: DraftChannel; available: DraftChannel[] } {
   const { reach } = opts;
-  const enabled = opts.enabled?.length ? opts.enabled : DRAFT_CHANNEL_ORDER;
-  const reaches = (c: DraftChannel) => (c === "email" ? !!reach.email : c === "slack" ? !!reach.slack : c === "telegram" ? true : !!reach.phone);
-  const can = DRAFT_CHANNEL_ORDER.filter((c) => enabled.includes(c) && reaches(c));
+  const order = draftChannelOrder();
+  const enabled = opts.enabled?.length ? opts.enabled : order;
+  const reaches = (c: DraftChannel) => {
+    const key = chatKeyOf(c);
+    return key ? !!reach.chat[key] : c === "email" ? !!reach.email : c === "telegram" ? true : !!reach.phone;
+  };
+  const can = order.filter((c) => enabled.includes(c) && reaches(c));
   const tally = new Map<DraftChannel, { n: number; last: number }>();
   for (const i of opts.recent.slice(0, 20)) {
     const ch = interactionChannel(i);
@@ -181,11 +181,18 @@ export function chooseChannel(opts: {
   return { channel, available: [...new Set([channel, ...ranked, ...can])] };
 }
 
-/** The person's email, phone and Slack identity, from their record and the ways Athena recognises them. */
-export function reachFor(person: Pick<Person, "email" | "phone"> | null, identities: Array<Pick<Identity, "kind" | "value">>): Reach {
+/** The person's email, phone and chat handles, from their record and the ways Athena recognises them. */
+export function reachFor(person: Pick<Person, "email" | "phone"> | null, identities: Array<Pick<Identity, "kind" | "value"> & { source?: string | null }>): Reach {
   const of = (kind: Identity["kind"]) => identities.find((i) => i.kind === kind)?.value ?? null;
   const email = person?.email && EMAIL.test(person.email) ? person.email : of("email");
-  return { email: email || null, phone: person?.phone?.trim() || of("phone"), slack: of("slack") };
+  const chat: Record<string, string> = {};
+  // The first handle saved for each service; one that can open the chat wins over one that can't.
+  for (const i of identities) {
+    if (i.kind !== "chat" || !i.source) continue;
+    const opens = chatDraftsOf(chatChannel(i.source))?.drafts.resolved(i.value) ?? false;
+    if (!chat[i.source] || (opens && !chatDraftsOf(chatChannel(i.source))?.drafts.resolved(chat[i.source]))) chat[i.source] = i.value;
+  }
+  return { email: email || null, phone: person?.phone?.trim() || of("phone"), chat };
 }
 
 // ---------- Mail accounts ----------
@@ -262,26 +269,25 @@ const within = <T>(ms: number, work: Promise<T>, fallback: T): Promise<T> =>
   Promise.race([work.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
 
 /**
- * The person's Slack member ID, looked up by email, then exact name, and
- * saved as a Slack identity so it's there next time. Two possible matches:
- * nothing is saved and nothing is guessed. Never fails the draft.
+ * The person's handle on a chat service, looked up by email, then exact
+ * name, and saved as their chat identity there so it's there next time. Two
+ * possible matches: nothing is saved and nothing is guessed. Never fails the draft.
  */
-async function findSlackMember(slack: SlackPort, person: Person, email: string | null): Promise<string | null> {
-  const found = await within(6_000, slack.findMember({ name: person.name, email }), null);
+async function findChatMember(port: ChatPort, source: string, person: Person, email: string | null): Promise<string | null> {
+  const found = await within(6_000, port.findMember({ name: person.name, email }), null);
   if (!found || found === "ambiguous") return null;
-  const value = found.team ? `${found.team}/${found.user}` : found.user;
   try {
-    await addIdentity({ person_id: person.id, kind: "slack", value });
+    await addIdentity({ person_id: person.id, kind: "chat", source, value: found });
   } catch (error) {
     // Already theirs, or someone else's: use it for this draft, change nothing.
-    console.warn("Athena drafts: couldn't save the Slack member", error instanceof Error ? error.message : error);
+    console.warn("Athena drafts: couldn't save the chat handle", error instanceof Error ? error.message : error);
   }
-  return value;
+  return found;
 }
 
-/** A few of the owner's own recent Slack messages, for a Slack draft's voice. Checked by Jev like any account's text; dropped if flagged. */
-async function slackOwnVoice(slack: SlackPort): Promise<string[]> {
-  const raw = await within(6_000, slack.ownMessages(), [] as string[]);
+/** A few of the owner's own recent messages on a chat service, for a draft's voice there. Checked by Jev like any account's text; dropped if flagged. */
+async function chatOwnVoice(port: ChatPort): Promise<string[]> {
+  const raw = await within(6_000, port.ownMessages(), [] as string[]);
   const samples = [...new Set(raw.map((m) => m.replace(/\s+/g, " ").trim()).filter((m) => m.length >= 8))].slice(0, 5).map((m) => clip(m, 300));
   if (!samples.length) return [];
   const guarded = await guardText(samples.join("\n"));
@@ -290,11 +296,11 @@ async function slackOwnVoice(slack: SlackPort): Promise<string[]> {
 
 // ---------- The prompt ----------
 
-const NOUN: Record<DraftChannel, string> = { email: "email", text: "text message", whatsapp: "WhatsApp message", telegram: "Telegram message", slack: "Slack message" };
+const NOUN = channelNoun;
 
 function taskLine(channel: DraftChannel, c: Commitment | null, person: Person | null, name: string | null, about: string | undefined): string {
   const who = person ? firstName(person.name) : name ? firstName(name) : "them";
-  const noun = NOUN[channel];
+  const noun = NOUN(channel);
   const due = c?.due_on ? ` (due ${c.due_on})` : "";
   if (c?.kind === "waiting_on") return `${person?.name ?? "They"} promised the owner: "${c.title}"${due}. Write a friendly chase as a ${noun}.`;
   if (c?.kind === "decision") return `The owner and ${who} decided: "${c.title}". Write a short ${noun} confirming it.`;
@@ -333,7 +339,7 @@ const Written = z.object({ subject: z.string().default(""), body: z.string().min
 
 /** The system prompt for a channel (exported for tests). */
 export function draftSystemPrompt(channel: DraftChannel): string {
-  const what = channel === "email" ? "emails" : `${NOUN[channel]}s`;
+  const what = channel === "email" ? "emails" : `${NOUN(channel)}s`;
   return [
     `You draft ${what} for the owner of Athena, their personal assistant, to read, edit and send themselves.`,
     messageStyle(channel),
@@ -363,10 +369,13 @@ export async function draftMessage(req: DraftRequest, deps: DraftDeps): Promise<
     deps.enabled ? Promise.resolve(deps.enabled) : loadDraftChannels(),
   ]);
   let reach = reachFor(person, identities);
-  // Slack is one of their apps but Athena has no member ID for them: look it up (read-only) and remember it.
-  if (person && enabled.includes("slack") && deps.slack && !(reach.slack && parseSlackIdentity(reach.slack).user)) {
-    const member = await findSlackMember(deps.slack, person, reach.email);
-    if (member) reach = { ...reach, slack: member };
+  // A chat service is one of their apps but Athena has no handle there that opens the chat: look it up (read-only) and remember it.
+  for (const c of enabled) {
+    const s = chatDraftsOf(c);
+    const port = s && deps.chat?.[s.key];
+    if (!person || !s || !port || (reach.chat[s.key] && s.drafts.resolved(reach.chat[s.key]))) continue;
+    const member = await findChatMember(port, s.key, person, reach.email);
+    if (member) reach = { ...reach, chat: { ...reach.chat, [s.key]: member } };
   }
   // A to-do from an email is answered by email unless another channel is asked for.
   const { channel, available } = chooseChannel({ requested: req.channel ?? (found && enabled.includes("email") ? "email" : undefined), reach, recent, enabled });
@@ -374,9 +383,11 @@ export async function draftMessage(req: DraftRequest, deps: DraftDeps): Promise<
   const thread = email ? found : null;
   // Raw email is someone else's words: Jev checks it for attempts to steer the model.
   const guarded = thread ? await guardText(clip(thread.thread.text, 6_000)) : null;
-  // The owner's own words: their Slack messages for a Slack draft (when there are some), their sent email otherwise.
-  const slackVoice = !req.previous && channel === "slack" && deps.slack ? await slackOwnVoice(deps.slack) : [];
-  const voice = req.previous || slackVoice.length ? [] : await ownerVoice(mail, reach.email, deadline);
+  // The owner's own words: their messages on that chat service for a draft there (when there are some), their sent email otherwise.
+  const chatKey = chatKeyOf(channel);
+  const chatPort = chatKey ? deps.chat?.[chatKey] : undefined;
+  const chatVoice = !req.previous && chatPort ? await chatOwnVoice(chatPort) : [];
+  const voice = req.previous || chatVoice.length ? [] : await ownerVoice(mail, reach.email, deadline);
   const quote = (s: string) => s.replace(/"/g, "'");
 
   const context = [
@@ -390,16 +401,16 @@ export async function draftMessage(req: DraftRequest, deps: DraftDeps): Promise<
     thread && guarded ? `<email_thread subject="${quote(thread.thread.subject)}">\n${guarded.text}\n</email_thread>` : "",
   ].filter(Boolean);
   const prev = req.previous;
-  const prevNoun = prev ? NOUN[prev.channel ?? channel] : "";
+  const prevNoun = prev ? NOUN(prev.channel ?? channel) : "";
   const ask = [
     `<context>\n${context.join("\n")}\n</context>`,
     voice.length ? `<owner_voice>\n${voice.map((v) => `<sent>\n${v}\n</sent>`).join("\n")}\n</owner_voice>` : "",
-    slackVoice.length ? `<owner_voice>\n${slackVoice.map((v) => `<slack_message>${v}</slack_message>`).join("\n")}\n</owner_voice>` : "",
+    chatVoice.length ? `<owner_voice>\n${chatVoice.map((v) => `<chat_message>${v}</chat_message>`).join("\n")}\n</owner_voice>` : "",
     prev ? `Your last draft (as a ${prevNoun}):\n${prev.subject ? `Subject: ${prev.subject}\n\n` : ""}${prev.body}` : "",
-    prev && prev.channel && prev.channel !== channel ? `Say the same thing as a ${NOUN[channel]}, following its rules.` : "",
+    prev && prev.channel && prev.channel !== channel ? `Say the same thing as a ${NOUN(channel)}, following its rules.` : "",
     req.instruction ? `The owner asked you to change it: ${req.instruction}. Keep what already works.` : "",
     thread ? "It's a reply in that email thread." : "",
-    email ? "Write the email with write_email." : `Write the ${NOUN[channel]} with write_message.`,
+    email ? "Write the email with write_email." : `Write the ${NOUN(channel)} with write_message.`,
   ].filter(Boolean);
 
   const client = deps.client ?? new Anthropic();
@@ -413,9 +424,9 @@ export async function draftMessage(req: DraftRequest, deps: DraftDeps): Promise<
       messages.push({ role: "assistant", content: res.content });
       const use = res.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === tool.name);
       if (use) return { id: use.id, written: Written.parse(use.input) };
-      messages.push({ role: "user", content: `Give me the ${NOUN[channel]} with the ${tool.name} tool, not as a message.` });
+      messages.push({ role: "user", content: `Give me the ${NOUN(channel)} with the ${tool.name} tool, not as a message.` });
     }
-    throw new Error(`Claude didn't write the ${NOUN[channel]}`);
+    throw new Error(`Claude didn't write the ${NOUN(channel)}`);
   };
   let { id, written } = await write();
   // One rewrite when it slips into the phrasing or length the channel's rules ban.
@@ -437,7 +448,7 @@ export async function draftMessage(req: DraftRequest, deps: DraftDeps): Promise<
     subject,
     body: written.body.trim(),
     phone: reach.phone,
-    slack: reach.slack,
+    chat: reach.chat,
     reply: reply && accounts.some((a) => a.id === reply.connector_id) ? reply : null,
     accounts,
     can_enable_drafts: canEnable,

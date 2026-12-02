@@ -6,7 +6,7 @@
  * quiet hours is tried again each pass until it would have expired.
  *
  * A draft step's Go writes the draft with Ask's own code and accounts (lib/assistant.ts runAssistantTool, the same
- * mail and Slack ports Ask gets) and keeps it as a change to read and save from What Ask did and the run. Nothing is
+ * mail and chat ports Ask gets) and keeps it as a change to read and save from What Ask did and the run. Nothing is
  * sent, and nothing is saved to Gmail or Outlook Drafts until the owner taps Save there, unless the owner set the
  * email accounts' drafts to Allow (lib/write-policy.ts draftsAllowed): then the step saves it to Drafts without
  * waiting for Go, with a receipt.
@@ -19,7 +19,8 @@ import { gate } from "./proactive/gate";
 import type { Nudge } from "./proactive/types";
 import type { QuietHours } from "./nudges";
 import type { PushPayload } from "./push";
-import type { GmailPort, SlackPort } from "./drafts";
+import type { GmailPort } from "./drafts";
+import type { ChatPorts } from "./capabilities/chat";
 import type { CalendarPort } from "./rsvp";
 import type { SchedulingPort } from "./scheduling";
 import { getFlow, noteMade, runsWhere, saveRun } from "./flows";
@@ -31,7 +32,7 @@ const env = (k: string) => (globalThis as { Netlify?: { env: { get(k: string): s
 /** The accounts Go may need for an assistant's plan (a move needs the calendar). Flows' own tools need none. */
 export interface FlowPorts {
   gmail?: GmailPort;
-  slack?: SlackPort;
+  chat?: ChatPorts;
   calendar?: CalendarPort;
   scheduling?: SchedulingPort;
 }

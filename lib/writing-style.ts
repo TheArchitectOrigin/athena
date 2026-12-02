@@ -16,6 +16,7 @@
  */
 
 import { languageVariety } from "./region";
+import { chatDraftsOf, type CoreChannel, type MessageChannel } from "./capabilities/chat";
 
 export const NOTE_STYLE = `Writing style for everything you save (note titles and bodies, to-dos, catch-up summaries, details about people, event notes):
 - Write like the owner jotting their own notes: plain, short and specific. Keep the names, dates, numbers and decisions from the source, and add nothing to make it sound better.
@@ -60,28 +61,25 @@ export const WHATSAPP_STYLE = `How to write the WhatsApp message:
 - No em dashes (— or --). None of: delve, leverage, robust, seamless, pivotal, crucial, "in order to", "it's worth noting".
 - Only say what the context supports. If the owner has to add something before sending, leave one short note in square brackets where it goes, like [add the address].`;
 
-/** For a Slack DM: short and plain, work-friendly. */
-export const SLACK_STYLE = `How to write the Slack message:
-- Write as the owner, in the first person, to a colleague or someone they work with. One to three sentences, under 500 characters. British English.
-- Short and plain: say the point first. Open with "Hi Priya" or just the point; no sign-off, no name at the end, no "Hope you're well".
-- No Markdown headings or bold. A short list only for separate items, like three links.
-- No em dashes (— or --). None of: delve, leverage, robust, seamless, pivotal, crucial, synergy, "in order to", "it's worth noting", "circle back", "touch base".
-- Only say what the context supports. If the owner has to add something before sending, leave one short note in square brackets where it goes, like [link the doc].`;
-
 /** For a Telegram message: the same as WhatsApp. */
 export const TELEGRAM_STYLE = WHATSAPP_STYLE.replace(/WhatsApp/g, "Telegram");
 
-export type MessageChannel = "email" | "text" | "whatsapp" | "telegram" | "slack";
+export type { MessageChannel };
 
-/** The writing rules for a draft on that channel. */
+/** The writing rules for a draft on that channel. A chat service's are in its manifest (chat.drafts.style). */
 export function messageStyle(channel: MessageChannel): string {
-  const style = channel === "text" ? TEXT_STYLE : channel === "whatsapp" ? WHATSAPP_STYLE : channel === "telegram" ? TELEGRAM_STYLE : channel === "slack" ? SLACK_STYLE : EMAIL_STYLE;
+  const style =
+    channel === "text" ? TEXT_STYLE : channel === "whatsapp" ? WHATSAPP_STYLE : channel === "telegram" ? TELEGRAM_STYLE : channel === "email" ? EMAIL_STYLE : (chatDraftsOf(channel)?.drafts.style ?? WHATSAPP_STYLE);
   // The owner's own language variety: "British English" in the United Kingdom.
   return style.replace("British English.", `${languageVariety()}.`);
 }
 
-/** How long a message on each channel can run before it reads like an email. Email has no cap. */
-export const MESSAGE_MAX_CHARS: Readonly<Record<MessageChannel, number | null>> = { email: null, text: 320, whatsapp: 450, telegram: 450, slack: 600 };
+/** How long a message on each core channel can run before it reads like an email. Email has no cap. */
+export const MESSAGE_MAX_CHARS: Readonly<Record<CoreChannel, number | null>> = { email: null, text: 320, whatsapp: 450, telegram: 450 };
+
+/** How long a message on a channel can run: a chat service's from its manifest. */
+export const messageMaxChars = (channel: MessageChannel): number | null =>
+  channel in MESSAGE_MAX_CHARS ? MESSAGE_MAX_CHARS[channel as CoreChannel] : (chatDraftsOf(channel)?.drafts.maxChars ?? MESSAGE_MAX_CHARS.whatsapp);
 
 const EMAIL_OPENERS: Array<[RegExp, string]> = [
   [/\bhope (?:this|the) (?:e-?mail|message) finds you\b/i, "\"hope this email finds you well\""],
@@ -93,7 +91,7 @@ const EMAIL_OPENERS: Array<[RegExp, string]> = [
 
 /**
  * What in a draft breaks its channel's rules: everything styleProblems
- * finds, the stock email openers, and for texts, WhatsApp and Slack a
+ * finds, the stock email openers, and for every other channel a
  * sign-off, Markdown or running too long. Empty when it's fine.
  */
 export function messageStyleProblems(text: string, channel: MessageChannel): string[] {
@@ -101,13 +99,13 @@ export function messageStyleProblems(text: string, channel: MessageChannel): str
   const prose = ownProse(text);
   for (const [pattern, label] of EMAIL_OPENERS) if (pattern.test(prose)) problems.push(label);
   if (channel === "email") return problems;
-  const max = MESSAGE_MAX_CHARS[channel];
+  const max = messageMaxChars(channel);
   if (max && text.trim().length > max) problems.push(`longer than ${max} characters`);
   // A sign-off on its own line at the end: "Thanks,", "Best,", "Cheers, Jordan".
   if (/\n\s*(?:thanks|many thanks|best|best wishes|kind regards|regards|cheers|all the best|warmly)\b[^\n]{0,20}$/i.test(text.trim())) problems.push("a sign-off");
   if (/^\s*dear\b/i.test(text)) problems.push('"Dear"');
   if (/\*\*[^*\n]+\*\*|^#{1,6}\s/m.test(text)) problems.push("Markdown");
-  if (channel !== "slack" && /^\s*[-*•]\s/m.test(text)) problems.push("bullet points");
+  if (!chatDraftsOf(channel)?.drafts.lists && /^\s*[-*•]\s/m.test(text)) problems.push("bullet points");
   return problems;
 }
 

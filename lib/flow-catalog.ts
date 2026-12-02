@@ -10,6 +10,10 @@
 import type { Anthropic } from "./ai";
 import { TOOLS } from "./assistant";
 import { MONEY_TOOL_NAMES, READ_TOOL_NAMES } from "./ask-tools";
+import { chatSources } from "./capabilities/chat";
+
+/** "Email, text or WhatsApp". */
+const orList = (w: readonly string[]) => (w.length <= 1 ? (w[0] ?? "") : `${w.slice(0, -1).join(", ")} or ${w[w.length - 1]}`);
 import type { CatalogEntry, FlowStepKind, FlowValue, GoMode, ValueKind } from "./flow-types";
 
 type Group = CatalogEntry["group"];
@@ -76,7 +80,7 @@ export const FLOW_TOOLS: Record<string, ToolPick> = {
   file_saved_item: { group: "add", label: "File something saved", hint: "Onto Watch & read, Places, a list or a to-do", gives: [v("saved", "the saved item", "saved")] },
 
   draft_email: { group: "tell", label: "Draft an email", hint: "Written for you to read; never sent", gives: [v("draft", "the draft", "text")] },
-  draft_message: { group: "tell", label: "Draft a message", hint: "Email, text, WhatsApp or Slack; never sent", gives: [v("draft", "the draft", "text")] },
+  draft_message: { group: "tell", label: "Draft a message", hint: `${orList(["Email", "text", "WhatsApp", ...chatSources().flatMap((c) => (c.drafts ? [c.name] : []))])}; never sent`, gives: [v("draft", "the draft", "text")] },
 };
 
 /** Drafts: Go only writes one for the owner to read and save, through Ask's own code and accounts. Never `auto`, never sent. */

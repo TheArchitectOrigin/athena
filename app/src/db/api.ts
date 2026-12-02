@@ -745,7 +745,8 @@ export async function mergePeople(keepId: string, duplicateId: string): Promise<
   return request<Person>(`/people/${encodeURIComponent(keepId)}/merge`, { method: "POST", body: JSON.stringify({ duplicate_id: duplicateId }) });
 }
 
-export async function addIdentity(input: { person_id: string; kind: IdentityKind; value: string }): Promise<Identity> {
+/** A chat handle names its service: { kind: "chat", source: "<storage key>" }. */
+export async function addIdentity(input: { person_id: string; kind: IdentityKind; source?: string; value: string }): Promise<Identity> {
   return request<Identity>("/identities", { method: "POST", body: JSON.stringify(input) });
 }
 

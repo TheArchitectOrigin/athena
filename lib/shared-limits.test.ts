@@ -112,7 +112,7 @@ test("the Session's ports refuse an account outside the limit, when it's called"
       createDraft: async (id: string) => (reached.push(`draft:${id}`), { id: "d", url: null }),
       sentSamples: async (id: string) => (reached.push(`voice:${id}`), ["Thanks"]),
     },
-    slack: { findMember: async () => (reached.push("slack"), null), ownMessages: async () => (reached.push("slack-voice"), ["Hi"]) },
+    chat: { slack: { findMember: async () => (reached.push("slack"), null), ownMessages: async () => (reached.push("slack-voice"), ["Hi"]) } },
     scheduling: {
       events: async (id: string) => (reached.push(`events:${id}`), []),
       freeBusy: async () => [],
@@ -129,8 +129,8 @@ test("the Session's ports refuse an account outside the limit, when it's called"
   await assert.rejects(p.gmail!.readThread(A1, "t"), AccountOff);
   await assert.rejects(p.gmail!.createDraft(A1, { to: [], subject: "", body: "" }), AccountOff);
   assert.deepEqual(await p.gmail!.sentSamples!(A1, null), []);
-  await assert.rejects(p.slack!.findMember({ name: "Sam Rivers", email: null }), AccountOff);
-  assert.deepEqual(await p.slack!.ownMessages(), []);
+  await assert.rejects(p.chat!.slack.findMember({ name: "Sam Rivers", email: null }), AccountOff);
+  assert.deepEqual(await p.chat!.slack.ownMessages(), []);
   assert.deepEqual(await p.scheduling!.events(A1, new Date(), new Date()), []);
   await p.gmail!.readThread(A2, "t");
   assert.deepEqual(reached, [`read:${A1}`, `read:${A2}`]);

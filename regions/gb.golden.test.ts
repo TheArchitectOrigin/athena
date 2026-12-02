@@ -79,7 +79,7 @@ function collect() {
     },
     prompts: {
       note: hash(NOTE_STYLE),
-      styles: (["email", "text", "whatsapp", "telegram", "slack"] as const).map((c) => hash(messageStyle(c))),
+      styles: (["email", "text", "whatsapp", "telegram", "chat:slack"] as const).map((c) => hash(messageStyle(c))),
       base: hash(BASE_PROMPT),
       recipes: Object.fromEntries(Object.entries(RECIPE_PROMPTS).map(([k, v]) => [k, hash(v)])),
       lifeLog: hash(lifeLogPrompt(new Set())),

@@ -33,6 +33,7 @@
  * Erring here costs the owner one tap (a plan card with one step), never a
  * change they didn't ask for.
  */
+import { chatSources } from "./capabilities/chat";
 /** The kinds of change an owner's words can ask for. */
 export type Asked = "add" | "change" | "remove" | "link" | "send";
 
@@ -52,7 +53,8 @@ const VERBS: Record<Asked, string> = {
     "update|change|edit|fix|correct|amend|rename|retitle|set|move|reschedule|push|postpone|bring forward|mark|tick|untick|check off|complete|finish|close|done|swap|replace|assign|reassign|rate|pause|resume|turn (?:on|off)|switch|tag|untag|fill in|fill out",
   remove: "archive|unarchive|restore|reopen|remove|delete|cancel|drop|clear|hide|forget|bin|get rid of",
   link: "link|unlink|connect|attach|relate",
-  send: "draft|write|reply|respond|message|text|email|e-mail|slack|whatsapp|send|chase|nudge|rsvp|accept|decline|answer|invite|tell|ask|share",
+  // A chat service's name is a verb too ("<Name> Gayle"): each one drafts can go to.
+  send: ["draft|write|reply|respond|message|text|email|e-mail|whatsapp|send|chase|nudge|rsvp|accept|decline|answer|invite|tell|ask|share", ...chatSources().flatMap((c) => (c.drafts ? [c.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()] : []))].join("|"),
 };
 
 /**

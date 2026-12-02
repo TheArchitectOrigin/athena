@@ -75,7 +75,7 @@ export async function knownTerms(): Promise<KnownTerm[]> {
   };
   const [people, ids, places, orgs, projects, facts, connectors] = await Promise.all([
     q<{ name: string | null; email: string | null; phone: string | null }>(`SELECT name, email, phone FROM people LIMIT 5000`),
-    q<{ kind: string; value: string }>(`SELECT kind, value FROM identities WHERE kind IN ('email', 'phone', 'alias', 'slack') LIMIT 10000`),
+    q<{ kind: string; value: string }>(`SELECT kind, value FROM identities WHERE kind IN ('email', 'phone', 'alias') OR source IS NOT NULL LIMIT 10000`),
     q<{ name: string | null; address: string | null }>(`SELECT name, address FROM places LIMIT 5000`),
     q<{ name: string | null }>(`SELECT name FROM organisations LIMIT 5000`),
     q<{ name: string | null }>(`SELECT name FROM projects LIMIT 5000`),
@@ -91,7 +91,7 @@ export async function knownTerms(): Promise<KnownTerm[]> {
   for (const i of ids) {
     if (i.kind === "email") push(i.value, "email");
     else if (i.kind === "phone") push(i.value, "phone");
-    // Nicknames and Slack handles are kept lowercased: one word counts only as a name.
+    // Nicknames and chat handles are kept lowercased: one word counts only as a name.
     else push(i.value, "person", !/\s/.test(i.value.trim()));
   }
   for (const p of places) {

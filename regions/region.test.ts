@@ -20,7 +20,7 @@ import { heatYear } from "../lib/work-stats";
 const UK_WORDS = /\b(MOT|council tax|GP|HMRC|DVLA|Direct Line|HM Passport Office|British English|Royal Mail|ISA)\b/;
 const contexts: TodoContext[] = STARTER_CONTEXTS.map((c, i) => ({ ...c, id: `c${i}`, archived_at: null }) as unknown as TodoContext);
 const areaOf = (title: string) => contexts.find((c) => c.id === chooseContext({ title }, contexts).area_id)?.key ?? null;
-const prompts = () => [RECIPE_PROMPTS["email-digest"], KINDS.renewal, JSON.stringify(emailTools()), messageStyle("email"), messageStyle("slack")];
+const prompts = () => [RECIPE_PROMPTS["email-digest"], KINDS.renewal, JSON.stringify(emailTools()), messageStyle("email"), messageStyle("chat:slack")];
 
 function as<T>(answer: string, fn: () => T): T {
   setOwnerRegion(readRegion(answer));

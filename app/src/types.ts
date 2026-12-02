@@ -11,6 +11,7 @@ import type { ConnectorOAuthSettings } from "../../lib/connector-presets";
 import type { FieldValue } from "../../lib/custom-field-rules";
 import type { MailRules } from "../../lib/mail-rules";
 import type { TodoLink, TodoPriority, TodoStep } from "../../lib/todo-details";
+import type { MessageChannel } from "../../lib/capabilities/chat";
 
 export type NoteType = "note" | "daily" | "project" | "area" | "capture";
 
@@ -352,12 +353,15 @@ export interface Fact extends Provenance {
   updated_at: string;
 }
 
-export type IdentityKind = "email" | "phone" | "slack" | "alias" | "other";
+/** "chat": a handle on a chat service, which `source` names by storage key (lib/capabilities/chat.ts). */
+export type IdentityKind = "email" | "phone" | "chat" | "alias" | "other";
 
 export interface Identity {
   id: string;
   person_id: string;
   kind: IdentityKind;
+  /** A chat handle's service, by storage key; null for every other kind. */
+  source: string | null;
   value: string;
   created_at: string;
 }
@@ -838,8 +842,8 @@ export interface AssistantTurn {
 }
 
 /** One thing the assistant changed, with how to open it and how to undo it. */
-/** Where a draft goes out: the owner sends it themselves (lib/drafts.ts). */
-export type DraftChannel = "email" | "text" | "whatsapp" | "telegram" | "slack";
+/** Where a draft goes out: the owner sends it themselves (lib/drafts.ts). A chat service's is `chat:<storage key>`. */
+export type DraftChannel = MessageChannel;
 
 /** A mail account drafts can be saved to (one with drafts turned on). */
 export interface DraftAccount {
@@ -849,7 +853,7 @@ export interface DraftAccount {
   provider: string;
 }
 
-/** A message Athena wrote for you to send (lib/drafts.ts): an email, a text, a WhatsApp or a Slack DM. */
+/** A message Athena wrote for you to send (lib/drafts.ts): an email, a text, a WhatsApp, a Telegram or a chat message. */
 export interface MessageDraft {
   channel: DraftChannel;
   /** The channels Athena can reach them on, among the apps the owner uses, the usual one first. */
@@ -861,8 +865,8 @@ export interface MessageDraft {
   subject: string;
   body: string;
   phone: string | null;
-  /** Their Slack member ID or handle. */
-  slack: string | null;
+  /** Their handle on each chat service Athena knows one for, by storage key. */
+  chat: Record<string, string>;
   /** A reply inside the email thread the to-do came from. */
   reply: { connector_id: string; message_id: string } | null;
   accounts: DraftAccount[];
