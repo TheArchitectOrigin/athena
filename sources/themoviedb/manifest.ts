@@ -19,7 +19,7 @@ export default defineSource({
   connections: [{ id: "key", auth: "none", via: "settings", provides: ["art", "metadata"] }],
   // Its keys start "tmdb:", as they did before it had a folder.
   capabilities: { art: { kinds: ["film", "show"], images: ["image.tmdb.org"], keyPrefix: "tmdb:" } satisfies ArtMeta, metadata: { kinds: ["film", "show"] } },
-  settings: [{ id: "api_key", kind: "secret", label: "API key", placeholder: "Paste it here", help: "Free from TMDB: under Settings, then API, copy the API key." }],
+  settings: [{ id: "api_key", kind: "secret", label: "API key", placeholder: "Paste it here", help: "Free from TMDB: copy the API key under Settings, then API." }],
   app: {
     keyGuide: {
       steps: [
