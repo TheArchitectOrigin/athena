@@ -427,13 +427,15 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     return el;
   }
   const inGroup = (m: SourceManifest, groupId: string) => m.category === groupId || !!m.app?.alsoIn?.includes(groupId);
+  /** A source with no account shows beside a recipe only when its manifest's `recipes` lists it. */
+  const forRecipe = (m: SourceManifest) => !recipe || m.recipes.includes(recipe);
 
   /**
    * A source with no account whose file is read by its own sheet (Google Maps Timeline, in Places and travel): a card in
    * its group that opens the import.
    */
   const sheetSources = (groupId: string, groupLabel: string, words: string[]) =>
-    SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w)));
+    SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && forRecipe(m) && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w)));
   function sheetCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
     return sheetSources(groupId, groupLabel, words).map((m) =>
       noAccountCard(m, words, m.tagline, undefined, () => {
@@ -462,7 +464,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
         m.account === false &&
         m.app?.setup &&
         inGroup(m, groupId) &&
-        (!recipe || m.recipes.includes(recipe)) &&
+        forRecipe(m) &&
         words.every((w) => foldText(`${m.label} ${m.tagline} ${groupLabel} ${(m.aliases ?? []).join(" ")} ${(m.app?.via ?? []).join(" ")}`).includes(w))
     );
   function setupCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {

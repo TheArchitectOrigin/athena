@@ -63,8 +63,6 @@ export interface HealthSourceInfo {
   health: HealthCapability;
 }
 
-/** The Apple Health Shortcut's storage key (sources/apple-health/): the source a day sent to POST /api/health/day is from. */
-export const APPLE_HEALTH = "apple_health";
 /**
  * Figures the owner typed in on the Health page: for anyone without a
  * supported app or device, or to put right a day one got wrong. Never a
@@ -130,6 +128,8 @@ export interface HealthLists {
 /** The lists Settings → Health and the merge read, from a set of sources. */
 export function healthListsOf(sources: HealthSourceInfo[]): HealthLists {
   const keys = sources.map((s) => s.key);
+  // A figure no source sends waits for the phone's (sources/apple-health/), the one a new owner most often has.
+  const fallback = sources.find((s) => s.via === "phone")?.key ?? MANUAL_HEALTH;
   const rank = (s: HealthSourceInfo, c: HealthChoice) => s.health.metrics[c] ?? Infinity;
   const canSend = Object.fromEntries(
     CHOICES.map((c) => [
@@ -145,7 +145,7 @@ export function healthListsOf(sources: HealthSourceInfo[]): HealthLists {
     keys,
     names: Object.fromEntries(sources.map((s) => [s.key, s.label])),
     canSend,
-    defaults: Object.fromEntries(CHOICES.map((c) => [c, canSend[c][0] ?? APPLE_HEALTH])) as HealthPrefs,
+    defaults: Object.fromEntries(CHOICES.map((c) => [c, canSend[c][0] ?? fallback])) as HealthPrefs,
   };
 }
 
