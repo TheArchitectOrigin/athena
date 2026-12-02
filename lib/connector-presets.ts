@@ -11,7 +11,6 @@ import type { AddressFields } from "./address-fields";
 import { netflixDirect } from "./presets/netflix";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { connectionFor } from "./sources/types";
-import { presetOrder } from "./sources/order";
 import type { GoogleProvider } from "../sources/_shared/google/api";
 import { DRAFT_SOURCES, draftScopeOf } from "./capabilities/mail";
 import { CALENDAR_SOURCES, calendarWriteScope, canMove, rsvpScopeOf, writesEvents } from "./capabilities/calendar";
@@ -279,14 +278,11 @@ const CUSTOM_PRESET: ConnectorPreset = {
     "Any remote MCP server that speaks Streamable HTTP. For OAuth, Athena finds the server's sign-in settings and registers itself where it can. Otherwise, add your own client and the provider's URLs under OAuth settings, or use client credentials for server-to-server access. Every tool starts switched off: you choose what Athena may read.",
 };
 
-/** Presets not yet moved into sources/. Each area's list empties as its services move. */
-const LEGACY_PRESETS: ConnectorPreset[] = [];
-
-/** Every service with an account, in directory order (lib/sources/order.ts), with "Other MCP server" last. A file format with no account (`account: false`) has its importer's card instead. */
+/** Every service with an account, in directory order (each manifest's `order`), with "Other MCP server" last. A file format with no account (`account: false`) has its importer's card instead. */
 export const CONNECTOR_PRESETS: ConnectorPreset[] = [
-  ...[...LEGACY_PRESETS.map((p) => ({ p, order: presetOrder(p.id) })), ...SOURCE_MANIFESTS.filter((m) => m.account !== false).map((m) => ({ p: m as ConnectorPreset, order: m.order }))]
+  ...SOURCE_MANIFESTS.filter((m) => m.account !== false)
     .sort((a, b) => a.order - b.order)
-    .map((x) => x.p),
+    .map((m) => m as ConnectorPreset),
   CUSTOM_PRESET,
 ];
 

@@ -1,5 +1,6 @@
 // The source registry (sources/): generated lists up to date, manifests that fit storage and the directory, the
-// app kept away from server code, and the count of provider ids named outside sources/ only ever going down.
+// app kept away from server code, no source reaching into another's folder, and provider ids named outside sources/
+// only where ALLOWED says why.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -7,7 +8,6 @@ import { join, relative } from "node:path";
 import { sourceFolders, renderIndex, renderServer } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
-import { PRESET_ORDER, presetOrder } from "./order";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 
@@ -33,7 +33,6 @@ test("every manifest fits storage, the directory and its own connections", () =>
     assert.ok(!ids.has(m.id), `${m.id}: one manifest per id`);
     ids.add(m.id);
     assert.match(storageKeyOf(m.id), STORAGE_KEY, `${m.id}: its storage key must fit ^[a-z_]{2,30}$`);
-    if (PRESET_ORDER.includes(m.id)) assert.equal(m.order, presetOrder(m.id), `${m.id}: order is its place in lib/sources/order.ts`);
     assert.ok(m.connections.length, `${m.id}: at least one connection`);
     // A file connection that needs no account (TfL's journey history beside its key) isn't a way to sign in.
     const fileOnly = (c: (typeof m.connections)[number]) => c.via === "import" && m.importer?.attach !== "account" && m.connections.some((x) => x.via !== "import");
@@ -100,21 +99,31 @@ test("no source imports another source's folder: what two share is in sources/_s
   }
 });
 
+/** Ids that are also everyday words ("make", "close"), so a literal of one is rarely the source. */
+const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "linear", "loop"];
+
 /**
- * Provider ids written as string literals in product code outside sources/ (and the region packs). Each move into
- * sources/ should lower this; it may never go up. When your change lowers it, lower ALLOWANCE to the new count.
+ * Provider ids written as string literals in product code outside sources/ (and the region packs): each one that
+ * must stay, by file, with why. Everything else about a source belongs in sources/<id>/, read through the registry.
+ * A move into sources/ takes its line out; a new line needs a reason no manifest field could carry.
  */
-const ALLOWANCE = 540;
-test("provider ids named outside sources/ never go up", () => {
-  const counted = PRESET_ORDER.filter((id) => !["custom", "make", "box", "close", "front", "neon", "monday", "linear"].includes(id));
+const ALLOWED: Array<[file: string, id: string, reason: string]> = [
+];
+
+test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {
+  const counted = SOURCE_MANIFESTS.map((m) => m.id).filter((id) => !WORDS.includes(id));
   const pattern = new RegExp(`["'\`](${counted.map((id) => id.replace(/[-]/g, "\\-")).join("|")})["'\`]`, "g");
-  let n = 0;
+  const found = new Set<string>();
   for (const dir of ["lib", "netlify", "app/src"])
     for (const f of files(join(ROOT, dir))) {
       const r = relative(ROOT, f);
-      if (/\.test\.ts$|fixtures|\/sample-|sources-golden|lib\/sources\/order\.ts/.test(r)) continue;
-      n += (readFileSync(f, "utf8").match(pattern) ?? []).length;
+      if (/\.test\.ts$|fixtures|\/sample-|sources-golden/.test(r)) continue;
+      for (const m of readFileSync(f, "utf8").matchAll(pattern)) found.add(`${r} ${m[1]}`);
     }
-  console.log(`provider ids outside sources/: ${n}`);
-  assert.ok(n <= ALLOWANCE, `${n} provider ids outside sources/, allowance ${ALLOWANCE}`);
+  const allowed = new Set(ALLOWED.map(([f, id]) => `${f} ${id}`));
+  assert.equal(allowed.size, ALLOWED.length, "one line per file and id");
+  const extra = [...found].filter((k) => !allowed.has(k));
+  assert.deepEqual(extra, [], "named outside sources/: move it into the source's folder or manifest, or add it to ALLOWED with why");
+  const gone = [...allowed].filter((k) => !found.has(k));
+  assert.deepEqual(gone, [], "no longer named there: take it out of ALLOWED");
 });
