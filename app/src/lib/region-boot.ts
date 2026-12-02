@@ -37,7 +37,8 @@ export async function syncRegion(): Promise<void> {
     if (isSampleMode()) {
       const { sampleOwnerFacts } = await import("../db/memory");
       const facts = await sampleOwnerFacts();
-      const value = (key: string) => facts.find((f) => f.key.trim().toLowerCase() === key.toLowerCase())?.value ?? "";
+      // The current answer, not one it replaced.
+      const value = (key: string) => facts.find((f) => !f.superseded_at && f.key.trim().toLowerCase() === key.toLowerCase())?.value ?? "";
       const r = readRegion(value(REGION_KEY), value("Home town"));
       remember(r.country ? r : null);
       return;

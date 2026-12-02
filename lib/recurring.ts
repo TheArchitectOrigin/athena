@@ -29,6 +29,8 @@
 import { addDays, daysBetween } from "./dates";
 import type { MoneyCategory } from "./day-types";
 import { formatMinor, minorDigits } from "./capabilities/transactions";
+import { FALLBACK_COUNTRY, regionPack } from "./region";
+import { packFor, type RegionPack } from "../regions/index";
 
 export type Cadence = "weekly" | "monthly" | "yearly";
 export const CADENCES: readonly Cadence[] = ["weekly", "monthly", "yearly"];
@@ -109,13 +111,15 @@ const MONTHLY_FACTOR: Record<Cadence, number> = { weekly: 52 / 12, monthly: 1, y
 const IN_PERSON = new Set<MoneyCategory>(["eating_out", "takeaway", "transport", "groceries"]);
 /** …and weekly here is almost always the same café or the same commute. */
 const WEEKLY_HABIT = new Set<MoneyCategory>(["eating_out", "takeaway", "transport"]);
-/** Services that bill on a cycle: a nudge up, never enough on its own. */
-const KNOWN =
-  /\b(spotify|netflix|disney|apple|icloud|google|youtube|amazon prime|prime video|audible|kindle|now tv|nowtv|paramount|dazn|sky|bt|virgin media|vodafone|ee|o2|three|giffgaff|patreon|substack|guardian|economist|times|ft|financial times|github|dropbox|notion|adobe|microsoft|xbox|playstation|nintendo|strava|headspace|calm|duolingo|gym|puregym|the gym|better|nuffield|david lloyd|council tax|tv licence|tv licensing|water|energy|octopus|british gas|edf|eon|ovo|insurance|aviva|admiral|direct line|rent|mortgage)\b/;
+/**
+ * The owner's region's payees that bill on a cycle (a nudge up, never enough on its own) and words dropped from a
+ * payee's name (regions/), or the fallback country's where their region has none.
+ */
+function paymentWords(): NonNullable<RegionPack["payments"]> {
+  return regionPack().payments ?? packFor(FALLBACK_COUNTRY).payments!;
+}
 
 // ---------- Names ----------
-
-const STOP = /\b(ltd|limited|plc|llc|inc|uk|gb|gbr|eu|london|payments?|dd|direct debit|subscriptions?|bill|billing|help|online|digital|services?|www)\b/g;
 
 /** "SPOTIFY P1A2B3C" → "spotify", "NETFLIX.COM" → "netflix", "Apple.com/bill" → "apple", "PureGym Ltd" → "puregym". */
 export function merchantKey(raw: string): string {
@@ -128,7 +132,7 @@ export function merchantKey(raw: string): string {
     .replace(/\.(com|co\.uk|co|net|org|io|tv|uk)\b/g, " ")
     .replace(/[*/\\]+/g, " ")
     .replace(/\b[a-z]*\d[a-z0-9]*\b/g, " ");
-  const key = base.replace(/&/g, " and ").replace(STOP, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  const key = base.replace(/&/g, " and ").replace(paymentWords().stop, " ").replace(/[^a-z0-9]+/g, " ").trim();
   return key || raw.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
@@ -303,7 +307,7 @@ function assess(key: string, currency: string, all: Hit[], today: string, mandat
     if (debit) confidence += 0.2;
     if (IN_PERSON.has(category)) confidence -= 0.25;
     if (cadence === "weekly" && WEEKLY_HABIT.has(category)) confidence -= 0.3;
-    if (KNOWN.test(key)) confidence += 0.1;
+    if (paymentWords().known.test(key)) confidence += 0.1;
     if (hits.length >= 3 && amounts.every((a) => a === amounts[0])) confidence += 0.05;
     // A gap of zero days (twice on one day) is a shop, not a cycle.
     if (gaps.some((g) => g === 0)) confidence -= 0.2;

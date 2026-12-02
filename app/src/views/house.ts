@@ -26,7 +26,8 @@ import { loadAssets, onMemoryChange } from "../db/memory";
 import { ASSET_META, renewalLabel } from "../lib/memory-meta";
 import { localToday } from "../lib/time";
 import { daysBetween } from "../../../lib/dates";
-import { BILL_WORDS, houseAdmin } from "../../../lib/house";
+import { billWord, houseAdmin } from "../../../lib/house";
+import { fillRegionWords } from "../../../lib/region";
 import { durationWords } from "../../../lib/home-appliances";
 import { exactMoney } from "../../../lib/recurring";
 import { priceWords, unitPriceWords } from "../../../lib/capabilities/energy";
@@ -341,7 +342,7 @@ function billsSection(data: House, go: (v: ViewId) => void): HTMLElement {
   if (!b.bank) {
     const open = h("button", { class: "btn btn--soft btn--sm", type: "button" }, icons.plug(), "Connect a bank");
     open.addEventListener("click", () => go("settings"));
-    sec.append(h("div", { class: "life-empty" }, h("p", { class: "life-empty__title" }, "No banking source yet"), h("p", { class: "life-empty__text" }, "Connect a bank and add it to your Life log. Rent, council tax, energy, water and the rest show here once each has been paid a couple of times."), open));
+    sec.append(h("div", { class: "life-empty" }, h("p", { class: "life-empty__title" }, "No banking source yet"), h("p", { class: "life-empty__text" }, fillRegionWords("Connect a bank and add it to your Life log. Rent, {{localTax}}, energy, water and the rest show here once each has been paid a couple of times.")), open));
     return sec;
   }
   if (!b.items.length) {
@@ -357,7 +358,7 @@ function billsSection(data: House, go: (v: ViewId) => void): HTMLElement {
         h(
           "li",
           { class: `house-bill${x.missed ? " is-missed" : ""}` },
-          h("span", { class: "house-bill__words" }, h("span", { class: "house-bill__name" }, x.name), h("span", { class: "house-bill__meta" }, `${BILL_WORDS[x.type]} · ${CADENCE[x.cadence]} · ${x.missed ? `was due ${shortDate(x.missed.due_on)}` : `last paid ${shortDate(x.last_on)}`}`)),
+          h("span", { class: "house-bill__words" }, h("span", { class: "house-bill__name" }, x.name), h("span", { class: "house-bill__meta" }, `${billWord(x.type)} · ${CADENCE[x.cadence]} · ${x.missed ? `was due ${shortDate(x.missed.due_on)}` : `last paid ${shortDate(x.last_on)}`}`)),
           h("span", { class: "house-bill__amount" }, exactMoney(x.last_amount, x.currency), x.cadence !== "monthly" ? h("span", { class: "house-bill__per" }, `${exactMoney(x.monthly, x.currency)} a month`) : null)
         )
       )

@@ -1,6 +1,6 @@
 /**
  * Region packs: the words, lists and numbers that depend on the owner's
- * country. A country with a pack (regions/gb.ts) gets its own; any other gets
+ * country. A country with a pack (regions/gb.ts, regions/us.ts) gets its own; any other gets
  * the neutral pack, with units and the first day of the week read from the
  * country. A pack never borrows another country's words.
  *
@@ -9,6 +9,7 @@
  */
 
 import { GB } from "./gb";
+import { US } from "./us";
 
 /** Household bill types, as House and Money name them. */
 export type BillKind = "housing" | "council_tax" | "energy" | "water" | "broadband" | "phone" | "tv_licence" | "insurance";
@@ -73,7 +74,7 @@ export interface RegionPack {
   gas: { correction: number; calorific: number };
 }
 
-const PACKS: Readonly<Record<string, RegionPack>> = { GB };
+const PACKS: Readonly<Record<string, RegionPack>> = { GB, US };
 
 /** Countries whose roads are signed in miles. */
 const MILES = new Set(["GB", "US", "LR", "MM"]);
