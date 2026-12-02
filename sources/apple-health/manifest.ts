@@ -26,6 +26,12 @@ export default defineSource({
   },
   scope: "",
   readTools: [],
-  recipes: [],
+  recipes: ["life-log"],
+  aliases: ["iPhone", "Shortcut", "calories", "coffee", "caffeine", "water", "alcohol", "meditation", "mindful", "State of Mind"],
+  app: {
+    alsoIn: ["food", "habits"],
+    setup: { href: "#/settings/iphone?tab=health", line: "Set up with a Shortcut" },
+    via: ["MyFitnessPal", "Cronometer", "MacroFactor", "Lose It!", "Yazio", "Headspace", "Calm"],
+  },
   help: "No sign-in. A Shortcut on your iPhone sends Athena yesterday's figures from Apple Health each morning. Set it up in Settings → From your iPhone.",
 });
