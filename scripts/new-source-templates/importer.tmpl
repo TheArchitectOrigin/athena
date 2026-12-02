@@ -1,0 +1,10 @@
+// {{label}}'s export, read on the device and checked again on the server (lib/capabilities/importer.ts), made by
+// `npm run new:source`. See sources/loop/importer.ts for a finished one. Every stub throws until it's built.
+import type { Importer } from "../../lib/capabilities/importer";
+import manifest from "./manifest";
+
+function notBuilt(what: string): never {
+  throw new Error(`${manifest.label}: ${what} isn't built yet`);
+}
+
+export const importer: Importer = {{importer}};

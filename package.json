@@ -17,6 +17,7 @@
     "site:build": "tsx scripts/build-site.ts",
     "sources:index": "tsx scripts/sources-index.ts",
     "sources:golden": "tsx netlify/lib/sources-golden.ts",
+    "new:source": "tsx scripts/new-source.ts",
     "site:preview": "vite preview --outDir site/dist --port 4174",
     "test": "tsx --test 'lib/**/*.test.ts' 'app/src/**/*.test.ts' 'netlify/**/*.test.ts' 'scripts/**/*.test.ts' 'sources/**/*.test.ts' 'regions/**/*.test.ts'",
     "check:licences": "tsx scripts/check-licences.ts",

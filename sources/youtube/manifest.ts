@@ -12,7 +12,7 @@ export default defineSource({
   category: "entertainment",
   order: 510,
   regions: "*",
-  hosts: ["www.googleapis.com", "oauth2.googleapis.com"],
+  hosts: ["www.googleapis.com", "oauth2.googleapis.com", "i.ytimg.com"],
   lifeLog: { step: { order: 40, text: "YouTube: list_liked_videos, list_subscriptions, and list_playlist_videos for playlists from list_playlists that may have had videos added that day: all saved (subtitle = the channel). YouTube gives no watch history: a liked video is saved, never watched. Watch history comes from the owner's Google Takeout import, which writes its own watched and listened entries; never write those yourself." }, rule: "YouTube", noteHosts: /(^|\.)youtube\.com$|^youtu\.be$/ },
   url: "https://www.googleapis.com/youtube/v3",
   auth: "oauth",

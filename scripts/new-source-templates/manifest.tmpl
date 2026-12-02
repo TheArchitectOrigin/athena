@@ -1,0 +1,13 @@
+// {{label}}: {{tagline}}. Made by `npm run new:source`: say here, in a line or two, what Athena reads from it and how.
+import { {{define}} } from "../../lib/sources/types";
+
+export default {{define}}({
+  id: "{{id}}",
+  label: "{{label}}",
+  tagline: "{{tagline}}",
+  icon: "{{icon}}",
+  category: "{{category}}",
+  order: {{order}},
+{{body}}
+  help: "{{help}}",
+});
