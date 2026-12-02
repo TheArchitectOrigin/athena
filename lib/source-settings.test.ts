@@ -63,6 +63,17 @@ test("the source that runs: the owner's pick when ready, else the default, else 
   assert.deepEqual(resolveService(ms, "voice.speak", new Set([builtIn.id]), undefined), { use: null, backup: null, why: "none" });
 });
 
+test("Place search has a backup with nothing picked: Open-Meteo behind Nominatim, and the other way round", () => {
+  const ms = providersOf(SOURCE_MANIFESTS, "geocode");
+  const ready = new Set(ms.map((m) => m.id));
+  assert.deepEqual(resolveService(ms, "geocode", ready, undefined), { use: "nominatim", backup: "open-meteo", why: "default" });
+  assert.deepEqual(resolveService(ms, "geocode", ready, { use: "open-meteo" }), { use: "open-meteo", backup: "nominatim", why: "chosen" });
+  assert.deepEqual(resolveService(ms, "geocode", ready, { backup: null }), { use: "nominatim", backup: null, why: "default" });
+  // Naming a stop needs a source that can: Open-Meteo can't, so there's no backup for that.
+  const reverse = (m: SourceManifest) => !!(m.capabilities as Record<string, { reverse?: true }>).geocode?.reverse;
+  assert.deepEqual(resolveService(ms, "geocode", ready, undefined, reverse), { use: "nominatim", backup: null, why: "default" });
+});
+
 test("a choice a source can't take is refused", () => {
   assert.match(choiceProblem(SOURCE_MANIFESTS, "voice.shout", {}) ?? "", /isn't a service/);
   assert.match(choiceProblem(SOURCE_MANIFESTS, "voice.speak", { use: builtIn.id }) ?? "", /can't do this/);

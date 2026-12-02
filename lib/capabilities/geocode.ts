@@ -15,6 +15,8 @@ export interface GeocodeMeta {
   reverse?: true;
   /** Athena searches with it until the owner picks another: the built-in one. */
   default?: true;
+  /** It takes over when the built-in one is busy, until the owner picks another backup. */
+  backup?: true;
 }
 
 /** Somewhere found by name. */
