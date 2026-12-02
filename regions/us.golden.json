@@ -212,7 +212,7 @@
     "tools": [
       "\"description\": \"Save an appointment or a deadline an email sets, that isn't travel: the dentist, a primary care doctor or vet appointment, a haircut, an engineer's visit, a parents' evening, a form due by a date. It goes on Athena's events, so Coming up, the briefing and reminders show it. Saving again for the same thread (and part) updates it: a moved time, a new place; cancelled: true archives it. An appointment already on the owner's calendar with the same title and time is joined, not doubled. confidence below 0.8 goes to the Inbox.\",",
       "\"description\": \"Record that something renews or expires, from a renewal or expiry notice: insurance, state inspection, car registration, a passport, a licence, a warranty, a domain, a subscription. It goes in Life admin, and Athena reminds the owner before the date (30, 7 and 0 days by default). The same thing again (by name, or the only one of its kind with that provider) moves its date on instead of adding another. Never a policy, licence, passport or account number, and never a price. Returns created / updated / unchanged, or skipped when the owner archived it. Only for a clear date: below 0.8 confidence nothing is saved.\",",
-      "\"description\": \"What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"State inspection\", \"Netflix\", \"athena.dev domain\".\"",
+      "\"description\": \"What it is, the way the owner would say it: \"Car insurance\", \"Passport\", \"State inspection\", \"Netflix\", \"example.com domain\".\"",
       "\"description\": \"Who it's with: \"Example Mutual\", \"DMV\", \"Namecheap\".\""
     ]
   }
