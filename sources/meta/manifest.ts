@@ -36,7 +36,6 @@ export default defineSource({
       placeholder: "Paste it here",
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

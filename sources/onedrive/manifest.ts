@@ -20,6 +20,5 @@ export default defineSource({
   readTools: [],
   recipes: [],
   privateHosts: ["sharepoint.com", "onedrive.live.com"],
-  app: { noMark: true },
   help: "Athena flags OneDrive and SharePoint links before you share an assistant. It never contacts either.",
 });

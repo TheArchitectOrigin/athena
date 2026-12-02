@@ -1,2 +1,2 @@
-// datadoghq.com/about/resources (checked 9 Nov 2026)
+// Datadog's mark, in its own colours.
 export default `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#632ca6" d="M4.2 3.4 9 5.6c1-.4 2-.5 3.1-.4l4.4-2.5c.5-.3 1.1.1 1 .7l-.5 4.4c1.1 1.2 1.8 2.8 1.9 4.6l2.2 1.7c.4.3.4.9 0 1.2l-2.8 2.1c-.6 2.3-2.9 4.1-5.6 4.1H9.3c-2.4 0-4.3-1.9-4.3-4.3v-2.3L3.2 8.6 3.3 4c0-.5.5-.8.9-.6z"/><circle cx="14.6" cy="10.4" r="1.2" fill="#fff"/><path fill="#fff" d="M17.4 14.6c.8 0 1.3.9.8 1.5l-.6.8c-.3.4-.9.4-1.2 0l-.6-.8c-.5-.6 0-1.5.8-1.5z"/></svg>`;

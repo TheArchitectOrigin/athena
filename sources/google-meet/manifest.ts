@@ -21,6 +21,5 @@ export default defineSource({
   recipes: [],
   calls: ["meet.google.com"],
   privateHosts: ["meet.google.com"],
-  app: { noMark: true },
   help: "Athena finds Google Meet links in calendar events. It never contacts Google Meet.",
 });

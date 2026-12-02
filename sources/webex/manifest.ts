@@ -20,6 +20,5 @@ export default defineSource({
   readTools: [],
   recipes: [],
   calls: ["webex.com"],
-  app: { noMark: true },
   help: "Athena finds Webex links in calendar events. It never contacts Webex.",
 });

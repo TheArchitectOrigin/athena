@@ -46,7 +46,6 @@ export default defineSource({
       required: false,
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

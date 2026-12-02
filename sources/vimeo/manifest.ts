@@ -21,6 +21,5 @@ export default defineSource({
   readTools: [],
   recipes: [],
   embeds: [{ provider: "vimeo", name: "Vimeo", kind: "video", mark: "#1ab7ea", frames: ["https://player.vimeo.com"], read: vimeo }],
-  app: { noMark: true },
   help: "A Vimeo link in a note plays in place, once you tap it.",
 });

@@ -1,2 +1,2 @@
-// hubspot.com/style-guide (checked 9 Nov 2026)
+// HubSpot's mark, in its own colours.
 export default `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#ff5c35" stroke-width="2.2" stroke-linecap="round"><circle cx="15.5" cy="14.5" r="3.6"/><path d="M15.5 10.9V6.2M12.6 12.2 5.4 7M12.9 17.1l-3 3"/></g><circle cx="15.5" cy="5" r="1.9" fill="#ff5c35"/><circle cx="4.6" cy="6.4" r="1.7" fill="#ff5c35"/><circle cx="8.9" cy="21" r="1.4" fill="#ff5c35"/></svg>`;

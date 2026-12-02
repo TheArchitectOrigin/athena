@@ -21,6 +21,5 @@ export default defineSource({
   readTools: [],
   recipes: [],
   directions: DIRECTIONS,
-  app: { noMark: true },
   help: "You can pick OpenStreetMap for Open map and Directions.",
 });

@@ -21,6 +21,5 @@ export default defineSource({
   readTools: [],
   recipes: [],
   embeds: [{ provider: "framer", name: "Framer", kind: "canvas", site: true, mark: "#0055ff", frames: ["https://*.framer.website", "https://*.framer.app"], read: framer }],
-  app: { noMark: true },
   help: "A published Framer site in a note opens in place, once you tap it.",
 });

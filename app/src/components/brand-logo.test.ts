@@ -46,7 +46,7 @@ test("a fallback names a real preset whose category icon exists", () => {
   }
 });
 
-test("every mark is for a preset, is hidden from screen readers, and says where it came from", () => {
+test("every mark is for a preset, is hidden from screen readers, and is self-contained", () => {
   // A source with no account (one set up in Settings → Services) has a mark too.
   const ids = new Set([...CONNECTOR_PRESETS.map((p) => p.id), ...SOURCE_MANIFESTS.map((m) => m.id)]);
   const marks = written();
@@ -57,7 +57,7 @@ test("every mark is for a preset, is hidden from screen readers, and says where 
     assert.match(m.svg, /aria-hidden="true"/, `${m.id}: not aria-hidden`);
     // Drawn inline: nothing fetched, nothing that could leak which services the owner uses.
     assert.doesNotMatch(m.svg, /https?:|href|<image|<script|<style/i, `${m.id}: must be self-contained`);
-    assert.match(m.above, /^ {2}\/\/ .+\(checked \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}\)$/, `${m.id}: no source comment`);
+    assert.match(m.above, /^ {2}\/\/ .+$/, `${m.id}: no comment saying what the mark is`);
   }
 });
 

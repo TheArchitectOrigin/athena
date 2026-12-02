@@ -77,7 +77,6 @@ export default defineSource({
       shape: { test: /^sk-or-/, hint: "An OpenRouter key starts with sk-or-. Copy all of it and paste it again." },
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

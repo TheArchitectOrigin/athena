@@ -1,2 +1,2 @@
-// zapier.com/brand (checked 9 Nov 2026)
+// Zapier's mark, in its own colours.
 export default `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#ff4f00"><rect x="10.3" y="2" width="3.4" height="20" rx="1.2"/><rect x="10.3" y="2" width="3.4" height="20" rx="1.2" transform="rotate(45 12 12)"/><rect x="10.3" y="2" width="3.4" height="20" rx="1.2" transform="rotate(90 12 12)"/><rect x="10.3" y="2" width="3.4" height="20" rx="1.2" transform="rotate(135 12 12)"/></g></svg>`;

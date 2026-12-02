@@ -22,6 +22,5 @@ export default defineSource({
   recipes: [],
   embeds: [{ provider: "loom", name: "Loom", kind: "video", mark: "#625df5", frames: ["https://www.loom.com"], read: loom }],
   privateHosts: ["loom.com"],
-  app: { noMark: true },
   help: "A Loom link in a note plays in place, once you tap it.",
 });

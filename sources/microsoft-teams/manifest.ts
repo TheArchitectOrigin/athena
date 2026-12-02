@@ -21,6 +21,5 @@ export default defineSource({
   recipes: [],
   calls: ["teams.microsoft.com", "teams.live.com"],
   privateHosts: ["teams.microsoft.com"],
-  app: { noMark: true },
   help: "Athena finds Microsoft Teams links in calendar events. It never contacts Microsoft Teams.",
 });

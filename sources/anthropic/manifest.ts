@@ -43,7 +43,6 @@ export default defineSource({
       shape: { test: /^sk-ant-/, hint: "An Anthropic key starts with sk-ant-. Copy all of it and paste it again." },
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

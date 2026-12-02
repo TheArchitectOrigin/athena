@@ -40,7 +40,6 @@ export default defineSource({
       shape: { test: /^sk-/, hint: "An OpenAI key starts with sk-. Copy all of it and paste it again." },
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

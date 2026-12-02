@@ -1,2 +1,2 @@
-// airtable.com/newsroom (checked 9 Nov 2026)
+// Airtable's mark, in its own colours.
 export default `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fcb400" d="M10.9 2.8 2.4 6.3c-.5.2-.5.9 0 1.1l8.5 3.4c.7.3 1.5.3 2.2 0l8.5-3.4c.5-.2.5-.9 0-1.1l-8.5-3.5a2.9 2.9 0 0 0-2.2 0z"/><path fill="#18bfff" d="M12.9 12.6v8.4c0 .4.4.7.8.5l9.4-3.7c.3-.1.4-.3.4-.6V8.9c0-.4-.4-.7-.8-.5l-9.4 3.7c-.2.1-.4.3-.4.5z"/><path fill="#f82b60" d="m10.7 13-2.8 1.3-.3.2-5.9 2.8c-.4.2-.8-.1-.8-.5V9c0-.1.1-.3.2-.4l.2-.1c.1-.1.3-.1.5 0l8.9 3.5c.4.2.4.8 0 1z"/></svg>`;

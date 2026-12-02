@@ -38,7 +38,6 @@ export default defineSource({
       shape: { test: /^AIza/, hint: "A Gemini key starts with AIza. Copy all of it and paste it again." },
     },
   ],
-  app: { noMark: true },
   scope: "",
   readTools: [],
   recipes: [],

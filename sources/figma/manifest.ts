@@ -22,6 +22,5 @@ export default defineSource({
   recipes: [],
   embeds: [{ provider: "figma", name: "Figma", kind: "canvas", mark: "#a259ff", frames: ["https://embed.figma.com"], read: figma }],
   privateHosts: ["figma.com"],
-  app: { noMark: true },
   help: "A Figma link in a note opens in place, once you tap it.",
 });
