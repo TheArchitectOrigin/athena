@@ -1,5 +1,6 @@
 /**
- * Writes sources/index.ts (every manifest), sources/server.ts (every server module), and for the app only
+ * Writes sources/index.ts (every manifest), sources/server.ts (every server module), sources/art.ts (every art
+ * lookup, for lib/art.ts), and for the app only
  * sources/marks.ts (every drawn mark) and sources/sheets.ts (every import sheet), from the folders in sources/. Checked in: Netlify's function bundler can't expand a glob, so both sides read these files.
  * `npm run sources:index` writes them; `--check` exits 1 when they're out of date (lib/sources/sources.test.ts).
  */
@@ -63,6 +64,19 @@ export function renderMarks(folders: string[]): string {
   ].join("\n");
 }
 
+export function renderArt(folders: string[]): string {
+  const withArt = folders.filter((f) => existsSync(join(root, f, "art.ts")));
+  return [
+    "// Written by `npm run sources:index` from the folders in sources/: every source's art lookup for its links",
+    "// (sources/<id>/art.ts), which lib/art.ts reads. Don't edit by hand.",
+    'import type { ArtLookup } from "../lib/art";',
+    ...withArt.map((f) => `import ${ident(f)} from "./${f}/art";`),
+    "",
+    `export const SOURCE_ART: Readonly<Record<string, ArtLookup>> = { ${withArt.map((f) => (ident(f) === f ? f : `${JSON.stringify(f)}: ${ident(f)}`)).join(", ")} };`,
+    "",
+  ].join("\n");
+}
+
 export function renderSheets(folders: string[]): string {
   const withSheet = folders.filter((f) => existsSync(join(root, f, "sheet.ts")));
   return [
@@ -83,6 +97,7 @@ if (import.meta.main ?? process.argv[1]?.endsWith("sources-index.ts")) {
     [join(root, "server.ts"), renderServer(folders)],
     [join(root, "marks.ts"), renderMarks(folders)],
     [join(root, "sheets.ts"), renderSheets(folders)],
+    [join(root, "art.ts"), renderArt(folders)],
   ];
   if (process.argv.includes("--check")) {
     const stale = files.filter(([p, text]) => !existsSync(p) || readFileSync(p, "utf8") !== text).map(([p]) => p);

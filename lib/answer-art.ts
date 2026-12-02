@@ -14,12 +14,11 @@
  * Within a second and a half; a cover not found in time is fetched after
  * the reply and is there the next time the same thing is cited.
  */
-import { attachArt, letterboxdFilm, readingArt, spotifyPath, type ArtHint, type ArtRef } from "./art";
+import { attachArt, linkHints, readingArt, type ArtHint, type ArtRef } from "./art";
 import type { AnswerSource } from "./answer-text";
 import { q } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { kindWords, NEUTRAL_STATUS, progressWords, type ReadingProgress, type ReadingStatus } from "./watch-read";
-import { youtubeId } from "./watch-meta";
 
 const BUDGET_MS = 1_500;
 
@@ -36,17 +35,15 @@ export function sourceHints(s: Pick<AnswerSource, "kind" | "url" | "title">): Ar
   const title = s.title.trim();
   const hints: ArtHint[] = [];
   switch (s.kind) {
-    case "video": {
-      const id = youtubeId(url);
-      if (id) hints.push({ youtube: id });
-      break;
-    }
+    // A link's own source first (sources/<id>/art.ts): a video's thumbnail, a track's album, a film's poster, a game's header.
+    case "video":
     case "track":
     case "album":
-      if (spotifyPath(url)) hints.push({ spotify: url });
+    case "game":
+      hints.push(...linkHints(url, s.kind));
       break;
     case "film":
-      if (letterboxdFilm(url)) hints.push({ letterboxd: url });
+      hints.push(...linkHints(url, s.kind));
       if (title) hints.push({ film: { title } });
       break;
     case "show":
@@ -56,11 +53,6 @@ export function sourceHints(s: Pick<AnswerSource, "kind" | "url" | "title">): Ar
     case "book":
       if (title) hints.push({ book: { title } });
       break;
-    case "game": {
-      const steam = Number(/store\.steampowered\.com\/app\/(\d+)/.exec(url)?.[1]);
-      if (Number.isInteger(steam) && steam > 0) hints.push({ steam });
-      break;
-    }
     // An artist is a person; everything else isn't a thing with a cover.
     default:
       break;

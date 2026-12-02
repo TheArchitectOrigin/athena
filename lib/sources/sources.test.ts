@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { sourceFolders, renderIndex, renderMarks, renderServer, renderSheets } from "../../scripts/sources-index";
+import { sourceFolders, renderArt, renderIndex, renderMarks, renderServer, renderSheets } from "../../scripts/sources-index";
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { CAPABILITY_IDS, STORAGE_KEY, storageKeyOf } from "./types";
 
@@ -21,12 +21,13 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-test("sources/index.ts, server.ts, marks.ts and sheets.ts match the folders (npm run sources:index)", () => {
+test("sources/index.ts, server.ts, marks.ts, sheets.ts and art.ts match the folders (npm run sources:index)", () => {
   const folders = sourceFolders();
   assert.equal(readFileSync(join(ROOT, "sources/index.ts"), "utf8"), renderIndex(folders));
   assert.equal(readFileSync(join(ROOT, "sources/server.ts"), "utf8"), renderServer(folders));
   assert.equal(readFileSync(join(ROOT, "sources/marks.ts"), "utf8"), renderMarks(folders));
   assert.equal(readFileSync(join(ROOT, "sources/sheets.ts"), "utf8"), renderSheets(folders));
+  assert.equal(readFileSync(join(ROOT, "sources/art.ts"), "utf8"), renderArt(folders));
 });
 
 test("every manifest fits storage, the directory and its own connections", () => {
@@ -156,10 +157,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/views/money.ts", "todoist", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "whoop", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
   ["app/src/views/money.ts", "youtube", "a merchant's name matched to a drawn mark for a regular payment, not an account"],
-  ["lib/art.ts", "letterboxd", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "spotify", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "steam", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
-  ["lib/art.ts", "youtube", "an art lookup kind (ArtHint): the service's public cover or poster, not an account"],
   ["lib/assistant.ts", "slack", "the label for a Slack-channel draft"],
   ["lib/carriers.ts", "amazon", "Amazon as a parcel carrier, not the order import"],
   ["lib/data-box.ts", "slack", "the Slack identity's blind-index purpose, stored"],
