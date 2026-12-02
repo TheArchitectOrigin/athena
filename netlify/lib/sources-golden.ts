@@ -11,7 +11,7 @@ import { recentFor } from "./connectors/media-sync";
 
 const plain = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
 /** What a manifest adds to a preset: not part of what the directory showed before. */
-const MANIFEST_ONLY = ["order", "connections", "capabilities", "regions", "hosts", "loadsHistory", "newSince", "itemId", "resultLinks", "linkPreview", "lifeLog", "keyEnv", "sealed", "dues", "notifications", "ask", "glance", "activity", "importer", "account", "entryName", "panels", "app", "embeds", "directions", "privateHosts"];
+const MANIFEST_ONLY = ["order", "connections", "capabilities", "regions", "hosts", "loadsHistory", "newSince", "itemId", "resultLinks", "linkPreview", "lifeLog", "keyEnv", "sealed", "dues", "notifications", "ask", "glance", "activity", "importer", "account", "entryName", "panels", "app", "embeds", "directions", "privateHosts", "calls"];
 const presetFields = (p: object) => Object.fromEntries(Object.entries(plain(p) as Record<string, unknown>).filter(([k]) => !MANIFEST_ONLY.includes(k)));
 
 export function golden() {

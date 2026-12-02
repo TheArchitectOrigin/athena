@@ -43,3 +43,15 @@ export function startSeconds(raw: string | null): number | undefined {
   if (clock) return Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]) || undefined;
   return undefined;
 }
+
+/** Coordinates in range, rounded to six places, or undefined. 0,0 is no spot. */
+export function latLng(lat: string | number | undefined, lng: string | number | undefined): { lat: number; lng: number } | undefined {
+  const a = Number(lat);
+  const b = Number(lng);
+  if (lat === undefined || lng === undefined || !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return undefined;
+  if (a === 0 && b === 0) return undefined;
+  return { lat: Math.round(a * 1e6) / 1e6, lng: Math.round(b * 1e6) / 1e6 };
+}
+
+/** "51.5,-0.12" */
+export const PAIR = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;

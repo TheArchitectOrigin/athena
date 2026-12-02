@@ -11,6 +11,7 @@ export default defineSource({
   regions: "*",
   hosts: [],
   privateHosts: ["zoom.us"],
+  calls: ["zoom.us"],
   url: "https://mcp.zoom.us/mcp/zoom/streamable",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

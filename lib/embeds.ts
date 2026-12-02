@@ -3,10 +3,9 @@
  * player's official embed address. Pure and shared with the app: no network,
  * no DOM.
  *
- * The providers come from sources: a manifest's `embeds`, and
- * sources/general/embeds.ts for those with no folder of their own (one line
- * each). They're read by kind (video, audio, map, canvas), then in manifest
- * order, then line by line. Anything else isn't embeddable and shows as a
+ * The providers come from sources: each manifest's `embeds` (one line each).
+ * They're read by kind (video, audio, map, canvas), then in manifest order,
+ * then line by line. Anything else isn't embeddable and shows as a
  * Card or a Link.
  *
  * Rules:
@@ -26,7 +25,7 @@ import type { DirectionsRule, EmbedRule, MapSpot } from "./sources/types";
 
 export { startSeconds } from "../sources/_shared/players";
 
-/** A provider's id, from its embed line: "loom". */
+/** A provider's id, from its embed line: "example-video". */
 export type EmbedProvider = string;
 
 /** What the player is, for its still and its button: Play (video), Listen (audio), Open map, Open file or Open site (canvas). */
@@ -186,8 +185,8 @@ const ruleFor = (app: MapApp) => MAP_RULES.find((r) => r.app === app) ?? MAP_RUL
 
 /**
  * A link that opens a spot (or, without coordinates, a search) in the maps
- * app the owner picked, from that app's line (sources/general/directions.ts
- * for apps with no folder of their own): Athena's still is the map in the
+ * app the owner picked, from that app's line (its manifest's `directions`,
+ * sources/apple-maps/directions.ts): Athena's still is the map in the
  * note, and "Open map" leaves for that app. Nothing here loads inside a note.
  * Null with nothing to show.
  */

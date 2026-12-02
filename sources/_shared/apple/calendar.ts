@@ -14,6 +14,7 @@
  * originally started, so get_event can read it back with one GET.
  * Every request is a PROPFIND, REPORT or GET (./dav.ts).
  */
+import { CALL_LINK } from "../../../lib/call-links";
 import { isValidTimeZone } from "../../../lib/dates";
 import { ToolInputError, arg, clean, clip, mapLimit } from "../../../netlify/lib/connectors/tool-kit";
 import { toInstant } from "../google/calendar";
@@ -215,12 +216,10 @@ function attendeeLine(p: IcalProp, self: boolean, organizer: boolean): string {
   return `${who}${tags.length ? ` (${tags.join(", ")})` : ""}: ${RESPONSE[(p.params.PARTSTAT ?? "").toUpperCase()] ?? "no reply yet"}`;
 }
 
-const VIDEO = /https:\/\/[^\s<>"']*(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|facetime\.apple\.com|webex\.com|whereby\.com)[^\s<>"']*/i;
-
 function meetLink(e: IcalComponent): string | undefined {
   const url = textOf(e, "URL") ?? textOf(e, "X-APPLE-URL");
-  if (url && VIDEO.test(url)) return url;
-  return VIDEO.exec(`${textOf(e, "LOCATION") ?? ""}\n${textOf(e, "DESCRIPTION") ?? ""}`)?.[0];
+  if (url && CALL_LINK.test(url)) return url;
+  return CALL_LINK.exec(`${textOf(e, "LOCATION") ?? ""}\n${textOf(e, "DESCRIPTION") ?? ""}`)?.[0];
 }
 
 /** LAST-MODIFIED (20261106T120000Z) as an ISO time. */

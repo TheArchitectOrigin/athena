@@ -1,27 +1,19 @@
-// The general source's lists: one made-up line each in receipts.ts, embeds.ts, saved-kinds.ts and directions.ts, read
-// end to end the way a manifest's own are. Each line is added before the registry is read, as if it were in the file.
+// The general source's lists: one made-up line each in receipts.ts and saved-kinds.ts, read end to end the way a
+// manifest's own are. Each line is added before the registry is read, as if it were in the file.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { EMBEDS } from "./embeds";
 import { RECEIPTS } from "./receipts";
 import { SAVED_KINDS } from "./saved-kinds";
-import { DIRECTIONS } from "./directions";
 
 process.env.ATHENA_DATA_KEY ??= "33".repeat(32);
 
 RECEIPTS.push({ from: "rides.example.com", kind: "ride", name: "Example Rides" });
 RECEIPTS.push({ from: "shop.example.com", kind: "order", name: "Example Shop" });
-EMBEDS.push({ provider: "example-video", name: "Example Video", kind: "video", mark: "#5b6cff", frames: ["https://player.example.com"], from: "video.example.com/v/{id}", to: "https://player.example.com/embed/{id}" });
 SAVED_KINDS.push({ host: "books.example.com", path: /^\/book\/(\d{13})$/, type: "book", fact: "isbn" });
-DIRECTIONS.push({ app: "example-maps", name: "Example Maps", open: (s) => `https://maps.example.com/place?q=${encodeURIComponent(s.query ?? "")}`, directions: (s) => `https://maps.example.com/route?to=${encodeURIComponent(s.at ? `${s.at.lat},${s.at.lng}` : (s.query ?? ""))}` });
 
-const { embedFor, EMBED_FRAME_HOSTS, PROVIDER_NAMES, MAP_APPS, MAP_APP_NAMES, mapAppUrl, directionsUrl, defaultMapApp } = await import("../../lib/embeds");
 const { saveReceipt } = await import("../../lib/receipts-save");
 const { serviceOf } = await import("../../lib/receipts");
 const { detectFromUrl } = await import("../../lib/saved-kinds");
-const { renderCsp } = await import("../../scripts/sources-index");
 const { openStrict } = await import("../../lib/data-box");
 
 type Store = NonNullable<Parameters<typeof saveReceipt>[1]["store"]>;
@@ -45,22 +37,6 @@ function memoryStore() {
   };
   return { store, entries, purchases, sealed };
 }
-
-test("an embed line: the player, its name, and its host in the CSP's frame-src", () => {
-  const e = embedFor("https://video.example.com/v/clip-2048?t=30&utm_source=x")!;
-  assert.deepEqual(
-    { provider: e.provider, kind: e.kind, embedUrl: e.embedUrl, aspect: e.aspect },
-    { provider: "example-video", kind: "video", embedUrl: "https://player.example.com/embed/clip-2048", aspect: 16 / 9 },
-    "the path's id carried over, the query string left behind",
-  );
-  assert.equal(embedFor("https://www.video.example.com/v/clip-2048")?.provider, "example-video", "a subdomain of the host");
-  for (const raw of ["https://video.example.com/v/clip-2048/more", "https://video.example.com/w/clip-2048", "https://video.example.com.evil.example/v/clip-2048", "https://video.example.com/v/a%22b"])
-    assert.equal(embedFor(raw), null, raw);
-  assert.equal(PROVIDER_NAMES["example-video"], "Example Video");
-  assert.ok(EMBED_FRAME_HOSTS.includes("https://player.example.com"));
-  const toml = renderCsp(readFileSync(join(import.meta.dirname, "..", "..", "netlify.toml"), "utf8"), EMBED_FRAME_HOSTS);
-  assert.match(toml, /frame-src 'self' blob: [^;"]*https:\/\/player\.example\.com/);
-});
 
 test("a ride sender line: a Day entry from the email, the fare sealed", async () => {
   const email = {
@@ -110,22 +86,4 @@ test("a sender with no order number or ride id isn't a receipt", async () => {
 test("a saved-kind line: the type and the fact from the path", () => {
   assert.deepEqual(detectFromUrl("https://books.example.com/book/9780000000002"), { type: "book", facts: { isbn: "9780000000002" } });
   assert.equal(detectFromUrl("https://books.example.com/book/9780000000003"), null, "not an ISBN: the line doesn't match");
-});
-
-test("a maps app line: offered in Settings, its links used for Open map and Directions once picked", () => {
-  assert.deepEqual(MAP_APPS, ["apple", "google", "osm", "example-maps"]);
-  assert.equal(MAP_APP_NAMES["example-maps"], "Example Maps");
-  assert.equal(mapAppUrl({ query: "British Museum" }, "example-maps"), "https://maps.example.com/place?q=British%20Museum");
-  assert.equal(directionsUrl({ at: { lat: 51.5194, lng: -0.127 }, query: "British Museum" }, "example-maps"), "https://maps.example.com/route?to=51.5194%2C-0.127");
-  assert.equal(directionsUrl({}, "example-maps"), null, "nothing to show");
-  assert.equal(defaultMapApp("android"), "osm", "a line with no devices is never the default");
-});
-
-test("directions to a spot in each maps app, on each kind of device", () => {
-  const spot = { at: { lat: 51.5362, lng: -0.1257 }, query: "Dishoom King's Cross" };
-  assert.equal(directionsUrl(spot, "apple", "apple"), "maps://?daddr=51.5362%2C-0.1257", "the Maps app on an Apple device");
-  assert.equal(directionsUrl({ query: "5 Sample Street, London" }, "apple", "web"), "https://maps.apple.com/?daddr=5+Sample+Street%2C+London");
-  assert.equal(directionsUrl(spot, "google", "android"), "https://www.google.com/maps/dir/?api=1&destination=51.5362%2C-0.1257");
-  assert.equal(directionsUrl({ query: "British Museum" }, "osm"), "https://www.openstreetmap.org/directions?to=British+Museum");
-  assert.equal(directionsUrl({ query: "British Museum" }, "nowhere", "web"), "https://www.openstreetmap.org/directions?to=British+Museum", "an app no line has: this device's default");
 });

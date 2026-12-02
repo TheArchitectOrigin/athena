@@ -13,7 +13,8 @@
  *  - regions, hosts: where it's useful and which hosts it calls.
  *  - dues, notifications: what it can tell the owner (lib/proactive/).
  *  - receipts, embeds, savedKinds: the receipt emails it sends, the players its links have, and what its links are
- *    when saved. sources/general/ lists the ones with no folder of their own, one per line, read the same way.
+ *    when saved. sources/general/ lists the receipt senders and link kinds with no folder of their own, one per line,
+ *    read the same way.
  *  - settings: what the owner sets on its page in Settings (a key, a voice). Athena draws the form; values are
  *    stored per source and secrets sealed (netlify/lib/source-settings.ts).
  *  - directions: for a maps app, the links that open a spot in it and give directions to it (lib/embeds.ts).
@@ -259,7 +260,7 @@ export const receiptService = (s: Pick<ReceiptSender, "name">): string => s.name
  * with the same parts. A provider whose addresses need more takes `read` instead.
  */
 export interface EmbedRule {
-  /** Stable: "loom". Stored with the link. */
+  /** Stable: "example-video". Stored with the link. */
   provider: string;
   name: string;
   /** What it plays, for the button on its still: Play (video), Listen (audio), Open map, Open file (canvas). */
@@ -417,6 +418,8 @@ export interface SourceManifest extends ConnectorPreset {
    * (lib/team-share.ts findPersonal). Subdomains count.
    */
   privateHosts?: string[];
+  /** Hosts of its call links: a link with one of these in it is a meeting's join link (lib/call-links.ts). */
+  calls?: string[];
   /** Airports and airlines for live flight times (lib/capabilities/airports.ts). */
   airports?: AirportsMeta;
 }

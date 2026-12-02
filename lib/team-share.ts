@@ -537,12 +537,8 @@ const GENERIC = new Set(["home", "work", "office", "gym", "school", "the office"
 const EXAMPLE_DOMAIN = /(^|\.)(example\.(com|org|net)|example|invalid|localhost)$/i;
 /** Ofcom's drama numbers: 07700 900000 to 07700 900999. */
 const DRAMA_PHONE = /^(?:44|0)?7700900\d{3}$/;
-/**
- * Hosts whose links usually point at someone's own documents, chats or calls: each source's `privateHosts`, and these
- * for services with no source.
- */
-const OTHER_PRIVATE_HOSTS = ["meet.google.com", "figma.com", "teams.microsoft.com", "sharepoint.com", "onedrive.live.com", "loom.com"];
-const PRIVATE_HOSTS = new RegExp(`(^|\\.)(${[...SOURCE_MANIFESTS.flatMap((m) => m.privateHosts ?? []), ...OTHER_PRIVATE_HOSTS].map((h) => h.replace(/\./g, "\\.")).join("|")})$`, "i");
+/** Hosts whose links usually point at someone's own documents, chats or calls: each source's `privateHosts`. */
+const PRIVATE_HOSTS = new RegExp(`(^|\\.)(${SOURCE_MANIFESTS.flatMap((m) => m.privateHosts ?? []).map((h) => h.replace(/\./g, "\\.")).join("|")})$`, "i");
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'");
 const digits = (s: string) => s.replace(/\D/g, "");
