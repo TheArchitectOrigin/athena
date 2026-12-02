@@ -122,7 +122,6 @@ const WORDS = ["custom", "make", "box", "close", "front", "neon", "monday", "lin
  */
 const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["app/src/components/amazon-import.ts", "amazon", "its file import sheet posts this format"],
-  ["app/src/components/ask-answer.ts", "reddit", "Ask's topic words for questions about posts"],
   ["app/src/components/backfill-import.ts", "bearable", "a file format with its own import sheet spec (BackfillFormat)"],
   ["app/src/components/backfill-import.ts", "daylio", "a file format with its own import sheet spec (BackfillFormat)"],
   ["app/src/components/backfill-import.ts", "overcast", "a file format with its own import sheet spec (BackfillFormat)"],
@@ -187,9 +186,7 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/flow-draft.ts", "gmail", "an example account in the flow-drafting prompt"],
   ["lib/iplayer-export.ts", "iplayer", "the iPlayer download's entries name their source"],
   ["lib/memory.ts", "slack", "Slack is a person identity kind, stored in identities.kind and its blind indexes"],
-  ["lib/music-genre-store.ts", "spotify", "the same stored value, as a type"],
   ["lib/places-visits.ts", "swarm", "the check-in rows in sealed location storage are named for Swarm, and the merge reads its check-in shape"],
-  ["lib/playlists.ts", "spotify", "a value stored on playlist rows"],
   ["lib/recurring.ts", "netflix", "merchant names in an example of the merchant key, not accounts"],
   ["lib/recurring.ts", "spotify", "merchant names in an example of the merchant key, not accounts"],
   ["lib/shared-scope-db.ts", "slack", "the Slack accounts the SlackPort scope reads"],
@@ -206,7 +203,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["netlify/functions/mcp.ts", "slack", "the Slack identity kind in the MCP tool's enum"],
   ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
   ["netlify/lib/days/amazon-import.ts", "amazon", "Amazon's order import writes its own entries"],
-  ["netlify/lib/music-genres.ts", "spotify", "where a genre came from, stored in Music's genre cache"],
 ];
 
 test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {

@@ -5,8 +5,8 @@
  * switch: the section says when they were read. Pure.
  */
 
-export const PLAYLIST_SOURCES = ["spotify"] as const;
-export type PlaylistSource = (typeof PLAYLIST_SOURCES)[number];
+/** The id of a source whose manifest lists the "playlists" panel (sources/<id>/manifest.ts). */
+export type PlaylistSource = string;
 
 /** Kept per playlist: the first this many tracks, and every artist counted. */
 export const MAX_KEPT_TRACKS = 100;

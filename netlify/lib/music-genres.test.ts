@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ArtFetchError } from "../../lib/art";
 import { due } from "../../lib/music-genre-store";
-import { learnGenres, mbPhrase, musicbrainzGenres, spotifyGenres, type GenreSources } from "./music-genres";
+import { learnGenres, mbPhrase, musicbrainzGenres, type GenreSources } from "./music-genres";
+import { spotifyGenres } from "../../sources/spotify/genres";
 
 const NOW = new Date("2026-11-15T12:00:00Z");
 
@@ -40,7 +41,7 @@ function fake(over: Partial<GenreSources> = {}) {
   const asked: string[] = [];
   const waits: number[] = [];
   const src: GenreSources = {
-    spotify: async (n) => (asked.push(`spotify:${n}`), n === "Khruangbin" ? ["psychedelic soul"] : n === "Unknown" ? null : []),
+    account: async (n) => (asked.push(`spotify:${n}`), { from: "spotify", genres: n === "Khruangbin" ? ["psychedelic soul"] : n === "Unknown" ? null : [] }),
     musicbrainz: async (n) => (asked.push(`mb:${n}`), n === "Unknown" ? null : ["indie rock"]),
     wait: async (ms) => void waits.push(ms),
     ...over,
@@ -59,7 +60,7 @@ test("Spotify first; MusicBrainz when Spotify has no genres; nobody knowing is r
 });
 
 test("no Spotify account: MusicBrainz alone, spaced a second apart; already known artists aren't asked", async () => {
-  const { src, asked } = fake({ spotify: async () => undefined });
+  const { src, asked } = fake({ account: async () => undefined });
   const book = { "little simz": { name: "Little Simz", genres: ["hip hop"], checked: NOW.toISOString() } };
   const { run } = await learnGenres(["Little Simz", "Bicep", "Floating Points"], book, { sources: src, now: NOW });
   assert.deepEqual(asked, ["mb:Bicep", "mb:Floating Points"]);
@@ -69,7 +70,7 @@ test("no Spotify account: MusicBrainz alone, spaced a second apart; already know
 test("Spotify refusing turns it off for the run; MusicBrainz unreachable leaves the artist due", async () => {
   let spotifyCalls = 0;
   const { src } = fake({
-    spotify: async () => {
+    account: async () => {
       spotifyCalls++;
       throw new Error("403");
     },

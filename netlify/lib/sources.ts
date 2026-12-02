@@ -16,6 +16,7 @@
 import type { CapabilityId, SourceManifest } from "../../lib/sources/types";
 import type { DirectAdapter } from "./connectors/direct";
 import type { ImportServer } from "./days/importer";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 // Each landed contract's server half, so every program that reads CapabilityImplementations sees it.
 import type {} from "../../lib/capabilities/plays.server";
 import type {} from "../../lib/capabilities/transactions.server";
@@ -39,11 +40,22 @@ export interface SourceServer {
   capabilities?: Partial<{ [K in keyof CapabilityImplementations]: CapabilityImplementations[K] }>;
   /** Its file import (lib/capabilities/importer.ts), reached at /api/import/<id> (netlify/lib/days/import-route.ts). */
   importer?: ImportServer;
+  /** Artists' genres from its own catalogue, for Music's genre radar (netlify/lib/music-genres.ts). */
+  genres?: GenreLookup;
+}
+
+/**
+ * Opened once a run with a connected account's sign-in; then an artist's genres by name, strongest first. Null when
+ * it has no such artist, [] when it has the artist and no genres. Throws when it can't be reached or refuses.
+ */
+export interface GenreLookup {
+  open(connector: Connector, secrets: ConnectorSecrets): (name: string) => Promise<string[] | null>;
 }
 
 type ServerInput<M> = {
   adapter?: DirectAdapter;
   importer?: ImportServer;
+  genres?: GenreLookup;
 } & ([RequiredCaps<M>] extends [never]
   ? { capabilities?: { [id: string]: never } }
   : { capabilities: { [K in RequiredCaps<M>]: CapabilityImplementations[K] } });
