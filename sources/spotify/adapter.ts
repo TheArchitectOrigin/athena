@@ -14,10 +14,10 @@
  * Spotify keeps only the last 50 plays, so a Life log that runs once a day
  * misses plays on a busy day: the preset's help says to run it every few hours.
  */
-import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../../lib/presets/api-b";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { arg, clean, type StoredTokens } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
+import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../lib/presets/api-b";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { arg, clean, type StoredTokens } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -37,7 +37,7 @@ import {
   withItems,
   type LifeTool,
   type TokenEndpoint,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 export const SPOTIFY_AUTHORIZE_URL = "https://accounts.spotify.com/authorize";
 export const SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token";
@@ -214,7 +214,7 @@ async function saved(ctx: SpotifyContext, kind: "tracks" | "albums", args: Recor
 
 // ---------- Playlists (February 2026 API: /me/playlists, /playlists/{id}/items, `item` not `track`) ----------
 
-/** What a playlist read says when the sign-in predates the playlist scopes. Matched by playlist-sync.ts. */
+/** What a playlist read says when the sign-in predates the playlist scopes. Matched by ./playlists.ts. */
 export const PLAYLISTS_NEED_SIGN_IN = "Sign in again to let Athena read your playlists";
 
 interface Playlist extends Named {

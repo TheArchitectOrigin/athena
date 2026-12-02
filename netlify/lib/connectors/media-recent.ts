@@ -1,7 +1,7 @@
 /**
  * The hourly check's streams (media-sync.ts), one set per account, built
  * from the history load's own readers and mappers (backfill-tools.ts,
- * trakt-backfill.ts, youtube-backfill.ts) so the ids match. Each reads from
+ * sources/trakt/backfill.ts, sources/youtube/backfill.ts) so the ids match. Each reads from
  * a point in time, newest first: a dated tool is asked with `after`; Trakt's
  * history and YouTube's likes are paged until a page reaches back past it.
  * GETs only, the same requests a Life log run makes.
@@ -13,8 +13,8 @@ import { letterboxdRows, listenedEntry, listenSession, mediaServerRows, spotifyS
 import type { DirectAccount } from "./direct";
 import { ServiceError } from "./feeds-shared";
 import type { RecentRead, RecentStream, RecentSync } from "./media-sync";
-import { historyRow, PAGE_SIZE, traktStreams, type TraktRow } from "./trakt-backfill";
-import { TRAKT_READ, TraktSession } from "./trakt-api";
+import { historyRow, PAGE_SIZE, traktStreams, type TraktRow } from "../../../sources/trakt/backfill";
+import { TRAKT_READ, TraktSession } from "../../../sources/trakt/api";
 
 /** Pages a stream reads at most in one check (Last.fm: 200 plays a page). */
 export const MAX_PAGES = 10;
@@ -250,8 +250,8 @@ export const youtubeRecent: RecentSync = {
   tools: ["list_liked_videos", "list_playlists", "list_playlist_videos", "list_subscriptions"],
   async open(connector, secrets, ctx) {
     if (!secrets.tokens) throw new ServiceError("youtube", 401, "Not signed in yet", true);
-    const { youtubeGet } = await import("./youtube-direct");
-    const { youtubeStreams } = await import("./youtube-backfill");
+    const { youtubeGet } = await import("../../../sources/youtube/adapter");
+    const { youtubeStreams } = await import("../../../sources/youtube/backfill");
     const get = youtubeGet(connector, secrets);
     const me = await get<{ items?: Array<{ contentDetails?: { relatedPlaylists?: { likes?: string } } }> }>("/channels", { part: "contentDetails", mine: "true" });
     const streams = youtubeStreams(get, me.items?.[0]?.contentDetails?.relatedPlaylists?.likes || "LL", ctx.tz);

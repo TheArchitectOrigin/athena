@@ -13,11 +13,11 @@
  * Rate limit: anonymous callers get 30 requests per 10 seconds (the
  * X-RateLimit headers, 9 Nov 2026); a 429 is waited out by getJson.
  */
-import type { Connector } from "../../../lib/connectors";
-import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "../../../lib/presets/life-b";
-import { arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { chessUsername } from "./lichess-direct";
+import type { Connector } from "../../lib/connectors";
+import { LISTENBRAINZ_API_URL, LISTENBRAINZ_HOSTS } from "../../lib/presets/life-b";
+import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { chessUsername } from "../../netlify/lib/connectors/lichess-direct";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -34,7 +34,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 /** ListenBrainz (MetaBrainz) usernames: letters, digits, dot, dash and underscore; up to 64 characters. */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$/;

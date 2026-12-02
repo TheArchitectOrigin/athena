@@ -9,7 +9,7 @@
 /** Never fetched: createConnector wants an https address, and this is Netflix's. */
 export const NETFLIX_URL = "https://www.netflix.com";
 
-/** Netflix accounts are Athena's own (netflix-history.ts's adapter), never an MCP server. */
+/** Netflix accounts are Athena's own (sources/netflix/history.ts's adapter), never an MCP server. */
 export function netflixDirect(c: { provider: string; auth_type: string }): boolean {
   return c.provider === "netflix";
 }

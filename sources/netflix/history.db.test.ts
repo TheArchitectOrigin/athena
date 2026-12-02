@@ -1,5 +1,5 @@
 // Real path for the Netflix viewing import: the real /api routes, the real Life log save (AthenaWriter), Watch & read through watch-read-sync, and Postgres with every migration applied.
-// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/connectors/netflix-history.db.test.ts
+// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test sources/netflix/history.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the connector, Life log and Watch & read tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,9 +13,9 @@ if (url) {
 }
 
 const setup = async () => {
-  const { handleConnectorRoutes } = await import("./routes");
-  const { handleImportRoute } = await import("../days/import-route");
-  const { qRaw } = await import("../../../lib/db");
+  const { handleConnectorRoutes } = await import("../../netlify/lib/connectors/routes");
+  const { handleImportRoute } = await import("../../netlify/lib/days/import-route");
+  const { qRaw } = await import("../../lib/db");
   for (const t of ["custom_values", "reading_items", "collected_items", "collections", "connectors"]) await qRaw(`DELETE FROM ${t}`);
   await qRaw(`DELETE FROM settings WHERE key LIKE 'import.%'`);
   await qRaw(`DELETE FROM notes WHERE source LIKE 'life-log%'`);
@@ -53,11 +53,11 @@ const pick = (j: Record<string, unknown>) => ({ collection: j.collection, source
 
 test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & read filled, idempotent", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = await setup();
-  const { AthenaWriter } = await import("./runner");
-  const C = await import("../../../lib/connectors");
-  const { q, qRaw } = await import("../../../lib/db");
-  const { upsertReadingItem } = await import("../../../lib/memory");
-  const N = await import("../../../lib/netflix-csv");
+  const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
+  const C = await import("../../lib/connectors");
+  const { q, qRaw } = await import("../../lib/db");
+  const { upsertReadingItem } = await import("../../lib/memory");
+  const N = await import("../../lib/netflix-csv");
 
   // An import-only account: no address, no key, and it checks out with no tools.
   const nf = (await api("POST", "/connectors", { provider: "netflix", name: "Netflix", account_label: "personal" })).json;
@@ -109,7 +109,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 3, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 6, added_films: 2, watch_read: { created: 2, updated: 1 } });
 
-  const { getDay } = await import("../../../lib/days");
+  const { getDay } = await import("../../lib/days");
   const entriesOn = async (day: string) => (await getDay(day, { tz: "Europe/London", health: false, places: false }))!.entries;
   const show = (e: { source: string; title: string; subtitle?: string; rating?: number }) => [e.source, e.title, e.subtitle ?? null, e.rating ?? null];
   // 14 March: Trakt's two episodes stay one each (Netflix's copies fold into them), Netflix adds the film.
@@ -162,7 +162,7 @@ test("Netflix: each episode and film a Day entry, folded with Trakt, Watch & rea
   assert.equal((await items()).find((r) => r.title === "Slow Horses")?.status, "done", "the owner's Watched stands");
 
   // An entry the owner hid stays hidden.
-  const { hideEntry } = await import("../../../lib/days");
+  const { hideEntry } = await import("../../lib/days");
   await hideEntry((await entriesOn("2024-03-13"))[0].id);
   const hidden = await api("POST", `/import/netflix?account=${nf.id}`, { days: [{ day: "2024-03-13", watched: [{ title: "Slow Horses", season: "S4", episodes: ["Identity Theft"] }] }] });
   assert.equal(hidden.json.days_skipped, 1);

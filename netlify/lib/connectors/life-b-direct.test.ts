@@ -8,7 +8,7 @@ import { CONNECTOR_PRESETS, HISTORY_LOADS, classifyTool, directApi } from "../..
 import * as F from "./fixtures/life-b-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./lifelog-b-http";
-import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "./listenbrainz-direct";
+import { listenbrainzAdapter, listenbrainzAddress, openListenbrainz } from "../../../sources/listenbrainz/adapter";
 import { openRaindrop, raindropAdapter } from "./raindrop-direct";
 import { eventbriteAdapter, openEventbrite } from "./eventbrite-direct";
 import { eventbriteRows, lastfmStream, raindropRows } from "./backfill-tools";

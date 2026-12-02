@@ -14,11 +14,11 @@
  * redirect is refused rather than followed. Tokens and request URLs are never
  * logged.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { PLEX_DIRECTORY_URL } from "../../../lib/presets/media-travel";
-import { arg, clean } from "./google-api";
-import type { DirectAccount, DirectAdapter } from "./direct";
-import { assertPublicHost, publicFetch } from "./icons";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { PLEX_DIRECTORY_URL } from "../../lib/presets/media-travel";
+import { arg, clean } from "../../netlify/lib/connectors/google-api";
+import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { assertPublicHost, publicFetch } from "../../netlify/lib/connectors/icons";
 import {
   CURSOR_PROP,
   LifeApiError,
@@ -35,7 +35,7 @@ import {
   windowOf,
   withItems,
   type LifeTool,
-} from "./lifelog-b-http";
+} from "../../netlify/lib/connectors/lifelog-b-http";
 
 /** Plex's own account owner on every server. */
 export const PLEX_OWNER_ACCOUNT = 1;

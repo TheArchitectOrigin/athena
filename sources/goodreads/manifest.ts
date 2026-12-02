@@ -1,4 +1,4 @@
-// Goodreads: books the owner has read and is reading, from their public shelf widgets (netlify/lib/connectors/feeds-goodreads.ts).
+// Goodreads: books the owner has read and is reading, from their public shelf widgets (sources/goodreads/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

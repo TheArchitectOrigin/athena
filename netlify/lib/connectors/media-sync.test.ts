@@ -8,8 +8,8 @@ import { albumDayId } from "../../../lib/day-imports";
 import { lastfmStream, letterboxdRows, mediaServerRows } from "./backfill-tools";
 import { recentPlaysStream, recentToolStream, traktRatingsSince, untilSeen, playSlot } from "./media-recent";
 import { dropRepeats, foldPlays, hourlyOn, playsPerHour, playsWatchesLine, waitAfter } from "./media-sync";
-import { historyRow, traktStreams, type TraktRow } from "./trakt-backfill";
-import { youtubeStreams, type YtItem } from "./youtube-backfill";
+import { historyRow, traktStreams, type TraktRow } from "../../../sources/trakt/backfill";
+import { youtubeStreams, type YtItem } from "../../../sources/youtube/backfill";
 
 type Row = Record<string, unknown>;
 

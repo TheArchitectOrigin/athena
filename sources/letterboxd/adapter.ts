@@ -6,10 +6,10 @@
  * fetched. The feed holds the latest 50 or so entries, which is plenty for
  * a daily run.
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import type { Connector } from "../../../lib/connectors";
-import type { DirectAdapter } from "./direct";
-import { fetchFeed, reviewText, rssItems } from "./feeds-rss";
+import { AthenaInputError, getOwnerTimeZone } from "../../lib/db";
+import type { Connector } from "../../lib/connectors";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
+import { fetchFeed, reviewText, rssItems } from "./rss";
 import {
   compact,
   lifeAccount,
@@ -23,7 +23,7 @@ import {
   windowArgs,
   windowSchema,
   type LifeTool,
-} from "./feeds-shared";
+} from "../../netlify/lib/connectors/feeds-shared";
 
 const HOSTS = ["letterboxd.com"];
 /** First path parts that are Letterboxd pages, not members. */

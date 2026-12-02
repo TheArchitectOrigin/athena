@@ -1,12 +1,12 @@
-// Run: npx tsx --test netlify/lib/connectors/spotify-direct.test.ts
+// Run: npx tsx --test sources/spotify/adapter.test.ts
 // Spotify over the Web API, with fetch stubbed and recorded replies (shapes as api.spotify.com returned them, trimmed).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { CONNECTOR_PRESETS, classifyTool } from "../../../lib/connector-presets";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits, lifeTokenStore } from "./lifelog-b-http";
-import { openSpotify, spotifyAdapter, spotifyAuthorizationUrl } from "./spotify-direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { CONNECTOR_PRESETS, classifyTool } from "../../lib/connector-presets";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits, lifeTokenStore } from "../../netlify/lib/connectors/lifelog-b-http";
+import { openSpotify, spotifyAdapter, spotifyAuthorizationUrl } from "./adapter";
 
 type Reply = { status?: number; body: unknown; headers?: Record<string, string> };
 const realFetch = globalThis.fetch;
@@ -158,7 +158,7 @@ test("429 is retried, honouring Retry-After", async () => {
 });
 
 test("a Life log run reads it through the collection path", async () => {
-  const { listAllowedTools, callTool } = await import("./mcp-client");
+  const { listAllowedTools, callTool } = await import("../../netlify/lib/connectors/mcp-client");
   routes = [at("/v1/me", ME), (url) => (url.pathname === "/v1/me/player/recently-played" ? { body: recent(url) } : undefined)];
   const c = { ...connector, allowed_tools: ["recently_played", "saved_tracks", "saved_albums", "top_items"] } as Connector;
   const open = { connector: c, direct: await openSpotify(c, secrets(), "UTC"), close: async () => undefined };
@@ -186,7 +186,7 @@ test("playlists: /me/playlists paged with offsets, items under `item` (the Febru
 });
 
 test("playlists: a sign-in from before the playlist scopes is 'sign in again', not an account problem", async () => {
-  const { PLAYLISTS_NEED_SIGN_IN } = await import("./spotify-direct");
+  const { PLAYLISTS_NEED_SIGN_IN } = await import("./adapter");
   routes.push(at("/v1/me", { id: "owner1" }), at("/v1/me/playlists", { error: { status: 403, message: "Insufficient client scope" } }, 403));
   routes.push(at("/v1/playlists/someoneelse123/items", { error: { status: 403, message: "Forbidden" } }, 403));
   const acct = await openSpotify(connector, secrets(), "Europe/London");
@@ -201,8 +201,8 @@ test("playlists: a sign-in from before the playlist scopes is 'sign in again', n
 });
 
 test("playlist sync: pages the list, reads tracks only for the owner's own, reuses unchanged ones, and spots a missing scope", async () => {
-  const { collectSpotifyPlaylists } = await import("./playlist-sync");
-  const { PLAYLISTS_NEED_SIGN_IN } = await import("./spotify-direct");
+  const { collectSpotifyPlaylists } = await import("./playlists");
+  const { PLAYLISTS_NEED_SIGN_IN } = await import("./adapter");
   const seen: string[] = [];
   const call = async (name: string, args: Record<string, unknown>) => {
     seen.push(`${name}:${args.playlist_id ?? ""}:${args.cursor ?? ""}`);

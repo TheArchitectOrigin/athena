@@ -1,16 +1,16 @@
-// Run: npx tsx --test netlify/lib/connectors/trakt-direct.test.ts
+// Run: npx tsx --test sources/trakt/adapter.test.ts
 // Trakt over its own API, with fetch stubbed (fixtures/feeds-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { presetFor } from "../../../lib/connector-presets";
-import * as F from "./fixtures/feeds-recorded";
-import { directFailure, directFor } from "./direct";
-import { lifeRetryWaits } from "./feeds-shared";
-import { openTrakt, traktAdapter } from "./trakt-direct";
-import { traktTokenStore } from "./trakt-api";
-import { glance } from "./precheck";
-import type { OpenConnector } from "./mcp-client";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { presetFor } from "../../lib/connector-presets";
+import * as F from "../../netlify/lib/connectors/fixtures/feeds-recorded";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { lifeRetryWaits } from "../../netlify/lib/connectors/feeds-shared";
+import { openTrakt, traktAdapter } from "./adapter";
+import { traktTokenStore } from "./api";
+import { glance } from "../../netlify/lib/connectors/precheck";
+import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
 
 beforeEach(() => {
   F.installFetch();

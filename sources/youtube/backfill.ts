@@ -18,11 +18,11 @@
  * Watch history isn't in the API (closed to apps in 2016); it comes from
  * the Takeout import (youtube-history.ts).
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { EntryInput } from "../../../lib/days";
-import type { WatchReadInput } from "../../../lib/watch-read-sync";
-import type { BackfillStream, HistoryBackfill } from "./backfill";
-import { local, ServiceError } from "./feeds-shared";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { EntryInput } from "../../lib/days";
+import type { WatchReadInput } from "../../lib/watch-read-sync";
+import type { BackfillStream, HistoryBackfill } from "../../netlify/lib/connectors/backfill";
+import { local, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
 
 type Get = <T>(path: string, params: Record<string, string | number | undefined>) => Promise<T>;
 
@@ -167,8 +167,8 @@ export const youtubeBackfill: HistoryBackfill = {
   tools: ["list_liked_videos", "list_playlists", "list_playlist_videos", "list_subscriptions"],
   async open(connector: Connector, secrets: ConnectorSecrets, ctx) {
     if (!secrets.tokens) throw new ServiceError("youtube", 401, "Not signed in yet", true);
-    // Loaded here, not at the top: youtube-direct.ts registers this file's backfill.
-    const { youtubeGet } = await import("./youtube-direct");
+    // Loaded here, not at the top: ./adapter.ts registers this file's backfill.
+    const { youtubeGet } = await import("./adapter");
     const get = youtubeGet(connector, secrets);
     const me = await get<ListReply>("/channels", { part: "contentDetails", mine: "true" });
     const channel = me.items?.[0];

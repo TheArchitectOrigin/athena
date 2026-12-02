@@ -1,4 +1,4 @@
-// Spotify: what the owner plays, saves and puts in playlists, signed in with their own Spotify app (netlify/lib/connectors/spotify-direct.ts).
+// Spotify: what the owner plays, saves and puts in playlists, signed in with their own Spotify app (sources/spotify/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { SPOTIFY_API_URL, SPOTIFY_SCOPE } from "../../lib/presets/api-b";
 

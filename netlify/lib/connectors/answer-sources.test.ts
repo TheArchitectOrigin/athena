@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bareRedditLink, itemKinds, withoutNsfw } from "./answer-sources";
-import { media } from "./trakt-direct";
+import { media } from "../../../sources/trakt/adapter";
 import { redditItem } from "./reddit-direct";
 
 const json = (v: unknown) => JSON.stringify(v);

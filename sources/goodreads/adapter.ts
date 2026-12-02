@@ -17,11 +17,11 @@
  * No sign-in, nothing fetched but www.goodreads.com, and the widget is
  * read as text (never run).
  */
-import { AthenaInputError, getOwnerTimeZone } from "../../../lib/db";
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import { arg, decodeEntities, htmlToText, tidyText } from "./google-api";
-import { bookKey } from "../../../lib/goodreads-csv";
-import type { DirectAdapter } from "./direct";
+import { AthenaInputError, getOwnerTimeZone } from "../../lib/db";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
+import { arg, decodeEntities, htmlToText, tidyText } from "../../netlify/lib/connectors/google-api";
+import { bookKey } from "../../lib/goodreads-csv";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   compact,
   getText,
@@ -38,7 +38,7 @@ import {
   windowArgs,
   windowSchema,
   type LifeTool,
-} from "./feeds-shared";
+} from "../../netlify/lib/connectors/feeds-shared";
 
 const SHELVES = ["read", "currently-reading", "to-read"] as const;
 type Shelf = (typeof SHELVES)[number];
@@ -137,7 +137,7 @@ type Noticed = WidgetBook & { noticed?: string; fresh?: boolean };
 
 /** When Athena first saw each book on each shelf: review id → ISO time, or "" for a book that was there when the account was added. */
 export type ShelfMemory = Partial<Record<Shelf, Record<string, string>>>;
-/** goodreadsImported / goodreadsWanted: books the library import already put in the Life log (goodreads-library.ts), title key → day. */
+/** goodreadsImported / goodreadsWanted: books the library import already put in the Life log (./library.ts), title key → day. */
 type WithMemory = ConnectorSecrets & { goodreadsSeen?: ShelfMemory; goodreadsImported?: Record<string, string>; goodreadsWanted?: Record<string, string> };
 
 /** Saving that memory: the sealed store in production, a stand-in in tests. */

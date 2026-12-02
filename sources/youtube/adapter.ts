@@ -13,12 +13,12 @@
  * each started). It doesn't share watch history: YouTube closed that to
  * apps in 2016. A Google Takeout import is planned for that.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { GoogleProvider } from "../../../lib/connector-presets";
-export { YOUTUBE_READ_SCOPE } from "../../../lib/presets/api";
-import { getOwnerTimeZone } from "../../../lib/db";
-import { apiUrl, arg, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession, ToolInputError } from "./google-api";
-import type { DirectAdapter } from "./direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { GoogleProvider } from "../../lib/connector-presets";
+export { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
+import { getOwnerTimeZone } from "../../lib/db";
+import { apiUrl, arg, authorizationUrl, exchangeCode, GoogleApiError, GoogleSession, ToolInputError } from "../../netlify/lib/connectors/google-api";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   beforeWindow,
   compact,
@@ -35,7 +35,7 @@ import {
   windowSchema,
   type LifeTool,
   type Window,
-} from "./feeds-shared";
+} from "../../netlify/lib/connectors/feeds-shared";
 
 export const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
 
@@ -185,7 +185,7 @@ export function youtubeTools() {
   return TOOLS.map(({ run: _run, ...t }) => t);
 }
 
-/** GETs to the Data API as this account, with YouTube's own words for a refusal. Also the history load's (youtube-backfill.ts). */
+/** GETs to the Data API as this account, with YouTube's own words for a refusal. Also the history load's (./backfill.ts). */
 export function youtubeGet(connector: Pick<Connector, "id">, secrets: ConnectorSecrets) {
   // google-api.ts names the API in its own messages by provider; YouTube's are rewritten by youtubeError.
   const session = new GoogleSession({ id: connector.id, provider: "youtube" as GoogleProvider }, secrets);

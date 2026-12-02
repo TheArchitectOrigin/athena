@@ -1,7 +1,7 @@
 /**
  * Trakt's history on connect (backfill.ts): everything watched, rated and
  * on the watchlist, read from api.trakt.tv/sync a page of 100 at a time,
- * newest first. GETs only, through TraktSession (trakt-api.ts).
+ * newest first. GETs only, through TraktSession (./api.ts).
  *
  *  - History: one watched Day entry per watch (Trakt's own history id, so a
  *    rewatch is its own entry), on the owner's day. An episode is the show
@@ -16,12 +16,12 @@
  * The collection (what the owner owns) isn't read: owning a film says
  * nothing about having watched or liked it.
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import type { EntryInput } from "../../../lib/days";
-import type { WatchReadInput } from "../../../lib/watch-read-sync";
-import type { BackfillPage, BackfillStream, HistoryBackfill } from "./backfill";
-import { local, ServiceError } from "./feeds-shared";
-import { TRAKT_READ, TraktSession } from "./trakt-api";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import type { EntryInput } from "../../lib/days";
+import type { WatchReadInput } from "../../lib/watch-read-sync";
+import type { BackfillPage, BackfillStream, HistoryBackfill } from "../../netlify/lib/connectors/backfill";
+import { local, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
+import { TRAKT_READ, TraktSession } from "./api";
 
 interface Ids {
   slug?: string;

@@ -10,10 +10,10 @@
  * A sign-in from before the playlist scopes gets a 403: saved as "sign in
  * again" (the page and the account say so), never an account error.
  */
-import { callTool, type OpenConnector } from "./mcp-client";
-import { PLAYLISTS_NEED_SIGN_IN } from "./spotify-direct";
-import { loadPlaylists, markPlaylistsNeedSignIn, savePlaylists } from "../../../lib/playlist-store";
-import { MAX_KEPT_TRACKS, orderPlaylists, topArtistsOf, type PlaylistTrack, type StoredPlaylist } from "../../../lib/playlists";
+import { callTool, type OpenConnector } from "../../netlify/lib/connectors/mcp-client";
+import { PLAYLISTS_NEED_SIGN_IN } from "./adapter";
+import { loadPlaylists, markPlaylistsNeedSignIn, savePlaylists } from "../../lib/playlist-store";
+import { MAX_KEPT_TRACKS, orderPlaylists, topArtistsOf, type PlaylistTrack, type StoredPlaylist } from "../../lib/playlists";
 
 const MAX_LIST_PAGES = 4;
 const MAX_TRACK_PAGES = 10;

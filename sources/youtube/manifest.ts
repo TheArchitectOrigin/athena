@@ -1,4 +1,4 @@
-// YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (netlify/lib/connectors/youtube-direct.ts).
+// YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (sources/youtube/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
 

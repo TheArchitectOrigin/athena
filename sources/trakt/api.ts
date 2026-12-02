@@ -1,5 +1,5 @@
 /**
- * The plumbing under trakt-direct.ts: Trakt's OAuth (the owner's own Trakt
+ * The plumbing under ./adapter.ts: Trakt's OAuth (the owner's own Trakt
  * app, authorisation code with PKCE, and no client secret: PKCE's one-time
  * verifier is what protects the code), the access token (renewed at
  * api.trakt.tv and saved back sealed; Trakt rotates the refresh token every
@@ -10,9 +10,9 @@
  * api.trakt.tv. The token endpoint's POST is the one other request.
  * Tokens, replies and request URLs are never logged.
  */
-import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
-import type { StoredTokens } from "./google-api";
-import { getText, lifeRetryWaits, ServiceError } from "./feeds-shared";
+import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../lib/connectors";
+import type { StoredTokens } from "../../netlify/lib/connectors/google-api";
+import { getText, lifeRetryWaits, ServiceError } from "../../netlify/lib/connectors/feeds-shared";
 
 export const TRAKT_API = "https://api.trakt.tv";
 export const TRAKT_AUTHORIZE_URL = "https://auth.trakt.tv/oauth/authorize";

@@ -5,12 +5,12 @@
  * Athena calls api.trakt.tv itself with the owner's own Trakt app (PKCE, no client secret).
  *
  * Tools: what the owner watched (episodes and films), their watchlist, their
- * ratings, and what they've started and paused. GETs only (trakt-api.ts).
+ * ratings, and what they've started and paused. GETs only (./api.ts).
  */
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { getOwnerTimeZone } from "../../../lib/db";
-import { arg, ToolInputError } from "./google-api";
-import type { DirectAdapter } from "./direct";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { getOwnerTimeZone } from "../../lib/db";
+import { arg, ToolInputError } from "../../netlify/lib/connectors/google-api";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 import {
   compact,
   inWindow,
@@ -27,8 +27,8 @@ import {
   windowSchema,
   type LifeTool,
   type Window,
-} from "./feeds-shared";
-import { exchangeTraktCode, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./trakt-api";
+} from "../../netlify/lib/connectors/feeds-shared";
+import { exchangeTraktCode, TRAKT_READ, traktAuthorizationUrl, TraktSession } from "./api";
 
 interface Ids {
   slug?: string;

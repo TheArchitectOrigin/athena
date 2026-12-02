@@ -18,7 +18,7 @@
 import { deleteConnector, getConnectorWithSecrets, listConnectors, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
 import { directFor } from "./direct";
 import { REDDIT_USER_AGENT } from "./reddit-direct";
-import { TRAKT_API } from "./trakt-api";
+import { TRAKT_API } from "../../../sources/trakt/api";
 
 const TIMEOUT_MS = 4000;
 

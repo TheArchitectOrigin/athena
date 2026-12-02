@@ -1,16 +1,16 @@
-// Run: npx tsx --test netlify/lib/connectors/youtube-direct.test.ts
+// Run: npx tsx --test sources/youtube/adapter.test.ts
 // YouTube over the Data API v3, with fetch stubbed (fixtures/feeds-recorded.ts).
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
-import { presetFor } from "../../../lib/connector-presets";
-import * as F from "./fixtures/feeds-recorded";
-import { directFailure, directFor } from "./direct";
-import { retryWaits } from "./google-api";
-import { lifeRetryWaits } from "./feeds-shared";
-import { openYouTube, youtubeAdapter, YOUTUBE_READ_SCOPE } from "./youtube-direct";
-import { glance } from "./precheck";
-import type { OpenConnector } from "./mcp-client";
+import type { Connector, ConnectorSecrets } from "../../lib/connectors";
+import { presetFor } from "../../lib/connector-presets";
+import * as F from "../../netlify/lib/connectors/fixtures/feeds-recorded";
+import { directFailure, directFor } from "../../netlify/lib/connectors/direct";
+import { retryWaits } from "../../netlify/lib/connectors/google-api";
+import { lifeRetryWaits } from "../../netlify/lib/connectors/feeds-shared";
+import { openYouTube, youtubeAdapter, YOUTUBE_READ_SCOPE } from "./adapter";
+import { glance } from "../../netlify/lib/connectors/precheck";
+import type { OpenConnector } from "../../netlify/lib/connectors/mcp-client";
 
 beforeEach(() => {
   F.installFetch();

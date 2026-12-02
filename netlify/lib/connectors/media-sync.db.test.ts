@@ -107,7 +107,7 @@ function standIn(seen: { tools: string[]; context: string; results: string[]; sy
 }
 
 test("Plays and watches: two scheduled runs, then the evening run, then Load history again: every play and watch once, and never Claude", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { mediaServerNet } = await import("./plex-direct");
+  const { mediaServerNet } = await import("../../../sources/plex/adapter");
   const realCheck = mediaServerNet.assertPublic;
   mediaServerNet.assertPublic = async () => undefined;
   F.installFetch();

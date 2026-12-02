@@ -92,7 +92,7 @@ function liveSources(): GenreSources {
       if (!found) return null;
       const account = await getConnectorWithSecrets(found.id);
       if (!account?.secrets.tokens) return null;
-      const { spotifyGet: make } = await import("./connectors/spotify-direct");
+      const { spotifyGet: make } = await import("../../sources/spotify/adapter");
       return make(account.connector, account.secrets);
     })().catch(() => null));
   return {

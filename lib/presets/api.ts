@@ -4,7 +4,7 @@
  *
  * None goes through MCP: none of the four publishes an MCP server anyone can
  * use. Athena calls each one itself (netlify/lib/connectors/trakt-*.ts,
- * youtube-direct.ts, feeds-*.ts), GETs only.
+ * sources/youtube/adapter.ts, feeds-*.ts), GETs only.
  *  - Trakt and YouTube sign in with the owner's own OAuth app (Trakt's, with
  *    PKCE and no client secret, or the Google client Gmail uses).
  *  - Letterboxd and Goodreads need no sign-in: Athena reads the owner's

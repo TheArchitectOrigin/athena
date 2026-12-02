@@ -186,7 +186,7 @@ const live: EnrichSources = {
     const account = await connected("youtube");
     if (!account?.secrets.tokens) return null;
     // Loaded here: the connector code is heavy, and most loads have nothing to ask.
-    const { youtubeGet } = await import("./connectors/youtube-direct");
+    const { youtubeGet } = await import("../../sources/youtube/adapter");
     const get = youtubeGet(account.connector, account.secrets);
     const r = await get<{ items?: YtVideo[] }>("/videos", { part: "snippet,contentDetails,topicDetails", id: ids.join(","), maxResults: 50 });
     return r.items ?? [];
@@ -212,7 +212,7 @@ const live: EnrichSources = {
   async trakt(path) {
     const account = await connected("trakt");
     if (!account?.secrets.tokens) return undefined;
-    const { TraktSession } = await import("./connectors/trakt-api");
+    const { TraktSession } = await import("../../sources/trakt/api");
     const r = await new TraktSession(account.connector, account.secrets).get<TraktSummary>(path, { extended: "full" });
     return r.items ?? null;
   },

@@ -7,11 +7,11 @@
  * to-read book is a saved entry on the day it was added. Every book also
  * goes into Watch & read with its stars.
  */
-import { updateConnectorSecrets, type Connector } from "../../../lib/connectors";
-import { bookKey, type LibraryDay } from "../../../lib/goodreads-csv";
-import { goodreadsEntries } from "../../../lib/day-imports";
-import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "./youtube-history";
-import { syncWatchRead } from "../../../lib/watch-read-sync";
+import { updateConnectorSecrets, type Connector } from "../../lib/connectors";
+import { bookKey, type LibraryDay } from "../../lib/goodreads-csv";
+import { goodreadsEntries } from "../../lib/day-imports";
+import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/youtube-history";
+import { syncWatchRead } from "../../lib/watch-read-sync";
 
 export const MAX_DAYS = 200;
 export const MAX_BOOKS = 1000;
@@ -72,7 +72,7 @@ const MAX_REMEMBERED = 20_000;
 
 /**
  * The books the import put in the Life log, by title key → day, kept sealed
- * with the account's other memory (feeds-goodreads.ts `goodreadsImported`
+ * with the account's other memory (./adapter.ts `goodreadsImported`
  * for finished books, `goodreadsWanted` for to-read). The Life log's shelf
  * tool leaves these out of those shelves, so a run doesn't log a book again
  * on the day it first notices it.

@@ -1,6 +1,6 @@
 /**
  * Playlists on Music (#/music): the owner's playlists from Spotify, read by
- * Athena's own daily sync (netlify/lib/connectors/playlist-sync.ts) and kept
+ * Athena's own daily sync (sources/spotify/playlists.ts) and kept
  * in one sealed settings row (lib/playlist-store.ts). Not tied to the period
  * switch: the section says when they were read. Pure.
  */

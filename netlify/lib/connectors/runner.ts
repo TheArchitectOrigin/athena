@@ -101,7 +101,7 @@ import { syncPlaces } from "./swarm-sync";
 import { syncMoneyHome } from "./money-sync";
 import { runHome } from "../home/home-run";
 import { homeAccounts } from "../home/home-accounts";
-import { syncPlaylists } from "./playlist-sync";
+import { syncPlaylists } from "../../../sources/spotify/playlists";
 import { isSealedSync } from "../../../lib/presets/life";
 import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
 import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";

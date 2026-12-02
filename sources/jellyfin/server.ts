@@ -1,7 +1,7 @@
-// Jellyfin's adapter (netlify/lib/connectors/jellyfin-direct.ts).
+// Jellyfin's adapter (sources/jellyfin/adapter.ts).
 // Plays and Watch & read titles come from the same streams: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { jellyfinAdapter } from "../../netlify/lib/connectors/jellyfin-direct";
+import { jellyfinAdapter } from "./adapter";
 import { jellyfinRecent } from "../../netlify/lib/connectors/media-recent";
 import { jellyfinBackfill } from "../../netlify/lib/connectors/backfill-tools";
 import manifest from "./manifest";

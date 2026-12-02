@@ -2,8 +2,8 @@
 // History on connect: what Trakt and YouTube rows become, and how the streams page. No database (backfill.db.test.ts has the engine).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { historyRow, ratingRow, traktStreams, watchlistRow, type TraktRow } from "./trakt-backfill";
-import { subscriptionEntry, videoEntry, youtubeStreams } from "./youtube-backfill";
+import { historyRow, ratingRow, traktStreams, watchlistRow, type TraktRow } from "../../../sources/trakt/backfill";
+import { subscriptionEntry, videoEntry, youtubeStreams } from "../../../sources/youtube/backfill";
 import { directFor } from "./direct";
 
 const TZ = "Europe/London";
@@ -247,7 +247,7 @@ test("Last.fm reads up to 100,000 scrobbles; other streams keep the 20,000 defau
 });
 
 test("YouTube: a liked video is watched and a playlist video is to watch, in Watch & read", async () => {
-  const { videoItem } = await import("./youtube-backfill");
+  const { videoItem } = await import("../../../sources/youtube/backfill");
   const like = videoEntry({ snippet: { title: "How rivers move", publishedAt: "2019-03-14T09:00:00Z", videoOwnerChannelTitle: "Practical Engineering", resourceId: { videoId: "abcdefghijk" } } }, TZ, { id: "LL", likes: true })!;
   assert.deepEqual(videoItem(like, true), {
     kind: "video", title: "How rivers move", maker: "Practical Engineering", status: "done", at: "2019-03-14T09:00:00Z",

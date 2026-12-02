@@ -1,4 +1,4 @@
-// Trakt: what the owner watches, rates and saves, signed in with their own Trakt app (netlify/lib/connectors/trakt-direct.ts).
+// Trakt: what the owner watches, rates and saves, signed in with their own Trakt app (sources/trakt/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

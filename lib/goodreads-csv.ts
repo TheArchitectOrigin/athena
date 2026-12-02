@@ -8,7 +8,7 @@
  * no value imports from lib/youtube-takeout.ts, which imports this). The app
  * parses the file on the device and sends only id, title, author, rating and
  * day per book; the server folds those days into the Life log's day notes
- * (netlify/lib/connectors/goodreads-library.ts).
+ * (sources/goodreads/library.ts).
  *
  * In a day note the import owns its lines under "## Read" and "## Liked and
  * saved" and nothing else:

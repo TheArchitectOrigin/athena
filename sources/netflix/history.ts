@@ -13,12 +13,12 @@
  * The account itself holds nothing and Athena never calls Netflix: the
  * adapter below only stops the account being treated as an MCP server.
  */
-import type { Connector } from "../../../lib/connectors";
-import { titleKey, type NetflixDay } from "../../../lib/netflix-csv";
-import { netflixEntries } from "../../../lib/day-imports";
-import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
-import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "./youtube-history";
-import type { DirectAdapter } from "./direct";
+import type { Connector } from "../../lib/connectors";
+import { titleKey, type NetflixDay } from "../../lib/netflix-csv";
+import { netflixEntries } from "../../lib/day-imports";
+import { syncWatchRead, type WatchReadInput } from "../../lib/watch-read-sync";
+import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/youtube-history";
+import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 
 export const MAX_DAYS = 120;
 export const MAX_ITEMS = 3000;

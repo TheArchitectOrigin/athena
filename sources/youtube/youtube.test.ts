@@ -1,5 +1,5 @@
 // YouTube against the plays and library contracts (lib/capabilities/plays.test-kit.ts), on a made-up channel.
-// YouTube reads the Data API through its own session (youtube-direct.ts), so the kit answers its requests, not tools.
+// YouTube reads the Data API through its own session (./adapter.ts), so the kit answers its requests, not tools.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { playsContract } from "../../lib/capabilities/plays.test-kit";

@@ -1,5 +1,5 @@
 // Real path for the Goodreads library import and exact run links: the real /api routes, the real Life log save (AthenaWriter) and Postgres with every migration applied (0026 included).
-// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/connectors/goodreads-library.db.test.ts
+// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test sources/goodreads/library.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the connector tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,9 +14,9 @@ if (url) {
 }
 
 const setup = async () => {
-  const { handleConnectorRoutes } = await import("./routes");
-  const { handleImportRoute } = await import("../days/import-route");
-  const { qRaw } = await import("../../../lib/db");
+  const { handleConnectorRoutes } = await import("../../netlify/lib/connectors/routes");
+  const { handleImportRoute } = await import("../../netlify/lib/days/import-route");
+  const { qRaw } = await import("../../lib/db");
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
   await qRaw(`DELETE FROM connectors`);
@@ -42,10 +42,10 @@ const setup = async () => {
 
 test("Goodreads library: books on their finish day, kept by Life log runs, idempotent, last import on the server", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = await setup();
-  const { AthenaWriter } = await import("./runner");
-  const C = await import("../../../lib/connectors");
-  const { q } = await import("../../../lib/db");
-  const G = await import("../../../lib/goodreads-csv");
+  const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
+  const C = await import("../../lib/connectors");
+  const { q } = await import("../../lib/db");
+  const G = await import("../../lib/goodreads-csv");
 
   const gr = (await api("POST", "/connectors", { provider: "goodreads", name: "Goodreads", account_label: "personal", url: "https://www.goodreads.com/user/show/12345-jordan" })).json;
   assert.ok(gr.id, JSON.stringify(gr));
@@ -67,7 +67,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   assert.equal((await api("POST", `/import/goodreads?account=${gr.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
-  const parsed = G.parseLibrary(readFileSync(new URL("../../../lib/fixtures/goodreads-library.csv", import.meta.url), "utf8"));
+  const parsed = G.parseLibrary(readFileSync(new URL("../../lib/fixtures/goodreads-library.csv", import.meta.url), "utf8"));
   const days = G.groupBooksByDay(parsed.books);
   assert.deepEqual(days.map((d) => d.day), ["2015-03-02", "2023-01-15", "2026-07-03", "2026-07-04", "2026-10-01"]);
 
@@ -88,7 +88,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 4, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 6, added_to_read: 1, watch_read: { created: 6, updated: 0 } });
 
-  const { getDay } = await import("../../../lib/days");
+  const { getDay } = await import("../../lib/days");
   const shown = async (date: string) =>
     (await getDay(date, { tz: "Europe/London", health: false, places: false }))!.entries.map((e) => [e.kind, e.title, e.subtitle ?? null, e.rating ?? null, e.note ?? null]);
   // The run's Dune and the export's are one entry, which takes the export's stars.
@@ -100,7 +100,7 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
   ]);
   assert.deepEqual(await shown("2023-01-15"), [["read", "The Way of Kings (The Stormlight Archive #1)", "Brandon Sanderson", null, "finished"]]);
   // Sealed at rest.
-  for (const r of await (await import("../../../lib/db")).qRaw<{ title: string }>(`SELECT title FROM day_entries`)) assert.ok(r.title.startsWith("enc:"));
+  for (const r of await (await import("../../lib/db")).qRaw<{ title: string }>(`SELECT title FROM day_entries`)) assert.ok(r.title.startsWith("enc:"));
   assert.equal((await q<{ n: number }>(`SELECT count(*)::int AS n FROM notes WHERE source LIKE 'life-log%'`))[0].n, 0, "no day notes");
 
   const metrics = await q<{ value: number; day: string }>(`SELECT value, metadata->>'day' AS day FROM metrics WHERE metric = 'books_finished_day_personal' ORDER BY 2`);
@@ -142,9 +142,9 @@ test("Goodreads library: books on their finish day, kept by Life log runs, idemp
 
 test("Run links: a run's items are exactly what it saved (run_id), older runs use the window", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
   const api = await setup();
-  const { AthenaWriter } = await import("./runner");
-  const C = await import("../../../lib/connectors");
-  const { qRaw, createNote } = await import("../../../lib/db");
+  const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
+  const C = await import("../../lib/connectors");
+  const { qRaw, createNote } = await import("../../lib/db");
 
   const gr = (await api("POST", "/connectors", { provider: "goodreads", name: "Goodreads", account_label: "personal", url: "https://www.goodreads.com/user/show/12345-jordan" })).json;
   const life = (await api("POST", "/collections", { recipe: "life-log", name: "Life log", label: "personal", connector_ids: [gr.id], schedule: "daily", run_at: "23:30" })).json;
