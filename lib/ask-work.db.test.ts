@@ -22,18 +22,18 @@ test("Ask's work tool: counts, projects, cycle time and notes, own work only, ci
   await qRaw(`INSERT INTO settings (key, value) VALUES ('timezone', '"Europe/London"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
 
   const w = await saveWorkItems([
-    { source: "linear", id: "i1", identifier: "ENG-1", title: "Card form validates postcodes", project: "Checkout", started: "2026-11-02T09:00:00Z", completed: "2026-11-04T09:00:00Z", estimate: 3 },
-    { source: "linear", id: "i2", identifier: "ENG-2", title: "Retry webhooks", project: "Billing", started: "2026-11-05T09:00:00Z", completed: "2026-11-06T09:00:00Z" },
-    { source: "linear", id: "i3", identifier: "ENG-3", title: "Archive old carts", project: "Checkout", started: "2026-10-01T09:00:00Z", completed: "2026-10-03T09:00:00Z" },
-    { source: "linear", id: "i4", identifier: "ENG-4", title: "Saved cards", project: "Checkout", started: "2026-11-10T09:00:00Z", state: "In Progress" },
-    { source: "github", id: "acme/app#7", repo: "acme/app", number: 7, title: "Postcode check", role: "opened", opened: "2026-11-03T09:00:00Z", merged: "2026-11-03T13:00:00Z", reviews: 1 },
+    { kind: "issue", source: "linear", id: "i1", identifier: "ENG-1", title: "Card form validates postcodes", project: "Checkout", started: "2026-11-02T09:00:00Z", completed: "2026-11-04T09:00:00Z", estimate: 3 },
+    { kind: "issue", source: "linear", id: "i2", identifier: "ENG-2", title: "Retry webhooks", project: "Billing", started: "2026-11-05T09:00:00Z", completed: "2026-11-06T09:00:00Z" },
+    { kind: "issue", source: "linear", id: "i3", identifier: "ENG-3", title: "Archive old carts", project: "Checkout", started: "2026-10-01T09:00:00Z", completed: "2026-10-03T09:00:00Z" },
+    { kind: "issue", source: "linear", id: "i4", identifier: "ENG-4", title: "Saved cards", project: "Checkout", started: "2026-11-10T09:00:00Z", state: "In Progress" },
+    { kind: "pr", source: "github", id: "acme/app#7", repo: "acme/app", number: 7, title: "Postcode check", role: "opened", opened: "2026-11-03T09:00:00Z", merged: "2026-11-03T13:00:00Z", reviews: 1 },
     // Fields about other people never reach storage, whatever a caller passes.
-    { source: "github", id: "acme/api#9", repo: "acme/api", number: 9, title: "Their change", role: "reviewed", reviewed_at: "2026-11-04T10:00:00Z", author: "priya-teammate", assignee: "Priya" } as never,
+    { kind: "pr", source: "github", id: "acme/api#9", repo: "acme/api", number: 9, title: "Their change", role: "reviewed", reviewed_at: "2026-11-04T10:00:00Z", author: "priya-teammate", assignee: "Priya" } as never,
   ]);
   assert.equal(w.created, 5, "the PR with an author field is refused outright");
   assert.ok(!JSON.stringify((await readWorkItems()).items).includes("priya"));
   // Saving again changes nothing.
-  assert.deepEqual(await saveWorkItems([{ source: "linear", id: "i1", identifier: "ENG-1", title: "Card form validates postcodes", project: "Checkout", started: "2026-11-02T09:00:00Z", completed: "2026-11-04T09:00:00Z", estimate: 3 }]), { created: 0, updated: 0, unchanged: 1 });
+  assert.deepEqual(await saveWorkItems([{ kind: "issue", source: "linear", id: "i1", identifier: "ENG-1", title: "Card form validates postcodes", project: "Checkout", started: "2026-11-02T09:00:00Z", completed: "2026-11-04T09:00:00Z", estimate: 3 }]), { created: 0, updated: 0, unchanged: 1, issues: 0, prs: 0 });
 
   await createNote({ title: "Blocked on the payments sandbox", body: "Waiting for access.", source: "work-activity", tags: ["blocked", "Checkout"] });
   await createNote({ title: "Shipped postcode checks", body: "Live for everyone.", source: "work-activity", tags: ["shipped"] });

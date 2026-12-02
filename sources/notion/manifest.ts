@@ -1,5 +1,6 @@
-// Notion: its hosted MCP server. "Send to Notion" makes pages through it (netlify/lib/connectors/documents-port.ts).
+// Notion: its hosted MCP server. "Send to Notion" makes pages through it (`documents` in server.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { DocumentsInfo } from "../../lib/capabilities/documents";
 
 export default defineSource({
   id: "notion",
@@ -13,7 +14,18 @@ export default defineSource({
   url: "https://mcp.notion.com/mcp",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: ["documents"] }],
-  capabilities: { documents: { needsParent: true } },
+  capabilities: {
+    documents: {
+      noun: "page",
+      needsParent: true,
+      openIn: "Open in Notion",
+      where: "under {parent}",
+      undone: "Moved to Removed by Athena in Notion",
+      undoneToast: "Moved to Removed by Athena in Notion",
+      setup: "Turn on “Let Athena create pages” for Notion in Sources",
+      link: "https://www.notion.so/{id}",
+    } satisfies DocumentsInfo,
+  },
   scope: "",
   readTools: ["notion-search", "notion-fetch", "notion-get-users", "notion-get-self", "notion-get-comments", "notion-query-data-sources"],
   recipes: ["custom"],

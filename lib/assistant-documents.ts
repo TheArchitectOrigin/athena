@@ -23,7 +23,8 @@ import { fieldInfo } from "./templates";
 import { fillFromAthena } from "./template-fill";
 import { DOCUMENT_FORMATS } from "./assignment-types";
 import { deleteDocument, makeNoteDocument, stageMaking } from "./document-make-db";
-import { documentAccounts, listExports, PROVIDER_NAME, undoExport, type DocumentProvider } from "./documents";
+import { documentAccounts, documentsName, listExports, undoExport } from "./documents";
+import { documentsProviders, isDocumentProvider } from "./capabilities/documents";
 
 const UUID = z.string().uuid();
 
@@ -58,7 +59,7 @@ export const DOCUMENT_TOOLS: Anthropic.Tool[] = [
       additionalProperties: false,
       properties: {
         note_id: { type: "string", description: "From find_notes, or a note you just made." },
-        to: { type: "string", enum: ["google-docs", "notion"] },
+        to: { type: "string", enum: documentsProviders().map((p) => p.id) },
       },
       required: ["note_id", "to"],
     },
@@ -98,7 +99,7 @@ const inputs = {
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
   }),
-  send_note: z.object({ note_id: UUID, to: z.enum(["google-docs", "notion"]) }),
+  send_note: z.object({ note_id: UUID, to: z.string().refine(isDocumentProvider, "not a documents provider") }),
   make_document: z.object({ note_id: UUID, format: z.enum(DOCUMENT_FORMATS) }),
 };
 
@@ -140,12 +141,12 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
     return JSON.stringify({ ...JSON.parse(receipt), filled: filled.filled.map((f) => f.name), left_blank: filled.blanks });
   }
   if (name === "send_note") {
-    // Prepared for the owner to confirm: nothing is made in Google Docs or Notion here.
+    // Prepared for the owner to confirm: nothing is made in the documents account here.
     const input = inputs.send_note.parse(raw);
     const note = await getNote(input.note_id);
     if (!note) throw new AthenaInputError("That note isn't there any more");
-    const to = input.to as DocumentProvider;
-    if (!(await documentAccounts()).some((a) => a.provider === to)) throw new AthenaInputError(`Add a ${PROVIDER_NAME[to]} account first, under Sources`);
+    const to = input.to;
+    if (!(await documentAccounts()).some((a) => a.provider === to)) throw new AthenaInputError(`Add a ${documentsName(to)} account first, under Sources`);
     const updates = (await listExports(note.id)).some((e) => e.provider === to);
     ctx.confirm({ kind: "send_note", note_id: note.id, title: note.title || "Untitled note", to, updates });
     return JSON.stringify({ shown: WAITING });

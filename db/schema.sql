@@ -631,10 +631,11 @@ CREATE TABLE collections (
 CREATE INDEX collections_due_idx ON collections (next_run_at) WHERE enabled AND schedule <> 'manual';
 
 -- ---------- Runs: one per execution, kept as history ----------
--- Your work, counted (migration 0067, lib/work.ts): the owner's own Linear issues and GitHub PRs,
+-- Your work, counted (migrations 0066 and 0102, lib/work.ts): the owner's own issues and pull requests from any work source,
 -- read by the work sync with no model. One sealed value per item; the key is a hash of its id.
 CREATE TABLE work_items (
-  source TEXT NOT NULL CHECK (source IN ('linear', 'github')),
+  -- Any work source's storage key (migration 0102).
+  source TEXT NOT NULL CHECK (source ~ '^[a-z_]{2,30}$'),
   item_key TEXT NOT NULL CHECK (item_key ~ '^[A-Za-z0-9_-]{16,64}$'),
   kind TEXT NOT NULL CHECK (kind IN ('issue', 'pr')),
   sealed TEXT NOT NULL CHECK (sealed LIKE 'enc:v1:%'),
@@ -1132,7 +1133,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS note_templates_starter_idx ON note_templates (
 CREATE TABLE IF NOT EXISTS document_exports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   note_id UUID REFERENCES notes(id) ON DELETE SET NULL,
-  provider TEXT NOT NULL CHECK (provider IN ('google-docs', 'notion')),
+  -- Any documents provider's id (migration 0103).
+  provider TEXT NOT NULL CHECK (provider ~ '^[a-z][a-z0-9-]{1,39}$'),
   connector_id UUID NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
   -- 'doc' or 'page'; 'folder' for the Athena folder in Drive.
   kind TEXT NOT NULL DEFAULT 'doc' CHECK (kind IN ('doc', 'page', 'folder')),

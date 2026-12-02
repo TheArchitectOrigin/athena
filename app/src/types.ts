@@ -926,7 +926,7 @@ export interface AssistantChange {
     | { kind: "note" | "person" | "commitment" | "place" | "organisation" | "event" | "project" | "reading" | "goal" | "asset" | "trip" | "purchase" | "fields" | "kind" | "record" | "recipe" | "routine" | "skill" | "saved"; id: string }
     | { kind: "draft"; draft: EmailDraft }
     /** A Google Doc or Notion page Athena made: opens outside Athena. */
-    | { kind: "doc"; provider: "google-docs" | "notion"; url: string }
+    | { kind: "doc"; provider: string; url: string }
     | null;
   /** Opaque to the app: sent back as is to undo the change. null = nothing to undo (an email draft). */
   undo: Record<string, unknown> | null;

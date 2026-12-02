@@ -1,5 +1,6 @@
-// Google Docs: "Send to Google Docs" only, with drive.file (netlify/lib/connectors/google-docs.ts).
+// Google Docs: "Send to Google Docs" only, with drive.file (netlify/lib/connectors/google-docs.ts; `documents` in server.ts).
 import { defineSource } from "../../lib/sources/types";
+import type { DocumentsInfo } from "../../lib/capabilities/documents";
 import { DRIVE_FILE_SCOPE, GOOGLE_DOCS_URL } from "../../lib/presets/documents";
 
 export default defineSource({
@@ -15,7 +16,17 @@ export default defineSource({
   url: GOOGLE_DOCS_URL,
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "direct", provides: ["documents"] }],
-  capabilities: { documents: {} },
+  capabilities: {
+    documents: {
+      noun: "doc",
+      openIn: "Open in Docs",
+      where: "in your Athena folder",
+      undone: "Undone · in Drive's trash",
+      undoneToast: "Doc moved to Drive's trash",
+      setup: "Add Google Docs in Sources first",
+      link: "https://docs.google.com/document/d/{id}/edit",
+    } satisfies DocumentsInfo,
+  },
   scope: DRIVE_FILE_SCOPE,
   needsOwnClient: true,
   ownClientLabel: "Google",

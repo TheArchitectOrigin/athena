@@ -144,6 +144,7 @@ import { resolveImageModel } from "./models";
 import { modelLabel } from "./model-label";
 import { randomUUID } from "node:crypto";
 import type { ModelRef, ResolvedModel } from "./model-types";
+import { workSources } from "./capabilities/work";
 
 export type { AnswerReply, AnswerSource, AnswerTurn } from "./answer-text";
 
@@ -2356,11 +2357,11 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
 }
 
 /**
- * Work accounts Ask reads live and never saves from: an answer about a teammate's
+ * Work accounts Ask reads live and never saves from (every source that provides `work`): an answer about a teammate's
  * issues or PRs must leave nothing behind, and the owner's own work is counted by the work sync without Claude
  * (netlify/lib/connectors/work-sync.ts). ask-import.ts checks the same by the account's stored provider.
  */
-export const LIVE_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["linear", "github"]);
+export const LIVE_ONLY_PROVIDERS: ReadonlySet<string> = new Set(workSources().map((s) => s.id));
 
 /** The answer's cited account items, in citation order, with the account they came from: the app asks for them to be saved. */
 function importCandidates(sources: AnswerSource[], ev: Evidence): ImportCandidate[] {

@@ -16,6 +16,7 @@
 import { SOURCE_MANIFESTS } from "../../sources/index";
 import { connectionFor } from "../sources/types";
 import { canDraft, DRAFT_TOOL } from "./mail";
+import { DOCUMENTS_WRITE_TOOLS } from "./documents";
 import { canMove, canRsvp, CREATE_TOOL, EVENTS_SWITCH, MOVE_TOOL, RSVP_SWITCH, RSVP_TOOL, UNDO_CREATE_TOOL } from "./calendar";
 
 export type WriteCapabilityId = "mail.drafts" | "calendar.rsvp" | "calendar.write" | "documents";
@@ -72,7 +73,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
   documents: {
     // Notion's tools (documents-rules.ts notionWriteProblem checks each request); Google Docs writes through its
     // own request gate (googleDocsRequestProblem) and has no tools.
-    tools: ["notion-create-pages", "notion-update-page", "notion-move-pages"],
+    tools: DOCUMENTS_WRITE_TOOLS,
     directOnly: false,
     viaCallTool: false,
     switchName: "Let Athena create pages",

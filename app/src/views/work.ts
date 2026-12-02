@@ -120,7 +120,7 @@ function hero(w: WorkData): HTMLElement {
       "div",
       { class: "wk-figures" },
       figure(w.count.issues_closed, w.count.issues_closed === 1 ? "issue closed" : "issues closed", prev ? changeChip(w.count.issues_closed, prev.issues_closed, prev.label) : null),
-      w.sources.github ? figure(w.count.prs_merged, w.count.prs_merged === 1 ? "pull request merged" : "pull requests merged", prev ? changeChip(w.count.prs_merged, prev.prs_merged, prev.label) : null) : null
+      w.kinds["code-reviews"] ? figure(w.count.prs_merged, w.count.prs_merged === 1 ? "pull request merged" : "pull requests merged", prev ? changeChip(w.count.prs_merged, prev.prs_merged, prev.label) : null) : null
     ),
     h("p", { class: "wk-hero__line" }, heroLine(w))
   );

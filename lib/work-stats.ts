@@ -12,7 +12,7 @@
  *  - Cycle time: an issue's start to its completion. Open to merge: a PR's
  *    opening to its merge. Each as a median and a few plain buckets.
  */
-import type { WorkIssue, WorkItem, WorkPr } from "./work";
+import { isIssue, isPr, type WorkIssue, type WorkItem, type WorkKind, type WorkPr } from "./capabilities/work";
 
 export type WorkPeriodKind = "month" | "quarter" | "year" | "past";
 
@@ -64,8 +64,8 @@ export interface WorkData {
   period: WorkPeriod;
   periods: Array<Pick<WorkPeriod, "id" | "label">>;
   has_work: boolean;
-  /** Sources with anything stored, or connected and counted. */
-  sources: { linear: boolean; github: boolean };
+  /** Each kind of work: something stored, or a source that counts it connected. */
+  kinds: Record<WorkKind, boolean>;
   count: WorkCount;
   previous: (WorkCount & { label: string }) | null;
   /** Days with something shipped in the period. */
@@ -74,8 +74,7 @@ export interface WorkData {
   projects: WorkProject[];
   cycle: WorkSpread | null;
   merge: WorkSpread | null;
-  /** Only when GitHub is connected or has PRs. */
-  /** merged: the owner's own PRs merged; merged_for_others: other people's PRs the owner merged. */
+  /** Only when a code host is connected or has PRs. merged: the owner's own PRs merged; merged_for_others: other people's PRs the owner merged. */
   code: { opened: number; merged: number; merged_for_others: number; reviewed: number; open_now: number; repos: Array<{ repo: string; merged: number }> } | null;
   notes: WorkNote[];
 }
@@ -126,8 +125,6 @@ const quarterStart = (d: string) => `${d.slice(0, 4)}-${String(Math.floor((Numbe
 
 // ---------- What counts ----------
 
-const isIssue = (i: WorkItem): i is WorkIssue => i.source === "linear";
-const isPr = (i: WorkItem): i is WorkPr => i.source === "github";
 /** Completed, not cancelled. */
 const closedAt = (i: WorkIssue) => (i.completed && !i.canceled && i.state_type !== "canceled" ? i.completed : undefined);
 const mergedAt = (p: WorkPr) => (p.role === "opened" ? p.merged : undefined);
@@ -297,7 +294,7 @@ export function orderNotes(notes: WorkNote[]): WorkNote[] {
   return [...notes].sort((a, b) => Number(b.kind === "stuck" && b.open) - Number(a.kind === "stuck" && a.open) || b.date.localeCompare(a.date));
 }
 
-export function workPage(input: { items: WorkItem[]; notes: WorkNote[]; today: string; tz: string; period?: string | null; connected?: { linear?: boolean; github?: boolean } }): WorkData {
+export function workPage(input: { items: WorkItem[]; notes: WorkNote[]; today: string; tz: string; period?: string | null; connected?: Partial<Record<WorkKind, boolean>> }): WorkData {
   const { items, today, tz } = input;
   const periods = workPeriods(items, today, tz);
   const period = periods.find((p) => p.id === input.period) ?? periods[0];
@@ -305,7 +302,7 @@ export function workPage(input: { items: WorkItem[]; notes: WorkNote[]; today: s
   const prev = previousSpan(period);
   const before = countIn(items, prev.from, prev.to, tz);
   const prs = items.filter(isPr);
-  const github = !!input.connected?.github || prs.length > 0;
+  const code = !!input.connected?.["code-reviews"] || prs.length > 0;
   const by = shippedByDay(items, tz);
   // A comparison only once there's history reaching back that far.
   const anyBefore = [...by.keys()].some((d) => d <= prev.to);
@@ -318,7 +315,7 @@ export function workPage(input: { items: WorkItem[]; notes: WorkNote[]; today: s
     period,
     periods: periods.map(({ id, label }) => ({ id, label })),
     has_work: items.length > 0,
-    sources: { linear: !!input.connected?.linear || items.some(isIssue), github },
+    kinds: { issues: !!input.connected?.issues || items.some(isIssue), "code-reviews": code },
     count,
     previous: anyBefore ? { ...before, label: prev.label } : null,
     days: shippedDays,
@@ -326,7 +323,7 @@ export function workPage(input: { items: WorkItem[]; notes: WorkNote[]; today: s
     projects: projectsIn(items, period.from, period.to, tz),
     cycle: cycleTimes(items, period.from, period.to, tz),
     merge: mergeTimes(items, period.from, period.to, tz),
-    code: github
+    code: code
       ? {
           opened: prs.filter((p) => p.role === "opened" && inRange(p.opened)).length,
           merged: count.prs_merged,
