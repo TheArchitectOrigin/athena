@@ -1,4 +1,4 @@
-// iCloud Contacts: CardDAV with an app-specific password (netlify/lib/connectors/icloud-direct.ts).
+// iCloud Contacts: CardDAV with an app-specific password (sources/_shared/apple/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { APPLE_ID, ICLOUD_CARDDAV_URL, ICLOUD_HELP } from "../../lib/presets/apple";
 

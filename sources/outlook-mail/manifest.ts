@@ -1,4 +1,4 @@
-// Outlook mail: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
+// Outlook mail: Microsoft Graph (sources/_shared/microsoft/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { MailDraftsOptions, MailOptions } from "../../lib/capabilities/mail";
 import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_DRAFT_SCOPE, OUTLOOK_MAIL_SCOPE } from "../../lib/presets/microsoft";

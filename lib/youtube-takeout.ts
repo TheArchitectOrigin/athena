@@ -5,7 +5,7 @@
  * Shared by the app and the server, so it has no Node or DOM imports. The
  * app parses the file on the device and sends only what each day needs
  * (video id, title, channel, how many times); the server merges those days
- * into the Life log's day notes (netlify/lib/connectors/youtube-history.ts).
+ * into the Life log's day notes (netlify/lib/connectors/day-import.ts).
  *
  * What's kept: videos watched on YouTube ("Watched on YouTube") and plays on
  * YouTube Music ("Listened on YouTube Music"), by day in the owner's zone.

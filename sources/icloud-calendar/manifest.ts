@@ -1,4 +1,4 @@
-// iCloud Calendar: CalDAV with an app-specific password (netlify/lib/connectors/icloud-direct.ts).
+// iCloud Calendar: CalDAV with an app-specific password (sources/_shared/apple/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
 import { APPLE_ID, ICLOUD_CALDAV_URL, ICLOUD_HELP, ICLOUD_RSVP_MARKER } from "../../lib/presets/apple";

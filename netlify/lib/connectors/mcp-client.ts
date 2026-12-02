@@ -83,7 +83,7 @@ import { notionWriteProblem } from "../../../lib/documents-rules";
 const mcpFetch = (input: string | URL, init?: RequestInit): Promise<Response> =>
   process.env.NETLIFY_DEV === "true" ? fetch(input, init) : publicFetch(input, init);
 import { directAccountProblem, directFailure, directFor, type DirectAccount, type DirectAdapter } from "./direct";
-import { pkcePair } from "./google-api";
+import { pkcePair } from "./tool-kit";
 import { guardMail, mailGuard } from "./mail-guard";
 import { SOURCE_SERVERS } from "../../../sources/server";
 import { capabilityOf } from "../sources";

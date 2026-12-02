@@ -3,8 +3,8 @@
  * check and send). Pure: types, validators, the search reader and what each source's manifest says, shared by the
  * server, the app and the tests.
  *
- * The tools are Gmail's names and shapes, which every mail source answers with (google-gmail.ts, microsoft-mail.ts,
- * fastmail-mail.ts), written down here:
+ * The tools are Gmail's names and shapes, which every mail source answers with (sources/_shared/google/gmail.ts, sources/_shared/microsoft/mail.ts,
+ * sources/fastmail/mail.ts), written down here:
  *
  *  - search_threads { query, pageSize, pageToken, view, includeTrash } → MailSearchOut
  *  - get_thread { threadId, messageFormat } → MailThreadOut

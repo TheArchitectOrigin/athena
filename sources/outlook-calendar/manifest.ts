@@ -1,4 +1,4 @@
-// Outlook Calendar: Microsoft Graph (netlify/lib/connectors/microsoft-direct.ts).
+// Outlook Calendar: Microsoft Graph (sources/_shared/microsoft/adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
 import { CLIENT_ID_HINT, ENTRA_STEPS, MICROSOFT_GRAPH_URL, OUTLOOK_CALENDAR_SCOPE, OUTLOOK_CALENDAR_WRITE_SCOPE } from "../../lib/presets/microsoft";

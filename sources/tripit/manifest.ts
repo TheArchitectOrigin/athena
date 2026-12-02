@@ -1,4 +1,4 @@
-// TripIt: the owner's trips, flights and stays, copied into Trips over OAuth 1.0 with their own TripIt app (netlify/lib/connectors/tripit-direct.ts).
+// TripIt: the owner's trips, flights and stays, copied into Trips over OAuth 1.0 with their own TripIt app (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { TRIPIT_API_URL } from "../../lib/presets/media-travel";
 
@@ -24,7 +24,7 @@ export default defineSource({
   readTools: ["list_trips"],
   recipes: ["life-log", "custom"],
   ask: { tools: ["list_trips"], kind: "event", item: () => "event" },
-  // Copied into Trips before the glance (tripit-trips.ts): nothing left for Claude.
+  // Copied into Trips before the glance (./trips.ts): nothing left for Claude.
   glance: { tools: [], copied: true },
   help: "Make a free TripIt app once and paste its API key and secret. Your trips then appear in Trips. Athena never changes anything in TripIt.",
   saves: [

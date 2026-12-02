@@ -1,7 +1,7 @@
 /**
  * Where you went each day: Google Maps Timeline visits (imported in the
  * browser, lib/places-timeline.ts), Swarm check-ins (synced nightly,
- * netlify/lib/connectors/swarm-sync.ts) and visits added by hand (for
+ * sources/swarm/sync.ts) and visits added by hand (for
  * someone with neither), merged, named, linked to Places, and written as
  * one line in the Life log with the day's weather.
  * docs: security/encryption has the rules.

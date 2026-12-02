@@ -1,4 +1,4 @@
-// Google Calendar: Google's REST API (netlify/lib/connectors/google-direct.ts), or Google's MCP server when the account is switched to it. Answering invites and adding or moving events go through the API only.
+// Google Calendar: Google's REST API (sources/_shared/google/adapter.ts), or Google's MCP server when the account is switched to it. Answering invites and adding or moving events go through the API only.
 import { defineSource } from "../../lib/sources/types";
 import type { CalendarOptions, CalendarRsvpOptions, CalendarWriteOptions } from "../../lib/capabilities/calendar";
 import { CALENDAR_WRITE_SCOPE, GOOGLE_API_URL } from "../_shared/google/api";

@@ -1,4 +1,4 @@
-// ListenBrainz: every song the owner has listened to, from their public listens; no key (netlify/lib/connectors/listenbrainz-direct.ts).
+// ListenBrainz: every song the owner has listened to, from their public listens; no key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

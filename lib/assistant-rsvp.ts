@@ -41,7 +41,7 @@ export const RSVP_GUIDANCE = `- Invites: when the owner says they can't make, wo
 
 const input = z.object({ event_id: z.string().uuid(), answer: z.enum(["going", "maybe", "declined"]), series: z.boolean().optional() });
 
-/** iCloud's question for one date of a repeating invite (icloud-rsvp.ts SERIES_QUESTION): its message starts with this. */
+/** iCloud's question for one date of a repeating invite (sources/_shared/apple/rsvp.ts SERIES_QUESTION): its message starts with this. */
 export const SERIES_PREFIX = "This invite repeats.";
 export const asksSeries = (message: string | undefined | null) => !!message && message.startsWith(SERIES_PREFIX);
 

@@ -16,7 +16,7 @@
  * as it is, never 0.
  *
  * Used by the collection runner's athena_watch_read and by the Goodreads
- * library import (netlify/lib/connectors/goodreads-library.ts).
+ * library import (sources/goodreads/library.ts).
  */
 import { AthenaInputError, sealer, tx } from "./db";
 import { defineField, listFields } from "./custom-fields";

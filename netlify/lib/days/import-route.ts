@@ -24,7 +24,7 @@ import { ImportInputError } from "../../../lib/capabilities/importer";
 import type { SourceManifest } from "../../../lib/sources/types";
 import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { SOURCE_SERVERS } from "../../../sources/server";
-import { lastImport, rememberImport } from "../connectors/youtube-history";
+import { lastImport, rememberImport } from "../connectors/day-import";
 import { importTarget, undoImport, writeImport, type ImportCtx, type ImportServer } from "./importer";
 
 type Json = (data: unknown, status?: number) => Response;

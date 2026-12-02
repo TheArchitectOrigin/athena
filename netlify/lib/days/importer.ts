@@ -22,7 +22,7 @@ import { ImportInputError, type Importer, type ImportDay, type ImportRecords } f
 import { playSources } from "../../../lib/capabilities/plays";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { storageKeyOf, type SourceManifest } from "../../../lib/sources/types";
-import { importToDays, type FoldResult, type HistoryTarget } from "../connectors/youtube-history";
+import { importToDays, type FoldResult, type HistoryTarget } from "../connectors/day-import";
 
 /** Everything a batch can say; each import's sheet reads its own part. */
 export interface ImportResult extends FoldResult {

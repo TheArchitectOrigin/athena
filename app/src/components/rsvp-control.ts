@@ -34,7 +34,7 @@ export function canAnswer(ev: AthenaEvent): boolean {
   return ev.recurrence === "none" && (ev.kind === "appointment" || ev.kind === "other");
 }
 
-/** iCloud, one date of a repeating invite with no copy of its own: the server asks "all of them, or just this one?" (icloud-rsvp.ts SERIES_QUESTION). */
+/** iCloud, one date of a repeating invite with no copy of its own: the server asks "all of them, or just this one?" (sources/_shared/apple/rsvp.ts SERIES_QUESTION). */
 const asksSeries = (message: string | null | undefined) => !!message && message.startsWith("This invite repeats.");
 
 const errorText = (err: unknown, fallback: string) => (err instanceof OfflineError ? err.message : err instanceof Error && err.message ? err.message : fallback);

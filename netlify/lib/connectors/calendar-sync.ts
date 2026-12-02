@@ -6,7 +6,7 @@
  * list the range and call athena_save_event once per event, every run, so
  * its cost grew with the calendar. Everything in that step is mechanical:
  * Google, Outlook and iCloud all answer list_events with the same JSON
- * (google-calendar.ts, microsoft-calendar.ts, icloud-calendar.ts), and the
+ * (sources/_shared/google/calendar.ts, sources/_shared/microsoft/calendar.ts, sources/_shared/apple/calendar.ts), and the
  * save itself was already code (AthenaWriter's athena_save_event). Every
  * calendar source answers the same way (lib/capabilities/calendar.ts). Here code
  * builds those same calls from the listing:

@@ -1,5 +1,5 @@
 // Trakt against the plays and library contracts (lib/capabilities/plays.test-kit.ts), on made-up history.
-// Trakt reads api.trakt.tv through its own session (trakt-api.ts), so the kit answers its requests, not tools.
+// Trakt reads api.trakt.tv through its own session (./api.ts), so the kit answers its requests, not tools.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { playsContract } from "../../lib/capabilities/plays.test-kit";

@@ -22,7 +22,7 @@ import { STARLING_API_URL } from "../../../lib/presets/life";
 import type { Connector, ConnectorSecrets } from "../../../lib/connectors";
 import { categoryOf, type MoneyTxn } from "../../../lib/money";
 import type { Mandate } from "../../../lib/recurring";
-import { ToolInputError } from "./google-api";
+import { ToolInputError } from "./tool-kit";
 import type { DirectAccount, DirectAdapter } from "./direct";
 import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "./lifelog-b-http";
 

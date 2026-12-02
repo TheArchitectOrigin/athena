@@ -4,7 +4,7 @@
  * posts_made_day, highlights_made_day and the film, episode, video and
  * track counts, worked out from the day's entries in Days, never by Claude.
  * Written under the Life log's own name and source (its label as the
- * suffix), the way the imports write theirs (youtube-history.ts
+ * suffix), the way the imports write theirs (./day-import.ts
  * historyTarget), so the series carries on from what Claude used to write.
  *
  * Each hourly check recounts the days it read; the evening Life log run

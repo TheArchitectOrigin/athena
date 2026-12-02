@@ -3,7 +3,7 @@
  * is sources/google-docs/.
  *
  * It feeds no collection and isn't offered to Claude: Athena writes to it
- * itself (lib/documents.ts, netlify/lib/connectors/google-docs.ts). The only
+ * itself (lib/documents.ts, sources/google-docs/adapter.ts). The only
  * permission asked for is drive.file, so Google lets Athena see and change
  * only the files Athena made: its "Athena" folder and the docs in it.
  */

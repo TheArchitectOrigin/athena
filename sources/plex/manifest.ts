@@ -1,4 +1,4 @@
-// Plex: what the owner watches on their Plex server, found through plex.tv with their Plex token (netlify/lib/connectors/plex-direct.ts).
+// Plex: what the owner watches on their Plex server, found through plex.tv with their Plex token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { PLEX_DIRECTORY_URL, REACHABLE, WATCHED } from "../../lib/presets/media-travel";
 

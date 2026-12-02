@@ -1,6 +1,6 @@
 // Fastmail against the mail contract kit, on a stand-in JMAP server serving the kit's made-up mailbox.
 import { mailContract, MAILBOX, type KitMessage } from "../../lib/capabilities/mail.test-kit";
-import { openFastmail } from "../../netlify/lib/connectors/fastmail-direct";
+import { openFastmail } from "./adapter";
 import { guardMail } from "../../netlify/lib/connectors/mail-guard";
 import type { Connector } from "../../lib/connectors";
 import type { MailRules } from "../../lib/mail-rules";

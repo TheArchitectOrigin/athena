@@ -5,7 +5,7 @@
  * which holds their OAuth scopes); NULL means only the main calendar, so
  * nothing changes until the owner switches more on, and calendars found later
  * stay off. "chosen-off" (iCloud) keeps the ids switched off in `scope`
- * (icloud-direct.ts), so its new calendars are on.
+ * (sources/_shared/apple/adapter.ts), so its new calendars are on.
  */
 import { AthenaInputError } from "../../../lib/db";
 

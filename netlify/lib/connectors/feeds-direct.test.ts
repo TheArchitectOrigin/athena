@@ -7,8 +7,8 @@ import { presetFor } from "../../../lib/connector-presets";
 import * as F from "./fixtures/feeds-recorded";
 import { directFailure, directFor } from "./direct";
 import { lifeRetryWaits } from "./feeds-shared";
-import { letterboxdFeedUrl, openLetterboxd } from "./feeds-letterboxd";
-import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "./feeds-goodreads";
+import { letterboxdFeedUrl, openLetterboxd } from "../../../sources/letterboxd/adapter";
+import { goodreadsMemoryStore, goodreadsProfileUrl, notice, openGoodreads, type ShelfMemory } from "../../../sources/goodreads/adapter";
 import { glance } from "./precheck";
 import type { OpenConnector } from "./mcp-client";
 

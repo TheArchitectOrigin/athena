@@ -1,6 +1,6 @@
-// Outlook Calendar: Microsoft's adapter (netlify/lib/connectors/microsoft-direct.ts), shared with Outlook mail, and the calendar contracts.
+// Outlook Calendar: Microsoft's adapter (sources/_shared/microsoft/adapter.ts), shared with Outlook mail, and the calendar contracts.
 import { defineServer } from "../../netlify/lib/sources";
-import { microsoftAdapter } from "../../netlify/lib/connectors/microsoft-direct";
+import { microsoftAdapter } from "../_shared/microsoft/adapter";
 import { choicesFromAccount, sharedRsvpPort, sharedSchedulingPort } from "../../lib/capabilities/calendar.server";
 import manifest from "./manifest";
 

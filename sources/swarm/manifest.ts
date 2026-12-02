@@ -1,4 +1,4 @@
-// Swarm: the owner's Foursquare check-ins, through its own API (netlify/lib/connectors/swarm-direct.ts).
+// Swarm: the owner's Foursquare check-ins, through its own API (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { SWARM_API_URL } from "../../lib/presets/travel";
 

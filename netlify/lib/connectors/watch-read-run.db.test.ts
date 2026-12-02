@@ -154,7 +154,7 @@ test("Life log run: Letterboxd, Trakt and Goodreads titles land in Watch & read,
     };
 
     const lb = await connect({ provider: "letterboxd", name: "Letterboxd", url: "https://letterboxd.com/yourname/" });
-    // Trakt: the owner's own app, signed in (the sign-in itself is trakt-direct.test.ts's).
+    // Trakt: the owner's own app, signed in (the sign-in itself is sources/trakt/adapter.test.ts's).
     const tr = await connect({ provider: "trakt", name: "Trakt", client_id: "trakt-app", client_secret: "trakt-secret" }, (id) =>
       C.updateConnectorSecrets(id, (s) => void (s.tokens = { access_token: "at", refresh_token: "rt", expires_in: 86400, obtained_at: Date.now() } as never)),
     );

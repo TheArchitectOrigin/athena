@@ -7,9 +7,9 @@
  * isNewEventIcs) before it's sent.
  */
 import { isValidTimeZone, zonedToInstant } from "../../../lib/dates";
-import { ToolInputError, arg } from "./google-api";
+import { ToolInputError, arg } from "./tool-kit";
 
-/** google-calendar.ts's toInstant, kept here so the adapters can import this file without a cycle. */
+/** sources/_shared/google/calendar.ts's toInstant, kept here so the adapters can import this file without a cycle. */
 function toInstant(raw: string, tz: string, what: string): Date {
   const s = raw.trim();
   const local = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(s);

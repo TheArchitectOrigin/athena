@@ -203,7 +203,7 @@ export function findSlots(input: FindInput): Slot[] {
   return picked.sort((a, b) => b.score - a.score || a.start - b.start).map(({ start, end, score }) => ({ start, end, score: Math.round(score * 10) / 10 }));
 }
 
-/** A calendar event, as the calendar tools give it (google-calendar.ts, microsoft-calendar.ts, icloud-calendar.ts list_events). */
+/** A calendar event, as the calendar tools give it (sources/_shared/google/calendar.ts, sources/_shared/microsoft/calendar.ts, sources/_shared/apple/calendar.ts list_events). */
 export interface CalendarEventLite {
   id?: string;
   start?: string;

@@ -14,7 +14,7 @@
  */
 import type { SourceId } from "../../../sources/index";
 import { zonedParts, zonedToInstant, DEFAULT_TZ, isValidTimeZone } from "../../../lib/dates";
-import { ToolInputError, arg } from "./google-api";
+import { ToolInputError, arg } from "./tool-kit";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 
 /** The service a request is for: any source's id (sources/index.ts). */

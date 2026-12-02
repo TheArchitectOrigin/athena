@@ -216,7 +216,7 @@ export const lastfmBackfill: HistoryBackfill = {
   },
 };
 
-/** ListenBrainz: listens folded the way Last.fm's scrobbles are (listenbrainz-direct.ts gives the same rows). */
+/** ListenBrainz: listens folded the way Last.fm's scrobbles are (sources/listenbrainz/adapter.ts gives the same rows). */
 export const listenbrainzBackfill: HistoryBackfill = {
   tools: ["list_listens"],
   async open(connector, secrets) {
@@ -267,7 +267,7 @@ const SPOTIFY_SAVES: ToolSpec[] = [
 
 /**
  * Spotify: liked songs and saved albums, then the playlists for Music
- * (playlist-sync.ts). Playlists are Athena's own read for Music, like the
+ * (sources/spotify/playlists.ts). Playlists are Athena's own read for Music, like the
  * daily sync, so that stream stands for no tool of "What Athena can read".
  */
 export const spotifyBackfill: HistoryBackfill = {
@@ -279,7 +279,7 @@ export const spotifyBackfill: HistoryBackfill = {
       id: "playlists",
       tools: [],
       async page() {
-        const { readSpotifyPlaylists } = await import("./playlist-sync");
+        const { readSpotifyPlaylists } = await import("../../../sources/spotify/playlists");
         await readSpotifyPlaylists((name, args) => account.call(name, args), new Date());
         return { entries: [], read: 0 };
       },

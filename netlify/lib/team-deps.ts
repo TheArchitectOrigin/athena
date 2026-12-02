@@ -8,7 +8,7 @@ import { asTrackerChecker } from "../../lib/trackers-store";
 import type { TeamRunDeps } from "../../lib/team-run";
 import { calendarPort } from "./connectors/calendar-rsvp";
 import { mailPort } from "./connectors/gmail-drafts";
-import { slackPort } from "./connectors/slack-drafts";
+import { slackPort } from "../../sources/slack/drafts";
 import { schedulingPort } from "./connectors/calendar-scheduling";
 
 const ports = { gmail: mailPort, slack: slackPort, calendar: calendarPort, scheduling: schedulingPort };

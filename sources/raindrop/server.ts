@@ -1,7 +1,7 @@
-// Raindrop.io's adapter (netlify/lib/connectors/raindrop-direct.ts).
+// Raindrop.io's adapter (./adapter.ts).
 // Its plays: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { raindropAdapter } from "../../netlify/lib/connectors/raindrop-direct";
+import { raindropAdapter } from "./adapter";
 import { raindropRecent } from "../../netlify/lib/connectors/activity-recent";
 import { raindropBackfill } from "../../netlify/lib/connectors/backfill-tools";
 import manifest from "./manifest";

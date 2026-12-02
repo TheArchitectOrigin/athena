@@ -110,7 +110,7 @@ test("calendar parity: pick calendars on Google, read across them, and answer an
   const { openConnector, listAllowedTools, callTool } = await import("./mcp-client");
   const { glance } = await import("./precheck");
   const { AthenaWriter } = await import("./runner");
-  const { onlyPartstatChanged } = await import("./icloud-rsvp");
+  const { onlyPartstatChanged } = await import("../../../sources/_shared/apple/rsvp");
   const { presetFor } = await import("../../../lib/connector-presets");
   const { rsvpScopeOf } = await import("../../../lib/capabilities/calendar");
 

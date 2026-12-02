@@ -94,7 +94,7 @@ export function itemIdFrom(provider: string, link: string): string | null {
     case "gmail":
       return /#[^/]+\/([A-Za-z0-9_-]+)$/.exec(url.hash)?.[1] ?? null;
     case "fastmail":
-      // app.fastmail.com/mail/Inbox/<thread>.<message> (fastmail-mail.ts viewUrl): the thread.
+      // app.fastmail.com/mail/Inbox/<thread>.<message> (sources/fastmail/mail.ts viewUrl): the thread.
       return /\/mail\/[^/]+\/([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(url.pathname)?.[1] ?? null;
     case "outlook-mail":
     case "outlook-calendar":

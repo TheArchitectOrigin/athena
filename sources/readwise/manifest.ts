@@ -1,4 +1,4 @@
-// Readwise: what the owner highlights as they read, with their own access token (netlify/lib/connectors/readwise-direct.ts).
+// Readwise: what the owner highlights as they read, with their own access token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { READWISE_API_URL } from "../../lib/presets/reading-social";
 

@@ -3,7 +3,7 @@
  * newest first. Server only.
  */
 import { zonedParts } from "../../../lib/dates";
-import { ToolInputError } from "../../../netlify/lib/connectors/google-api";
+import { ToolInputError } from "../../../netlify/lib/connectors/tool-kit";
 import { decodeCursor, encodeCursor, windowOf } from "../../../netlify/lib/connectors/lifelog-b-http";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

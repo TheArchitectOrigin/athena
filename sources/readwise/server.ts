@@ -1,7 +1,7 @@
-// Readwise's adapter (netlify/lib/connectors/readwise-direct.ts).
+// Readwise's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { readwiseAdapter } from "../../netlify/lib/connectors/readwise-direct";
+import { readwiseAdapter } from "./adapter";
 import { readwiseRecent } from "../../netlify/lib/connectors/activity-recent";
 import manifest from "./manifest";
 

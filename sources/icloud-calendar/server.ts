@@ -1,7 +1,7 @@
-// iCloud Calendar: CalDAV with an app-specific password (netlify/lib/connectors/icloud-direct.ts over the generic
-// DAV session in icloud-dav.ts), and the calendar contracts.
+// iCloud Calendar: CalDAV with an app-specific password (sources/_shared/apple/adapter.ts over the generic
+// DAV session in sources/_shared/apple/dav.ts), and the calendar contracts.
 import { defineServer } from "../../netlify/lib/sources";
-import { icloudAdapter, icloudCalendarChoices } from "../../netlify/lib/connectors/icloud-direct";
+import { icloudAdapter, icloudCalendarChoices } from "../_shared/apple/adapter";
 import { sharedRsvpPort, sharedSchedulingPort } from "../../lib/capabilities/calendar.server";
 import manifest from "./manifest";
 

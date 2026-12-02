@@ -10,10 +10,10 @@ import { answerQuestion, type AnswerReply } from "../../../lib/answer";
 import type { DirectAdapter } from "./direct";
 import type { OpenConnector } from "./mcp-client";
 import { answerSourcesWith } from "./answer-sources";
-import { media, traktAdapter } from "./trakt-direct";
-import { redditAdapter, redditItem } from "./reddit-direct";
-import { spotifyAdapter } from "./spotify-direct";
-import { letterboxdAdapter } from "./feeds-letterboxd";
+import { media, traktAdapter } from "../../../sources/trakt/adapter";
+import { redditAdapter, redditItem } from "../../../sources/reddit/adapter";
+import { spotifyAdapter } from "../../../sources/spotify/adapter";
+import { letterboxdAdapter } from "../../../sources/letterboxd/adapter";
 import { systemText } from "../../../lib/llm/shared";
 
 const NOW = new Date("2026-11-07T10:00:00Z");

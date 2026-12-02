@@ -1,6 +1,6 @@
 /**
- * What the Reddit, Spotify, Last.fm and Steam adapters share (reddit-direct.ts,
- * spotify-direct.ts, lastfm-direct.ts, steam-direct.ts): GETs with retries and
+ * What the Reddit, Spotify, Last.fm and Steam adapters share (sources/reddit/adapter.ts,
+ * sources/spotify/adapter.ts, sources/lastfm/adapter.ts, sources/steam/adapter.ts): GETs with retries and
  * plain-English failures, OAuth tokens renewed and saved back sealed, the
  * `after`/`before` window every tool takes, local dates in the owner's time
  * zone, and paging cursors.
@@ -12,7 +12,7 @@
 import type { SourceId } from "../../../sources/index";
 import { updateConnectorSecrets, type Connector, type ConnectorSecrets } from "../../../lib/connectors";
 import { DEFAULT_TZ, isValidTimeZone, zonedParts, zonedToInstant } from "../../../lib/dates";
-import { ToolInputError, clean, type StoredTokens } from "./google-api";
+import { ToolInputError, clean, type StoredTokens } from "./tool-kit";
 import type { DirectAccount, DirectToolInfo } from "./direct";
 import { publicFetch } from "./icons";
 import { bodyUpTo } from "../body-limit";

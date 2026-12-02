@@ -1,7 +1,7 @@
 // Real path: templates and sending notes out, through the real /api function on Postgres with every
 // migration. A meeting with Priya is filled from the calendar, People, catch-ups, to-dos and an Email
 // digest note, cited, with blanks left; starters are edited and put back; a note is saved as a template.
-// Then the note goes to Google Docs (Google's API faked at fetch, so the request gate in google-docs.ts
+// Then the note goes to Google Docs (Google's API faked at fetch, so the request gate in sources/google-docs/adapter.ts
 // runs for real) and to Notion (a fake MCP client behind the real callNotionWrite), is sent again, and
 // is undone. Ask's fill_template and send_note make the same receipts, and Undo reverses them.
 // Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test lib/documents.db.test.ts

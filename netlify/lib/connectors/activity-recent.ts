@@ -40,7 +40,7 @@ import type { WatchReadInput } from "../../../lib/watch-read-sync";
 import { habitEntry } from "../../../lib/capabilities/habits";
 import { eventbriteRows, raindropRows } from "./backfill-tools";
 import type { DirectAccount } from "./direct";
-import type { ChessGame } from "./lichess-direct";
+import type { ChessGame } from "../../../sources/lichess/adapter";
 import type { RecentRead, RecentStream, RecentSync, StreamContext, Tally } from "./media-sync";
 
 type Row = Record<string, unknown>;
@@ -267,8 +267,8 @@ const CHESS_NAME = { lichess: "Lichess", chesscom: "Chess.com" } as const;
 /** One chess entry a site a day: the games and the summary's line. No opponent, ever. */
 export async function chessDay(source: "lichess" | "chesscom", date: string, games: Row[]): Promise<Dated[]> {
   if (!games.length) return [];
-  // Loaded here: lichess-direct.ts registers this file's reads.
-  const { chessSummary } = await import("./lichess-direct");
+  // Loaded here: sources/lichess/adapter.ts registers this file's reads.
+  const { chessSummary } = await import("../../../sources/lichess/adapter");
   const s = chessSummary(games as unknown as ChessGame[]);
   return [{ date, entry: clean({ kind: "chess", source, external_id: `chess:${date}`, title: `Chess on ${CHESS_NAME[source]}`, count: s.games > 1 ? s.games : undefined, note: s.line }) }];
 }

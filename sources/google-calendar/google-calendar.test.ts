@@ -4,8 +4,8 @@ import { calendarContract } from "../../lib/capabilities/calendar.test-kit";
 import { MOVE_MARKER } from "../../lib/capabilities/calendar";
 import { CALENDAR_WRITE_SCOPE } from "../_shared/google/api";
 import type { Connector } from "../../lib/connectors";
-import { googleAdapter, openGoogle } from "../../netlify/lib/connectors/google-direct";
-import { isCreateInsert, isCreatedDelete, isMovePatch, isRsvpPatch, retryWaits } from "../../netlify/lib/connectors/google-api";
+import { googleAdapter, openGoogle } from "../_shared/google/adapter";
+import { isCreateInsert, isCreatedDelete, isMovePatch, isRsvpPatch, retryWaits } from "../_shared/google/rest";
 import manifest from "./manifest";
 
 const DAY = Math.floor(Date.now() / 86_400_000) * 86_400_000;

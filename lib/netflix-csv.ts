@@ -7,7 +7,7 @@
  * value imports at all (lib/youtube-takeout.ts imports this for its keepers).
  * The app parses the file on the device and sends only title parts (show,
  * season, episode, or a film's title) per day; the server folds those days
- * into the Life log's day notes (netlify/lib/connectors/netflix-history.ts).
+ * into the Life log's day notes (sources/netflix/history.ts).
  *
  * Dates are written the way Netflix writes them for the profile's country
  * ("14/03/2024" in the UK, "3/14/24" in the US, "14.03.24" in Germany,

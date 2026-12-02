@@ -11,8 +11,8 @@
  *  - moveEvent: one event the owner organises, to a new start (and end), on
  *    its own calendar, with "Let Athena add and update events" on for
  *    that account (canMove). Only the start and end change; the adapters
- *    check the exact request (google-api.ts, microsoft-graph.ts,
- *    icloud-move.ts). Undo moves it back, refused if it moved again since.
+ *    check the exact request (sources/_shared/google/rest.ts, sources/_shared/microsoft/graph.ts,
+ *    sources/_shared/apple/move.ts). Undo moves it back, refused if it moved again since.
  *  - prepareCreate / createEvent: one new event on a calendar the owner can
  *    write to, with "Let Athena add and update events" on for that account.
  *    prepareCreate only proposes (title, when, where, who gets an invite, and

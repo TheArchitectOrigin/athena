@@ -1,6 +1,6 @@
 /**
  * lib/rsvp.ts's CalendarPort, through the calendar account's own connection
- * (google-calendar.ts or microsoft-calendar.ts): respond_to_event, the one
+ * (sources/_shared/google/calendar.ts or sources/_shared/microsoft/calendar.ts): respond_to_event, the one
  * calendar write, which callTool allows only for an account with "Let
  * Athena answer invites" on. Nothing here creates, edits, moves or deletes
  * an event.

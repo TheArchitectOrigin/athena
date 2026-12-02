@@ -1,4 +1,4 @@
-// Todoist: its hosted MCP server when signed in; its API with a personal token (netlify/lib/connectors/todoist-direct.ts).
+// Todoist: its hosted MCP server when signed in; its API with a personal token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({
@@ -36,7 +36,7 @@ export default defineSource({
     "user-info",
     "search",
     "fetch",
-    // With a personal API token, Athena calls Todoist itself (netlify/lib/connectors/todoist-direct.ts).
+    // With a personal API token, Athena calls Todoist itself (./adapter.ts).
     "routines_on",
     "completed_tasks",
     "completed_events",

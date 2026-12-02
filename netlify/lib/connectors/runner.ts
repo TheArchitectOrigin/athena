@@ -98,11 +98,11 @@ import { styleProblems } from "../../../lib/writing-style";
 import { fillRegionWords, regionPack } from "../../../lib/region";
 import { filedSteps, MAX_FILED_STEPS, STEPS_RULE } from "../../../lib/todo-details";
 import { withoutPlaces } from "../../../lib/places-line";
-import { syncPlaces } from "./swarm-sync";
+import { syncPlaces } from "../../../sources/swarm/sync";
 import { syncMoneyHome } from "./money-sync";
 import { runHome } from "../home/home-run";
 import { homeAccounts } from "../home/home-accounts";
-import { syncPlaylists } from "./playlist-sync";
+import { syncPlaylists } from "../../../sources/spotify/playlists";
 import { isSealedSync } from "../../../lib/presets/life";
 import { isHealthSource, readHealthDay, saveHealthDay, withoutHealth, type HealthSource } from "../../../lib/health";
 import { HEALTH_DAY_SOURCES } from "../../../lib/capabilities/health";
@@ -117,7 +117,7 @@ import { lastGoodRun, precheck } from "./precheck";
 import { fromCalendar, syncAnswerOnly, syncRsvp, type CalendarInvite } from "../../../lib/rsvp";
 import { calibrated, guardText } from "../../../lib/jev";
 import { SYNC_KINDS, SYNC_SOURCES, syncWatchRead } from "../../../lib/watch-read-sync";
-import { copyTripItAccounts } from "./tripit-trips";
+import { copyTripItAccounts } from "../../../sources/tripit/trips";
 import { checkBudget, isBudgetUnchecked, recordUsage } from "../../../lib/spend";
 import { errorDetail, stackLines } from "../../../lib/error-detail";
 
@@ -207,7 +207,7 @@ export interface RunStats {
   /** Trips and purchases from booking and order emails: new ones, and ones a later email changed. */
   bookings_created?: number;
   bookings_updated?: number;
-  /** Of those, copied from TripIt before Claude (tripit-trips.ts): not counted against Claude's booking limit. */
+  /** Of those, copied from TripIt before Claude (sources/tripit/trips.ts): not counted against Claude's booking limit. */
   tripit_bookings?: number;
   purchases_created?: number;
   purchases_updated?: number;
@@ -2115,7 +2115,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
         continue;
       }
       opened.push(open);
-      // Swarm, banks and the meter are read by Athena's own syncs below, never by Claude: where you've been, what you spent and when you're home stay sealed (swarm-sync.ts, money-sync.ts).
+      // Swarm, banks and the meter are read by Athena's own syncs below, never by Claude: where you've been, what you spent and when you're home stay sealed (sources/swarm/sync.ts, money-sync.ts).
       if (open.connector.provider === "swarm" || isSealedSync(open.connector.provider)) {
         await markConnectorUsed(id);
         continue;
@@ -2161,7 +2161,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     // Accounts checked hourly need no tools: their plays are in Days, and the run still writes the day's line.
     if (sourceTools.size === 0 && !hourly.size && !activity.length) throw new RunStop("None of the accounts has any allowed tools. Choose what Athena can read in Settings → Sources.");
 
-    // ---- before Claude: TripIt's trips go straight into Trips (tripit-trips.ts) ----
+    // ---- before Claude: TripIt's trips go straight into Trips (sources/tripit/trips.ts) ----
     step = "copying TripIt trips";
     const tripitLine = await copyTripItAccounts(opened, allowed, collection.source, stats, now);
 
