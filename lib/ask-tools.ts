@@ -317,7 +317,7 @@ export function rangeOf(input: { from?: string; to?: string }, today: string, ba
   return { from, to };
 }
 
-const pounds = (minor: number, currency = "GBP") => money(minor, currency);
+const pounds = (minor: number, currency: string) => money(minor, currency);
 /** Exact, for totals the owner may check: "£1,234.56", "¥1,200". */
 const exact = (minor: number, currency: string) => formatMinor(minor, currency);
 
@@ -508,7 +508,7 @@ export class ReadTools {
       from: s.from,
       to: s.to,
       ...(total ? { kwh: s.kwh } : { kwh_a_day: s.per_day }),
-      ...(s.cost_p !== undefined ? (total ? { cost: pounds(s.cost_p) } : { cost_a_day: pounds(s.cost_per_day_p!) }) : {}),
+      ...(s.cost_p !== undefined && energy?.currency ? (total ? { cost: pounds(s.cost_p, energy.currency) } : { cost_a_day: pounds(s.cost_per_day_p!, energy.currency) }) : {}),
     });
     const g = t.gas_weather;
     return this.out({

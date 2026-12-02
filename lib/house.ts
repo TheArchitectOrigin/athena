@@ -21,7 +21,8 @@ import type { HomeDayFigures, HomeMonth } from "./money";
 import type { MeterReading } from "./manual-entry";
 import type { RegularPayment } from "./recurring";
 import { energyTrends, type EnergyTrends } from "./house-trends";
-import { cheapSlots, currentRates, pence, priceDay, type CurrentRate, type DayCost, type Fuel, type TariffStore } from "./tariff";
+import { cheapSlots, currentRates, priceDay, type CurrentRate, type DayCost, type Fuel, type TariffStore } from "./tariff";
+import { priceWords, tariffCurrency, wholePrice } from "./capabilities/energy";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -309,7 +310,8 @@ export function weekTakeaway(map: Heatmap): string {
   return `Your busiest hour this week was ${hhmm(h.busiest * 2)}, your quietest ${hhmm(h.quietest * 2)}.`;
 }
 
-export function dailyTakeaway(points: DailyPoint[]): string {
+/** `currency`: the tariff's, when the days are priced. */
+export function dailyTakeaway(points: DailyPoint[], currency = ""): string {
   const week = points.slice(-7);
   const before = points.slice(-14, -7);
   const fuels: Array<["kwh" | "gas_kwh", string]> = [["gas_kwh", "gas"], ["kwh", "electricity"]];
@@ -323,7 +325,7 @@ export function dailyTakeaway(points: DailyPoint[]): string {
   const costed = points.filter((p) => p.cost);
   if (costed.length) {
     const total = sum(costed.map((p) => (p.cost!.electricity?.total_p ?? 0) + (p.cost!.gas?.total_p ?? 0)));
-    return `${pence(total)} over ${costed.length} days, ${pence(total / costed.length)} a day with standing charges.`;
+    return `${priceWords(total, currency)} over ${costed.length} days, ${priceWords(total / costed.length, currency)} a day with standing charges.`;
   }
   const kwh = sum(points.map((p) => (p.kwh ?? 0) + (p.gas_kwh ?? 0)));
   return kwh ? `${Math.round(kwh)} kWh over the last ${points.length} days.` : "";
@@ -346,8 +348,8 @@ export function monthlyTakeaway(months: MonthPoint[], yoy: YearOnYear[]): string
   return "";
 }
 
-export function baseloadTakeaway(b: Baseload): string {
-  const cost = b.cost_year_p !== undefined ? `, about £${Math.round(b.cost_year_p / 100).toLocaleString("en-GB")} a year` : "";
+export function baseloadTakeaway(b: Baseload, currency = ""): string {
+  const cost = b.cost_year_p !== undefined && currency ? `, about ${wholePrice(b.cost_year_p, currency)} a year` : "";
   return `Things left on all the time use ${pct(b.share)} of your electricity: ${b.kwh_year.toLocaleString("en-GB")} kWh a year${cost}.`;
 }
 
@@ -378,6 +380,8 @@ export interface HouseEnergy {
   baseload: Baseload | null;
   peak: PeakShare | null;
   rates: Partial<Record<Fuel, CurrentRate>>;
+  /** The tariff's currency (ISO 4217): every price and cost above is in its minor units. Absent with no tariff. */
+  currency?: string;
   /** Which fuels the home has. */
   fuels: Fuel[];
   /** The Trends card (lib/house-trends.ts). */
@@ -398,6 +402,7 @@ export function houseEnergy(input: {
 }): HouseEnergy | null {
   const { days, tariff, today, now, tz } = input;
   if (!days.size) return null;
+  const currency = tariff?.agreements.length ? tariffCurrency(tariff) : undefined;
   const costs = new Map<string, DayCost>();
   if (tariff?.agreements.length) for (const [date, d] of days) {
     const c = priceDay(date, d, tariff, tz);
@@ -425,14 +430,15 @@ export function houseEnergy(input: {
     baseload: base,
     peak,
     rates,
+    ...(currency ? { currency } : {}),
     fuels,
-    trends: energyTrends({ days, costs, weather: input.weather }),
+    trends: energyTrends({ days, costs, weather: input.weather, currency }),
     takeaways: {
       today: lt ? todayTakeaway(lt, today) : "",
       week: weekTakeaway(heatmap),
-      daily: dailyTakeaway(daily),
+      daily: dailyTakeaway(daily, currency),
       monthly: monthlyTakeaway(months, yoy),
-      baseload: base ? baseloadTakeaway(base) : "",
+      baseload: base ? baseloadTakeaway(base, currency) : "",
       peak: peak ? peakTakeaway(peak) : "",
     },
   };

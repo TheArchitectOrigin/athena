@@ -53,7 +53,7 @@ test("peak share 16:00–19:00, and on a time-of-use tariff the share in its che
   assert.equal(p.cheap, undefined, "no tariff: no cheap hours");
   const s = (iso: string) => Math.floor(Date.parse(iso) / 1000);
   const tou: TariffStore = {
-    fetched_on: "2026-11-04",
+    fetched_on: "2026-11-04", currency: "GBP",
     account: "A-1234ABCD",
     agreements: [{ fuel: "electricity", tariff: "E-1R-GO-C", product: "GO", from: "2026-11-01T00:00:00Z", to: null, unit: ["01", "02", "03"].flatMap((d) => [[s(`2026-11-${d}T00:00:00Z`), s(`2026-11-${d}T00:30:00Z`), 28], [s(`2026-11-${d}T00:30:00Z`), s(`2026-11-${d}T05:30:00Z`), 8], [s(`2026-11-${d}T05:30:00Z`), s(`2026-11-${d}T23:59:59Z`) + 1, 28]] as Array<[number, number, number]>), standing: [[s("2026-11-01T00:00:00Z"), 0, 50]] }],
   };

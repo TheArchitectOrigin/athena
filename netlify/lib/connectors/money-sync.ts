@@ -47,8 +47,8 @@ import { capabilityOf, type CapabilityImplementations } from "../sources";
 import { callTool, type OpenConnector } from "./mcp-client";
 import { getConnectorWithSecrets } from "../../../lib/connectors";
 import { clearTariffStore, loadTariffStore, saveTariffStore } from "../../../lib/tariff-store";
-import { metersOf } from "../../../lib/presets/octopus-meters";
-import { readOctopusTariffs } from "./octopus-direct";
+import { energyDays, type EnergyImplementation, type EnergyReader } from "../../../lib/capabilities/energy";
+import { TARIFF_HISTORY_DAYS } from "../../../lib/tariff";
 import { stepBack } from "./octopus-history";
 import { getBackfill } from "./backfill";
 
@@ -78,11 +78,6 @@ export async function forgetBackfill(connectorId: string): Promise<void> {
   await saveState(state);
 }
 
-async function call<T>(open: OpenConnector, tool: string, args: Record<string, unknown>): Promise<T> {
-  const r = await callTool(open, tool, args);
-  if (r.isError) throw new Error(r.text);
-  return JSON.parse(r.text) as T;
-}
 
 /**
  * The account's implementation of a capability, from its source's server module, when the connection it uses
@@ -106,32 +101,25 @@ export interface MoneySyncResult {
   changed: number;
   linked?: number;
   backfilled: boolean;
-  /** The tariff was read again today (Octopus with an account number). */
+  /** The tariff was read again today (a supplier whose account can say: Octopus with an account number). */
   tariff?: "read" | "failed";
 }
 
 /**
- * The tariff and its prices, at most once a day, while the address carries
- * an account number; dropped when it no longer does. Never throws: costs are
- * extra, and the kWh are already saved.
+ * The tariff and its prices, at most once a day, while the account can say
+ * (its tariffKey: Octopus's account number in the address); dropped when it no
+ * longer can. Never throws: costs are extra, and the kWh are already saved.
  */
-export async function refreshTariff(open: OpenConnector, today: string): Promise<"read" | "failed" | undefined> {
+export async function refreshTariff(impl: EnergyImplementation, reader: () => Promise<EnergyReader>, connector: OpenConnector["connector"], today: string): Promise<"read" | "failed" | undefined> {
   try {
-    let account: string | undefined;
-    try {
-      account = metersOf(open.connector.url).account;
-    } catch {
-      account = undefined;
-    }
+    const key = impl.tariffKey?.(connector) ?? null;
     const kept = await loadTariffStore().catch(() => null);
-    if (!account) {
+    if (!key) {
       if (kept) await clearTariffStore();
       return undefined;
     }
-    if (kept && kept.fetched_on === today && kept.account === account) return undefined;
-    const full = await getConnectorWithSecrets(open.connector.id);
-    if (!full) return "failed";
-    const store = await readOctopusTariffs(full.connector.url, full.secrets, today);
+    if (kept && kept.fetched_on === today && kept.account === key) return undefined;
+    const store = await (await reader()).tariff?.({ today, since: addDays(today, -TARIFF_HISTORY_DAYS) });
     if (!store) return undefined;
     await saveTariffStore(store);
     return "read";
@@ -180,27 +168,25 @@ export async function syncBank(open: OpenConnector, impl: TransactionsImplementa
   return out;
 }
 
-/** One day from the consumption tool: each fuel only when the account has its meter. */
-interface ConsumptionDay {
-  date: string;
-  kwh?: number;
-  gas_kwh?: number;
-  half_hours?: number[];
-}
-
 /**
- * The meters (electricity, gas or both: whichever the account has, read by
- * the consumption tool): the last few days replaced (readings arrive a day
- * or so late), then as many months of history as fit before the deadline.
+ * One energy account, through its energy implementation: every meter's
+ * readings for the last few days, resampled to local half hours and replaced
+ * (readings arrive a day or so late), the tariff once a day, then as many
+ * months of history as fit before the deadline.
  */
-export async function syncMeter(open: OpenConnector, ctx: { now: Date; tz: string; deadline: number }): Promise<MoneySyncResult> {
+export async function syncMeter(open: OpenConnector, impl: EnergyImplementation, ctx: { now: Date; tz: string; deadline: number }): Promise<MoneySyncResult> {
   const today = zonedToday(ctx.now, ctx.tz);
   const first = addDays(today, -3);
-  const toMap = (items: ConsumptionDay[]) => new Map(items.map(({ date, ...d }) => [date, d]));
-  const recent = await call<{ items: ConsumptionDay[] }>(open, "consumption", { after: first, before: today });
-  const r1 = await saveHomeDays("octopus", toMap(recent.items), { tz: ctx.tz });
-  const out: MoneySyncResult = { service: "Octopus Energy", days: r1.days, changed: r1.changed, backfilled: false };
-  const tariff = await refreshTariff(open, today);
+  const source = storageKeyOf(open.connector.provider);
+  let opened: Promise<EnergyReader> | undefined;
+  const reader = () =>
+    (opened ??= getConnectorWithSecrets(open.connector.id).then((full) => {
+      if (!full) throw new Error("the account is gone");
+      return impl.open(full.connector, full.secrets, { tz: ctx.tz });
+    }));
+  const r1 = await saveHomeDays(source, await energyDays(await reader(), first, today, ctx.tz), { tz: ctx.tz });
+  const out: MoneySyncResult = { service: serviceName(open), days: r1.days, changed: r1.changed, backfilled: false };
+  const tariff = await refreshTariff(impl, reader, open.connector, today);
   if (tariff) out.tariff = tariff;
   const state = await loadState();
   const mine = state[open.connector.id] ?? {};
@@ -218,9 +204,9 @@ export async function syncMeter(open: OpenConnector, ctx: { now: Date; tz: strin
     today,
     first,
     deadline: ctx.deadline,
-    read: async (after, before) => toMap((await call<{ items: ConsumptionDay[] }>(open, "consumption", { after, before })).items),
+    read: async (after, before) => energyDays(await reader(), after, before, ctx.tz),
     save: async (days, next) => {
-      const r2 = await saveHomeDays("octopus", days, { tz: ctx.tz });
+      const r2 = await saveHomeDays(source, days, { tz: ctx.tz });
       out.days += r2.days;
       state[open.connector.id] = next;
       await saveState(state);
@@ -245,8 +231,9 @@ export async function syncMoneyHome(opened: OpenConnector[], ctx: { now: Date; t
   for (const open of opened.filter((o) => isSealedSync(o.connector.provider))) {
     try {
       const bank = implementationFor(open.connector, "transactions");
-      if (!bank && open.connector.provider !== "octopus") continue;
-      const r = bank ? await syncBank(open, bank, { ...ctx, deadline }) : await syncMeter(open, { ...ctx, deadline });
+      const meter = bank ? undefined : implementationFor(open.connector, "energy");
+      if (!bank && !meter) continue;
+      const r = bank ? await syncBank(open, bank, { ...ctx, deadline }) : await syncMeter(open, meter!, { ...ctx, deadline });
       ctx.report?.(open.connector.id, r);
       said.push(`${r.service}: ${r.changed} ${r.changed === 1 ? "day" : "days"} updated${r.backfilled ? ", history done" : ""}${r.tariff === "read" ? ", tariff read" : r.tariff === "failed" ? ", tariff couldn't be read" : ""}.`);
       if (bank) {

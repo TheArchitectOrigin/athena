@@ -40,11 +40,15 @@ import {
   type TrendView,
 } from "../../../lib/house-trends";
 import type { MonthPoint } from "../../../lib/house";
-import { pence, type Fuel } from "../../../lib/tariff";
+import type { Fuel } from "../../../lib/tariff";
+import { currencySign, priceWords, wholePrice } from "../../../lib/capabilities/energy";
 
 const monthLong = (m: string, year = false) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const monthShort = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-const pounds = (p: number) => `£${Math.round(p / 100).toLocaleString("en-GB")}`;
+/** The tariff's currency for the card being drawn (trendsCard sets it): costs are in its minor units. */
+let currency = "";
+const pounds = (p: number) => wholePrice(p, currency);
+const pence = (p: number) => priceWords(p, currency);
 const kwhTotal = (v: number) => `${Math.round(v).toLocaleString("en-GB")} kWh`;
 const kwhDay = (v: number) => `${v.toFixed(1)} kWh`;
 const fuelCls = (f: Fuel) => (f === "gas" ? "is-gas" : "is-electric");
@@ -146,14 +150,14 @@ export function comparisonBars(rows: TrendRow[], bare: TrendRow[] = []): HTMLEle
     { class: "tc-cmps" },
     ...list.map((r) => {
       const a = r.against[0];
-      const words = `${TITLES[r.kind]}: ${r.this.name}, ${kwhDay(r.this.per_day)} a day, against ${a.other.name}, ${kwhDay(a.other.per_day)} a day. ${changeWord(a.change)}${a.cost_change !== undefined ? `; ${changeWord(a.cost_change).toLowerCase()} in pounds` : ""}.`;
+      const words = `${TITLES[r.kind]}: ${r.this.name}, ${kwhDay(r.this.per_day)} a day, against ${a.other.name}, ${kwhDay(a.other.per_day)} a day. ${changeWord(a.change)}${a.cost_change !== undefined ? `; ${changeWord(a.cost_change).toLowerCase()} in what it cost` : ""}.`;
       return h(
         "div",
         { class: "tc-cmp", role: "img", "aria-label": words },
         h("div", { class: "tc-cmp__head", "aria-hidden": "true" }, h("span", { class: "tc-cmp__name" }, TITLES[r.kind]!), bare.includes(r) ? null : changeChip(a.change)),
         bare.includes(r) ? null : h("p", { class: "tc-cmp__sub", "aria-hidden": "true" }, `${r.this.name} against ${a.other.name}`),
         h("div", { class: "tc-cmp__bars", "aria-hidden": "true" }, bar(r.this, "now", r), bar(a.other, "before", r)),
-        a.cost_change !== undefined ? h("p", { class: "tc-cmp__cost", "aria-hidden": "true" }, `In £: ${changeWord(a.cost_change).toLowerCase()}`) : null
+        a.cost_change !== undefined ? h("p", { class: "tc-cmp__cost", "aria-hidden": "true" }, `In ${currencySign(currency)}: ${changeWord(a.cost_change).toLowerCase()}`) : null
       );
     })
   );
@@ -329,7 +333,7 @@ function changeCell(a: Against): HTMLElement {
     "span",
     { class: "house-trend__change" },
     h("span", { class: "house-trend__word" }, changeWord(a.change), h("span", { class: "house-trend__arrow", "aria-hidden": "true" }, ` ${changeArrow(a.change)}`)),
-    a.cost_change !== undefined ? h("span", { class: "house-trend__sub" }, `${changeWord(a.cost_change).replace("About the same", "Same")} in £`) : null
+    a.cost_change !== undefined ? h("span", { class: "house-trend__sub" }, `${changeWord(a.cost_change).replace("About the same", "Same")} in ${currencySign(currency)}`) : null
   );
 }
 
@@ -481,7 +485,8 @@ const keep = (k: string, v: string) => {
 };
 
 /** The Trends card: fuel and view, each remembered on this device, and the view's panel. */
-export function trendsCard(t: EnergyTrends, fuels: Fuel[], months: MonthPoint[]): HTMLElement {
+export function trendsCard(t: EnergyTrends, fuels: Fuel[], months: MonthPoint[], priceCurrency = ""): HTMLElement {
+  currency = priceCurrency;
   const id = `tc-${++seq}`;
   const have = fuels.filter((f) => t.rows.some((r) => r.fuel === f));
   let fuel: Fuel = have.includes(read(FUEL_KEY) as Fuel) ? (read(FUEL_KEY) as Fuel) : have[0];

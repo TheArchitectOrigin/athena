@@ -32,6 +32,7 @@ import { MONEY_CATEGORIES, type DayHome, type DayMoney, type MoneyCategory } fro
 import { detectRecurring, exactMoney, monthlyTotals, regularLines, type Mandate, type RegularPayment } from "./recurring";
 import { eveningShare, homeMonths } from "./house";
 import { formatMinor, isCurrency, type MoneyTxn } from "./capabilities/transactions";
+import { homeDays, type HomeDayFigures, type Reading } from "./capabilities/energy";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { storageKeyOf } from "./sources/types";
 
@@ -39,8 +40,8 @@ export { eveningShare, homeMonths };
 
 export { MONEY_CATEGORIES, type MoneyCategory };
 
-export type { MoneyTxn };
-export type HomeSource = "octopus";
+export type { MoneyTxn, HomeDayFigures, Reading };
+export { homeDays };
 /** What the owner typed in themselves (spending, meter readings), for when no bank or meter is connected, or to add what one missed. */
 export const MANUAL_SOURCE = "manual";
 /** A source's storage key (lib/sources/types.ts storageKeyOf), or MANUAL_SOURCE. */
@@ -170,48 +171,7 @@ export const eatingOut = (d: MoneyDayFigures | null | undefined): number => (d ?
 
 // ---------- Home ----------
 
-/** One half-hour reading, as Octopus gives it. */
-export interface Reading {
-  start: string;
-  kwh: number;
-}
-
-/** A day at home. Each fuel is there only when its meter is: a gas-only account has no `kwh` or `half_hours`. */
-export interface HomeDayFigures {
-  /** Electricity. */
-  kwh?: number;
-  gas_kwh?: number;
-  /** Electricity, kWh per local half hour, 48 slots (46 or 50 on clock-change days are folded by local time). */
-  half_hours?: number[];
-}
-
 const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
-
-/** Readings grouped by local day, each day's 48 electricity half hours. null (or none on a day) for a fuel: no figures for it. */
-export function homeDays(electric: Reading[] | null, gas: Reading[] | null, tz: string): Map<string, HomeDayFigures> {
-  const out = new Map<string, HomeDayFigures>();
-  const slot = (r: Reading) => {
-    const p = zonedParts(new Date(r.start), tz);
-    const [h, m] = p.time.split(":").map(Number);
-    return { day: p.date, i: h * 2 + (m >= 30 ? 1 : 0) };
-  };
-  const ok = (r: Reading) => r.kwh >= 0 && Number.isFinite(Date.parse(r.start));
-  for (const r of electric ?? []) {
-    if (!ok(r)) continue;
-    const { day, i } = slot(r);
-    const d: HomeDayFigures = out.get(day) ?? {};
-    const hh = d.half_hours ?? Array<number>(48).fill(0);
-    hh[i] = round(hh[i] + r.kwh, 3);
-    out.set(day, { ...d, kwh: round((d.kwh ?? 0) + r.kwh, 3), half_hours: hh });
-  }
-  for (const r of gas ?? []) {
-    if (!ok(r)) continue;
-    const { day } = slot(r);
-    const d: HomeDayFigures = out.get(day) ?? {};
-    out.set(day, { ...d, gas_kwh: round((d.gas_kwh ?? 0) + r.kwh, 3) });
-  }
-  return out;
-}
 
 const hh = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
 
@@ -323,7 +283,7 @@ export async function saveMoneyDays(source: StoredSource, days: Map<string, Mone
   return { days: days.size, changed, linked };
 }
 
-export async function saveHomeDays(source: HomeSource | typeof MANUAL_SOURCE, days: Map<string, HomeDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number }> {
+export async function saveHomeDays(source: StoredSource, days: Map<string, HomeDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   let changed = 0;
   for (const [date, figures] of days) if (await saveDay("home", source, date, figures, ctx.tz)) changed++;

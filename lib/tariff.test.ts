@@ -2,14 +2,15 @@
 // Pricing a day at the tariff: the standing charge, a change of price mid-month, time of use, two-rate meters.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agreementAt, cheapSlots, currentRates, electricityRateAt, pence, priceDay, productOf, rateAt, ratesOf, slotStarts, unitPrice, type Rate, type TariffStore } from "./tariff";
+import { currencySign, priceWords, unitPriceWords, wholePrice } from "./capabilities/energy";
+import { agreementAt, cheapSlots, currentRates, electricityRateAt, priceDay, productOf, rateAt, ratesOf, slotStarts, type Rate, type TariffStore } from "./tariff";
 
 const s = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const flat = (kwh: number) => Array<number>(48).fill(kwh);
 
 /** Electricity at 24p then 26p from 15 Oct; a 50p standing charge then 52p; gas 6p with 30p standing. */
 const store: TariffStore = {
-  fetched_on: "2026-11-09",
+  fetched_on: "2026-11-09", currency: "GBP",
   account: "A-1234ABCD",
   agreements: [
     { fuel: "electricity", tariff: "E-1R-VAR-22-11-01-C", product: "VAR-22-11-01", from: "2025-01-01T00:00:00Z", to: null, unit: [[s("2025-01-01T00:00:00Z"), s("2026-10-15T00:00:00Z"), 24], [s("2026-10-15T00:00:00Z"), 0, 26]], standing: [[s("2025-01-01T00:00:00Z"), s("2026-10-15T00:00:00Z"), 50], [s("2026-10-15T00:00:00Z"), 0, 52]] },
@@ -119,9 +120,16 @@ test("a clock-change day still has 48 local half hours, each at its real instant
   assert.equal(starts[24], s("2026-10-25T12:00:00Z"));
 });
 
-test("words: pence and unit prices", () => {
-  assert.equal(pence(38.4), "38p");
-  assert.equal(pence(142), "£1.42");
-  assert.equal(unitPrice(24.5), "24.5p");
-  assert.equal(unitPrice(8), "8p");
+test("words: prices in the tariff's own currency", () => {
+  assert.equal(priceWords(38.4, "GBP"), "38p");
+  assert.equal(priceWords(142, "GBP"), "£1.42");
+  assert.equal(unitPriceWords(24.5, "GBP"), "24.5p");
+  assert.equal(unitPriceWords(8, "GBP"), "8p");
+  assert.equal(priceWords(38.4, "EUR"), "38c");
+  assert.equal(priceWords(142, "EUR"), "€1.42");
+  assert.equal(unitPriceWords(31.2, "EUR"), "31.2c");
+  assert.equal(unitPriceWords(31.2, "JPY"), "JP¥31.2");
+  assert.equal(priceWords(1200, "JPY"), "JP¥1,200");
+  assert.equal(wholePrice(123456, "EUR"), "€1,235");
+  assert.equal(currencySign("EUR"), "€");
 });

@@ -598,6 +598,7 @@ function sampleTariff(today: string): TariffStore {
   return {
     fetched_on: today,
     account: "A-SAMPLE01",
+    currency: "GBP",
     agreements: [
       { fuel: "electricity", tariff: "E-1R-FLAT-24-04-01-C", product: "FLAT-24-04-01", from: `${addDays(today, -900)}T00:00:00Z`, to: `${SAMPLE_TOU_FROM}T00:00:00Z`, unit: [[at(addDays(today, -900)), at("2026-10-01"), 24.5]], standing: [[at(addDays(today, -900)), 0, 53.68]] },
       { fuel: "electricity", tariff: "E-1R-TOU-25-08-01-C", product: "TOU-25-08-01", from: `${SAMPLE_TOU_FROM}T00:00:00Z`, to: null, unit: touUnit, standing: [[at(SAMPLE_TOU_FROM), at("2026-10-01"), 49.8], [at("2026-10-01"), 0, 51.37]] },

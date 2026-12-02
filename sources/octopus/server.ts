@@ -1,6 +1,6 @@
-// Octopus Energy's adapter, read-only (netlify/lib/connectors/octopus-direct.ts).
+// Octopus Energy: its adapter (./adapter.ts), read-only, and the energy capability (lib/capabilities/energy.ts).
 import { defineServer } from "../../netlify/lib/sources";
-import { octopusAdapter } from "../../netlify/lib/connectors/octopus-direct";
+import { octopusAdapter, octopusEnergy } from "./adapter";
 import manifest from "./manifest";
 
-export default defineServer(manifest, { adapter: octopusAdapter });
+export default defineServer(manifest, { adapter: octopusAdapter, capabilities: { energy: octopusEnergy } });

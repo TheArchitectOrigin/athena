@@ -22,7 +22,10 @@ import { householdBills, houseEnergy, type HouseData, type HouseEnergy } from ".
 
 export type { HouseData };
 import { loadTariffStore } from "./tariff-store";
-import { metersOf } from "./presets/octopus-meters";
+import { providesAny } from "./capabilities/home";
+import "./capabilities/energy.server";
+import { capabilityOf } from "../netlify/lib/sources";
+import { SOURCE_SERVERS } from "../sources/server";
 import { placeStop } from "./static-map";
 import { q } from "./db";
 import { dailyMeans, type MeanCache } from "./weather";
@@ -30,7 +33,7 @@ import { dailyMeans, type MeanCache } from "./weather";
 /**
  * 25 months: the last 12 months against the 12 before, this year so far
  * against last year's and the same month last year, all with room to be
- * priced (netlify/lib/connectors/octopus-direct.ts TARIFF_HISTORY_DAYS reads
+ * priced (sources/octopus/adapter.ts TARIFF_HISTORY_DAYS reads
  * prices as far back).
  */
 export const HOUSE_DAYS = 762;
@@ -67,17 +70,12 @@ export async function homeWeather(days: Map<string, HomeDayFigures>, today: stri
   }
 }
 
+/** From the registry: accounts whose source provides energy, whether one of them can read a tariff, and whether a bank is connected. */
 async function meterState(): Promise<{ meters: boolean; account: boolean; bank: boolean }> {
   const connectors = await listConnectors().catch(() => []);
-  const meters = connectors.filter((c) => c.provider === "octopus");
-  const account = meters.some((c) => {
-    try {
-      return !!metersOf(c.url).account;
-    } catch {
-      return false;
-    }
-  });
-  return { meters: meters.length > 0, account, bank: connectors.some((c) => c.provider === "monzo" || c.provider === "starling") };
+  const meters = connectors.filter((c) => providesAny(c.provider, ["energy"]));
+  const account = meters.some((c) => !!capabilityOf(SOURCE_SERVERS.find((s) => s.id === c.provider), "energy")?.tariffKey?.(c));
+  return { meters: meters.length > 0, account, bank: connectors.some((c) => providesAny(c.provider, ["transactions"])) };
 }
 
 /** The energy half of the page alone (Ask's energy tool reads this): no bank payments are opened. */

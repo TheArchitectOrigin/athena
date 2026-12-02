@@ -12,7 +12,7 @@ import { habitsOn, openHabitify, progressNote } from "./habitify-direct";
 import { categoryFrom } from "../../../lib/capabilities/transactions";
 import { MONZO_CATEGORIES, MONZO_FULL_HISTORY_MS, exchangeMonzoCode, monzoAuthorizationUrl, openMonzo, readableWindow } from "../../../sources/monzo/adapter";
 import { STARLING_CATEGORIES, openStarling } from "../../../sources/starling/adapter";
-import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "./octopus-direct";
+import { M3_TO_KWH, findOctopusMeters, metersOf, octopusAddress, openOctopus } from "../../../sources/octopus/adapter";
 import { openTodoist } from "./todoist-direct";
 import { AthenaInputError } from "../../../lib/db";
 
