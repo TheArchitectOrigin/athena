@@ -48,6 +48,8 @@ export interface WriteCapability {
   viaServer?(c: Account): string;
   /** The line under the account page's control: what Allow does for this write. */
   allowMeans: string;
+  /** For a write callTool never makes (viaCallTool false): the route that makes it, for callTool's refusal. */
+  route?: string;
 }
 
 export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapability>> = {
@@ -89,6 +91,7 @@ export const WRITE_CAPABILITIES: Readonly<Record<WriteCapabilityId, WriteCapabil
     switchName: "Let Athena create pages",
     // The switch is the parent page chosen for the account (lib/documents.ts), which the documents port checks.
     allowMeans: "Allow makes the page as soon as you send a note from Ask. Undo moves it out of the way.",
+    route: "when you send a note",
   },
 };
 
@@ -104,6 +107,15 @@ export const isCallToolWrite = (tool: string): boolean => {
   const cap = writeCapabilityOf(tool);
   return !!cap && WRITE_CAPABILITIES[cap].viaCallTool;
 };
+
+/**
+ * A write tool a source declared for a capability with its own route (documents' port): callTool refuses it outright,
+ * whatever the source and whatever the account's switches, so only that route reaches it. Undefined when it isn't one.
+ */
+export function portOnlyRoute(tool: string): string | undefined {
+  const cap = writeCapabilityOf(tool);
+  return cap && !WRITE_CAPABILITIES[cap].viaCallTool ? WRITE_CAPABILITIES[cap].route ?? "through its own route" : undefined;
+}
 
 /** Does this account's connection opt in to this write capability (its manifest's `provides`)? */
 export function providesWrite(c: { provider: string; auth_type: string; oauth?: { google_route?: string } | null }, cap: WriteCapabilityId): boolean {

@@ -74,8 +74,7 @@ import {
 } from "../../../lib/connectors";
 import { AthenaInputError } from "../../../lib/db";
 import { classifyTool, isCustomServer, oauthScope, ownClientName, presetFor } from "../../../lib/connector-presets";
-import { callToolPolicy, isCallToolWrite, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
-import { DOCUMENTS_WRITE_TOOLS } from "../../../lib/capabilities/documents";
+import { callToolPolicy, isCallToolWrite, portOnlyRoute, providesWrite, WRITE_CAPABILITIES, writeCapabilityOf } from "../../../lib/capabilities/writes";
 import { isMailSource } from "../../../lib/capabilities/mail";
 import { publicFetch, resolveServerInfo } from "./icons";
 import { notionWriteProblem } from "../../../lib/documents-rules";
@@ -801,8 +800,9 @@ const capped = (text: string) =>
 export async function callTool(open: OpenConnector, name: string, args: Record<string, unknown>, opts: { full?: boolean } = {}): Promise<{ text: string; isError: boolean }> {
   // Athena never sends anything on the owner's behalf, whatever a server calls it.
   if (SENDS.test(name)) throw new Error(`Athena doesn't call ${name}: it never sends on your behalf`);
-  // Notion's page-writing tools go only through the documents route (callNotionWrite, its rules), never through here.
-  if (DOCUMENTS_WRITE_TOOLS.includes(name)) throw new AthenaInputError(`Athena doesn't call ${name} here: it makes pages only when you send a note`);
+  // A write a source declared for a capability with its own route (documents' port, under its rules) never comes through here.
+  const route = portOnlyRoute(name);
+  if (route) throw new AthenaInputError(`Athena calls ${name} only ${route}`);
   // Athena's writes are a closed map (lib/capabilities/writes.ts): which tools, through which route, behind which switch.
   const cap = isCallToolWrite(name) ? writeCapabilityOf(name) : undefined;
   const write = cap ? WRITE_CAPABILITIES[cap] : undefined;

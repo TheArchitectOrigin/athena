@@ -1,6 +1,7 @@
 // Notion: its hosted MCP server. "Send to Notion" makes pages through it (`documents` in server.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
+import { NOTION_WRITE_TOOLS } from "./tools";
 
 export default defineSource({
   id: "notion",
@@ -24,6 +25,7 @@ export default defineSource({
       undoneToast: "Moved to Removed by Athena in Notion",
       setup: "Turn on “Let Athena create pages” for Notion in Sources",
       link: "https://www.notion.so/{id}",
+      writeTools: NOTION_WRITE_TOOLS,
     } satisfies DocumentsInfo,
   },
   scope: "",

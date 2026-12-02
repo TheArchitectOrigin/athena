@@ -98,7 +98,7 @@ test("the setting in force: the switch is Off; past it, Allow only when picked, 
   for (const id of Object.keys(WRITE_CAPABILITIES) as WriteCapabilityId[]) assert.match(WRITE_CAPABILITIES[id].allowMeans, /^Allow /, `${id} says what Allow does`);
 });
 
-test("callTool refuses Notion's page-writing tools outright, on any route, and a write set to Off", async () => {
+test("callTool refuses every declared documents write tool outright, on any route, and a write set to Off", async () => {
   const { callTool } = await import("../../netlify/lib/connectors/mcp-client");
   const { DOCUMENTS_WRITE_TOOLS } = await import("./documents");
   const notion = { id: "00000000-0000-4000-8000-0000000000aa", name: "Notion", provider: "notion", scope: "", auth_type: "oauth", oauth: {} };
@@ -107,8 +107,8 @@ test("callTool refuses Notion's page-writing tools outright, on any route, and a
   const direct = { connector: notion, direct: { tools: [], call: async () => (reached++, { text: "", isError: false }) }, close: async () => undefined } as never;
   assert.equal(DOCUMENTS_WRITE_TOOLS.length, 3);
   for (const tool of DOCUMENTS_WRITE_TOOLS) {
-    await assert.rejects(callTool(mcp, tool, { pages: [] }), /makes pages only when you send a note/);
-    await assert.rejects(callTool(direct, tool, {}), /makes pages only when you send a note/);
+    await assert.rejects(callTool(mcp, tool, { pages: [] }), /only when you send a note/);
+    await assert.rejects(callTool(direct, tool, {}), /only when you send a note/);
   }
   // Drafts on (the switch), the owner's Off stored: refused before the adapter is reached.
   const gmail = { id: "00000000-0000-4000-8000-0000000000bb", name: "Gmail", provider: "gmail", auth_type: "oauth", oauth: {}, scope: `https://www.googleapis.com/auth/gmail.readonly ${draftScopeOf("gmail")}`, write_policy: { "mail.drafts": "off" } };
