@@ -79,7 +79,7 @@ test("without the switch the reply tool isn't offered, and calling it is refused
     const names = (provider === "google-calendar" ? directTools(c) : microsoftTools(c)).map((t) => t.name);
     assert.ok(!names.includes(RSVP_TOOL), provider);
     const open: OpenConnector = { connector: c, direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-    await assert.rejects(callTool(open, RSVP_TOOL, { eventId: "e1", answer: "declined" }), /isn't on/);
+    await assert.rejects(callTool(open, RSVP_TOOL, { eventId: "e1", answer: "declined" }), /is Off/);
   }
   assert.equal(writes().length, 0);
 });

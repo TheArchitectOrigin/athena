@@ -99,7 +99,7 @@ test("move_event is only offered with the switch on, and is classed as a write",
 
 test("callTool refuses move_event without the switch, and on an MCP server, before anything is sent", async () => {
   const open: OpenConnector = { connector: account("google-calendar"), direct: { tools: [], call: async () => assert.fail("never reached") }, close: async () => undefined };
-  await assert.rejects(callTool(open, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /isn't on/);
+  await assert.rejects(callTool(open, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /is Off/);
   const mcp = { connector: account("google-calendar", { move: true }), client: {} as never, close: async () => undefined } as unknown as OpenConnector;
   await assert.rejects(callTool(mcp, MOVE_TOOL, { eventId: "e1", start: "2026-11-12T14:00:00Z" }), /can't change events through/);
   assert.equal(calls.length, 0);

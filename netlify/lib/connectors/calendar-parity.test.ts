@@ -513,7 +513,7 @@ test("iCloud without the switch: no reply tool, callTool refuses, and nothing bu
   const direct = await account.call(RSVP_TOOL, { eventId: EVENT_ID, answer: "going" });
   assert.equal(direct.isError, true);
   const open: OpenConnector = { connector: c, direct: account, close: async () => undefined };
-  await assert.rejects(callTool(open, RSVP_TOOL, { eventId: EVENT_ID, answer: "going" }), /isn't on/);
+  await assert.rejects(callTool(open, RSVP_TOOL, { eventId: EVENT_ID, answer: "going" }), /is Off/);
   assert.equal(writes().length, 0);
   // With it on, the tool is offered as a write, behind the switch.
   assert.equal(canRsvp(icloudAccount(rsvpScopeOf("icloud-calendar")!)), true);

@@ -150,7 +150,7 @@ async function pickAccount(to: DocumentProvider, connectorId?: string): Promise<
 /** Why there's nowhere to send a note: the account is set to Off, or there isn't one ready. */
 export async function noAccountWhy(to: DocumentProvider, connectorId?: string): Promise<string> {
   const off = (await listConnectors()).find((c) => c.provider === to && c.status === "connected" && c.write_policy?.documents === "off" && (!connectorId || c.id === connectorId));
-  if (off) return `Sending to ${documentsName(to)} is Off for ${off.name}. Set it to Ask me first or Allow in Sources.`;
+  if (off) return `“Let Athena create ${documentsProvider(to)?.noun ?? "doc"}s” is Off for ${off.name}. Set it to Ask me first or Allow in Sources.`;
   return documentsProvider(to)?.setup ?? `Add a ${documentsName(to)} account in Sources first`;
 }
 
