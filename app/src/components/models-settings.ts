@@ -199,7 +199,7 @@ export function modelsSettingsSection(opts: { page?: boolean; /** An AI source's
         return h(
           "li",
           { class: "ms-agree__row" },
-          h("span", { class: "tile tile--sm ms-agree__mark", "aria-hidden": "true" }, companyOf(p).charAt(0)),
+          brandLogo(p, "md"),
           h(
             "span",
             { class: "ms-agree__body" },

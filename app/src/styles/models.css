@@ -376,12 +376,6 @@
   background: var(--line);
 }
 
-.ms-agree__mark {
-  font-weight: var(--weight-semibold);
-  font-size: var(--text-small);
-  color: var(--ink-2);
-}
-
 .ms-agree__body {
   display: grid;
   gap: var(--space-3xs);
