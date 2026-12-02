@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..", "..");
-const IMPORT = /^\s*(?:import|export)[^;]*?from\s+["']([^"']+)["']/gm;
+// Static imports and re-exports, plus inline type imports (`import("../x").Y`), which reach the same files.
+const IMPORT = /^\s*(?:import|export)[^;]*?from\s+["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gm;
 
 function resolveLocal(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
@@ -29,7 +30,7 @@ test("everything the manifests reach is pure: no package but zod, no server code
   while (queue.length) {
     const f = queue.shift()!;
     for (const m of readFileSync(f, "utf8").matchAll(IMPORT)) {
-      const spec = m[1];
+      const spec = m[1] ?? m[2];
       if (!spec.startsWith(".")) {
         if (spec !== "zod") problems.push(`${chain(f)} imports ${spec}`);
         continue;

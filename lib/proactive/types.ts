@@ -23,9 +23,8 @@ export type CapRuleId = `cap:${string}:${string}`;
 export type SourceRuleId = `source:${string}`;
 export type RuleId = CoreRuleId | CapRuleId | SourceRuleId;
 
-/** How the owner gets to an event: Leave by's default (Settings → Notifications) and each event's own choice. */
-export type TravelMode = "transit" | "drive" | "walk" | "cycle";
-export const TRAVEL_MODES: readonly TravelMode[] = ["transit", "drive", "walk", "cycle"];
+import type { TravelMode } from "../travel-modes";
+export { TRAVEL_MODES, type TravelMode } from "../travel-modes";
 /** The start of Leave by's "why" line for a drive with no Google Maps key (the card links to Sources). */
 export const NO_DRIVE_TIME = "No drive time:";
 

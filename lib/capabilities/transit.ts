@@ -11,8 +11,7 @@
  * Choosing a source (pickOffer): one that covers the place first, then one listed for the owner's country, then a
  * regional source before a global one, then directory order. A source that needs a key and has none isn't offered.
  */
-import type { TravelMode } from "../proactive/types";
-import { TRAVEL_MODES } from "../proactive/types";
+import { TRAVEL_MODES, type TravelMode } from "../travel-modes";
 import type { BookingLike } from "../trip-text";
 import type { SourceManifest } from "../sources/types";
 import { storageKeyOf } from "../sources/types";
