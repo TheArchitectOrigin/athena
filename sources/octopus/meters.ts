@@ -13,7 +13,7 @@
  * optional, for House's costs (lib/tariff.ts). "Find my meters" keeps the
  * number it was given; Edit can set or clear it.
  */
-import { checkAddressFields, firstProblem, type AddressFields, type AddressValues } from "../address-fields";
+import { checkAddressFields, firstProblem, type AddressFields, type AddressValues } from "../../lib/address-fields";
 
 export const OCTOPUS_API_URL = "https://api.octopus.energy/v1";
 

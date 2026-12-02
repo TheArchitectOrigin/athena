@@ -26,6 +26,8 @@ import { detectKind, KIND_FILES, kindOfFile, type ShareKind } from "./share-kind
 import { readSharedCheckins, type SharedCheckins } from "./checkin-share";
 import { readSharedTemplate } from "./template-share";
 import { readSharedTheme } from "./theme-share";
+import { manifestsWith, rankOffers } from "./capabilities/transit";
+import { SOURCE_MANIFESTS } from "../sources/index";
 
 /** When nothing in a folder names a kind. */
 export const NO_KIND_FILE = "There's no assistant.json, SKILL.md, flow.json, checkin.json, template.json or theme.json in that.";
@@ -42,12 +44,20 @@ export interface Reach {
   needs: string[];
 }
 
-/** The outside lookups a flow can make, with the words the preview shows and who answers. */
-export const LOOKUP_TOOLS: Readonly<Record<string, { label: string; service: string }>> = {
-  weather: { label: "The weather forecast", service: "Open-Meteo" },
-  train_status: { label: "Live train times", service: "National Rail" },
-  flight_status: { label: "Live flight status", service: "OpenSky" },
+/** The outside lookups a flow can make: the words the preview shows, and the capability whose source answers. */
+const LOOKUPS: Readonly<Record<string, { label: string; capability: "weather" | "transit.departures" | "flights" }>> = {
+  weather: { label: "The weather forecast", capability: "weather" },
+  train_status: { label: "Live train times", capability: "transit.departures" },
+  flight_status: { label: "Live flight status", capability: "flights" },
 };
+
+/** Who answers a capability: the first source that lists it, in the order lookups try them (lib/capabilities/transit.ts rankOffers). */
+const answeredBy = (capability: (typeof LOOKUPS)[string]["capability"]): string => rankOffers(manifestsWith(SOURCE_MANIFESTS, capability), null)[0]?.label ?? capability;
+
+/** The outside lookups a flow can make, with the words the preview shows and who answers ("Open-Meteo"). */
+export const LOOKUP_TOOLS: Readonly<Record<string, { label: string; service: string }>> = Object.fromEntries(
+  Object.entries(LOOKUPS).map(([tool, l]) => [tool, { label: l.label, service: answeredBy(l.capability) }]),
+);
 
 export const isLookupTool = (tool: string): boolean => Object.prototype.hasOwnProperty.call(LOOKUP_TOOLS, tool);
 

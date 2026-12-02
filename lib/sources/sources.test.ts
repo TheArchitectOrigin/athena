@@ -169,7 +169,6 @@ const ALLOWED: Array<[file: string, id: string, reason: string]> = [
   ["lib/taste.ts", "youtube", "TASTE_AREAS' public area name, part of the taste profile's API"],
   ["lib/team-share.ts", "github", "a shared folder link to a GitHub repository, not an account"],
   ["lib/trip-text.ts", "amazon", "a merchant's name in a receipt"],
-  ["netlify/lib/connectors/routes.ts", "octopus", "Octopus's address carries its account number beside the meters: changing the number alone keeps the history"],
 ];
 
 test("provider ids named outside sources/ are only the ones ALLOWED lists", () => {

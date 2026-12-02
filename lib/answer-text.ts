@@ -107,7 +107,7 @@ export interface AnswerReply {
   related: RelatedItem[];
   /** "Searched your notes, 2 calls and Gmail". */
   searched: string;
-  /** Accounts that couldn't be searched this time: "Slack (needs signing in)". */
+  /** Accounts that couldn't be searched this time: "Linear (needs signing in)", the account as the owner names it. */
   skipped: string[];
   /** False when nothing answered the question (the text says so). */
   found: boolean;

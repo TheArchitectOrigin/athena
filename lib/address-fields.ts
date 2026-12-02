@@ -5,7 +5,7 @@
  * before the adapter turns the values into the address it keeps.
  *
  * The form sends the values as JSON in `url`; the adapter's checkAddress
- * reads them (lib/presets/octopus-meters.ts).
+ * reads them (sources/octopus/meters.ts).
  */
 
 export interface AddressInput {

@@ -1,7 +1,12 @@
 // Home Connect: what the owner's appliances are doing, read-only (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import type { AppliancesCapability } from "../../lib/capabilities/appliances";
-import { HOME_CONNECT_API_URL, HOME_CONNECT_SCOPE } from "../../lib/presets/home";
+
+export const HOME_CONNECT_API_URL = "https://api.home-connect.com";
+export const HOME_CONNECT_AUTHORIZE_URL = `${HOME_CONNECT_API_URL}/security/oauth/authorize`;
+export const HOME_CONNECT_TOKEN_URL = `${HOME_CONNECT_API_URL}/security/oauth/token`;
+/** Which appliances there are, and what each is doing. Not Control or Settings. */
+export const HOME_CONNECT_SCOPE = "IdentifyAppliance Monitor";
 
 export default defineSource({
   id: "home-connect",

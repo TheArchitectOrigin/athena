@@ -1,7 +1,11 @@
 // Oura: the owner's sleep and readiness, signed in with the owner's own Oura app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
 import type { HealthCapability } from "../../lib/capabilities/health";
-import { OURA_API_URL, OURA_SCOPE, SEALED } from "../../lib/presets/health";
+import { SEALED } from "../_shared/copy";
+
+export const OURA_API_URL = "https://api.ouraring.com/v2";
+/** Daily sleep, readiness and activity, workouts, sessions (meditation, breathing) and tags. Not heart rate series or personal details. */
+export const OURA_SCOPE = "daily workout session tag";
 
 export default defineSource({
   id: "oura",

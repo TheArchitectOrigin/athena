@@ -10,6 +10,7 @@ export default defineSource({
   order: 310,
   regions: "*",
   hosts: [],
+  privateHosts: ["calendly.com"],
   url: "https://mcp.calendly.com",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

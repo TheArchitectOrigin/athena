@@ -10,6 +10,7 @@ export default defineSource({
   order: 150,
   regions: "*",
   hosts: [],
+  privateHosts: ["netlify.app"],
   url: "https://mcp.netlify.com/mcp",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

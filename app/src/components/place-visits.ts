@@ -32,7 +32,8 @@ import { addDays } from "../../../lib/dates";
 import { localToday, whenLocal } from "../lib/time";
 import { placeStory, type StoryDay, type StoryRow } from "../lib/record-story";
 import { recentSeen, sampleStory } from "./record-timeline";
-import { dayPreview, type PlacesStatus } from "./timeline-import";
+import { dayPreview, type PlacesStatus } from "./places-status";
+import { fileSourceFor, openSourceSheet } from "../lib/source-sheets";
 import { showToast } from "./toast";
 import { duration } from "./day-words";
 import { loadManualVisits, removeManualVisit, type ManualVisit } from "../db/place-visits";
@@ -63,8 +64,10 @@ function shortDay(day: string): string {
 const monthYear = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(ownerLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** Where you went, from a file: the import of the source with no account that gives places (Google Maps Timeline). */
 function openImport(done: () => void) {
-  void import("./timeline-import").then((m) => m.openTimelineImport(done));
+  const source = fileSourceFor("places");
+  if (source) openSourceSheet(source.id, done);
 }
 
 // ---------- The Places page ----------

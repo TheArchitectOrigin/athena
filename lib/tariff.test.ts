@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { currencySign, priceWords, unitPriceWords, wholePrice } from "./capabilities/energy";
-import { agreementAt, cheapSlots, currentRates, electricityRateAt, priceDay, productOf, rateAt, ratesOf, slotStarts, type Rate, type TariffStore } from "./tariff";
+import { agreementAt, cheapSlots, currentRates, electricityRateAt, priceDay, rateAt, slotStarts, type Rate, type TariffStore } from "./tariff";
 
 const s = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const flat = (kwh: number) => Array<number>(48).fill(kwh);
@@ -17,24 +17,6 @@ const store: TariffStore = {
     { fuel: "gas", tariff: "G-1R-VAR-22-11-01-C", product: "VAR-22-11-01", from: "2025-01-01T00:00:00Z", to: null, unit: [[s("2025-01-01T00:00:00Z"), 0, 6]], standing: [[s("2025-01-01T00:00:00Z"), 0, 30]] },
   ],
 };
-
-test("product codes come out of tariff codes", () => {
-  assert.equal(productOf("E-1R-AGILE-FLEX-22-11-25-C"), "AGILE-FLEX-22-11-25");
-  assert.equal(productOf("G-1R-VAR-22-11-01-N"), "VAR-22-11-01");
-  assert.equal(productOf("E-2R-VAR-22-11-01-A"), "VAR-22-11-01");
-});
-
-test("rates: direct debit wins over the other price; open-ended to; oldest first", () => {
-  const r = ratesOf([
-    { value_inc_vat: 27.5, valid_from: "2026-10-01T00:00:00Z", valid_to: null, payment_method: "NON_DIRECT_DEBIT" },
-    { value_inc_vat: 26, valid_from: "2026-10-01T00:00:00Z", valid_to: null, payment_method: "DIRECT_DEBIT" },
-    { value_inc_vat: 24, valid_from: "2026-07-01T00:00:00Z", valid_to: "2026-10-01T00:00:00Z", payment_method: "DIRECT_DEBIT" },
-  ]);
-  assert.deepEqual(r, [[s("2026-07-01T00:00:00Z"), s("2026-10-01T00:00:00Z"), 24], [s("2026-10-01T00:00:00Z"), 0, 26]]);
-  assert.equal(rateAt(r, s("2026-06-30T23:00:00Z")), null, "before the first price: none");
-  assert.equal(rateAt(r, s("2026-08-01T00:00:00Z")), 24);
-  assert.equal(rateAt(r, s("2027-08-01T00:00:00Z")), 26);
-});
 
 test("a day is its kWh at the unit rate plus one day's standing charge", () => {
   const c = priceDay("2026-10-01", { half_hours: flat(0.25), kwh: 12, gas_kwh: 30 }, store, "Europe/London");

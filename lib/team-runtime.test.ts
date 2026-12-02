@@ -77,6 +77,7 @@ test("facets keep short strings, flags and tag lists only", () => {
   assert.equal(collectedKind("linear", "note"), "issue");
   assert.equal(collectedKind("gmail", "note"), "email");
   assert.equal(collectedKind("outlook-calendar", "note"), "event");
+  assert.equal(collectedKind("slack", "note"), "message", "a chat source");
   assert.equal(collectedKind(undefined, "event"), "event");
   assert.equal(collectedKind("custom", "note", "meeting"), "meeting");
 });

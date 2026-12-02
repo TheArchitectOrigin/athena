@@ -20,6 +20,9 @@ import { openSheet, type SheetHandle } from "./sheet";
 import { showToast } from "./toast";
 import { FILE_IMPORTS, backfillMark, fileImportHome, fileImportLine, openFileImport } from "../views/connect";
 import { brandLogo } from "./brand-logo";
+import { openSourceSheet } from "../lib/source-sheets";
+import { SOURCE_SHEETS } from "../../../sources/sheets";
+import { SOURCE_MANIFESTS } from "../../../sources/index";
 import { countWord, plural } from "../lib/format";
 import { ownerRegion } from "../../../lib/region";
 import { checkConnector, createConnector, deleteConnector, findConnectorAddress, signInConnector, updateConnector } from "../db/api";
@@ -369,7 +372,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const at = groups.findIndex((g) => g.id === "health") + 1 || groups.length;
     const extra = MIND_GROUPS.filter((v) => !CONNECTOR_CATEGORIES.some((c) => c.id === v.id)).map((v) => ({ ...v, presets: alsoIn(v.id) }) as unknown as (typeof groups)[number]);
     groups.splice(at, 0, ...extra);
-    // Habits and mind is a real category (Habitify, lib/presets/life.ts): Oura joins its presets there instead of a second group.
+    // Habits and mind is a real category (Habitify, sources/habitify/): Oura joins its presets there instead of a second group.
     for (const g of groups) if (g.id === "habits") g.presets = [...new Set([...g.presets, ...alsoIn("habits")])].sort(order);
   }
 
@@ -436,30 +439,37 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     return [el];
   }
 
-  /** Places and travel: Google Maps Timeline is a file, not an account, so its card opens the import (components/timeline-import.ts). */
-  function timelineCard(words: string[]): HTMLElement[] {
-    if (words.length && !words.every((w) => foldText("Google Maps Timeline import a file places and travel").includes(w))) return [];
-    const el = h(
-      "button",
-      { class: "dir__card", type: "button" },
-      h("span", { class: "logo logo--md logo--custom", "aria-hidden": "true" }, icons.pin()),
-      h("span", { class: "dir__body" }, h("span", { class: "dir__name" }, ...marked("Google Maps Timeline", words)), h("span", { class: "dir__tagline" }, ...marked("Import a file from your phone", words))),
-      h("span", { class: "dir__chev" }, icons.chevronRight())
-    );
-    el.addEventListener("click", () => {
-      // Wait for this sheet's history step to go before the import sheet opens.
-      let opened = false;
-      const go = () => {
-        if (opened) return;
-        opened = true;
-        window.removeEventListener("popstate", go);
-        void import("./timeline-import").then((m) => m.openTimelineImport(done));
-      };
-      window.addEventListener("popstate", go);
-      setTimeout(go, 400);
-      sheet.close();
+  /**
+   * A source with no account whose file is read by its own sheet (Google Maps Timeline, in Places and travel): a card in
+   * its group that opens the import.
+   */
+  const sheetSources = (groupId: string, groupLabel: string, words: string[]) =>
+    SOURCE_MANIFESTS.filter((m) => m.account === false && m.category === groupId && !m.importer && SOURCE_SHEETS[m.id] && words.every((w) => foldText(`${m.label} import a file ${groupLabel}`).includes(w)));
+  function sheetCards(groupId: string, groupLabel: string, words: string[]): HTMLElement[] {
+    return sheetSources(groupId, groupLabel, words).map((m) => {
+      const icon = (icons as unknown as Record<string, (() => SVGElement) | undefined>)[m.icon] ?? icons.pin;
+      const el = h(
+        "button",
+        { class: "dir__card", type: "button" },
+        h("span", { class: "logo logo--md logo--custom", "aria-hidden": "true" }, icon()),
+        h("span", { class: "dir__body" }, h("span", { class: "dir__name" }, ...marked(m.label, words)), h("span", { class: "dir__tagline" }, ...marked(m.tagline, words))),
+        h("span", { class: "dir__chev" }, icons.chevronRight())
+      );
+      el.addEventListener("click", () => {
+        // Wait for this sheet's history step to go before the import sheet opens.
+        let opened = false;
+        const go = () => {
+          if (opened) return;
+          opened = true;
+          window.removeEventListener("popstate", go);
+          openSourceSheet(m.id, done);
+        };
+        window.addEventListener("popstate", go);
+        setTimeout(go, 400);
+        sheet.close();
+      });
+      return el;
     });
-    return [el];
   }
 
   /** Apps whose history comes from an export file (views/connect.ts): a card in their group that opens the import. */
@@ -508,16 +518,16 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     const shown = groups
       // A group listed twice gets its file cards once.
       .map((g, i) => ({ ...g, presets: g.presets.filter((p) => (!away || tier(p) !== 2) && words.every((w) => foldText(`${p.label} ${p.tagline} ${g.label} ${(p.aliases ?? []).join(" ")}`).includes(w))), files: groups.findIndex((x) => x.id === g.id) === i ? fileCards(g.id, g.label, words, away) : [] }))
-      .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length);
+      .filter((g) => g.presets.length || g.files.length || appleHealthCard(words, g.id).length || sheetSources(g.id, g.label, words).length);
     first = shown.find((g) => g.presets.length)?.presets[0] ?? null;
     sections.clear();
     // Apple Health and Oura can sit in more than one group: each counts once.
-    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...(appleHealthCard(words, g.id).length ? ["apple_health"] : [])])).size + shown.reduce((n, g) => n + g.files.length, 0);
+    const total = new Set(shown.flatMap((g) => [...g.presets.map((p) => p.id), ...(appleHealthCard(words, g.id).length ? ["apple_health"] : []), ...sheetSources(g.id, g.label, words).map((m) => m.id)])).size + shown.reduce((n, g) => n + g.files.length, 0);
     status.textContent = words.length ? (total ? `${total} ${plural(total, "service", "services")}` : "No services") : "";
     list.replaceChildren(
       ...(shown.length
         ? shown.map((g) => {
-            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.filter((p) => tier(p) !== 2).map((p) => card(p, words)), ...(g.id === "travel" ? timelineCard(words) : []), ...appleHealthCard(words, g.id), ...g.files.filter((f) => !f.hasAttribute("data-away")), ...g.presets.filter((p) => tier(p) === 2).map((p) => card(p, words)), ...g.files.filter((f) => f.hasAttribute("data-away"))));
+            const s = h("section", { class: "group dir__group", "aria-labelledby": `dir-${g.id}` }, h("h3", { class: "group__label", id: `dir-${g.id}` }, ...marked(g.label, words)), h("div", { class: "dir__grid" }, ...g.presets.filter((p) => tier(p) !== 2).map((p) => card(p, words)), ...sheetCards(g.id, g.label, words), ...appleHealthCard(words, g.id), ...g.files.filter((f) => !f.hasAttribute("data-away")), ...g.presets.filter((p) => tier(p) === 2).map((p) => card(p, words)), ...g.files.filter((f) => f.hasAttribute("data-away"))));
             sections.set(g.id, s);
             return s;
           })
@@ -533,7 +543,7 @@ function showDirectory(sheet: SheetHandle, body: HTMLElement, state: ConnectorsS
     );
     for (const [id, chip] of chips) {
       const sh = shown.find((g) => g.id === id);
-      const n = sh ? sh.presets.length + sh.files.length + appleHealthCard(words, id).length : 0;
+      const n = sh ? sh.presets.length + sh.files.length + appleHealthCard(words, id).length + sheetSources(id, sh.label, words).length : 0;
       chip.disabled = !n;
       chip.querySelector(".chip__count")!.textContent = String(n);
     }

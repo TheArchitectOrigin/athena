@@ -29,7 +29,7 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { POLAR_API_URL, POLAR_SCOPE } from "../../lib/presets/health";
+import { POLAR_API_URL, POLAR_SCOPE } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { stagesOf } from "../../lib/sleep-stages";
 import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";

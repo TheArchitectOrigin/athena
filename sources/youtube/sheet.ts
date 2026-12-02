@@ -11,20 +11,20 @@
  * adds anything twice.
  */
 
-import { FileTooBig, readText, TOO_BIG } from "../lib/file-limits";
-import { h } from "../lib/dom";
-import { icons } from "./icons";
-import { openSheet, type SheetHandle } from "./sheet";
-import { setupBlock } from "./setup-steps";
-import { plural } from "../lib/format";
-import { request } from "../db/api";
-import { importPath } from "../lib/import-target";
-import { historyFromZip, isZip } from "../lib/takeout-zip";
-import { rememberImport } from "../lib/youtube-import-memo";
-import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "../../../lib/youtube-takeout";
-import type { Connector } from "../types";
-import "../styles/youtube-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { FileTooBig, readText, TOO_BIG } from "../../app/src/lib/file-limits";
+import { h } from "../../app/src/lib/dom";
+import { icons } from "../../app/src/components/icons";
+import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
+import { setupBlock } from "../../app/src/components/setup-steps";
+import { plural } from "../../app/src/lib/format";
+import { request } from "../../app/src/db/api";
+import { importPath } from "../../app/src/lib/import-target";
+import { historyFromZip, isZip } from "../../app/src/lib/takeout-zip";
+import { rememberImport } from "../../app/src/lib/youtube-import-memo";
+import { batchDays, groupByDay, parseWatchHistory, TakeoutError, type TakeoutDay, type TakeoutParse } from "../../lib/youtube-takeout";
+import type { Connector } from "../../app/src/types";
+import "../../app/src/styles/youtube-import.css";
+import { locale as ownerLocale } from "../../lib/region";
 
 interface Target {
   tz: string;
@@ -446,4 +446,9 @@ export function openYouTubeImport(account: Connector, changed?: () => void): voi
   }
 
   stepsView();
+}
+
+/** Opened from the account (sources/sheets.ts): the account it imports into. */
+export default function open(changed?: () => void, account?: Connector): void {
+  if (account) openYouTubeImport(account, changed);
 }

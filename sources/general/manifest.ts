@@ -1,7 +1,9 @@
 // General: receipt senders, embed players, saved-link rules and maps apps that need no folder of their own, one line
-// each in receipts.ts, embeds.ts, saved-kinds.ts and directions.ts. Read the same way as a manifest's own `receipts`,
-// `embeds`, `savedKinds` and `directions`. No account, and Athena never contacts any of them for these.
+// each in receipts.ts, embeds.ts, saved-kinds.ts and directions.ts, and the airports and airlines flights know
+// (airports.ts). Read the same way as a manifest's own `receipts`, `embeds`, `savedKinds`, `directions` and
+// `airports`. No account, and Athena never contacts any of them for these.
 import { defineSource } from "../../lib/sources/types";
+import { AIRLINE_ICAO, AIRPORT_TABLE } from "./airports";
 import { DIRECTIONS } from "./directions";
 import { EMBEDS } from "./embeds";
 import { RECEIPTS } from "./receipts";
@@ -28,5 +30,6 @@ export default defineSource({
   embeds: EMBEDS,
   savedKinds: SAVED_KINDS,
   directions: DIRECTIONS,
+  airports: { table: AIRPORT_TABLE, airlines: AIRLINE_ICAO },
   help: "One line per sender, player, link kind or maps app. Athena never contacts these services.",
 });

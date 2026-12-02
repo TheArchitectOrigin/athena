@@ -10,6 +10,7 @@ export default defineSource({
   order: 340,
   regions: "*",
   hosts: [],
+  privateHosts: ["dropbox.com"],
   url: "https://mcp.dropbox.com/mcp",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

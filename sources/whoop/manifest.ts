@@ -1,7 +1,11 @@
 // Whoop: the owner's sleep and recovery, signed in with the owner's own Whoop app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
 import type { HealthCapability } from "../../lib/capabilities/health";
-import { WHOOP_API_URL, WHOOP_SCOPE, SEALED } from "../../lib/presets/health";
+import { SEALED } from "../_shared/copy";
+
+export const WHOOP_API_URL = "https://api.prod.whoop.com/developer/v2";
+/** Sleep, workouts, recovery and cycles; `offline` for a refresh token. Not profile or body measurements. */
+export const WHOOP_SCOPE = "read:sleep read:workout read:recovery read:cycles offline";
 
 export default defineSource({
   id: "whoop",

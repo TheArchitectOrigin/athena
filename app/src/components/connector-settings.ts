@@ -514,7 +514,7 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
       e.stopPropagation();
       openForm({ recipe: recipe!, connectorIds: [c.id], label: c.account_label });
     });
-    // Live times (lib/presets/flights.ts): read by Athena itself, never a collection.
+    // Live times (sources/opensky/): read by Athena itself, never a collection.
     const meta = presetFor(c.provider).live?.meta ?? (fileAccount(sourceOf(c.provider)) ? "Viewing history, from a file" : feeds.length ? `Feeds ${feeds.map((col) => collectionTitle(col)).join(", ")}` : recipe || (isCustomServer(c.provider) && (c as { use_in_ask?: boolean }).use_in_ask !== true) ? "Not used yet" : "Ask can read it");
     const row = h(
       "div",

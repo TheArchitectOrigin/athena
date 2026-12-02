@@ -26,7 +26,7 @@
  * never into an error or a log line, and these tools are never offered to
  * Claude (runner.ts skips sealed-sync accounts).
  */
-import { MONZO_API_URL } from "../../lib/presets/life";
+import { MONZO_API_URL } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { categoryFrom, readTool, type CategoryMap, type MoneyTxn, type TransactionsImplementation } from "../../lib/capabilities/transactions";
 import { clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";

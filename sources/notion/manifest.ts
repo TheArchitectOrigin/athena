@@ -2,7 +2,7 @@
 import { defineSource } from "../../lib/sources/types";
 import type { DocumentsInfo } from "../../lib/capabilities/documents";
 import { NOTION_WRITE_TOOLS } from "./tools";
-import { isNotionUrl, notionPreview } from "../../lib/link-preview-sources";
+import { isNotionUrl, notionPreview } from "./preview";
 
 export default defineSource({
   id: "notion",
@@ -13,6 +13,7 @@ export default defineSource({
   order: 60,
   regions: "*",
   hosts: [],
+  privateHosts: ["notion.so", "notion.site"],
   url: "https://mcp.notion.com/mcp",
   auth: "oauth",
   // A notion.so or *.notion.site link, read through notion-fetch, so a private page gets its real title.

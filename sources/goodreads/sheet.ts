@@ -3,7 +3,7 @@
  * library file, into the Life log on the day you finished each one. Opened
  * from a Goodreads account's page in Sources.
  *
- * Same shape as the YouTube import (youtube-import.ts, whose styles it
+ * Same shape as the YouTube import (sources/youtube/sheet.ts, whose styles it
  * shares): steps to get the file, a picker, what's in it, progress, done.
  * The file is read here, on the device (lib/goodreads-csv.ts), and only each
  * finished book's id, title, author, rating and day go to the server. Every
@@ -11,20 +11,20 @@
  * importing the same file again never adds a book twice.
  */
 
-import { FileTooBig, MAX_CSV_BYTES, readText, TOO_BIG } from "../lib/file-limits";
-import { h } from "../lib/dom";
-import { icons } from "./icons";
-import { openSheet, type SheetHandle } from "./sheet";
-import { setupBlock } from "./setup-steps";
-import { plural } from "../lib/format";
-import { request } from "../db/api";
-import { importPath } from "../lib/import-target";
-import { rememberImport } from "../lib/youtube-import-memo";
-import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type LibraryBook, type LibraryDay, type LibraryParse } from "../../../lib/goodreads-csv";
-import type { Connector } from "../types";
-import "../styles/youtube-import.css";
-import "../styles/goodreads-import.css";
-import { locale as ownerLocale } from "../../../lib/region";
+import { FileTooBig, MAX_CSV_BYTES, readText, TOO_BIG } from "../../app/src/lib/file-limits";
+import { h } from "../../app/src/lib/dom";
+import { icons } from "../../app/src/components/icons";
+import { openSheet, type SheetHandle } from "../../app/src/components/sheet";
+import { setupBlock } from "../../app/src/components/setup-steps";
+import { plural } from "../../app/src/lib/format";
+import { request } from "../../app/src/db/api";
+import { importPath } from "../../app/src/lib/import-target";
+import { rememberImport } from "../../app/src/lib/youtube-import-memo";
+import { batchBookDays, groupBooksByDay, LibraryError, parseLibrary, type LibraryBook, type LibraryDay, type LibraryParse } from "../../lib/goodreads-csv";
+import type { Connector } from "../../app/src/types";
+import "../../app/src/styles/youtube-import.css";
+import "../../app/src/styles/goodreads-import.css";
+import { locale as ownerLocale } from "../../lib/region";
 
 interface Target {
   collection: { id: string; name: string } | null;
@@ -427,4 +427,9 @@ export function openGoodreadsImport(account: Connector, changed?: () => void): v
   }
 
   stepsView();
+}
+
+/** Opened from the account (sources/sheets.ts): the account it imports into. */
+export default function open(changed?: () => void, account?: Connector): void {
+  if (account) openGoodreadsImport(account, changed);
 }

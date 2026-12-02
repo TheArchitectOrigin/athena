@@ -11,6 +11,7 @@ export default defineSource({
   order: 40,
   regions: "*",
   hosts: [],
+  privateHosts: ["slack.com"],
   url: "https://mcp.slack.com/mcp",
   auth: "oauth",
   // People's Slack handles, and drafts for the owner to send in Slack themselves (lib/capabilities/chat.ts).

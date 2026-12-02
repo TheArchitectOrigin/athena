@@ -1,6 +1,9 @@
 // Swarm: the owner's Foursquare check-ins, through its own API (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { SWARM_API_URL } from "../../lib/presets/travel";
+
+export const SWARM_API_URL = "https://api.foursquare.com/v2";
+/** Foursquare's v2 API wants a version date on every call. */
+export const SWARM_API_VERSION = "20240601";
 
 export default defineSource({
   id: "swarm",

@@ -3,7 +3,7 @@
  * public REST API (api.octopus.energy/v1), registered in direct.ts. The
  * owner pastes the API key from their account's developer page, and adds
  * the electricity meter (MPAN and serial), the gas meter (MPRN and serial),
- * or both, as the account's address (lib/presets/octopus-meters.ts). Octopus
+ * or both, as the account's address (sources/octopus/meters.ts). Octopus
  * takes the key as the username in Basic auth.
  *
  * consumption(date | after, before): half-hourly kWh from each smart meter
@@ -42,8 +42,9 @@
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { AthenaInputError } from "../../lib/db";
 import { resampleDays, type EnergyImplementation, type EnergyMeter, type Reading } from "../../lib/capabilities/energy";
-import { TARIFF_HISTORY_DAYS, isTwoRate, productOf, ratesOf, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../lib/tariff";
-import { MeterAddressError, OCTOPUS_API_URL, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "../../lib/presets/octopus-meters";
+import { TARIFF_HISTORY_DAYS, type Fuel as TariffFuel, type TariffAgreement, type TariffStore } from "../../lib/tariff";
+import { isTwoRate, productOf, ratesOf } from "./tariffs";
+import { MeterAddressError, OCTOPUS_API_URL, withoutAccount, metersOf as parseMeters, octopusAddress as buildFromForm, type Meters } from "./meters";
 import { ToolInputError } from "../../netlify/lib/connectors/tool-kit";
 import type { AddressChoice, DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";
 import type { HistoryBackfill } from "../../netlify/lib/connectors/backfill";
@@ -368,6 +369,8 @@ export const octopusAdapter: DirectAdapter = {
   open: (connector, secrets) => openOctopus(connector, secrets),
   checkAddress: octopusAddress,
   findAddress: findOctopusMeters,
+  // The account number alone (for costs) moves no meter; a meter added later gets its history read too.
+  sameHistory: (oldUrl, newUrl) => withoutAccount(oldUrl) === withoutAccount(newUrl),
   accountProblem: (e) => lifeAccountProblem("octopus", e),
   failure: (e) => lifeFailure("octopus", e),
   backfill: octopusBackfill,

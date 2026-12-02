@@ -13,6 +13,7 @@ export default defineSource({
   order: 10,
   regions: "*",
   hosts: ["www.googleapis.com", "oauth2.googleapis.com"],
+  privateHosts: ["calendar.google.com"],
   url: GOOGLE_API_URL["google-calendar"],
   auth: "oauth",
   // The event link's eid: base64url of "<event id> <calendar>".

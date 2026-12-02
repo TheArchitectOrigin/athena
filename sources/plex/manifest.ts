@@ -1,6 +1,9 @@
 // Plex: what the owner watches on their Plex server, found through plex.tv with their Plex token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
-import { PLEX_DIRECTORY_URL, REACHABLE, WATCHED } from "../../lib/presets/media-travel";
+import { REACHABLE, WATCHED } from "../_shared/copy";
+
+/** Plex's directory of the owner's servers: the account's URL, since the server is found from it. */
+export const PLEX_DIRECTORY_URL = "https://clients.plex.tv";
 
 export default defineSource({
   id: "plex",

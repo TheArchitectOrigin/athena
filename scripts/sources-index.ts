@@ -85,9 +85,10 @@ export function renderSheets(folders: string[]): string {
   const withSheet = folders.filter((f) => existsSync(join(root, f, "sheet.ts")));
   return [
     "// Written by `npm run sources:index` from the folders in sources/: every source's file import sheet",
-    "// (sources/<id>/sheet.ts), each loaded when it's opened. App only (lib/sources/sources.test.ts). Don't edit by hand.",
+    "// (sources/<id>/sheet.ts), each loaded when it's opened, with the account it runs against when it has one.",
+    "// App only (lib/sources/sources.test.ts). Don't edit by hand.",
     "",
-    "type Sheet = () => Promise<{ default: (changed?: () => void) => void }>;",
+    "type Sheet = () => Promise<{ default(changed?: () => void, account?: unknown): void }>;",
     "",
     `export const SOURCE_SHEETS: Readonly<Record<string, Sheet>> = { ${withSheet.map((f) => `${ident(f) === f ? f : JSON.stringify(f)}: () => import("./${f}/sheet")`).join(", ")} };`,
     "",

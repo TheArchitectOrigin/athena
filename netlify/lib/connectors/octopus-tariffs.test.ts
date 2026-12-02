@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import * as F from "./fixtures/life-recorded";
 import { lifeRetryWaits } from "./lifelog-b-http";
 import { readOctopusTariffs } from "../../../sources/octopus/adapter";
-import { octopusAddress } from "../../../lib/presets/octopus-meters";
+import { octopusAddress } from "../../../sources/octopus/meters";
 import { homeDays } from "../../../lib/money";
 import { houseEnergy, homeMonths } from "../../../lib/house";
 import { priceDay } from "../../../lib/tariff";

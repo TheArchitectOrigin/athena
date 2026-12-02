@@ -14,7 +14,7 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { STRAVA_API_URL, STRAVA_SCOPE } from "../../lib/presets/health";
+import { STRAVA_API_URL, STRAVA_SCOPE } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter, SignInRevoker } from "../../netlify/lib/connectors/direct";

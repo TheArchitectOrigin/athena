@@ -27,7 +27,8 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
   const { qRaw, getNote } = await import("../../../lib/db");
   const C = await import("../../../lib/connectors");
   const P = await import("../../../lib/places-visits");
-  const { parseTimeline, groupVisitsByDay } = await import("../../../lib/places-timeline");
+  const { groupVisitsByDay } = await import("../../../lib/places-timeline");
+  const { parseTimeline } = await import("../../../sources/google-timeline/parse");
   const { lifeRetryWaits } = await import("../connectors/lifelog-b-http");
 
   for (const t of ["collected_items", "collection_runs", "collections", "connectors", "place_geo", "location_cache", "location_todo"]) await qRaw(`DELETE FROM ${t}`);
@@ -95,7 +96,7 @@ test("Places: a Timeline import plus Swarm make one sealed day, with a places li
     assert.equal(r.json.tz, "Europe/London");
 
     // ---- the Timeline import, as the browser sends it ----
-    const parsed = parseTimeline(readFileSync(new URL("../../../lib/fixtures/timeline-android.json", import.meta.url), "utf8"));
+    const parsed = parseTimeline(readFileSync(new URL("../../../sources/google-timeline/fixtures/timeline-android.json", import.meta.url), "utf8"));
     const days = groupVisitsByDay(parsed.visits, "Europe/London");
     assert.equal((await call("POST", "/places/timeline", { days: [{ date: DAY, visits: [{ ...days[0].visits[0], address: "1 Example Road" }] }] })).status, 400, "only visit fields");
     r = await call("POST", "/places/timeline", { days });

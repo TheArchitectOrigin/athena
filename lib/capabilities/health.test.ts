@@ -45,7 +45,8 @@ test("today's lists, worked out from the manifests: the same sources, names, ord
 });
 
 test("every manifest that lists health says which figures it sends, and its server implements day()", () => {
-  const health = SOURCE_MANIFESTS.filter((m) => m.capabilities.health);
+  for (const m of SOURCE_MANIFESTS.filter((m) => m.capabilities.health && m.account === false)) assert.deepEqual(healthCapabilityProblems(m.capabilities.health), [], `${m.id}: a phone's figures`);
+  const health = SOURCE_MANIFESTS.filter((m) => m.capabilities.health && m.account !== false);
   assert.ok(health.length >= 5);
   for (const m of health) {
     assert.deepEqual(healthCapabilityProblems(m.capabilities.health), [], m.id);

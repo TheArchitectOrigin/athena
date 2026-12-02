@@ -10,6 +10,7 @@ export default defineSource({
   order: 210,
   regions: "*",
   hosts: [],
+  privateHosts: ["miro.com"],
   url: "https://mcp.miro.com/",
   auth: "oauth",
   connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: [] }],

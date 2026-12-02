@@ -10,11 +10,12 @@ import type { ConnectorSecrets } from "../../lib/connectors";
 import { milesToKm } from "../../lib/capabilities/vehicle";
 import type { VehicleImplementation, VehicleLookup, VehicleNote, VehicleRecord, VehicleTest } from "../../lib/capabilities/vehicle.server";
 import { busy, call, CarKeyError } from "../_shared/uk-car/http";
+import manifest from "./manifest";
 
 export const MOT_URL = "https://history.mot.api.gov.uk/v1/trade/vehicles/registration";
 export const MOT_SCOPE = "https://tapi.dvsa.gov.uk/.default";
 /** DVSA's token URL is Microsoft Entra's, for DVSA's tenant: https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token. */
-export const MOT_TOKEN_URL = /^https:\/\/login\.microsoftonline\.com\/[A-Za-z0-9.-]{1,80}\/oauth2\/v2\.0\/token$/;
+export const MOT_TOKEN_URL = new RegExp(manifest.clientCredentials!.tokenUrl);
 
 export interface DvsaCreds {
   client_id: string;

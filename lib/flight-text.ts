@@ -13,7 +13,7 @@
  */
 
 import { bookingLine, bookingPush, bookingStart, bookingEnd, cityName, type BookingLike } from "./trip-text";
-import { airportFor, flightNumberIn, terminalIn, type FlightNumber } from "./airports";
+import { airportFor, flightNumberIn, terminalIn, type FlightNumber } from "./capabilities/airports";
 import { flightSourceHas, flightSourceName, nothingYet, sourceNote, type FlightStatus } from "./capabilities/flights";
 
 export type { FlightState, FlightStatus } from "./capabilities/flights";

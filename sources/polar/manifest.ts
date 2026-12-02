@@ -1,7 +1,11 @@
 // Polar: the owner's training and sleep, signed in with the owner's own Polar app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
 import type { HealthCapability } from "../../lib/capabilities/health";
-import { POLAR_API_URL, POLAR_SCOPE, SEALED } from "../../lib/presets/health";
+import { SEALED } from "../_shared/copy";
+
+export const POLAR_API_URL = "https://www.polaraccesslink.com/v3";
+/** Polar AccessLink has one scope. */
+export const POLAR_SCOPE = "accesslink.read_all";
 
 export default defineSource({
   id: "polar",

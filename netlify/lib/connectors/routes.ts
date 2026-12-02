@@ -34,7 +34,6 @@
  *   GET    /api/collections/:id/runs            recent runs
  *   GET    /api/collections/:id/runs/:run/items what that run saved (names and dates)
  */
-import { MOT_TOKEN_URL } from "../car-api";
 import {
   approveTools,
   createConnector,
@@ -86,7 +85,6 @@ import { directFor } from "./direct";
 import { disconnectConnector } from "./revoke";
 import { LifeApiError } from "./lifelog-b-http";
 import { forgetBackfill } from "./money-sync";
-import { withoutAccount } from "../../../lib/presets/octopus-meters";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";
@@ -195,7 +193,7 @@ async function createFromBody(b: Record<string, unknown>) {
   // A key that goes with a username (an Apple ID): both sealed together, or both copied from another account.
   if (authType === "token" && preset.username) Object.assign(secrets, await usernameAndKey(b, preset.id, token));
   // A key with a client and token URL (DVSA's MOT History): all four sealed together.
-  if (authType === "token" && preset.clientCredentials) Object.assign(secrets, clientCredentials(b));
+  if (authType === "token" && preset.clientCredentials) Object.assign(secrets, clientCredentials(b, preset.clientCredentials));
   const clientFrom = str(b, "client_from");
   let clientId = str(b, "client_id")?.trim();
   if (authType === "oauth" && clientId) {
@@ -237,14 +235,14 @@ async function createFromBody(b: Record<string, unknown>) {
   });
 }
 
-/** DVSA's client ID, secret and token URL, beside its API key. The token URL must be Microsoft Entra's, so the secret goes nowhere else. */
-function clientCredentials(b: Record<string, unknown>): Pick<ConnectorSecrets, "ownClient" | "tokenUrl"> {
+/** A client ID, secret and token URL beside an API key (DVSA's). The token URL must match the manifest's pattern, so the secret goes nowhere else. */
+function clientCredentials(b: Record<string, unknown>, spec: { tokenUrl: string; wrong: string }): Pick<ConnectorSecrets, "ownClient" | "tokenUrl"> {
   const client_id = str(b, "client_id")?.trim();
   const client_secret = str(b, "client_secret")?.trim();
   const tokenUrl = str(b, "token_url")?.trim();
   if (!client_id || !client_secret) throw new AthenaInputError("Paste the client ID and client secret");
   if (client_id.length > 200 || client_secret.length > 500) throw new AthenaInputError("That client ID or secret is too long");
-  if (!tokenUrl || !MOT_TOKEN_URL.test(tokenUrl)) throw new AthenaInputError("Paste the token URL from DVSA's email. It starts https://login.microsoftonline.com/");
+  if (!tokenUrl || !new RegExp(spec.tokenUrl).test(tokenUrl)) throw new AthenaInputError(spec.wrong);
   return { ownClient: { client_id, client_secret }, tokenUrl };
 }
 
@@ -360,11 +358,12 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   if (username && username.length > 200) throw new AthenaInputError("That username is too long");
   const clientId = str(b, "client_id")?.trim();
   const clientSecret = str(b, "client_secret")?.trim();
-  // DVSA's MOT History: the API key, client ID, secret and token URL are replaced together, checked as when added.
-  const withClient = connector.auth_type === "token" && !!presetFor(connector.provider).clientCredentials;
+  // A key with a client (DVSA's MOT History): the API key, client ID, secret and token URL are replaced together, checked as when added.
+  const clientSpec = connector.auth_type === "token" ? presetFor(connector.provider).clientCredentials : undefined;
+  const withClient = !!clientSpec;
   const anyClient = !!(clientId || clientSecret || str(b, "token_url"));
-  if (withClient && (anyClient || token) && !(anyClient && token)) throw new AthenaInputError("Paste all four from DVSA's email: client ID, client secret, API key and token URL");
-  const creds = withClient && token ? clientCredentials(b) : undefined;
+  if (clientSpec && (anyClient || token) && !(anyClient && token)) throw new AthenaInputError(clientSpec.together);
+  const creds = clientSpec && token ? clientCredentials(b, clientSpec) : undefined;
   // A secret on its own replaces the stored client's secret (rotation), keeping its ID.
   const secretOnly = !withClient && !clientId && !!clientSecret && connector.has_own_client;
   // Only OAuth accounts have OAuth settings; `oauth` replaces them wholesale.
@@ -448,8 +447,8 @@ async function patchConnector(id: string, b: Record<string, unknown>) {
   }
   if (urlChanged) {
     save.url = newUrl;
-    // A meter added later gets its history read too. Octopus's account number alone (for costs) moves no meter.
-    if (connector.provider !== "octopus" || withoutAccount(connector.url) !== withoutAccount(newUrl)) {
+    // A new address reads its history again, unless the adapter says it reads the same (a meter added later is read too).
+    if (!directFor(connector)?.sameHistory?.(connector.url, newUrl)) {
       await forgetBackfill(id);
       await forgetHistory(id);
       // A moved account that needs a key or sign-in already says so.

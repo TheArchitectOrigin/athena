@@ -1,5 +1,5 @@
 // Netflix: import only. Netflix shares no viewing history with apps, so the owner downloads it (Viewing activity →
-// Download all) and imports the CSV (app/src/components/netflix-import.ts). Athena never calls Netflix.
+// Download all) and imports the CSV (./sheet.ts). Athena never calls Netflix.
 import { defineSource } from "../../lib/sources/types";
 import { NETFLIX_URL } from "./preset";
 

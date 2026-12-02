@@ -15,7 +15,7 @@
  * written with its DID, not a username.
  */
 import { AthenaInputError } from "../../lib/db";
-import { BLUESKY_APPVIEW_URL, BLUESKY_HOSTS } from "../../lib/presets/reading-social";
+import { BLUESKY_APPVIEW_URL, BLUESKY_HOSTS } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { arg, clean } from "../../netlify/lib/connectors/tool-kit";
 import type { DirectAccount, DirectAdapter } from "../../netlify/lib/connectors/direct";

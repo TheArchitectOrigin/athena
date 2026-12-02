@@ -167,16 +167,18 @@ export interface ConnectorPreset {
   help: string;
   /**
    * Read by Athena itself for live times, never by a collection or Claude
-   * (lib/presets/flights.ts): what its Sources row says, the form's foot, and
+   * (sources/opensky/): what its Sources row says, the form's foot, and
    * what the "is added" sheet says.
    */
   live?: { meta: string; foot: string; added: { title: string; sentence: string } };
   /**
    * A key that comes with a client ID, a client secret and a token URL
-   * (DVSA's MOT History: lib/presets/car.ts). Asked for beside the key and
-   * sealed with it; `hint` is the token URL's placeholder.
+   * (DVSA's MOT History: sources/dvsa-mot/). Asked for beside the key and
+   * sealed with it; `hint` is the token URL's placeholder, `tokenUrl` the pattern (a RegExp source) the URL must
+   * match so the secret goes nowhere else, and `wrong` what the form says when it doesn't, and `together` when Edit
+   * replaces some of the four but not all.
    */
-  clientCredentials?: { hint: string };
+  clientCredentials?: { hint: string; tokenUrl: string; wrong: string; together: string };
 }
 
 /** Setup steps as data. The key, or client ID and secret, go in `paste`, the last step. */

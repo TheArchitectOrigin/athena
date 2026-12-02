@@ -1,7 +1,11 @@
 // Strava: the owner's runs and rides, signed in with the owner's own Strava app (./adapter.ts). Figures are sealed.
 import { defineSource } from "../../lib/sources/types";
 import type { HealthCapability } from "../../lib/capabilities/health";
-import { STRAVA_API_URL, STRAVA_SCOPE, SEALED } from "../../lib/presets/health";
+import { SEALED } from "../_shared/copy";
+
+export const STRAVA_API_URL = "https://www.strava.com/api/v3";
+/** Your profile and every activity, private ones included. Comma-separated, as Strava wants. */
+export const STRAVA_SCOPE = "read,activity:read_all";
 
 export default defineSource({
   id: "strava",

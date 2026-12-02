@@ -1,5 +1,5 @@
 /* Where you've been: the Places page card, a Place's visits fact and the
-   Timeline import's extras (components/place-visits.ts, timeline-import.ts).
+   Timeline import's extras (components/place-visits.ts, sources/google-timeline/sheet.ts).
    The import sheet itself is built on youtube-import.css. */
 
 /* ----- The Places page card ----- */

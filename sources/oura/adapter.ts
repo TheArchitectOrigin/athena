@@ -15,7 +15,7 @@
  * Figures are health content (docs: security/encryption): they go back to the run only,
  * never into an error or a log line.
  */
-import { OURA_API_URL, OURA_SCOPE } from "../../lib/presets/health";
+import { OURA_API_URL, OURA_SCOPE } from "./manifest";
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import { stagesOf } from "../../lib/sleep-stages";
 import { ToolInputError, arg, clean, type StoredTokens } from "../../netlify/lib/connectors/tool-kit";
