@@ -1,4 +1,4 @@
-// Bluesky's adapter (sources/bluesky/adapter.ts).
+// Bluesky's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { blueskyAdapter } from "./adapter";

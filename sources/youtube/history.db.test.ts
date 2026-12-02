@@ -1,5 +1,5 @@
 // Real path for the YouTube Takeout import: the real /api route, the real Life log save (AthenaWriter) and Postgres with every migration applied.
-// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test netlify/lib/connectors/youtube-history.db.test.ts
+// Run: ATHENA_TEST_DB_URL=postgres://… npx tsx --test sources/youtube/history.db.test.ts
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties the connector tables first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,12 +14,12 @@ if (url) {
 }
 
 test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log runs", { skip: !url && "set ATHENA_TEST_DB_URL" }, async () => {
-  const { handleConnectorRoutes } = await import("./routes");
-  const { handleImportRoute } = await import("../days/import-route");
-  const { AthenaWriter } = await import("./runner");
-  const C = await import("../../../lib/connectors");
-  const { qRaw, q, archiveEntity } = await import("../../../lib/db");
-  const T = await import("../../../lib/youtube-takeout");
+  const { handleConnectorRoutes } = await import("../../netlify/lib/connectors/routes");
+  const { handleImportRoute } = await import("../../netlify/lib/days/import-route");
+  const { AthenaWriter } = await import("../../netlify/lib/connectors/runner");
+  const C = await import("../../lib/connectors");
+  const { qRaw, q, archiveEntity } = await import("../../lib/db");
+  const T = await import("../../lib/youtube-takeout");
 
   await qRaw(`DELETE FROM collected_items`);
   await qRaw(`DELETE FROM collections`);
@@ -64,7 +64,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   assert.equal((await api("POST", `/import/youtube?account=${yt.id}`, { days: [] })).status, 400);
 
   // The fixture, parsed and grouped the way the app does it.
-  const parsed = T.parseWatchHistory(readFileSync(new URL("../../../lib/fixtures/takeout-watch-history.json", import.meta.url), "utf8"));
+  const parsed = T.parseWatchHistory(readFileSync(new URL("../../lib/fixtures/takeout-watch-history.json", import.meta.url), "utf8"));
   const days = T.groupByDay(parsed.watches, "Europe/London");
   assert.deepEqual(days.map((d) => d.day), ["2026-01-15", "2026-07-03", "2026-07-04"]);
 
@@ -79,7 +79,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.deepEqual(first.json, { days_created: 2, days_updated: 1, days_unchanged: 0, days_skipped: 0, added: 4, added_tracks: 1 });
 
-  const { getDay } = await import("../../../lib/days");
+  const { getDay } = await import("../../lib/days");
   const dayOf = async (date: string) => (await getDay(date, { tz: "Europe/London", health: false, places: false }))!;
   const show = (e: { kind: string; source: string; title: string; subtitle?: string; url?: string; count?: number }) => [e.kind, e.source, e.title, e.subtitle ?? null, e.url ?? null, e.count ?? 1];
   const jul3 = await dayOf("2026-07-03");
@@ -121,7 +121,7 @@ test("YouTube Takeout: one Day entry per video, idempotent, alongside Life log r
   assert.ok(rewritten.entries.some((e) => e.title === "Making a walnut desk") && rewritten.entries.some((e) => e.title === "Low Tide"), "imported entries survive the Life log");
 
   // An entry you hide stays hidden through the next import.
-  const { hideEntry } = await import("../../../lib/days");
+  const { hideEntry } = await import("../../lib/days");
   await hideEntry(jan15.entries[0].id);
   const later = days.map((d) => (d.day === "2026-01-15" ? { ...d, videos: [{ ...d.videos[0], count: 2 }] } : d));
   const third = await api("POST", `/import/youtube?account=${yt.id}`, { days: later, metrics: false });

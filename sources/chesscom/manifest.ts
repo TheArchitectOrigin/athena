@@ -1,4 +1,4 @@
-// Chess.com: the owner's games and rating, from a public profile (sources/chesscom/adapter.ts).
+// Chess.com: the owner's games and rating, from a public profile (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { GAMES } from "../../lib/presets/media-travel";
 

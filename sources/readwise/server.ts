@@ -1,4 +1,4 @@
-// Readwise's adapter (sources/readwise/adapter.ts).
+// Readwise's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { readwiseAdapter } from "./adapter";

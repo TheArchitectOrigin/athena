@@ -1,4 +1,4 @@
-// Lichess's adapter, read-only over its public API (sources/lichess/adapter.ts).
+// Lichess's adapter, read-only over its public API (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { lichessAdapter } from "./adapter";

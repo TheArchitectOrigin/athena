@@ -1,4 +1,4 @@
-// Reddit's adapter (sources/reddit/adapter.ts).
+// Reddit's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { redditAdapter } from "./adapter";

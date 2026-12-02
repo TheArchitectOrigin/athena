@@ -1,4 +1,4 @@
-// Trakt's adapter (sources/trakt/adapter.ts).
+// Trakt's adapter (./adapter.ts).
 // Plays and Watch & read titles come from the same streams: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { traktAdapter } from "./adapter";

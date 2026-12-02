@@ -38,7 +38,7 @@ import { capabilityOf } from "../sources";
 import { connectionFor } from "../../../lib/sources/types";
 import { HAND_OFF_MS, handedOff } from "./hand-off";
 import { ServiceError } from "./feeds-shared";
-import { historyTarget } from "./youtube-history";
+import { historyTarget } from "./day-import";
 
 /** Items read per stream, at most, unless the stream sets its own (Last.fm scrobbles: 100,000). Enough for years of daily watching. */
 export const HISTORY_CAP = 20_000;

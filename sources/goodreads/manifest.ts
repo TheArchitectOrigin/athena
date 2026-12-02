@@ -1,4 +1,4 @@
-// Goodreads: books the owner has read and is reading, from their public shelf widgets (sources/goodreads/adapter.ts).
+// Goodreads: books the owner has read and is reading, from their public shelf widgets (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({
@@ -15,7 +15,7 @@ export default defineSource({
   auth: "none",
   connections: [
     { id: "profile", auth: "none", via: "direct", provides: ["plays", "library"] },
-    // The library export, for one of these accounts (sources/goodreads/importer.ts).
+    // The library export, for one of these accounts (./importer.ts).
     { id: "file", auth: "none", via: "import", provides: ["plays", "library"] },
   ],
   capabilities: { plays: { kinds: ["read", "saved"], whole: true, metrics: ["books_finished_day"] }, library: { kinds: ["book"], links: { hosts: ["goodreads.com"], key: (p) => { const id = /^(\d+)/.exec(p[2] ?? "")?.[1]; if (!id || p[1] !== "show") return undefined; return p[0] === "book" ? `goodreads:book:${id}` : p[0] === "review" ? `goodreads:review:${id}` : undefined; } } } },

@@ -17,7 +17,7 @@ import type { Connector } from "../../lib/connectors";
 import { titleKey, type NetflixDay } from "../../lib/netflix-csv";
 import { netflixEntries } from "../../lib/day-imports";
 import { syncWatchRead, type WatchReadInput } from "../../lib/watch-read-sync";
-import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/youtube-history";
+import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "../../netlify/lib/connectors/day-import";
 import type { DirectAdapter } from "../../netlify/lib/connectors/direct";
 
 export const MAX_DAYS = 120;

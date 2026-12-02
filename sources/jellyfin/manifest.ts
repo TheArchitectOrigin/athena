@@ -1,4 +1,4 @@
-// Jellyfin: what the server's administrator watches, read with an API key (sources/jellyfin/adapter.ts).
+// Jellyfin: what the server's administrator watches, read with an API key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { REACHABLE, WATCHED } from "../../lib/presets/media-travel";
 

@@ -1,4 +1,4 @@
-// ListenBrainz's adapter (sources/listenbrainz/adapter.ts).
+// ListenBrainz's adapter (./adapter.ts).
 // Its plays: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { listenbrainzAdapter } from "./adapter";

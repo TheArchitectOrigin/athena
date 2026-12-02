@@ -1,4 +1,4 @@
-// Steam's adapter (sources/steam/adapter.ts).
+// Steam's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { steamAdapter } from "./adapter";

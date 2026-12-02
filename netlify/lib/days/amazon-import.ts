@@ -34,7 +34,7 @@ import { savePurchase } from "../../../lib/trips";
 import { syncWatchRead, type WatchReadInput } from "../../../lib/watch-read-sync";
 import { AMAZON_SOURCES, amazonEntries } from "../../../lib/day-imports";
 import { itemLabel, ORDERS_PER_REQUEST, type AmazonOrder, type FinishedTitle, type MediaDay, type MediaSource, type OrderItem, type OrderStatus } from "../../../lib/amazon-export";
-import { importToDays, type FoldResult } from "../connectors/youtube-history";
+import { importToDays, type FoldResult } from "../connectors/day-import";
 import { importTarget } from "./importer";
 import { amazonImporter } from "../../../sources/amazon/importer";
 

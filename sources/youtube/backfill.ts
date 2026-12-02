@@ -16,7 +16,7 @@
  * channels, not videos: Days only.
  *
  * Watch history isn't in the API (closed to apps in 2016); it comes from
- * the Takeout import (youtube-history.ts).
+ * the Takeout import (./history.ts).
  */
 import type { Connector, ConnectorSecrets } from "../../lib/connectors";
 import type { EntryInput } from "../../lib/days";

@@ -1,4 +1,4 @@
-// YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (sources/youtube/adapter.ts).
+// YouTube: likes, playlists and subscriptions, signed in with the owner's Google client (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { YOUTUBE_READ_SCOPE } from "../../lib/presets/api";
 
@@ -15,7 +15,7 @@ export default defineSource({
   auth: "oauth",
   connections: [
     { id: "oauth", auth: "oauth", via: "direct", provides: ["plays", "library"] },
-    // Watch history from a Google Takeout file, for one of these accounts (sources/youtube/importer.ts).
+    // Watch history from a Google Takeout file, for one of these accounts (./importer.ts).
     { id: "file", auth: "oauth", via: "import", provides: ["plays"] },
   ],
   capabilities: { plays: { kinds: ["saved", "watched", "listened"], whole: true, metrics: ["videos_saved_day"], writes: { youtube_music: "YouTube Music" } }, library: { kinds: ["video"] } },

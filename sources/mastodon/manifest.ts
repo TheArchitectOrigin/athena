@@ -1,4 +1,4 @@
-// Mastodon: the owner's posts and replies on any server, with a read-only access token (sources/mastodon/adapter.ts).
+// Mastodon: the owner's posts and replies on any server, with a read-only access token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { MASTODON_SCOPE } from "../../lib/presets/reading-social";
 

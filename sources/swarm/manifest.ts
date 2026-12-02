@@ -1,4 +1,4 @@
-// Swarm: the owner's Foursquare check-ins, through its own API (sources/swarm/adapter.ts).
+// Swarm: the owner's Foursquare check-ins, through its own API (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { SWARM_API_URL } from "../../lib/presets/travel";
 

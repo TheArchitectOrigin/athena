@@ -1,4 +1,4 @@
-// Raindrop.io's adapter (sources/raindrop/adapter.ts).
+// Raindrop.io's adapter (./adapter.ts).
 // Its plays: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { raindropAdapter } from "./adapter";

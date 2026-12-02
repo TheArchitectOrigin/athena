@@ -1,4 +1,4 @@
-// Eventbrite: events the owner booked tickets for, read with their own private token (sources/eventbrite/adapter.ts).
+// Eventbrite: events the owner booked tickets for, read with their own private token (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 import { EVENTBRITE_API_URL } from "../../lib/presets/life-b";
 

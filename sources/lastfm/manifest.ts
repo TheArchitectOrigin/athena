@@ -1,4 +1,4 @@
-// Last.fm: every song the owner has scrobbled, read with their own API key (sources/lastfm/adapter.ts).
+// Last.fm: every song the owner has scrobbled, read with their own API key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

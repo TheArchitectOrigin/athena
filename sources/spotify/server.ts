@@ -1,4 +1,4 @@
-// Spotify's adapter (sources/spotify/adapter.ts) and its streaming history import (./history.ts).
+// Spotify's adapter (./adapter.ts) and its streaming history import (./history.ts).
 // Its plays: the hourly check, the history load and the import (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { spotifyAdapter } from "./adapter";

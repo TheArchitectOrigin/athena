@@ -89,7 +89,7 @@ import { withoutAccount } from "../../../lib/presets/octopus-meters";
 import { readCalendarIds } from "./calendar-choice";
 import { beginSignIn, CALLBACK_PATH, discoverTools, finishSignIn, hashState, ConnectorNeedsSignIn, openConnector } from "./mcp-client";
 import { aiConfigured } from "./runner";
-import { lastImport } from "./youtube-history";
+import { lastImport } from "./day-import";
 import { backfillStatus, forgetHistory, getBackfill, startBackfill } from "./backfill";
 import { sendPendingAnswers } from "../../../lib/rsvp";
 import { calendarPort } from "./calendar-rsvp";

@@ -1,4 +1,4 @@
-// Eventbrite's adapter (sources/eventbrite/adapter.ts).
+// Eventbrite's adapter (./adapter.ts).
 // Its plays: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { eventbriteAdapter } from "./adapter";

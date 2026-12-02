@@ -1,4 +1,4 @@
-// Steam: what the owner played and for how long, read with their own API key (sources/steam/adapter.ts).
+// Steam: what the owner played and for how long, read with their own API key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({

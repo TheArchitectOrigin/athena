@@ -1,4 +1,4 @@
-// Chess.com's adapter (sources/chesscom/adapter.ts).
+// Chess.com's adapter (./adapter.ts).
 // Its plays: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { chesscomAdapter } from "./adapter";

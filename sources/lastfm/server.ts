@@ -1,4 +1,4 @@
-// Last.fm's adapter (sources/lastfm/adapter.ts).
+// Last.fm's adapter (./adapter.ts).
 // Its plays: the hourly check and the history load (lib/capabilities/plays.server.ts).
 import { defineServer } from "../../netlify/lib/sources";
 import { lastfmAdapter } from "./adapter";

@@ -1,25 +1,20 @@
 /**
- * YouTube watch history from Google Takeout, into Days (lib/youtube-takeout.ts
- * has the parser; lib/day-imports.ts what a video becomes).
+ * A file import's days, into Days: whose Life log they go into (historyTarget),
+ * the write (importToDays) and when each account last imported. Each source's
+ * own import (YouTube's Takeout in sources/youtube/history.ts, Goodreads,
+ * Netflix) turns its rows into entries and writes them through importToDays.
  *
  * The app parses the file on the device and sends days in batches; each
- * batch lands here. Each video a day is one Day entry (watched, or listened
- * for YouTube Music), keyed by the day and the video's id, so the same file
- * again changes nothing. Entries you hid stay hidden. The day's metric is
- * written when asked. Every other import (Goodreads, Netflix) goes through
- * importToDays too.
+ * batch lands here. Entries are keyed by the day and the item, so the same
+ * file again changes nothing. Entries you hid stay hidden. The day's metric
+ * is written when asked.
  */
 import { getOwnerTimeZone, q } from "../../../lib/db";
 import { zonedToday } from "../../../lib/dates";
 import { MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "../../../lib/days";
-import { youtubeEntries } from "../../../lib/day-imports";
 import { collectionSource } from "../../../lib/connector-presets";
 import { listCollections, replaceDailyMetric, type Connector } from "../../../lib/connectors";
-import type { TakeoutDay } from "../../../lib/youtube-takeout";
 
-/** Per request: whole days only, at most this many. */
-export const MAX_DAYS = 62;
-export const MAX_VIDEOS = 4000;
 /** The metric the import fills, before the account suffix. */
 export const WATCHED_METRIC = "videos_watched_day";
 
@@ -51,20 +46,6 @@ export async function historyTarget(account: Connector): Promise<HistoryTarget> 
     tz: await getOwnerTimeZone(),
   };
 }
-
-export interface ImportResult {
-  days_created: number;
-  days_updated: number;
-  /** Already had everything this batch had. */
-  days_unchanged: number;
-  /** You archived or deleted that day's note. */
-  days_skipped: number;
-  /** Videos the notes didn't have before (with repeats; not YouTube Music). */
-  added: number;
-  /** YouTube Music plays likewise. */
-  added_tracks: number;
-}
-
 
 export interface FoldResult {
   days_created: number;
@@ -120,23 +101,6 @@ export async function importToDays<D extends { day: string }>(
     }
   }
   return { ...result, outcomes };
-}
-
-/** Write a batch of Takeout days as Day entries. Safe to repeat: the same days again change nothing. */
-export async function importDays(target: HistoryTarget, days: TakeoutDay[], opts: { metrics: boolean; now?: Date }): Promise<ImportResult> {
-  const r = await importToDays(target, days, youtubeEntries, {
-    metric: opts.metrics ? target.metric : null,
-    metricValue: (d) => d.videos.filter((v) => !v.music).reduce((n, v) => n + v.count, 0),
-    from: "youtube-takeout",
-    now: opts.now,
-  });
-  const { outcomes, ...days_ } = r;
-  const added = outcomes.filter((o) => o.action === "created");
-  return {
-    ...days_,
-    added: added.filter((o) => o.entry.source === "youtube").reduce((n, o) => n + (o.entry.count ?? 1), 0),
-    added_tracks: added.filter((o) => o.entry.source === "youtube_music").reduce((n, o) => n + (o.entry.count ?? 1), 0),
-  };
 }
 
 // ---------- When each account last imported (every device sees it) ----------

@@ -1,4 +1,4 @@
-// ListenBrainz: every song the owner has listened to, from their public listens; no key (sources/listenbrainz/adapter.ts).
+// ListenBrainz: every song the owner has listened to, from their public listens; no key (./adapter.ts).
 import { defineSource } from "../../lib/sources/types";
 
 export default defineSource({
