@@ -31,6 +31,7 @@ import { registerSavedActionTools } from "../lib/mcp/saved-actions";
 import { registerLoggingTools } from "../lib/mcp/logging";
 import { registerCheckinTools } from "../lib/mcp/checkins";
 import { registerGroceryTools } from "../lib/mcp/grocery";
+import { registerProvenanceTools } from "../lib/mcp/provenance";
 import {
   createNote,
   getNote,
@@ -89,6 +90,13 @@ import { bookingLine, deliveryState, purchaseName, tripLabel } from "#lib/trip-t
 import { PROGRESS_UNITS, READING_KINDS } from "#lib/watch-read";
 import { withSpendScope } from "#lib/spend";
 import { primeOwnerRegion } from "#lib/profile";
+import type { Provenance } from "#lib/provenance";
+
+/**
+ * What a client adds through these tools was asked for by the owner, with their key: by hand (lib/provenance.ts). The
+ * client's own `source` is kept as it is; it names no source for certain.
+ */
+const MANUAL: Provenance = { via: "manual" };
 
 const NOTE_TYPES = ["note", "daily", "project", "area", "capture"] as const;
 /** "record": a record in one of the owner's own kinds (list_kinds, list_records). */
@@ -196,7 +204,7 @@ function buildServer(): McpServer {
       folder: z.string().optional().describe("One of the owner's folders: its name, its path (Work/Clients) or its id. Only file a note when the owner asks; list_folders lists them."),
     },
     safe(async ({ folder, ...args }) => {
-      const note = await createNote({ ...args, folder_id: folder?.trim() ? (await folderFromWords(folder)).id : null });
+      const note = await createNote({ ...args, folder_id: folder?.trim() ? (await folderFromWords(folder)).id : null, provenance: MANUAL });
       // A note made with tags is a Team event; a matching assistant starts now (lib/team-triggers.ts). Never throws.
       // Made by an agent: an imported assistant or flow doesn't start on it (lib/team-triggers.ts fromAgent).
       // Imported flows and assistants don't start on an agent's note (lib/team-triggers.ts fromAgent). Never throws.
@@ -285,7 +293,7 @@ function buildServer(): McpServer {
       text: z.string().describe("Raw captured text (Markdown; athena:// links allowed)"),
       source: z.string().optional().describe("Capture origin, e.g. 'manual', 'siri-shortcut'; defaults to 'manual'"),
     },
-    safe(async (args) => ok(await capture(args))),
+    safe(async (args) => ok(await capture({ ...args, provenance: MANUAL }))),
   );
 
   // ---------- archive (never delete) ----------
@@ -344,6 +352,7 @@ function buildServer(): McpServer {
         await upsertPerson({
           ...rest,
           last_contacted_at: last_contacted_at === undefined ? undefined : last_contacted_at === null ? null : new Date(last_contacted_at).toISOString(),
+          provenance: MANUAL,
         }),
       ),
     ),
@@ -371,7 +380,7 @@ function buildServer(): McpServer {
       website: z.string().optional(),
       notes: z.string().optional(),
     },
-    safe(async (args) => ok(await upsertOrganisation(args))),
+    safe(async (args) => ok(await upsertOrganisation({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -392,7 +401,7 @@ function buildServer(): McpServer {
       notes: z.string().optional(),
       person_id: z.string().uuid().nullable().optional().describe("Person this event belongs to, if any"),
     },
-    safe(async (args) => ok(await upsertEvent(args))),
+    safe(async (args) => ok(await upsertEvent({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -404,7 +413,7 @@ function buildServer(): McpServer {
       status: z.enum(["active", "paused", "done"]).optional().describe("Defaults to 'active' on create"),
       description: z.string().optional(),
     },
-    safe(async (args) => ok(await upsertProject(args))),
+    safe(async (args) => ok(await upsertProject({ ...args, provenance: MANUAL }))),
   );
 
   for (const { kind, singular, plural, order } of RECORD_TOOLS) {
@@ -599,7 +608,7 @@ function buildServer(): McpServer {
           throw error instanceof TodoDetailsError ? new AthenaInputError(error.message) : error;
         }
       }
-      return ok(await upsertCommitment({ ...args, ...(links ? { links } : {}), ...(area || where ? { context: { suggestion: { area, where, sure: (args.confidence ?? 1) >= 0.8 } } } : {}) }));
+      return ok(await upsertCommitment({ ...args, provenance: MANUAL, ...(links ? { links } : {}), ...(area || where ? { context: { suggestion: { area, where, sure: (args.confidence ?? 1) >= 0.8 } } } : {}) }));
     }),
   );
 
@@ -624,7 +633,7 @@ function buildServer(): McpServer {
       source: z.string().optional(),
       source_ref: z.string().optional(),
     },
-    safe(async (args) => ok(await logInteraction(args))),
+    safe(async (args) => ok(await logInteraction({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -643,7 +652,7 @@ function buildServer(): McpServer {
       observed_at: z.string().optional().describe("When this was true/said; ISO 8601, defaults to now"),
       ...provenanceSchema,
     },
-    safe(async (args) => ok(await addFact(args))),
+    safe(async (args) => ok(await addFact({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -688,7 +697,7 @@ function buildServer(): McpServer {
       source: z.string().optional().describe("For a chat handle: the service's storage key"),
       value: z.string(),
     },
-    safe(async (args) => ok(await addIdentity(args))),
+    safe(async (args) => ok(await addIdentity({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -703,7 +712,7 @@ function buildServer(): McpServer {
       payload: z.record(z.string(), z.unknown()),
       ...provenanceSchema,
     },
-    safe(async (args) => ok(await propose(args))),
+    safe(async (args) => ok(await propose({ ...args, provenance: MANUAL }))),
   );
 
   server.tool(
@@ -752,7 +761,7 @@ function buildServer(): McpServer {
       remind_days_before: z.array(z.number().int().min(0).max(365)).optional(),
       notes: z.string().optional(),
     },
-    safe(async (args) => ok(await upsertAsset(args))),
+    safe(async (args) => ok(await upsertAsset({ ...args, provenance: MANUAL }))),
   );
 
   server.tool("list_assets", "Life-admin items, soonest renewal first.", {}, safe(async () => stored("life admin", await withCustomFieldsList("asset", await listAssets()))));
@@ -786,7 +795,7 @@ function buildServer(): McpServer {
         .optional()
         .describe("How far through it they are; null clears it"),
     },
-    safe(async (args) => ok(await upsertReadingItem({ ...args, progress: args.progress === undefined ? undefined : args.progress && { ...args.progress, total: args.progress.total ?? null } }))),
+    safe(async (args) => ok(await upsertReadingItem({ ...args, provenance: MANUAL, progress: args.progress === undefined ? undefined : args.progress && { ...args.progress, total: args.progress.total ?? null } }))),
   );
 
   server.tool(
@@ -893,7 +902,7 @@ function buildServer(): McpServer {
       try {
         const problem = metricNameProblem(args.metric);
         if (problem) return fail(new AthenaInputError(problem));
-        return ok(await upsertMetric({ ...args, recordedAt: at(args.recordedAt) }));
+        return ok(await upsertMetric({ ...args, recordedAt: at(args.recordedAt), provenance: MANUAL }));
       } catch (error) {
         return fail(error);
       }
@@ -934,6 +943,7 @@ function buildServer(): McpServer {
   // ---------- The grocery list (netlify/lib/mcp/grocery.ts) ----------
 
   registerGroceryTools(server, { ok, stored, fail, safe });
+  registerProvenanceTools(server, { ok, stored, fail, safe });
 
   return server;
 }

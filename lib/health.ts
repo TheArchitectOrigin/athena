@@ -27,6 +27,7 @@
  * writes or drops it. Ask leaves it out unless the question is about health
  * (withoutHealth, isHealthQuestion).
  */
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { touchDays } from "./day-touch";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText, currentKeyId, sealedKeyId } from "./data-box";
 import { addDays, zonedToInstant, zonedToday } from "./dates";
@@ -53,6 +54,7 @@ import {
   type HealthPrefs,
   type HealthSource,
 } from "./capabilities/health";
+import { provenanceIn } from "./provenance-scope";
 
 // ---------- The shape, the checks and the merge (lib/capabilities/health.ts) ----------
 
@@ -180,7 +182,11 @@ export interface SaveResult {
 }
 
 /** Seal and save one source's day, then refresh that day's Life log line. The only way health figures are written. */
-export async function saveHealthDay(day: HealthDay, opts: { now?: Date; tz?: string; lifeLogSource?: string } = {}): Promise<SaveResult> {
+export async function saveHealthDay(
+  day: HealthDay,
+  /** provenance: which source and account it came from, and how (lib/provenance.ts). */
+  opts: { now?: Date; tz?: string; lifeLogSource?: string; provenance?: Provenance | null } = {},
+): Promise<SaveResult> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const tz = opts.tz ?? (await getOwnerTimeZone());
   const [prev] = await qRaw<{ ciphertext: string }>(
@@ -193,11 +199,11 @@ export async function saveHealthDay(day: HealthDay, opts: { now?: Date; tz?: str
   const changed = !before || JSON.stringify(before) !== JSON.stringify(figures) || sealedKeyId(prev.ciphertext) !== currentKeyId();
   if (changed) {
     await qRaw(
-      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-       VALUES ('health', $1, $2, $3::timestamptz, $4::date, $5)
+      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+       VALUES ('health', $1, $2, $3::timestamptz, $4::date, $5, $6, $7, $8)
        ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at`,
-      [label(day.date, day.source), sealText(JSON.stringify(figures)), zonedToInstant(day.date, "12:00", tz).toISOString(), day.date, day.source],
+       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+      [label(day.date, day.source), sealText(JSON.stringify(figures)), zonedToInstant(day.date, "12:00", tz).toISOString(), day.date, day.source, ...provenanceValues(opts.provenance)],
     );
   }
   const life_log = await refreshLifeLog(day.date, day.source, { now: opts.now ?? new Date(), tz, source: opts.lifeLogSource });
@@ -216,7 +222,7 @@ export async function setCheckinHealthDay(date: string, figures: Pick<HealthFigu
   const tz = opts.tz ?? (await getOwnerTimeZone());
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND source = $1 AND day = $2::date`, [CHECKIN_HEALTH, date]);
   if (Object.keys(clean).length) {
-    await saveHealthDay({ ...clean, date, source: CHECKIN_HEALTH }, { now: opts.now, tz });
+    await saveHealthDay({ ...clean, date, source: CHECKIN_HEALTH }, { now: opts.now, tz, provenance: provenanceIn("manual") });
     return "saved";
   }
   await refreshLifeLog(date, CHECKIN_HEALTH, { now: opts.now ?? new Date(), tz });
@@ -237,7 +243,7 @@ export async function replaceManualHealthDay(day: HealthDay, opts: { now?: Date;
   if (day.source !== MANUAL_HEALTH) throw new HealthInputError("source: manual");
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND source = $1 AND day = $2::date`, [MANUAL_HEALTH, day.date]);
-  return saveHealthDay(day, opts);
+  return saveHealthDay(day, { ...opts, provenance: provenanceIn("manual") });
 }
 
 /** Take out everything typed in for a day; the apps' figures show again. False when there was nothing. */

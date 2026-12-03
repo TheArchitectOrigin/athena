@@ -58,6 +58,7 @@ import { MAX_TAGS, nameList, readMeta, TAG_LENGTH, type WatchMeta } from "./watc
 import { searchableValues } from "./custom-fields";
 import { autoContext, checkContextIds, rememberCorrection, type AutoContextInput } from "./todo-contexts";
 import { cleanLinks, cleanPriority, cleanSteps, linkableText, readList, stepsText, TodoDetailsError, type TodoLink, type TodoPriority, type TodoStep } from "./todo-details";
+import { isVia, provenanceValues, type Provenance as SourceProvenance } from "./provenance";
 
 // ---------- Shared shapes ----------
 
@@ -71,6 +72,8 @@ export interface Provenance {
   source_ref?: string | null;
   source_quote?: string | null;
   confidence?: number | null;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: SourceProvenance | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -326,8 +329,9 @@ export async function upsertCommitment(input: CommitmentInput): Promise<Commitme
     ctx = { ...chosen, by_athena: !!(chosen.area_id || chosen.where_id) };
   }
   const [row] = await q<{ id: string }>(
-    `INSERT INTO commitments (title, kind, status, done_at, due_on, notes, person_id, source, source_ref, source_quote, confidence, area_id, where_id, context_by_athena, steps, links, priority)
-     VALUES ($1, $2, $3, CASE WHEN $3 = 'done' THEN now() END, $4::date, $5, $6::uuid, $7, $8, $9, $10, $11::uuid, $12::uuid, $13, $14::jsonb, $15::jsonb, $16)
+    `INSERT INTO commitments (title, kind, status, done_at, due_on, notes, person_id, source, source_ref, source_quote, confidence, area_id, where_id, context_by_athena, steps, links, priority,
+                              source_id, connector_id, via)
+     VALUES ($1, $2, $3, CASE WHEN $3 = 'done' THEN now() END, $4::date, $5, $6::uuid, $7, $8, $9, $10, $11::uuid, $12::uuid, $13, $14::jsonb, $15::jsonb, $16, $17, $18, $19)
      RETURNING id`,
     [
       s.text(title),
@@ -346,6 +350,7 @@ export async function upsertCommitment(input: CommitmentInput): Promise<Commitme
       details.steps?.length ? s.json(details.steps) : null,
       details.links?.length ? s.json(details.links) : null,
       details.priority ?? 0,
+      ...provenanceValues(input.provenance),
     ],
   );
   const created = (await getCommitment(row.id))!;
@@ -426,6 +431,8 @@ export interface Interaction {
 
 export interface InteractionInput {
   id?: string;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: SourceProvenance | null;
   /** ISO timestamp; defaults to now on create. */
   at?: string;
   channel?: InteractionChannel;
@@ -494,9 +501,9 @@ export async function logInteraction(input: InteractionInput): Promise<Interacti
     } else {
       if (!people || people.length === 0) throw new AthenaInputError("An interaction needs at least one person (person_ids)");
       const [row] = await run<{ id: string }>(
-        `INSERT INTO interactions (at, channel, summary, source, source_ref)
-         VALUES (COALESCE($1::timestamptz, now()), $2, $3, $4, $5) RETURNING id`,
-        [at ?? null, channel ?? "other", s.text(input.summary ?? ""), input.source ?? "manual", input.source_ref ?? null],
+        `INSERT INTO interactions (at, channel, summary, source, source_ref, source_id, connector_id, via)
+         VALUES (COALESCE($1::timestamptz, now()), $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+        [at ?? null, channel ?? "other", s.text(input.summary ?? ""), input.source ?? "manual", input.source_ref ?? null, ...provenanceValues(input.provenance)],
       );
       id = row.id;
     }
@@ -633,6 +640,7 @@ export async function addFact(input: FactInput, writer: FactWriter = {}): Promis
       source_ref: input.source_ref ?? null,
       source_quote: input.source_quote ?? null,
       confidence: conf,
+      provenance: input.provenance ?? null,
     });
   }
   const s = await sealer();
@@ -654,8 +662,8 @@ export async function addFact(input: FactInput, writer: FactWriter = {}): Promis
       return same;
     }
     const [fact] = await run<Fact>(
-      `INSERT INTO facts (subject_kind, subject_id, key, value, source, source_ref, source_quote, confidence, observed_at)
-       VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, COALESCE($9::timestamptz, now()))
+      `INSERT INTO facts (subject_kind, subject_id, key, value, source, source_ref, source_quote, confidence, observed_at, source_id, connector_id, via)
+       VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, COALESCE($9::timestamptz, now()), $10, $11, $12)
        RETURNING ${FACT_COLUMNS}`,
       [
         kind,
@@ -667,6 +675,7 @@ export async function addFact(input: FactInput, writer: FactWriter = {}): Promis
         s.maybe(input.source_quote ?? null),
         conf,
         observed ?? null,
+        ...provenanceValues(input.provenance),
       ],
     );
     if (current) {
@@ -807,7 +816,14 @@ export async function listIdentities(personId: string): Promise<Identity[]> {
  * Teach Athena another way to recognise a person. Errors if it already belongs to someone else. A chat handle names
  * its service: { kind: "chat", source: "<storage key>" }, or the storage key as the kind.
  */
-export async function addIdentity(input: { person_id: string; kind: IdentityKind | string; value: string; source?: string | null }): Promise<Identity> {
+export async function addIdentity(input: {
+  person_id: string;
+  kind: IdentityKind | string;
+  value: string;
+  source?: string | null;
+  /** Which source made it, and how (lib/provenance.ts). None: by hand. */
+  provenance?: SourceProvenance | null;
+}): Promise<Identity> {
   const read = readKind(input.kind, input.source);
   if (!read) throw new AthenaInputError(`An identity needs a kind: email, phone, alias, other, or chat with the service it's on`);
   const { kind, source } = read;
@@ -832,9 +848,9 @@ export async function addIdentity(input: { person_id: string; kind: IdentityKind
     return identityOf(identity);
   }
   const [created] = await q<Identity>(
-    `INSERT INTO identities (person_id, kind, source, value, value_bidx) VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO identities (person_id, kind, source, value, value_bidx, source_id, connector_id, via) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (kind, value) DO NOTHING RETURNING ${IDENTITY_COLUMNS}`,
-    [who, kind, source, s.text(value), identityIndex(s, kind, value, source)],
+    [who, kind, source, s.text(value), identityIndex(s, kind, value, source), ...provenanceValues(input.provenance)],
   );
   if (!created) throw new AthenaInputError(`That ${what} already belongs to someone else`);
   return identityOf(created);
@@ -1120,12 +1136,13 @@ export async function mergePeople(keepId: string, duplicateId: string): Promise<
         value,
       ]);
       if (taken) continue;
-      await run(`INSERT INTO identities (person_id, kind, value, value_bidx) VALUES ($1, $2, $3, $4) ON CONFLICT (kind, value) DO NOTHING`, [
-        keepId,
-        kind,
-        s.text(value),
-        identityIndex(s, kind, value),
-      ]);
+      // Made from the duplicate's own fields: it keeps the duplicate's provenance.
+      await run(
+        `INSERT INTO identities (person_id, kind, value, value_bidx, source_id, connector_id, via)
+         SELECT $1, $2, $3, $4, d.source_id, d.connector_id, d.via FROM people d WHERE d.id = $5
+         ON CONFLICT (kind, value) DO NOTHING`,
+        [keepId, kind, s.text(value), identityIndex(s, kind, value), duplicateId],
+      );
     }
     await run(`UPDATE people SET archived_at = now(), updated_at = now() WHERE id = $1`, [duplicateId]);
   });
@@ -1192,8 +1209,8 @@ export async function propose(
   const email = suggestionEmail(input.email);
   const s = await sealer();
   const [row] = await q<Suggestion>(
-    `INSERT INTO suggestions (op, summary, payload, source, source_ref, source_quote, confidence, email)
-     VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8::jsonb) RETURNING *`,
+    `INSERT INTO suggestions (op, summary, payload, source, source_ref, source_quote, confidence, email, source_id, connector_id, via)
+     VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8::jsonb, $9, $10, $11) RETURNING *`,
     [
       op,
       s.text(summary),
@@ -1203,6 +1220,7 @@ export async function propose(
       s.maybe(input.source_quote ?? null),
       confidence(input.confidence),
       email ? s.json(email) : null,
+      ...provenanceValues(input.provenance),
     ],
   );
   return suggestionRows([row])[0];
@@ -1272,7 +1290,10 @@ export async function acceptSuggestion(
   if (s.status !== "pending") throw new AthenaInputError(`That suggestion was already ${s.status}`);
   if (isEncryptedPlaceholder(s.summary)) throw new PlaceholderWrite();
   const p = { ...s.payload, ...edits };
-  const provenance = { source: s.source, source_ref: s.source_ref, source_quote: s.source_quote, confidence: s.confidence };
+  // What it makes comes from where the suggestion came from (lib/provenance.ts).
+  const origin = s as unknown as { source_id?: string | null; connector_id?: string | null; via?: string | null };
+  const from: SourceProvenance | null = isVia(origin.via) ? { source_id: origin.source_id ?? null, connector_id: origin.connector_id ?? null, via: origin.via } : null;
+  const provenance = { source: s.source, source_ref: s.source_ref, source_quote: s.source_quote, confidence: s.confidence, provenance: from };
   let result: { id?: string };
   switch (s.op) {
     case "commitment":
@@ -1283,25 +1304,25 @@ export async function acceptSuggestion(
       result = await addFact({ ...(p as unknown as FactInput), ...provenance }, { byOwner: true });
       break;
     case "interaction":
-      result = await logInteraction({ ...(p as InteractionInput), source: s.source, source_ref: s.source_ref });
+      result = await logInteraction({ ...(p as InteractionInput), source: s.source, source_ref: s.source_ref, provenance: from });
       break;
     case "event":
-      result = await upsertEvent(p as EventInput);
+      result = await upsertEvent({ ...(p as EventInput), provenance: from });
       break;
     case "person":
-      result = await upsertPerson(p as PersonInput);
+      result = await upsertPerson({ ...(p as PersonInput), provenance: from });
       break;
     case "link":
       result = await linkEntities(p as unknown as Parameters<typeof linkEntities>[0]);
       break;
     // Trips and purchases (lib/trips.ts): the same save the collector's tools make.
     case "booking": {
-      const saved = await saveBooking({ ...(p as unknown as BookingInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence });
+      const saved = await saveBooking({ ...(p as unknown as BookingInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence, provenance: from });
       result = saved.booking ?? {};
       break;
     }
     case "purchase": {
-      const saved = await savePurchase({ ...(p as unknown as PurchaseInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence });
+      const saved = await savePurchase({ ...(p as unknown as PurchaseInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence, provenance: from });
       result = saved.purchase ?? {};
       break;
     }
@@ -1386,6 +1407,8 @@ export interface Asset {
 
 export interface AssetInput {
   id?: string;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: SourceProvenance | null;
   name?: string;
   kind?: AssetKind;
   provider?: string;
@@ -1412,6 +1435,12 @@ export async function getAsset(id: string, opts: { includeArchived?: boolean } =
 }
 
 /** Never put ID, policy or account numbers in `notes`: those are sensitive_blobs material. */
+/** An item's provenance columns: its own source_id (0099) stands when no provenance names one. */
+function assetProvenance(input: AssetInput): [string | null, string | null, string | null] {
+  const [sourceId, connectorId, via] = provenanceValues(input.provenance);
+  return [sourceId ?? input.source_id ?? null, connectorId, via];
+}
+
 export async function upsertAsset(input: AssetInput): Promise<Asset> {
   const kind = oneOf(input.kind, ASSET_KINDS, "kind");
   const renews = localDate(input.renews_on, "renewal date");
@@ -1450,9 +1479,9 @@ export async function upsertAsset(input: AssetInput): Promise<Asset> {
   }
   if (!input.name?.trim()) throw new AthenaInputError("A new item needs a name");
   const [row] = await q<{ id: string }>(
-    `INSERT INTO assets (name, kind, provider, renews_on, remind_days_before, notes, notify, source_id)
-     VALUES ($1, $2, $3, $4::date, COALESCE($5::int[], '{30,7,0}'), $6, COALESCE($7::boolean, true), $8) RETURNING id`,
-    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? ""), input.notify ?? null, input.source_id ?? null],
+    `INSERT INTO assets (name, kind, provider, renews_on, remind_days_before, notes, notify, source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4::date, COALESCE($5::int[], '{30,7,0}'), $6, COALESCE($7::boolean, true), $8, $9, $10) RETURNING id`,
+    [s.text(input.name.trim()), kind ?? "other", s.text(input.provider ?? ""), renews ?? null, remind ?? null, s.text(input.notes ?? ""), input.notify ?? null, ...assetProvenance(input)],
   );
   return (await getAsset(row.id))!;
 }
@@ -1539,6 +1568,8 @@ export interface ReadingItem {
 
 export interface ReadingInput {
   id?: string;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: SourceProvenance | null;
   title?: string;
   url?: string;
   kind?: ReadingKind;
@@ -1642,8 +1673,9 @@ export async function upsertReadingItem(input: ReadingInput): Promise<ReadingIte
     if (existing) return (await getReadingItem(existing.id))!;
   }
   const [row] = await q<{ id: string }>(
-    `INSERT INTO reading_items (title, url, kind, author, status, notes, recommended_by, source, finished_at, progress_unit, progress_done, progress_total, meta)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::uuid, $8, CASE WHEN $5 = 'done' THEN now() END, $9, $10, $11, $12::jsonb) RETURNING id`,
+    `INSERT INTO reading_items (title, url, kind, author, status, notes, recommended_by, source, finished_at, progress_unit, progress_done, progress_total, meta,
+                                source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::uuid, $8, CASE WHEN $5 = 'done' THEN now() END, $9, $10, $11, $12::jsonb, $13, $14, $15) RETURNING id`,
     [
       s.text(input.title.trim()),
       s.text(input.url ?? ""),
@@ -1657,6 +1689,7 @@ export async function upsertReadingItem(input: ReadingInput): Promise<ReadingIte
       progress?.done ?? null,
       progress?.total ?? null,
       tags?.length ? s.json({ tags }) : null,
+      ...provenanceValues(input.provenance),
     ],
   );
   return (await getReadingItem(row.id))!;

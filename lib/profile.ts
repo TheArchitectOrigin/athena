@@ -15,6 +15,7 @@ import { isEncryptedPlaceholder } from "./encrypted";
 import { athenaLinkRegex, unescapeLabel } from "./links";
 import { addFact, listFacts, type Fact } from "./memory";
 import { readRegion, REGION_KEY, setOwnerRegion, type Region } from "./region";
+import { provenanceIn } from "./provenance-scope";
 
 // ---------- the catalogue ----------
 
@@ -260,7 +261,7 @@ export async function saveOwnerProfile(edits: ProfileEdit[]): Promise<ProfileSec
   const current = await listFacts({ subjectKind: "me" });
   for (const e of edits) {
     if (e.value) {
-      await addFact({ subject_kind: "me", key: e.key, value: e.value }, { byOwner: true });
+      await addFact({ subject_kind: "me", key: e.key, value: e.value, provenance: provenanceIn("manual") }, { byOwner: true });
       continue;
     }
     for (const f of current.filter((c) => c.key.trim().toLowerCase() === e.key.toLowerCase())) await archiveEntity("fact", f.id);

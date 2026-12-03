@@ -14,6 +14,7 @@ import { zonedToday } from "#lib/dates";
 import { MAX_ENTRIES_PER_WRITE, writeEntries, type EntryInput } from "#lib/days";
 import { collectionSource } from "#lib/connector-presets";
 import { listCollections, replaceDailyMetric, type Connector } from "#lib/connectors";
+import type { Provenance } from "#lib/provenance";
 
 /** The metric the import fills, before the account suffix. */
 export const WATCHED_METRIC = "videos_watched_day";
@@ -65,7 +66,8 @@ export async function importToDays<D extends { day: string }>(
   target: HistoryTarget,
   days: D[],
   toEntries: (d: D) => EntryInput[],
-  opts: { metric: string | null; metricValue?: (d: D) => number; from: string; now?: Date },
+  /** provenance: where the days came from, and how (lib/provenance.ts). */
+  opts: { metric: string | null; metricValue?: (d: D) => number; from: string; now?: Date; provenance?: Provenance | null },
 ): Promise<FoldResult & { outcomes: Array<{ day: string; entry: EntryInput; action: "created" | "updated" | "unchanged" | "skipped" }> }> {
   const now = opts.now ?? new Date();
   const today = zonedToday(now, target.tz);
@@ -80,7 +82,7 @@ export async function importToDays<D extends { day: string }>(
   const perDay = new Map<string, Set<string>>();
   for (let i = 0; i < items.length; i += MAX_ENTRIES_PER_WRITE) {
     const chunk = items.slice(i, i + MAX_ENTRIES_PER_WRITE);
-    const w = await writeEntries(chunk, { collection: target.source });
+    const w = await writeEntries(chunk, { collection: target.source, provenance: opts.provenance });
     w.outcomes.forEach((o, j) => {
       outcomes.push({ day: chunk[j].date, entry: chunk[j].entry, action: o.action });
       const set = perDay.get(chunk[j].date) ?? new Set<string>();
@@ -97,7 +99,7 @@ export async function importToDays<D extends { day: string }>(
     else result.days_unchanged++;
     const value = opts.metricValue?.(d) ?? 0;
     if (opts.metric && value > 0) {
-      await replaceDailyMetric({ metric: opts.metric, value, day: d.day, source: target.source, tz: target.tz, metadata: { from: opts.from } });
+      await replaceDailyMetric({ metric: opts.metric, value, day: d.day, source: target.source, tz: target.tz, metadata: { from: opts.from }, provenance: opts.provenance });
     }
   }
   return { ...result, outcomes };

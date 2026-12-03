@@ -56,7 +56,8 @@ export async function handleHealthDay(req: Request, json: Json): Promise<Respons
     const tz = await getOwnerTimeZone();
     const today = zonedToday(new Date(), tz);
     const { day, skipped } = readHealthDayNoting(await bodyOf(req), { today, source: "apple_health" });
-    const saved = await saveHealthDay(day, { tz });
+    // Health's Shortcut sends the day from the phone: Apple Health's, synced, with no account.
+    const saved = await saveHealthDay(day, { tz, provenance: { source_id: "apple_health", via: "sync" } });
     // What Shortcuts shows when it runs: the day, never its figures.
     return json({ ...saved, ...(skipped.length ? { skipped } : {}), message: [`Saved health for ${dayTitle(day.date, today)}.`, ...skipped].join(" ") });
   } catch (error) {

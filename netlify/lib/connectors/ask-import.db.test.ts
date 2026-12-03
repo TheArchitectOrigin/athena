@@ -26,6 +26,8 @@ beforeEach(async () => {
   if (!url) return;
   const q = await db();
   await q(`TRUNCATE trips, trip_bookings, suggestions, collected_items, commitments, notes, purchases CASCADE`);
+  // The scripted Gmail account exists, as a real one does: what's saved records it (connector_id references connectors).
+  await q(`INSERT INTO connectors (id, name, provider, url, status) VALUES ($1, 'Gmail', 'gmail', 'https://gmail.example.com', 'connected') ON CONFLICT (id) DO NOTHING`, [gmailAccount([]).c.id]);
 });
 
 /** Ask the question, then save what the answer cited, as the app does once the answer is on screen. */
@@ -68,6 +70,10 @@ test("An old flight email the answer cited is saved as a trip with both legs, un
   assert.equal(line.from, "Gmail");
   assert.deepEqual(line.undo.map((u) => ("kind" in u ? u.kind : u.op)), ["booking", "booking", "trip"], "both legs, then the trip it started");
   assert.deepEqual({ already: receipt.already, review: receipt.review, failed: receipt.failed }, { already: 0, review: 0, failed: [] });
+  // Where they came from: the Gmail account, saved by Ask.
+  const q = await db();
+  const rows = await q<{ connector_id: string | null; via: string | null }>(`SELECT connector_id, via FROM trip_bookings WHERE archived_at IS NULL`);
+  assert.deepEqual(rows.map((r) => [r.connector_id, r.via]), [[gmailAccount([]).c.id, "ask"], [gmailAccount([]).c.id, "ask"]]);
 });
 
 test("No duplicates: asking again saves nothing, and a later collection meeting the same email updates what's there", { skip }, async () => {

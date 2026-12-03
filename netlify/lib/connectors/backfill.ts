@@ -39,6 +39,7 @@ import { connectionFor } from "#lib/sources/types";
 import { HAND_OFF_MS, handedOff } from "./hand-off";
 import { ServiceError } from "./feeds-shared";
 import { historyTarget } from "./day-import";
+import { provenanceFromConnector, type Provenance } from "#lib/provenance";
 
 /** Items read per stream, at most, unless the stream sets its own (Last.fm scrobbles: 100,000). Enough for years of daily watching. */
 export const HISTORY_CAP = 20_000;
@@ -305,7 +306,7 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
       }
       const page = await stream.page(p.cursor);
       if (!p.cursor || !page.read) console.log(`Athena backfill (${found.connector.provider}): ${stream.id} page ${p.cursor ?? "1"} gave ${page.read} item(s)${page.next ? ", more to come" : ", the last page"}`);
-      const added = await writePage(page, { source: target.source, today });
+      const added = await writePage(page, { source: target.source, today, provenance: provenanceFromConnector(found.connector, "sync") });
       const oldest = page.entries.reduce<string | undefined>((o, e) => minDay(o, e.date), page.oldest);
       const next = page.next && page.read > 0 ? page.next : undefined;
       await save({
@@ -327,7 +328,8 @@ export async function runBackfill(connectorId: string, opts: RunOptions): Promis
 }
 
 /** Write one page. Returns how many rows it added. */
-async function writePage(page: BackfillPage, opts: { source: string; today: string }): Promise<number> {
+/** provenance: the account the history came from (lib/provenance.ts). */
+async function writePage(page: BackfillPage, opts: { source: string; today: string; provenance: Provenance }): Promise<number> {
   let added = 0;
   // A day a Life log run already wrote for this source is its: the run chose its own ids, so writing ours too would show things twice.
   const sources = [...new Set(page.entries.map((e) => e.entry.source))];
@@ -345,11 +347,11 @@ async function writePage(page: BackfillPage, opts: { source: string; today: stri
   // On those days the run's own entries keep everything but gain when they were played (Music's heatmap): matched by album and artist, never a new row.
   await fillEntryHours(page.entries.filter((e) => e.date <= opts.today && covered.has(`${e.entry.source} ${e.date}`)));
   for (let i = 0; i < due.length; i += MAX_ENTRIES_PER_WRITE) {
-    const w = await writeEntries(due.slice(i, i + MAX_ENTRIES_PER_WRITE), { collection: opts.source, backfilled: true });
+    const w = await writeEntries(due.slice(i, i + MAX_ENTRIES_PER_WRITE), { collection: opts.source, backfilled: true, provenance: opts.provenance });
     added += w.created;
   }
   if (page.watchRead?.length) {
-    const out = await syncWatchRead(page.watchRead, { collection: opts.source, backfilled: true });
+    const out = await syncWatchRead(page.watchRead, { collection: opts.source, backfilled: true, provenance: opts.provenance });
     added += out.filter((o) => o.action === "created").length;
   }
   return added;

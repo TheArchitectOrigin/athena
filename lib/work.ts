@@ -15,6 +15,7 @@
  * The page (GET /api/life/work, lib/work-stats.ts) and Ask's `work` tool
  * read it back through readWorkItems.
  */
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { createHash } from "node:crypto";
 import { currentKeyId, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { qRaw } from "./db";
@@ -46,7 +47,11 @@ export interface SavedWork {
 }
 
 /** Save items: new ones added, changed ones replaced, the same left alone. Needs the data key. */
-export async function saveWorkItems(items: WorkItem[]): Promise<SavedWork> {
+export async function saveWorkItems(
+  items: WorkItem[],
+  /** provenance: which source and account the items came from, and how (lib/provenance.ts). */
+  opts: { provenance?: Provenance | null } = {},
+): Promise<SavedWork> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const n: SavedWork = { created: 0, updated: 0, unchanged: 0, issues: 0, prs: 0 };
   const kept = items.map(defined).filter((i) => !workItemProblem(i));
@@ -70,9 +75,9 @@ export async function saveWorkItems(items: WorkItem[]): Promise<SavedWork> {
       }
     }
     await qRaw(
-      `INSERT INTO work_items (source, item_key, kind, sealed) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (source, item_key) DO UPDATE SET sealed = EXCLUDED.sealed, kind = EXCLUDED.kind, updated_at = now()`,
-      [i.source, keys[j], i.kind, sealText(value)],
+      `INSERT INTO work_items (source, item_key, kind, sealed, source_id, connector_id, via) VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (source, item_key) DO UPDATE SET sealed = EXCLUDED.sealed, kind = EXCLUDED.kind, updated_at = now(), ${provenanceFill("work_items")}`,
+      [i.source, keys[j], i.kind, sealText(value), ...provenanceValues(opts.provenance)],
     );
     if (old) n.updated++;
     else {

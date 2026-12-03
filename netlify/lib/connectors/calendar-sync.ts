@@ -45,6 +45,7 @@ import { isCalendarSource, type ListedEvent } from "#lib/capabilities/calendar";
 import { callTool, ConnectorNeedsSignIn, listAllowedTools, openConnector, type OpenConnector } from "./mcp-client";
 import { errorDetail } from "#lib/error-detail";
 import { locale as ownerLocale } from "#lib/region";
+import { provenanceFromConnector, type Provenance, type Via } from "#lib/provenance";
 
 /** Every calendar source answers list_events with the same JSON (lib/capabilities/calendar.ts). */
 export const isCalendarProvider = (provider: string): boolean => isCalendarSource(provider);
@@ -52,6 +53,9 @@ export const isCalendarProvider = (provider: string): boolean => isCalendarSourc
 /** What the run needs from AthenaWriter (runner.ts), passed in so this file doesn't import the runner. */
 export interface CalendarWriter {
   providers: string[];
+  /** The accounts read, and how what's saved arrives (lib/provenance.ts): `sync`. */
+  accounts: Array<{ id: string; provider: string }>;
+  via: Via | null;
   checksStyle: boolean;
   noteCalendarResult(connector: { id: string; provider: string }, args: Record<string, unknown>, text: string): void;
   run(name: string, raw: unknown): Promise<string>;
@@ -247,11 +251,11 @@ async function listAll(open: OpenConnector, writer: CalendarWriter, from: string
  * it points at that record instead of making another (and keeps your
  * decision if you archived or deleted it).
  */
-async function adopt(source: string, externalId: string, title: string, day: string, runId: string): Promise<void> {
+async function adopt(source: string, externalId: string, title: string, day: string, runId: string, provenance: Provenance): Promise<void> {
   if (await getCollected(source, "event", externalId)) return;
   const [theirs] = await collectedByRecipe("calendar-meetings", "event", externalId, source);
   if (!theirs) return;
-  await recordCollected({ source, kind: "event", externalId, recordId: theirs.record_id, title, itemDate: day, runId });
+  await recordCollected({ source, kind: "event", externalId, recordId: theirs.record_id, title, itemDate: day, runId, provenance });
   if (theirs.archived_by_collector) await setArchivedByCollector(source, "event", externalId, true);
 }
 
@@ -311,6 +315,7 @@ export async function runCalendarSync(
       }
       if (!tools.has("get_event")) notes.push(`${c.name}: allow get_event so cancelled events are taken off`);
       writer.providers.push(c.provider);
+      writer.accounts.push({ id: open.connector.id, provider: open.connector.provider });
       const events = await listAll(open, writer, today, addDays(last, 1), tz).catch((error) => {
         console.error("Athena calendar sync: a listing failed", errorDetail(error));
         problems.push(`${c.name}: ${errorDetail(error, 400)}`);
@@ -352,7 +357,7 @@ export async function runCalendarSync(
       const day = input.start ? zonedParts(new Date(input.start), tz).date : input.date!;
       if (day < addDays(today, -1) || day > last) continue;
       try {
-        await adopt(source, event.id, input.title, day, runId);
+        await adopt(source, event.id, input.title, day, runId, provenanceFromConnector(open.connector, "sync"));
         const prev = await getCollected(source, "event", event.id);
         const held = prev?.state === "live" ? await getEvent(prev.record_id) : null;
         if (held && unchanged(held, input, { source, connectorId: open.connector.id, calendarId })) {

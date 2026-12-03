@@ -44,6 +44,7 @@ import { carVehiclesGroup } from "./car-vehicles";
 import { historyRow } from "./history-load";
 import { fileSourceFor, openSourceSheet } from "../lib/source-sheets";
 import { accountPanels, accountSource, importOnly as fileOnly, type PanelId } from "./account-panels";
+import { whatCameFrom } from "./provenance";
 import type { Connector, ConnectorsState, ConnectorTool } from "../types";
 
 export interface DetailContext {
@@ -727,7 +728,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
   async function remove() {
     const ok = await confirmDialog({
       title: `Remove ${c.name}?`,
-      body: `Athena deletes its sign-in and stops reading it${usedBy.length ? ` (${usedBy.map((col) => col.name).join(", ")} ${usedBy.length > 1 ? "read" : "reads"} from it)` : ""}. Notes it already saved stay. To cut access completely, also remove Athena in the account's own security settings.`,
+      body: `Athena deletes its sign-in and stops reading it${usedBy.length ? ` (${usedBy.map((col) => col.name).join(", ")} ${usedBy.length > 1 ? "read" : "reads"} from it)` : ""}. What it brought in stays${custom ? "" : `, and still shows it came from ${serviceLabel(c)}`}. To cut access completely, also remove Athena in the account's own security settings.`,
       confirmLabel: "Remove",
       danger: true,
     });
@@ -860,6 +861,7 @@ export function accountDetail(c: Connector, ctx: DetailContext): DetailView {
     ),
     problem ? problemBox(problem) : null,
     importOnly ? null : usedByGroup(),
+    whatCameFrom({ account: c.id }, c.name),
     ...accountPanels(source, "reads").map(panel),
     // A live source (OpenSky, Google Maps routes, TfL, National Rail: their manifests) has no tools: say what it's for.
     importOnly ? null : preset.live ? (problem ? null : liveUse(preset.live)) : permissions,

@@ -12,6 +12,7 @@ import { bookKey, type LibraryDay } from "./csv";
 import { goodreadsEntries } from "./entries";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "#netlify/lib/connectors/day-import";
 import { syncWatchRead } from "#lib/watch-read-sync";
+import type { Provenance } from "#lib/provenance";
 
 export const MAX_DAYS = 200;
 export const MAX_BOOKS = 1000;
@@ -36,12 +37,14 @@ export interface LibraryResult extends FoldResult {
 }
 
 /** Write a batch of days as Day entries, and every book into Watch & read. Safe to repeat. */
-export async function importBooks(target: HistoryTarget, days: LibraryDay[], opts: { metrics: boolean; now?: Date }): Promise<LibraryResult> {
+/** provenance: where the file came from (lib/provenance.ts); it's on what this adds. */
+export async function importBooks(target: HistoryTarget, days: LibraryDay[], opts: { metrics: boolean; now?: Date; provenance?: Provenance | null }): Promise<LibraryResult> {
   const { outcomes, ...r } = await importToDays(target, days, goodreadsEntries, {
     metric: opts.metrics ? target.metric : null,
     metricValue: (d) => d.books.filter((b) => !b.want).length,
     from: "goodreads-library",
     now: opts.now,
+    provenance: opts.provenance,
   });
   const created = outcomes.filter((o) => o.action === "created");
   const added = created.length;
@@ -61,7 +64,7 @@ export async function importBooks(target: HistoryTarget, days: LibraryDay[], opt
         source: "goodreads" as const,
       })),
     ),
-    { collection: target.source, now: opts.now },
+    { collection: target.source, now: opts.now, provenance: opts.provenance },
   );
   const watch_read = { created: synced.filter((x) => x.action === "created").length, updated: synced.filter((x) => x.action === "updated").length };
   return { ...r, added, added_to_read: addedToRead, watch_read };

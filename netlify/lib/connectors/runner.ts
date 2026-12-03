@@ -122,6 +122,7 @@ import { copyTripItAccounts } from "#sources/tripit/trips";
 import { checkBudget, isBudgetUnchecked, recordUsage } from "#lib/spend";
 import { errorDetail, stackLines } from "#lib/error-detail";
 import { SOURCE_MANIFESTS } from "#sources/index";
+import { provenanceFromConnector, sourceIdOf, type Provenance, type Via } from "#lib/provenance";
 
 /** Read by Athena's own syncs and sealed, never by Claude: a manifest that says `sealed`, and the banks and the meter. */
 const readByAthena = (provider: string): boolean => SOURCE_MANIFESTS.some((m) => m.id === provider && m.sealed) || isSealedSync(provider);
@@ -1094,6 +1095,43 @@ export class AthenaWriter {
 
   /** The providers of this run's accounts: a Team event's connector (lib/team-events.ts). */
   providers: string[] = [];
+  /** This run's accounts: who what it saves came through (provenanceFor). */
+  accounts: Array<{ id: string; provider: string }> = [];
+  /**
+   * How what this run saves arrives (lib/provenance.ts): set for Athena's own calendar sync (`sync`) and one item Ask
+   * saves (`ask`). Unset: `email` when every account is a mailbox, else `recipe`.
+   */
+  via: Via | null = null;
+
+  /**
+   * Which source and account a row this run saves came from, and how (lib/provenance.ts). The item's own account when
+   * this run saw where it lives (a calendar event's, an email's), else the run's one account; with several and no sign
+   * which, none. Mail gives no source: the sender isn't the mailbox, and a receipt names its own (saveReceipt).
+   */
+  /** A row a named provider's figures make (a health day): its account when the run has one of that provider. */
+  private provenanceOfProvider(provider: string): Provenance {
+    const via = this.via ?? "recipe";
+    const mine = [...new Map(this.accounts.filter((a) => a.provider === provider).map((a) => [a.id, a])).values()];
+    if (mine.length === 1) return provenanceFromConnector(mine[0], via);
+    return { source_id: sourceIdOf(provider), via };
+  }
+
+  provenanceFor(item: { externalId?: string; ref?: string | null } = {}): Provenance {
+    const accounts = [...new Map(this.accounts.map((a) => [a.id, a])).values()];
+    const mail = accounts.length > 0 && accounts.every((a) => MAIL_PROVIDER.test(a.provider));
+    const via: Via = this.via ?? (mail ? "email" : "recipe");
+    const ref = item.ref ?? (item.externalId ? this.ref(item.externalId) : null);
+    const emailId = ref ? emailIdOf(ref, this.collection.source) : null;
+    const seen = (item.externalId ? this.invites.get(item.externalId)?.connectorId : undefined) ?? (emailId ? this.mail.get(emailId)?.connector_id : undefined);
+    const account = (seen ? accounts.find((a) => a.id === seen) : undefined) ?? (accounts.length === 1 ? accounts[0] : undefined);
+    if (account) {
+      const p = provenanceFromConnector(account, via);
+      return via === "email" ? { ...p, source_id: null } : p;
+    }
+    const providers = new Set(accounts.map((a) => a.provider));
+    if (via !== "email" && providers.size === 1) return { source_id: sourceIdOf(accounts[0].provider), via };
+    return { via };
+  }
 
   /**
    * A new item for Team's event triggers. The provider is the account's when there's one, else the one the item's id starts with.
@@ -1218,7 +1256,7 @@ export class AthenaWriter {
       return { id: found, created: false };
     }
     if (!create) return null;
-    const person = await upsertPerson({ name: name.trim(), email: email?.trim() });
+    const person = await upsertPerson({ name: name.trim(), email: email?.trim(), provenance: this.provenanceFor() });
     this.stats.people++;
     await this.fromContacts(person.id, name, email);
     return { id: person.id, created: true };
@@ -1289,7 +1327,7 @@ export class AthenaWriter {
     const known = filed.some((f) => f.summary.toLowerCase() === summary);
     const emailId = emailIdOf(input.source_ref, this.collection.source);
     const email = emailId ? this.mail.get(emailId) ?? null : null;
-    const s = await propose({ ...input, email });
+    const s = await propose({ ...input, email, provenance: this.provenanceFor({ ref: input.source_ref }) });
     // Not counted when it's this one again, or the same words still waiting from another email.
     if (!known && (s.source_ref ?? null) === (input.source_ref ?? null)) this.stats.suggestions++;
     return JSON.stringify({ suggestion_id: s.id, action: "sent_to_review_inbox" });
@@ -1374,14 +1412,14 @@ export class AthenaWriter {
         } else {
           if (this.stats.notes_created >= MAX_NOTES_PER_RUN) throw new Error(`Note limit for one run reached (${MAX_NOTES_PER_RUN}). Finish with your summary.`);
           this.referenceNoteOnly(input);
-          const note = await createNote({ title: input.title, body: input.body, type: input.type ?? "note", source, tags: input.tags ?? [] });
+          const note = await createNote({ title: input.title, body: input.body, type: input.type ?? "note", source, tags: input.tags ?? [], provenance: this.provenanceFor({ externalId: input.external_id }) });
           // A collection makes many notes in a run: flows waiting for one start on the next pass.
           await noteAdded(note, "athena", { now: false });
           this.stats.notes_created++;
           id = note.id;
           action = "created";
         }
-        await recordCollected({ source, kind: "note", externalId: input.external_id, recordId: id, title: input.title, itemDate: input.date, runId: this.runId });
+        await recordCollected({ source, kind: "note", externalId: input.external_id, recordId: id, title: input.title, itemDate: input.date, runId: this.runId, provenance: this.provenanceFor({ externalId: input.external_id }) });
         if (action === "created") await this.teamEvent("note", id, input.external_id, input.title, { type: input.type, tags: input.tags });
         await this.linkMeeting(input.external_id);
         // Seen before: say what's already recorded from it, so to-dos and details aren't added twice.
@@ -1412,7 +1450,7 @@ export class AthenaWriter {
           repeats += d.dropped;
           await addRatings(d.ratings, date);
         }
-        const r = await writeEntries(toWrite, { collection: source, runId: this.runId });
+        const r = await writeEntries(toWrite, { collection: source, runId: this.runId, provenance: this.provenanceFor() });
         this.stats.entries_created = (this.stats.entries_created ?? 0) + r.created;
         this.stats.entries_updated = (this.stats.entries_updated ?? 0) + r.updated;
         this.stats.skipped_dismissed += r.skipped;
@@ -1481,12 +1519,12 @@ export class AthenaWriter {
           id = prev.record_id;
         } else {
           if (this.stats.events_created >= MAX_EVENTS_PER_RUN) throw new Error("Event limit for one run reached. Finish with your summary.");
-          const event = await upsertEvent({ ...fields, kind: "appointment", recurrence: "none", remind_days_before: [0] });
+          const event = await upsertEvent({ ...fields, kind: "appointment", recurrence: "none", remind_days_before: [0], provenance: this.provenanceFor({ externalId: input.external_id }) });
           this.stats.events_created++;
           id = event.id;
           action = "created";
         }
-        await recordCollected({ source, kind: "event", externalId: input.external_id, recordId: id, title: input.title, itemDate: day, runId: this.runId });
+        await recordCollected({ source, kind: "event", externalId: input.external_id, recordId: id, title: input.title, itemDate: day, runId: this.runId, provenance: this.provenanceFor({ externalId: input.external_id }) });
         if (action === "created") await this.teamEvent("event", id, input.external_id, input.title);
         // Your answer and where to send it: from the calendar's own result when this run read it, else as the model gave it.
         // A joined event keeps the invite it was first saved with: its answer goes back to that calendar.
@@ -1545,6 +1583,7 @@ export class AthenaWriter {
           person_ids: [...new Set(input.person_ids)],
           source,
           source_ref: ref,
+          provenance: this.provenanceFor({ ref }),
         });
         if (!prev) this.stats.catch_ups++;
         return JSON.stringify({ id: saved.id, action: prev ? "updated" : "created" });
@@ -1585,7 +1624,7 @@ export class AthenaWriter {
           // A suggestion the owner already dismissed comes back as itself (propose dedupes), so it isn't re-asked.
           return this.suggest({ op: "commitment", summary: `${lead}: ${title}${steps.length ? ` (${steps.length} steps)` : ""}`, payload: fields, ...provenance });
         }
-        const saved = await upsertCommitment({ ...fields, ...provenance });
+        const saved = await upsertCommitment({ ...fields, ...provenance, provenance: this.provenanceFor({ ref }) });
         this.stats.todos++;
         await this.teamEvent("todo", saved.id, input.external_id, title, { kind: "todo" });
         // Say when offered steps weren't kept, so the model doesn't retry them as something else.
@@ -1620,7 +1659,7 @@ export class AthenaWriter {
         if (confidence < REVIEW_BELOW) {
           return this.suggest({ op: "fact", summary: `${who}: ${key} — ${value}`, payload: fact, ...provenance });
         }
-        const saved = await addFact({ ...fact, ...provenance });
+        const saved = await addFact({ ...fact, ...provenance, provenance: this.provenanceFor({ ref }) });
         this.stats.details++;
         return JSON.stringify({ id: saved.id, action: "saved" });
       }
@@ -1641,7 +1680,7 @@ export class AthenaWriter {
           return this.suggest({ op: "booking", summary: `${label} · ${fields.start_local.slice(0, 10)}`, payload: fields, source, source_ref: ref, source_quote: quote, confidence });
         }
         if ((this.stats.bookings_created ?? 0) - (this.stats.tripit_bookings ?? 0) >= MAX_BOOKINGS_PER_RUN) throw new Error("Booking limit for one run reached. Finish with your summary.");
-        const saved = await saveBooking({ ...fields, source, source_ref: ref, confidence });
+        const saved = await saveBooking({ ...fields, source, source_ref: ref, confidence, provenance: this.provenanceFor({ ref }) });
         if (saved.action === "skipped") {
           this.stats.skipped_dismissed++;
           return JSON.stringify({ action: "skipped", reason: `${saved.reason} Leave it alone.`, same_reference: saved.same_reference });
@@ -1675,7 +1714,7 @@ export class AthenaWriter {
           return this.suggest({ op: "purchase", summary, payload: fields, source, source_ref: ref, source_quote: quote, confidence });
         }
         if ((this.stats.purchases_created ?? 0) >= MAX_PURCHASES_PER_RUN) throw new Error("Purchase limit for one run reached. Finish with your summary.");
-        const saved = await savePurchase({ ...fields, source, source_ref: ref, confidence });
+        const saved = await savePurchase({ ...fields, source, source_ref: ref, confidence, provenance: this.provenanceFor({ ref }) });
         if (saved.action === "skipped") {
           this.stats.skipped_dismissed++;
           return JSON.stringify({ action: "skipped", reason: `${saved.reason} Leave it alone.` });
@@ -1693,7 +1732,7 @@ export class AthenaWriter {
         if (!this.readsEmail) throw new Error("This collection doesn't save receipts.");
         const input = receiptInput.parse(raw);
         const email = { id: input.external_id, from: input.from, subject: input.subject, date: input.date, text: input.text };
-        const saved = await saveReceipt(email, { tz: this.tz, source, sourceRef: this.ref(input.external_id), runId: this.runId });
+        const saved = await saveReceipt(email, { tz: this.tz, source, sourceRef: this.ref(input.external_id), runId: this.runId, provenance: this.provenanceFor({ externalId: input.external_id }) });
         if (saved.entry?.action === "created") this.stats.entries_created = (this.stats.entries_created ?? 0) + 1;
         if (saved.entry?.action === "updated") this.stats.entries_updated = (this.stats.entries_updated ?? 0) + 1;
         if (saved.purchase?.action === "created" || saved.purchase?.action === "updated") this.bump(saved.purchase.action === "created" ? "purchases_created" : "purchases_updated");
@@ -1760,13 +1799,13 @@ export class AthenaWriter {
             action = "joined";
           } else {
             if (this.emailDates >= MAX_EMAIL_DATES_PER_RUN) throw new Error("Limit for appointments and deadlines in one run reached. Finish with your summary.");
-            id = (await upsertEvent(fields)).id;
+            id = (await upsertEvent({ ...fields, provenance: this.provenanceFor({ ref }) })).id;
             this.emailDates++;
             this.stats.events_created++;
             action = "created";
           }
         }
-        await recordCollected({ source, kind: "event", externalId, recordId: id, title: input.title, itemDate: day, runId: this.runId });
+        await recordCollected({ source, kind: "event", externalId, recordId: id, title: input.title, itemDate: day, runId: this.runId, provenance: this.provenanceFor({ ref }) });
         if (action === "created" || action === "updated") {
           await this.teamEvent("event", id, input.external_id, `${label}: ${input.title} · ${day}`, { kind: input.kind, once: true });
         }
@@ -1801,7 +1840,7 @@ export class AthenaWriter {
           return JSON.stringify({ id: found.id, action: "updated", name: found.name, renews_on: input.renews_on });
         }
         if (this.renewals >= MAX_RENEWALS_PER_RUN) throw new Error("Renewal limit for one run reached. Finish with your summary.");
-        const asset = await upsertAsset({ name: input.name, kind: input.kind, provider: input.provider ?? "", renews_on: input.renews_on });
+        const asset = await upsertAsset({ name: input.name, kind: input.kind, provider: input.provider ?? "", renews_on: input.renews_on, provenance: this.provenanceFor({ externalId: input.external_id }) });
         this.renewals++;
         this.stats.renewals_created = (this.stats.renewals_created ?? 0) + 1;
         await this.teamEvent("asset", asset.id, input.external_id, title, { kind: "renewal", tags: [input.kind], once: true });
@@ -1829,7 +1868,7 @@ export class AthenaWriter {
         const provenance = { source, source_ref: ref, source_quote: input.quote, confidence };
         if (confidence < REVIEW_BELOW) return this.suggest({ op: "commitment", summary: `Alert: ${title}`, payload: fields, ...provenance });
         if (this.alerts >= MAX_ALERTS_PER_RUN) throw new Error("Alert limit for one run reached. Finish with your summary.");
-        const saved = await upsertCommitment({ ...fields, ...provenance });
+        const saved = await upsertCommitment({ ...fields, ...provenance, provenance: this.provenanceFor({ ref }) });
         this.alerts++;
         this.stats.todos++;
         this.stats.alerts = (this.stats.alerts ?? 0) + 1;
@@ -1845,13 +1884,13 @@ export class AthenaWriter {
         const { name: projectName } = inputs.athena_project.parse(raw);
         const found = await findEntityByName("project", projectName);
         if (found) return JSON.stringify({ id: found, created: false });
-        return JSON.stringify({ id: (await upsertProject({ name: projectName.trim() })).id, created: true });
+        return JSON.stringify({ id: (await upsertProject({ name: projectName.trim(), provenance: this.provenanceFor() })).id, created: true });
       }
       case "athena_organisation": {
         const { name: orgName } = inputs.athena_organisation.parse(raw);
         const found = await findEntityByName("organisation", orgName);
         if (found) return JSON.stringify({ id: found, created: false });
-        return JSON.stringify({ id: (await upsertOrganisation({ name: orgName.trim() })).id, created: true });
+        return JSON.stringify({ id: (await upsertOrganisation({ name: orgName.trim(), provenance: this.provenanceFor() })).id, created: true });
       }
       case "athena_link": {
         const l = inputs.athena_link.parse(raw);
@@ -1862,7 +1901,7 @@ export class AthenaWriter {
         if (!this.keepsWatchRead) throw new Error("This collection doesn't save to Watch & read.");
         const input = inputs.athena_watch_read.parse(raw);
         if ((this.stats.watch_read_created ?? 0) + (this.stats.watch_read_updated ?? 0) >= MAX_WATCH_READ_PER_RUN) throw new Error("Watch & read limit for one run reached. Finish with your summary.");
-        const [r] = await syncWatchRead([input], { collection: source, now: this.now });
+        const [r] = await syncWatchRead([input], { collection: source, now: this.now, provenance: this.provenanceFor() });
         if (r.action === "created") this.stats.watch_read_created = (this.stats.watch_read_created ?? 0) + 1;
         if (r.action === "updated") this.stats.watch_read_updated = (this.stats.watch_read_updated ?? 0) + 1;
         if (r.action === "skipped") this.stats.skipped_dismissed++;
@@ -1878,14 +1917,14 @@ export class AthenaWriter {
         const day = m.day ?? today;
         if (day > today || day < addDays(today, -14)) throw new Error("A metric's day must be within the last two weeks.");
         const metric = m.name.endsWith(this.metricSuffix) ? m.name : `${m.name}${this.metricSuffix}`;
-        await replaceDailyMetric({ metric, value: m.value, day, source, tz: this.tz, metadata: { run_id: this.runId, window_start: m.window_start, window_end: m.window_end } });
+        await replaceDailyMetric({ metric, value: m.value, day, source, tz: this.tz, metadata: { run_id: this.runId, window_start: m.window_start, window_end: m.window_end }, provenance: this.provenanceFor() });
         this.stats.metrics++;
         return JSON.stringify({ recorded: metric, day });
       }
       case "athena_health_day": {
         const day = readHealthDay(raw, { today: zonedToday(this.now, this.tz) });
         if (!this.healthSources.includes(day.source)) throw new Error(`This collection doesn't read ${day.source}. Only send figures from its own health accounts.`);
-        const saved = await saveHealthDay(day, { now: this.now, tz: this.tz, ...(this.collection.recipe === "life-log" ? { lifeLogSource: source } : {}) });
+        const saved = await saveHealthDay(day, { now: this.now, tz: this.tz, ...(this.collection.recipe === "life-log" ? { lifeLogSource: source } : {}), provenance: this.provenanceOfProvider(day.source) });
         // No figures back: the run's summary must never carry them.
         return JSON.stringify({ saved: true, date: saved.date, source: saved.source, changed: saved.changed });
       }
@@ -2046,6 +2085,8 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     if (loaded.recipe === "calendar-sync") {
       step = "syncing calendars";
       const writer = new AthenaWriter(loaded, runId, stats, now, tz);
+      // Read and saved by Athena itself: a sync, through each event's own account.
+      writer.via = "sync";
       const r = await runCalendarSync(loaded, runId, writer, { now, tz });
       // People the writer added from invites count too.
       await finishRun(runId, { status: r.status, summary: r.summary, ...(r.error ? { error: r.error } : {}), stats: { ...r.stats, ...(stats.people ? { people: stats.people } : {}) } });
@@ -2185,6 +2226,7 @@ export async function executeRun(runId: string, now: Date = new Date()): Promise
     step = "getting ready to ask Claude";
     const writer = new AthenaWriter(collection, runId, stats, now, tz);
     writer.providers = accounts.map((a) => a.provider);
+    writer.accounts = accounts.map((a) => ({ id: a.id, provider: a.provider }));
     // A health account Your activity reads has its days saved already: no athena_health_day for it.
     writer.healthSources = [...new Set(opened.filter((o) => !hourly.get(o.connector.id)?.health).map((o) => o.connector.provider).filter(isHealthSource))];
     writer.hourlySources = new Set(checkedSources(await listConnectors().catch(() => accounts)));
@@ -2398,6 +2440,9 @@ export async function collectOneItem(
       claude_skipped: 0, triaged_out: 0, flagged: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0 } as RunStats;
     const writer = new AthenaWriter(collection, opts.importId, stats, now, tz);
     writer.providers = [connector.provider];
+    writer.accounts = [{ id: connector.id, provider: connector.provider }];
+    // Ask asked for it: Ask's, through the account it was read from.
+    writer.via = "ask";
     // The owner's answer rested on this item: it may be kept as a note whatever it is.
     writer.notesForReferenceOnly = false;
     if (isHealthSource(connector.provider)) writer.healthSources = [connector.provider as HealthSource];

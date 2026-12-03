@@ -27,6 +27,7 @@ import { openLinked } from "../lib/open-linked";
 import { h } from "../lib/dom";
 import { setPageName } from "../lib/page-title";
 import { icons, type IconName } from "./icons";
+import { provenanceLine } from "./provenance";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { voiceButton, voiceSupported, type VoiceButton } from "./voice";
@@ -651,10 +652,12 @@ export function noteView(initial: Note | null, ctx: NoteViewContext): NoteView {
 
   // ---------- Assemble ----------
   const foot = h("footer", { class: "note__foot" });
+  // Where it came from, when that's known (components/provenance.ts).
+  const fromLine = provenanceLine("note", note ? resolveId(note.id) : null);
   // Read-only and unreadable here: no editing hints, and no links (their titles would be placeholders too).
   const el = locked
-    ? h("article", { class: "note note--edit note--encrypted" }, bar, titleInput, bodySlot, tagRow, foot)
-    : h("article", { class: "note note--edit" }, bar, titleInput, docs.el, toolbarSlot, bodySlot, tagRow, custom.section(), noteFiles.el, links, foot);
+    ? h("article", { class: "note note--edit note--encrypted" }, bar, titleInput, bodySlot, tagRow, fromLine, foot)
+    : h("article", { class: "note note--edit" }, bar, titleInput, docs.el, toolbarSlot, bodySlot, tagRow, custom.section(), noteFiles.el, links, fromLine, foot);
 
   paintMeta();
   paintTags();

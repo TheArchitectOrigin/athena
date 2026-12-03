@@ -39,6 +39,7 @@ import { getCreate, markUndone, recordCreate } from "./calendar-creates";
 // The ports and their shapes are the calendar contract (lib/capabilities/calendar.ts).
 export type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./capabilities/calendar";
 import type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./capabilities/calendar";
+import type { Provenance } from "./provenance";
 
 // ---------- Working hours (Settings → Days) ----------
 
@@ -483,7 +484,8 @@ export async function createEvent(
     description?: string;
     attendees?: Array<{ name?: string; email: string }>;
   },
-  deps: { scheduling: SchedulingPort; tz?: string },
+  /** provenance: how the create was asked for (lib/provenance.ts): Ask, or the owner by hand. */
+  deps: { scheduling: SchedulingPort; tz?: string; provenance?: Provenance | null },
 ): Promise<CreateResult> {
   const kind = input.kind ?? "meeting";
   if (!UUID_RE.test(input.account_id)) throw new AthenaInputError("account_id: a calendar account's id");
@@ -516,7 +518,7 @@ export async function createEvent(
   });
   const startIso = new Date(start).toISOString();
   const link = made.link || dayLink(account.provider, startIso, tz);
-  const row = await recordCreate({ connector_id: account.id, calendar_id: made.calendarId, event_id: made.id, url: link });
+  const row = await recordCreate({ connector_id: account.id, calendar_id: made.calendarId, event_id: made.id, url: link, provenance: deps.provenance });
   return {
     id: row.id,
     title,

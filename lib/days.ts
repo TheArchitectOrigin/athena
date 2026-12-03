@@ -25,6 +25,7 @@
  * (folded_into), which takes its rating, link and episode numbers when it
  * has none. That's how Trakt's line for a Netflix episode joins it.
  */
+import { provenanceValues, type Provenance } from "./provenance";
 import { swapJournalSection } from "./checkin-journal";
 import { CALENDAR_SOURCES } from "./capabilities/calendar";
 import { randomUUID } from "node:crypto";
@@ -77,6 +78,7 @@ export { touchDays } from "./day-touch";
 /** One entry as a writer gives it: the run's athena_day_entry, an import, the conversion. */
 export type { EntryInput } from "./day-types";
 import type { EntryInput } from "./day-types";
+import { provenanceIn } from "./provenance-scope";
 
 export const MAX_ENTRIES_PER_WRITE = 500;
 /** The collection converted Life log notes' entries carry (lib/days-convert.ts): a source's own entry for the same thing takes over from them. */
@@ -373,6 +375,8 @@ export interface WriteContext {
   runId?: string;
   /** A history backfill wrote it (netlify/lib/connectors/backfill.ts): a new row is marked so it never counts as new. */
   backfilled?: boolean;
+  /** Which source and account the entries came from, and how (lib/provenance.ts); written on the rows it adds. */
+  provenance?: Provenance | null;
 }
 
 /**
@@ -458,12 +462,13 @@ export async function writeEntries(items: Array<{ date: string; entry: EntryInpu
       const position = nextPosition.get(date) ?? 0;
       nextPosition.set(date, position + 1);
       const [row] = await qRaw<{ id: string }>(
-        `INSERT INTO day_entries (date, kind, source, external_id, ext_key, title, subtitle, url, grp, note, at, rating, count, minutes, position, folded_into, collection, run_id, backfilled, hours)
-         VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, $12, $13, $14, $15, $16, $17, $18::uuid, $19, $20)
+        `INSERT INTO day_entries (date, kind, source, external_id, ext_key, title, subtitle, url, grp, note, at, rating, count, minutes, position, folded_into, collection, run_id, backfilled, hours,
+                                  source_id, connector_id, via)
+         VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, $12, $13, $14, $15, $16, $17, $18::uuid, $19, $20, $21, $22, $23)
          ON CONFLICT (source, ext_key) DO NOTHING RETURNING id`,
         [date, entry.kind, entry.source, s.text(entry.external_id), keys[0], s.text(entry.title), s.maybe(entry.subtitle ?? null), s.maybe(entry.url ?? null), s.maybe(entry.group ?? null), s.maybe(entry.note ?? null),
           entry.at ?? null, entry.rating ?? null, entry.count ?? 1, entry.minutes ?? null, position, folded, ctx.collection ?? null, ctx.runId ?? null, ctx.backfilled ?? false,
-          entry.hours ? s.text(JSON.stringify(entry.hours)) : null],
+          entry.hours ? s.text(JSON.stringify(entry.hours)) : null, ...provenanceValues(ctx.provenance)],
       );
       if (!row) {
         result.unchanged++;
@@ -581,7 +586,7 @@ export async function addManualEntry(date: string, raw: unknown, ctx: { today: s
   if (!(MANUAL_ENTRY_KINDS as readonly unknown[]).includes(o.kind)) throw new AthenaInputError(`kind: one of ${MANUAL_ENTRY_KINDS.join(", ")}`);
   const external_id = randomUUID();
   const entry = readEntry({ ...o, external_id }, { source: MANUAL_ENTRY_SOURCE });
-  const r = await writeEntries([{ date, entry }], { collection: MANUAL_ENTRY_SOURCE });
+  const r = await writeEntries([{ date, entry }], { collection: MANUAL_ENTRY_SOURCE, provenance: provenanceIn("manual") });
   const [row] = await qRaw<{ id: string; folded_into: string | null }>(`SELECT id, folded_into FROM day_entries WHERE source = $1 AND ext_key = ANY($2::text[]) LIMIT 1`, [MANUAL_ENTRY_SOURCE, extKeys(MANUAL_ENTRY_SOURCE, external_id)]);
   return { id: row && !row.folded_into ? row.id : null, date, result: r.outcomes[0]?.action ?? "created" };
 }

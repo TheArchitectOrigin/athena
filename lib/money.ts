@@ -24,6 +24,7 @@
  * keeps that purchase's id in the sealed row. Nothing is written to the
  * purchase: it never gets an amount.
  */
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { randomUUID } from "node:crypto";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText, currentKeyId } from "./data-box";
 import { addDays, zonedParts, zonedToInstant } from "./dates";
@@ -35,6 +36,7 @@ import { formatMinor, isCurrency, type MoneyTxn } from "./capabilities/transacti
 import { homeDays, type HomeDayFigures, type Reading } from "./capabilities/energy";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { storageKeyOf } from "./sources/types";
+import { provenanceIn } from "./provenance-scope";
 
 export { eveningShare, homeMonths };
 
@@ -207,7 +209,8 @@ export function dayHome(d: HomeDayFigures): DayHome {
 type Domain = "money" | "home";
 const label = (domain: Domain, date: string, source: StoredSource) => `${domain === "money" ? "Money" : "Home"} · ${date} · ${sourceName(source)}`;
 
-async function saveDay(domain: Domain, source: StoredSource, date: string, figures: unknown, tz: string): Promise<boolean> {
+/** provenance: which source and account the day came from, and how (lib/provenance.ts). */
+async function saveDay(domain: Domain, source: StoredSource, date: string, figures: unknown, tz: string, provenance?: Provenance | null): Promise<boolean> {
   const sealed = sealText(JSON.stringify(figures));
   const [prev] = await qRaw<{ ciphertext: string }>(`SELECT ciphertext FROM sensitive_blobs WHERE domain = $1 AND source = $2 AND day = $3::date`, [domain, source, date]);
   if (prev) {
@@ -218,11 +221,11 @@ async function saveDay(domain: Domain, source: StoredSource, date: string, figur
     }
   }
   await qRaw(
-    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-     VALUES ($1, $2, $3, $4::timestamptz, $5::date, $6)
+    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4::timestamptz, $5::date, $6, $7, $8, $9)
      ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at`,
-    [domain, label(domain, date, source), sealed, zonedToInstant(date, "12:00", tz).toISOString(), date, source],
+     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, label = EXCLUDED.label, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+    [domain, label(domain, date, source), sealed, zonedToInstant(date, "12:00", tz).toISOString(), date, source, ...provenanceValues(provenance)],
   );
   return true;
 }
@@ -260,7 +263,12 @@ export function sameShop(merchant: string, retailer: string): boolean {
  * re-read puts right a refund or a pending payment that settled). Card
  * payments at a shop with a purchase that day keep the purchase's id.
  */
-export async function saveMoneyDays(source: StoredSource, days: Map<string, MoneyDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number; linked: number }> {
+export async function saveMoneyDays(
+  source: StoredSource,
+  days: Map<string, MoneyDayFigures>,
+  /** provenance: which source and account the days came from, and how (lib/provenance.ts). */
+  ctx: { tz: string; provenance?: Provenance | null },
+): Promise<{ days: number; changed: number; linked: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const purchases = await purchasesOn([...days.keys()]);
   let changed = 0;
@@ -278,15 +286,20 @@ export async function saveMoneyDays(source: StoredSource, days: Map<string, Mone
       changed += gone.length;
       continue;
     }
-    if (await saveDay("money", source, date, figures, ctx.tz)) changed++;
+    if (await saveDay("money", source, date, figures, ctx.tz, ctx.provenance)) changed++;
   }
   return { days: days.size, changed, linked };
 }
 
-export async function saveHomeDays(source: StoredSource, days: Map<string, HomeDayFigures>, ctx: { tz: string }): Promise<{ days: number; changed: number }> {
+export async function saveHomeDays(
+  source: StoredSource,
+  days: Map<string, HomeDayFigures>,
+  /** provenance: which source and account the days came from, and how (lib/provenance.ts). */
+  ctx: { tz: string; provenance?: Provenance | null },
+): Promise<{ days: number; changed: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   let changed = 0;
-  for (const [date, figures] of days) if (await saveDay("home", source, date, figures, ctx.tz)) changed++;
+  for (const [date, figures] of days) if (await saveDay("home", source, date, figures, ctx.tz, ctx.provenance)) changed++;
   return { days: days.size, changed };
 }
 
@@ -433,7 +446,7 @@ export async function addManualPayment(raw: unknown, ctx: { today: string; tz: s
   const before = await readManualDay(p.date);
   const have = before ? asManual(p.date, before) : [];
   const made: ManualPayment = { id: randomUUID(), ...p };
-  await saveDay("money", MANUAL_SOURCE, p.date, manualDayFigures([...have, made]), ctx.tz);
+  await saveDay("money", MANUAL_SOURCE, p.date, manualDayFigures([...have, made]), ctx.tz, provenanceIn("manual"));
   await refreshRecurring(ctx.today).catch(() => 0);
   return made;
 }
@@ -447,7 +460,7 @@ export async function removeManualPayment(date: string, id: string, ctx: { today
   const have = asManual(date, before);
   const rest = have.filter((p) => p.id !== id);
   if (rest.length === have.length) return false;
-  if (rest.length) await saveDay("money", MANUAL_SOURCE, date, manualDayFigures(rest), ctx.tz);
+  if (rest.length) await saveDay("money", MANUAL_SOURCE, date, manualDayFigures(rest), ctx.tz, provenanceIn("manual"));
   else await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'money' AND source = $1 AND day = $2::date`, [MANUAL_SOURCE, date]);
   await refreshRecurring(ctx.today).catch(() => 0);
   return true;
@@ -659,14 +672,15 @@ export async function loadRecurringStore(): Promise<RecurringStore> {
   return { computed_on: o.computed_on ?? "", items: o.items ?? [], mandates: o.mandates ?? [], hidden: o.hidden ?? [] };
 }
 
-async function saveRecurringStore(store: RecurringStore): Promise<void> {
+/** provenance: how the list was made (lib/provenance.ts). */
+async function saveRecurringStore(store: RecurringStore, provenance?: Provenance | null): Promise<void> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   await qRaw(
-    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-     VALUES ('money', 'recurring', $1, now(), $2::date, $3)
+    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+     VALUES ('money', 'recurring', $1, now(), $2::date, $3, $4, $5, $6)
      ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at`,
-    [sealText(JSON.stringify(store)), RECURRING_DAY, RECURRING_SOURCE],
+     DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+    [sealText(JSON.stringify(store)), RECURRING_DAY, RECURRING_SOURCE, ...provenanceValues(provenance)],
   );
 }
 

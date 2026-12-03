@@ -27,6 +27,7 @@ import { READING_STATUSES, type ReadingStatus } from "./watch-read";
 import { WATCH_READ_KINDS, type SyncKind, type WatchReadInput } from "./capabilities/library";
 import { WATCH_READ_SOURCES, linkKey, titleLink, toStars } from "./capabilities/library-registry";
 import { mergeMeta, readMeta, sameMeta, type WatchMeta } from "./watch-meta";
+import { provenanceValues, type Provenance } from "./provenance";
 
 export { SYNC_KINDS, WATCH_READ_KINDS, type SyncKind, type WatchReadInput } from "./capabilities/library";
 export { SYNC_SOURCES, WATCH_READ_SOURCES, toStars, linkKey } from "./capabilities/library-registry";
@@ -147,7 +148,11 @@ export async function ratingField(opts: { create: boolean }): Promise<CustomFiel
  * and runs. `collection` is the source label stored on new items (the
  * collection's, or the import's). Safe to repeat.
  */
-export async function syncWatchRead(inputs: WatchReadInput[], opts: { collection: string; now?: Date; backfilled?: boolean }): Promise<SyncOutcome[]> {
+export async function syncWatchRead(
+  inputs: WatchReadInput[],
+  /** provenance: which source made the items it adds, and how (lib/provenance.ts). */
+  opts: { collection: string; now?: Date; backfilled?: boolean; provenance?: Provenance | null },
+): Promise<SyncOutcome[]> {
   const checked = inputs.map(checkInput);
   const now = (opts.now ?? new Date()).toISOString();
   const field = await ratingField({ create: checked.some((i) => toStars(i.source, i.rating) !== undefined) });
@@ -206,9 +211,9 @@ export async function syncWatchRead(inputs: WatchReadInput[], opts: { collection
         if (stars !== undefined && field) Object.assign(state, { rating: stars, rated_at: at });
         const [row] = await run<{ id: string }>(
           // A backfilled item is dated when it happened (added, watched), not today, and marked so it's never new (0054).
-          `INSERT INTO reading_items (title, url, kind, author, status, notes, source, finished_at, sync, backfilled, created_at, meta)
-           VALUES ($1, $2, $3, $4, $5, '', $6, CASE WHEN $5 = 'done' THEN $7::timestamptz END, $8::jsonb, $9, CASE WHEN $9 THEN LEAST($7::timestamptz, now()) ELSE now() END, $10::jsonb) RETURNING id`,
-          [s.text(input.title), s.text(titleUrl(input.url)), input.kind, s.text(input.kind === "tv" ? "" : (input.maker ?? "")), input.status, opts.collection, at, s.json(state), opts.backfilled ?? false, Object.keys(learnt).length ? s.json(learnt) : null],
+          `INSERT INTO reading_items (title, url, kind, author, status, notes, source, finished_at, sync, backfilled, created_at, meta, source_id, connector_id, via)
+           VALUES ($1, $2, $3, $4, $5, '', $6, CASE WHEN $5 = 'done' THEN $7::timestamptz END, $8::jsonb, $9, CASE WHEN $9 THEN LEAST($7::timestamptz, now()) ELSE now() END, $10::jsonb, $11, $12, $13) RETURNING id`,
+          [s.text(input.title), s.text(titleUrl(input.url)), input.kind, s.text(input.kind === "tv" ? "" : (input.maker ?? "")), input.status, opts.collection, at, s.json(state), opts.backfilled ?? false, Object.keys(learnt).length ? s.json(learnt) : null, ...provenanceValues(opts.provenance)],
         );
         if (stars !== undefined && field) await writeStars(run, s, field, row.id, stars);
         items.push({ id: row.id, kind: input.kind, title: input.title, author: input.maker ?? "", url: titleUrl(input.url), status: input.status, finished_at: input.status === "done" ? at : null, archived_at: null, sync: null, meta: learnt, state, stars: field ? stars : undefined });

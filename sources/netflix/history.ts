@@ -20,6 +20,7 @@ import { netflixEntries } from "./entries";
 import { syncWatchRead, type WatchReadInput } from "#lib/watch-read-sync";
 import { historyTarget, importToDays, type FoldResult, type HistoryTarget } from "#netlify/lib/connectors/day-import";
 import type { DirectAdapter } from "#netlify/lib/connectors/direct";
+import type { Provenance } from "#lib/provenance";
 
 export const MAX_DAYS = 120;
 export const MAX_ITEMS = 3000;
@@ -55,8 +56,9 @@ export interface ViewingResult extends FoldResult {
 }
 
 /** Write a batch of days as Day entries, and the shows and films into Watch & read. Safe to repeat. */
-export async function importViewing(target: HistoryTarget, days: NetflixDay[], opts: { now?: Date } = {}): Promise<ViewingResult> {
-  const { outcomes, ...r } = await importToDays(target, days, netflixEntries, { metric: null, from: "netflix-viewing", now: opts.now });
+/** provenance: where the file came from (lib/provenance.ts); it's on what this adds. */
+export async function importViewing(target: HistoryTarget, days: NetflixDay[], opts: { now?: Date; provenance?: Provenance | null } = {}): Promise<ViewingResult> {
+  const { outcomes, ...r } = await importToDays(target, days, netflixEntries, { metric: null, from: "netflix-viewing", now: opts.now, provenance: opts.provenance });
   const created = outcomes.filter((o) => o.action === "created");
   const added = created.length;
   const addedFilms = created.filter((o) => !o.entry.group).length;
@@ -69,7 +71,7 @@ export async function importViewing(target: HistoryTarget, days: NetflixDay[], o
       const k = `${kind}:${titleKey(w.title)}`;
       if (!items.has(k)) items.set(k, { kind, title: w.title, status: kind === "tv" ? "reading" : "done", at: d.day, external_id: `${kind === "tv" ? "show" : "film"}:${titleKey(w.title)}`, source: "netflix" });
     }
-  const synced = await syncWatchRead([...items.values()], { collection: target.source, now: opts.now });
+  const synced = await syncWatchRead([...items.values()], { collection: target.source, now: opts.now, provenance: opts.provenance });
   const watch_read = { created: synced.filter((x) => x.action === "created").length, updated: synced.filter((x) => x.action === "updated").length };
   return { ...r, added, added_films: addedFilms, watch_read };
 }

@@ -26,6 +26,7 @@
  * Every create reports its ids so the app can offer Undo. Nothing here logs
  * an amount or a title.
  */
+import { provenanceFill, provenanceValues, type Provenance } from "#lib/provenance";
 import { AthenaInputError, archiveEntity, qRaw } from "#lib/db";
 import { dataKeyConfigured, openStrict, sealText } from "#lib/data-box";
 import { isValidDate, zonedToInstant } from "#lib/dates";
@@ -129,7 +130,8 @@ interface SealedDay {
 }
 
 /** One sealed finance row per order day: what each item cost. Returns the days it made new. */
-async function sealPrices(orders: AmazonOrder[]): Promise<{ sealed: number; created: string[] }> {
+/** provenance: how the export arrived (lib/provenance.ts). */
+async function sealPrices(orders: AmazonOrder[], provenance?: Provenance | null): Promise<{ sealed: number; created: string[] }> {
   const priced = orders.filter((o) => o.items.some((i) => i.price));
   if (!priced.length || !dataKeyConfigured()) return { sealed: 0, created: [] };
   const byDay = new Map<string, AmazonOrder[]>();
@@ -154,11 +156,11 @@ async function sealPrices(orders: AmazonOrder[]): Promise<{ sealed: number; crea
     }
     if (JSON.stringify(value) === before) continue;
     await qRaw(
-      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source)
-       VALUES ('finance', $1, $2, $3::timestamptz, $4::date, 'amazon')
+      `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source, source_id, connector_id, via)
+       VALUES ('finance', $1, $2, $3::timestamptz, $4::date, 'amazon', $5, $6, $7)
        ON CONFLICT (domain, source, day) WHERE day IS NOT NULL
-       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at`,
-      [`Amazon orders · ${d}`, sealText(JSON.stringify(value)), zonedToInstant(d, "12:00", "UTC").toISOString(), d],
+       DO UPDATE SET ciphertext = EXCLUDED.ciphertext, recorded_at = EXCLUDED.recorded_at, ${provenanceFill("sensitive_blobs")}`,
+      [`Amazon orders · ${d}`, sealText(JSON.stringify(value)), zonedToInstant(d, "12:00", "UTC").toISOString(), d, ...provenanceValues(provenance)],
     );
     if (!prev) created.push(d);
     sealed++;
@@ -168,7 +170,8 @@ async function sealPrices(orders: AmazonOrder[]): Promise<{ sealed: number; crea
 
 const DETAIL = (o: AmazonOrder) => (o.digital ? "Digital order, from your Amazon export" : o.partReturned ? "Part of this order went back" : "From your Amazon export");
 
-export async function importOrders(orders: AmazonOrder[]): Promise<OrdersResult> {
+/** provenance: where the export came from (lib/provenance.ts); its purchases and sealed prices carry it. */
+export async function importOrders(orders: AmazonOrder[], opts: { provenance?: Provenance | null } = {}): Promise<OrdersResult> {
   const out: OrdersResult = { created: 0, existing: 0, skipped: 0, prices_sealed: 0, ids: { purchases: [], finance: [] } };
   for (const o of orders) {
     const saved = await savePurchase(
@@ -183,6 +186,7 @@ export async function importOrders(orders: AmazonOrder[]): Promise<OrdersResult>
         source: SOURCE,
         source_ref: o.id,
         confidence: 1,
+        provenance: opts.provenance,
       },
       { keepArchived: true },
     );
@@ -192,7 +196,7 @@ export async function importOrders(orders: AmazonOrder[]): Promise<OrdersResult>
     } else if (saved.action === "skipped") out.skipped++;
     else out.existing++;
   }
-  const prices = await sealPrices(orders);
+  const prices = await sealPrices(orders, opts.provenance);
   out.prices_sealed = prices.sealed;
   out.ids.finance = prices.created;
   return out;
@@ -209,9 +213,9 @@ export interface MediaResult extends FoldResult {
   ids: { entries: Array<{ source: MediaSource; external_id: string }> };
 }
 
-export async function importMedia(days: MediaDay[], opts: { now?: Date } = {}): Promise<MediaResult> {
+export async function importMedia(days: MediaDay[], opts: { now?: Date; provenance?: Provenance | null } = {}): Promise<MediaResult> {
   const target = await importTarget();
-  const { outcomes, ...fold } = await importToDays(target, days, amazonEntries, { metric: null, from: "import-amazon", now: opts.now });
+  const { outcomes, ...fold } = await importToDays(target, days, amazonEntries, { metric: null, from: "import-amazon", now: opts.now, provenance: opts.provenance });
   const created = outcomes.filter((o) => o.action === "created");
   const by_source: Record<MediaSource, number> = { kindle: 0, audible: 0, prime_video: 0 };
   const perDay: Record<MediaSource, Set<string>> = { kindle: new Set(), audible: new Set(), prime_video: new Set() };
@@ -229,7 +233,7 @@ export interface FinishedResult {
   ids: { watch_read: string[] };
 }
 
-export async function importFinished(list: FinishedTitle[], opts: { now?: Date } = {}): Promise<FinishedResult> {
+export async function importFinished(list: FinishedTitle[], opts: { now?: Date; provenance?: Provenance | null } = {}): Promise<FinishedResult> {
   const target = await importTarget();
   const inputs: WatchReadInput[] = list.map((f) => ({
     kind: "book",
@@ -240,7 +244,7 @@ export async function importFinished(list: FinishedTitle[], opts: { now?: Date }
     external_id: `${f.source}:${f.asin}`,
     source: f.source,
   }));
-  const synced = await syncWatchRead(inputs, { collection: target.source, now: opts.now });
+  const synced = await syncWatchRead(inputs, { collection: target.source, now: opts.now, provenance: opts.provenance });
   const made = synced.filter((s) => s.action === "created");
   return { created: made.length, updated: synced.filter((s) => s.action === "updated").length, ids: { watch_read: made.map((s) => s.id).filter((id): id is string => !!id) } };
 }

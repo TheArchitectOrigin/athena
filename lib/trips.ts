@@ -23,6 +23,7 @@
  * (finance is its own tier, docs: security/encryption).
  */
 import { AthenaInputError, getOwnerTimeZone, lookupIndexes, q, refreshTripDates, sealer, type Sealer } from "./db";
+import { provenanceValues, type Provenance } from "./provenance";
 import { addDays, daysBetween, isValidDate, isValidTimeZone, zonedParts, zonedToInstant, zonedToday } from "./dates";
 import { MATCH_DAYS, matchPurchase, mergeItems, sameParcel, strayParcel, type MatchCandidate, type MatchEmail } from "./purchase-match";
 import {
@@ -37,6 +38,7 @@ import {
   type BookingStatus,
   type PurchaseStatus,
 } from "./trip-text";
+import { provenanceIn } from "./provenance-scope";
 
 export type { BookingKind, BookingStatus, PurchaseStatus } from "./trip-text";
 
@@ -295,6 +297,8 @@ function tripDays(starts: string | null | undefined, ends: string | null | undef
 export interface TripFields {
   /** Where it's to: "Lisbon". */
   title: string;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: Provenance | null;
   starts_on?: string | null;
   ends_on?: string | null;
   notes?: string;
@@ -306,13 +310,10 @@ export async function createTrip(input: TripFields): Promise<Trip> {
   if (!title) throw new AthenaInputError("A trip needs a name");
   const { starts, ends } = tripDays(input.starts_on, input.ends_on);
   const s = await sealer();
-  const [row] = await q<{ id: string }>(`INSERT INTO trips (title, starts_on, ends_on, notes, source) VALUES ($1, $2::date, $3::date, $4, $5) RETURNING id`, [
-    s.text(title),
-    starts,
-    ends,
-    s.text((input.notes ?? "").trim()),
-    MANUAL,
-  ]);
+  const [row] = await q<{ id: string }>(
+    `INSERT INTO trips (title, starts_on, ends_on, notes, source, source_id, connector_id, via) VALUES ($1, $2::date, $3::date, $4, $5, $6, $7, $8) RETURNING id`,
+    [s.text(title), starts, ends, s.text((input.notes ?? "").trim()), MANUAL, ...provenanceValues(input.provenance)],
+  );
   return (await getTrip(row.id))!;
 }
 
@@ -375,6 +376,8 @@ export interface BookingInput {
   source?: string | null;
   source_ref?: string | null;
   confidence?: number | null;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: Provenance | null;
 }
 
 /** A booking's text fields an email can fill in. */
@@ -506,8 +509,9 @@ async function tripFor(input: BookingInput, start: { date: string }, end: { date
 
   const title = destination || clean(input.title) || "Trip";
   const [row] = await q<{ id: string }>(
-    `INSERT INTO trips (title, starts_on, ends_on, source) VALUES ($1, $2::date, $3::date, $4) RETURNING id`,
-    [s.text(title), bStart, bEnd, input.source ?? MANUAL],
+    // A trip a booking makes comes from where the booking came from.
+    `INSERT INTO trips (title, starts_on, ends_on, source, source_id, connector_id, via) VALUES ($1, $2::date, $3::date, $4, $5, $6, $7) RETURNING id`,
+    [s.text(title), bStart, bEnd, input.source ?? MANUAL, ...provenanceValues(input.provenance)],
   );
   return { id: row.id, created: true };
 }
@@ -663,10 +667,10 @@ export async function saveBooking(input: BookingInput, opts: { byOwner?: boolean
   const [row] = await q<{ id: string }>(
     `INSERT INTO trip_bookings (trip_id, kind, status, title, provider, reference, reference_bidx, segment,
        start_date, starts_at, start_tz, start_place, start_city, end_date, ends_at, end_tz, end_place, end_city,
-       seat, details, email_link, source, source_ref, confidence, cancelled_at, cancel_email_link)
+       seat, details, email_link, source, source_ref, confidence, cancelled_at, cancel_email_link, source_id, connector_id, via)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10::timestamptz, $11, $12, $13, $14::date, $15::timestamptz, $16, $17, $18,
        $19, $20, $21, $22, $23, $24,
-       CASE WHEN $25::boolean THEN now() END, CASE WHEN $25::boolean THEN $21 ELSE '' END)
+       CASE WHEN $25::boolean THEN now() END, CASE WHEN $25::boolean THEN $21 ELSE '' END, $26, $27, $28)
      RETURNING id`,
     [
       tripId,
@@ -694,6 +698,7 @@ export async function saveBooking(input: BookingInput, opts: { byOwner?: boolean
       input.source_ref ?? null,
       conf,
       !opts.byOwner && status === "cancelled",
+      ...provenanceValues(input.provenance),
     ],
   );
   await refreshTripDates(tripId);
@@ -782,6 +787,8 @@ export interface PurchaseInput {
   source?: string | null;
   source_ref?: string | null;
   confidence?: number | null;
+  /** Which source made it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: Provenance | null;
 }
 
 export interface SavedPurchase {
@@ -989,8 +996,8 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
     if (!order && !tracking) throw new AthenaInputError("A new purchase needs its order number (or, for a carrier's email, the tracking number)");
     const [row] = await q<{ id: string }>(
       `INSERT INTO purchases (retailer, items, order_number, order_bidx, ordered_on, status, status_at, expected_on, delivered_at,
-         carrier, tracking_number, tracking_bidx, tracking_url, email_link, source, source_ref, confidence)
-       VALUES ($1, $2::text[], $3, $4, $5::date, $6, $7::timestamptz, $8::date, $9::timestamptz, $10, $11, $12, $13, $14, $15, $16, $17)
+         carrier, tracking_number, tracking_bidx, tracking_url, email_link, source, source_ref, confidence, source_id, connector_id, via)
+       VALUES ($1, $2::text[], $3, $4, $5::date, $6, $7::timestamptz, $8::date, $9::timestamptz, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
        RETURNING id`,
       [
         s.text(retailer),
@@ -1010,6 +1017,7 @@ export async function savePurchase(input: PurchaseInput, opts: { byOwner?: boole
         input.source ?? "manual",
         input.source_ref ?? null,
         conf,
+        ...provenanceValues(input.provenance),
       ],
     );
     await addUpdate(row.id, status, at, input, s);
@@ -1262,7 +1270,7 @@ export async function addBooking(
       };
     }
   }
-  return saveBooking({ ...input, source: MANUAL, source_ref: null, confidence: null }, { byOwner: true });
+  return saveBooking({ ...input, source: MANUAL, source_ref: null, confidence: null, provenance: provenanceIn("manual") }, { byOwner: true });
 }
 
 function checkBookingText(input: Partial<BookingFields> & { trip_destination?: string }) {
@@ -1401,7 +1409,7 @@ function ownedPurchase(f: PurchaseFields): PurchaseFields {
  * owner gave replaces the email's and stays theirs. `before` is then what it was, for an Undo.
  */
 export async function createPurchase(
-  input: Partial<PurchaseFields> & { retailer: string },
+  input: Partial<PurchaseFields> & { retailer: string; provenance?: Provenance | null },
 ): Promise<{ purchase: Purchase; before: { fields: PurchaseFields; edited: string[] } | null }> {
   const order = normaliseReference(input.order_number ?? "");
   const match = order ? (await findPurchase({ order_number: input.order_number, retailer: clean(input.retailer), at: new Date() })).found : null;
@@ -1415,10 +1423,10 @@ export async function createPurchase(
     const before = { fields: purchaseFields(current), edited: current.owner_edited };
     return { purchase: await editPurchase(match.id, given, { detail: "Added by you" }), before };
   }
-  return { purchase: await addPurchase(input), before: null };
+  return { purchase: await addPurchase({ provenance: provenanceIn("manual"), ...input }), before: null };
 }
 
-async function addPurchase(input: Partial<PurchaseFields> & { retailer: string }): Promise<Purchase> {
+async function addPurchase(input: Partial<PurchaseFields> & { retailer: string; provenance?: Provenance | null }): Promise<Purchase> {
   const f = ownedPurchase({
     retailer: input.retailer,
     items: input.items ?? [],
@@ -1436,8 +1444,8 @@ async function addPurchase(input: Partial<PurchaseFields> & { retailer: string }
   const s = await sealer();
   const [row] = await q<{ id: string }>(
     `INSERT INTO purchases (retailer, items, order_number, order_bidx, ordered_on, status, status_at, expected_on, delivered_at,
-       carrier, tracking_number, tracking_bidx, tracking_url, source)
-     VALUES ($1, $2::text[], $3, $4, $5::date, $6, $7::timestamptz, $8::date, $9::timestamptz, $10, $11, $12, $13, $14)
+       carrier, tracking_number, tracking_bidx, tracking_url, source, source_id, connector_id, via)
+     VALUES ($1, $2::text[], $3, $4, $5::date, $6, $7::timestamptz, $8::date, $9::timestamptz, $10, $11, $12, $13, $14, $15, $16, $17)
      RETURNING id`,
     [
       s.text(f.retailer),
@@ -1454,6 +1462,7 @@ async function addPurchase(input: Partial<PurchaseFields> & { retailer: string }
       tracking ? s.index("tracking", tracking) : null,
       s.text(f.tracking_url),
       MANUAL,
+      ...provenanceValues(input.provenance),
     ],
   );
   await addUpdate(row.id, f.status, now, { status: f.status, detail: "Added by you" }, s);

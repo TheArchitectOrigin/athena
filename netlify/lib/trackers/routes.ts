@@ -89,7 +89,7 @@ export async function handleTrackerRoutes(req: Request, url: URL, segments: stri
       if (!b) return json({ error: "Send JSON: { value, source?, url?, checked_at? }" }, 400);
       const input = b as unknown as TrackerPointInput & { currency?: unknown };
       try {
-        const r = await recordPoint(id, { value: input.value, source: input.source, url: input.url, currency: input.currency, checked_at: input.checked_at }, OWNER);
+        const r = await recordPoint(id, { value: input.value, source: input.source, url: input.url, currency: input.currency, checked_at: input.checked_at, provenance: { via: "manual" } }, OWNER);
         return json({ point: r.point, news: r.news, tracker: r.tracker } satisfies TrackerPointResponse, 201);
       } catch (error) {
         return refused(json, error);

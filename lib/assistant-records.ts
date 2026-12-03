@@ -85,6 +85,7 @@ import { REMINDER_REPEATS, REPEAT_LABELS, type ReminderRepeat } from "./reminder
 import { isValidDate, zonedParts, zonedToday } from "./dates";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { dateFormat } from "./region";
+import { provenanceIn } from "./provenance-scope";
 
 const UUID = z.string().uuid();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -521,7 +522,7 @@ export async function organisationFor(ref: string, record: RecordContext["record
   }
   const existing = (await listOrganisations(5000)).find((o) => !isEncryptedPlaceholder(o.name) && sameText(o.name, t));
   if (existing) return { id: existing.id, name: existing.name };
-  const org = await upsertOrganisation({ name: t });
+  const org = await upsertOrganisation({ name: t, provenance: provenanceIn("ask") });
   record({
     kind: "organisation",
     id: org.id,
@@ -766,7 +767,7 @@ const SPECS: Record<ItemKind, AnySpec> = {
     title: (o) => o.name,
     before: (o) => ({ name: o.name, website: o.website, notes: o.notes }),
     patch: async (i, c) => ({ ...text(i, c, "name"), ...text(i, c, "website"), ...text(i, c, "notes") }),
-    save: (v) => upsertOrganisation(v),
+    save: (v) => upsertOrganisation({ ...v, provenance: provenanceIn("ask") }),
     labels: { name: "Name", website: "Website", notes: "Notes" },
     show: (k, v) => (k === "website" && v ? `Website: ${v}` : null),
   }),
@@ -808,7 +809,7 @@ const SPECS: Record<ItemKind, AnySpec> = {
       }
       return out;
     },
-    save: (v, tz) => upsertEvent({ ...v, tz }),
+    save: (v, tz) => upsertEvent({ ...v, tz, provenance: provenanceIn("ask") }),
     labels: { title: "Name", kind: "Type", date: "Date", time: "Time", starts_at: "Time", recurrence: "Repeat", remind_days_before: "Reminders", notes: "Notes", person_id: "Person" },
     show: (k, v, { today, tz }) => {
       if (k === "date" && typeof v === "string") return `Date: ${v.startsWith("--") ? v.slice(2) : dayLabel(v, today)}`;
@@ -866,7 +867,7 @@ const SPECS: Record<ItemKind, AnySpec> = {
       if (i.asset_type) out.kind = i.asset_type;
       return out;
     },
-    save: (v) => upsertAsset(v),
+    save: (v) => upsertAsset({ ...v, provenance: provenanceIn("ask") }),
     labels: { name: "Name", kind: "Type", provider: "Provider", renews_on: "Renewal date", remind_days_before: "Reminders", notes: "Notes" },
     show: (k, v, { today }) => {
       if (k === "renews_on" && typeof v === "string") return `Renews ${dayLabel(v, today)}`;
@@ -891,7 +892,7 @@ const SPECS: Record<ItemKind, AnySpec> = {
       if (status) out.status = status;
       return out;
     },
-    save: (v) => upsertProject(v),
+    save: (v) => upsertProject({ ...v, provenance: provenanceIn("ask") }),
     labels: { name: "Name", status: "Status", description: "Description" },
     show: (k, v) => (k === "status" ? capitalise(String(v)) : null),
   }),

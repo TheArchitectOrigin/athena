@@ -48,6 +48,7 @@ import { dayOf, projectDetail } from "./work-stats";
 /** What a ref can point at. The first six are the answer's old kinds; goal, trip and purchase open their sheets; watch is a Watch & read title. */
 export type { CiteKind } from "./answer-text";
 import type { CiteKind } from "./answer-text";
+import { provenanceIn } from "./provenance-scope";
 
 /** Registers a record a tool returned and gives back its ref ("trip:<id>"). */
 export type Cite = (kind: CiteKind, id: string, title: string, date?: string | null) => string;
@@ -1089,7 +1090,7 @@ export async function runTrackerTool(name: string, raw: unknown, record: (change
       if (!t) return notThere(input);
       let r: Awaited<ReturnType<typeof store.recordPoint>>;
       try {
-        r = await store.recordPoint(t.id, { value: input.value, url: input.url, source: input.source, currency: input.currency }, by);
+        r = await store.recordPoint(t.id, { value: input.value, url: input.url, source: input.source, currency: input.currency, provenance: provenanceIn("ask") }, by);
       } catch (error) {
         // Nothing kept: the tracker it just started goes too.
         if (started) await store.discardTracker(t.id);

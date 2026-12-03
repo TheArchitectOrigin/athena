@@ -21,6 +21,7 @@ import { q } from "#lib/db";
 import { saveBooking } from "#lib/trips";
 import { callTool, type OpenConnector } from "#netlify/lib/connectors/mcp-client";
 import type { TripItBooking } from "./adapter";
+import { provenanceFromConnector, type Provenance } from "#lib/provenance";
 
 /** Past trips are read back this far, so a late change to a trip just taken still lands. */
 export const PAST_DAYS = 30;
@@ -56,13 +57,13 @@ async function read(open: OpenConnector, when: "upcoming" | "past", cursor?: str
 const stateOf = (s: unknown): ImportState | undefined => (s as { tripitImport?: ImportState } | undefined)?.tripitImport;
 
 /** Save each booking once a run, however many passes read it (the import and the recent past share page 1). */
-async function save(bookings: TripItBooking[], source: string, out: Copied, seen: Set<string>): Promise<void> {
+async function save(bookings: TripItBooking[], source: string, out: Copied, seen: Set<string>, provenance: Provenance): Promise<void> {
   for (const b of bookings) {
     const { id, ...fields } = b;
     if (seen.has(id)) continue;
     seen.add(id);
     const [mine] = await q<{ id: string }>(`SELECT id FROM trip_bookings WHERE source_ref = $1 ORDER BY created_at LIMIT 1`, [id]);
-    const saved = await saveBooking({ ...fields, booking_id: mine?.id, source, source_ref: id, confidence: 1 });
+    const saved = await saveBooking({ ...fields, booking_id: mine?.id, source, source_ref: id, confidence: 1, provenance });
     out[saved.action]++;
   }
 }
@@ -77,7 +78,7 @@ async function importPast(open: OpenConnector, source: string, out: Copied, seen
     const r = await read(open, "past", String(state.next));
     total = r.total_pages ?? total;
     const trips = r.trips ?? [];
-    await save(trips.flatMap((t) => t.bookings ?? []), source, out, seen);
+    await save(trips.flatMap((t) => t.bookings ?? []), source, out, seen, provenanceFromConnector(open.connector, "sync"));
     state.trips += trips.length;
     state.next += 1;
     state.done = !r.next_cursor;
@@ -106,7 +107,7 @@ export async function copyTripItTrips(open: OpenConnector, source: string, now =
     cursor = r.next_cursor;
     if (!cursor) break;
   }
-  await save(bookings.slice(0, MAX_BOOKINGS), source, out, seen);
+  await save(bookings.slice(0, MAX_BOOKINGS), source, out, seen, provenanceFromConnector(open.connector, "sync"));
   return out;
 }
 

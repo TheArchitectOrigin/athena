@@ -54,6 +54,7 @@ import manifest from "./manifest";
 import { addDays, zonedToday, zonedToInstant } from "#lib/dates";
 import { monthStep } from "#netlify/lib/connectors/octopus-history";
 import { LifeApiError, WINDOW_PROPS, account, getJson, lifeAccountProblem, lifeFailure, ownerZone, readOnly, windowOf, withItems, type LifeTool } from "#netlify/lib/connectors/lifelog-b-http";
+import { provenanceFromManifest } from "#lib/provenance";
 
 export type { Meters };
 
@@ -182,7 +183,7 @@ export const octopusBackfill: HistoryBackfill = {
         tools: ["consumption"],
         async page(cursor) {
           const step = await monthStep(cursor ?? addDays(today, -3), today, (after, before) => consumptionDays(ctx, at(after), at(before)));
-          const saved = await saveHomeDays(storageKeyOf(manifest.id), step.days, { tz });
+          const saved = await saveHomeDays(storageKeyOf(manifest.id), step.days, { tz, provenance: provenanceFromManifest(manifest, "sync", connector) });
           return { entries: [], read: step.days.size, added: saved.changed, ...(step.oldest ? { oldest: step.oldest } : {}), ...(step.next ? { next: step.next } : {}) };
         },
       },

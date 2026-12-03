@@ -59,6 +59,7 @@ import {
   type TimeFilter,
   type WeekPlan,
 } from "./recipe-rules";
+import type { Provenance } from "./provenance";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isRecipeId = (raw: unknown): raw is string => typeof raw === "string" && UUID_RE.test(raw);
@@ -521,13 +522,14 @@ export const importDeps = {
  * schema.org data on the page this fails with code no_recipe; harder: true
  * (the owner tapped "Try harder") sends the page's text to the model.
  */
-export async function importRecipe(raw: unknown, opts: { harder?: boolean } = {}): Promise<{ recipe: Recipe; created: boolean }> {
+/** provenance: who asked for it, and how (lib/provenance.ts): the Saved item it's filed from carries it. */
+export async function importRecipe(raw: unknown, opts: { harder?: boolean; provenance?: Provenance | null } = {}): Promise<{ recipe: Recipe; created: boolean }> {
   const url = cleanUrl(raw);
   if (!url) throw new AthenaInputError("url: an https address");
   const have = await recipeByUrl(url);
   if (have) return { recipe: have, created: false };
   // Saved reads the page once; its recipe hook (fileRecipeFromSave) files it here.
-  const saved = await saveItem({ url, source: "app" });
+  const saved = await saveItem({ url, source: "app", provenance: opts.provenance });
   const item = saved.item;
   if (item.filed?.action === "recipe") {
     const [r] = await q<{ id: string }>(`SELECT id FROM recipes WHERE saved_id = $1`, [item.id]);

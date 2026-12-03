@@ -17,6 +17,7 @@ import { archiveRecipe, createRecipe, insertOwnGroceryLine, listGroceryLines, re
 import { formatAmount, itemKey, parseIngredient } from "./recipe-units";
 import { MAX_INGREDIENTS, MAX_RECIPE_NOTES, MAX_RECIPE_TITLE, MAX_STEP_TEXT, MAX_STEPS, minutesLabel, minutesOf } from "./recipe-rules";
 import type { Change } from "./assistant";
+import { provenanceIn } from "./provenance-scope";
 
 export const FIND_RECIPES_TOOL: Anthropic.Tool = {
   name: "find_recipes",
@@ -210,7 +211,7 @@ export async function runRecipeTool(name: string, raw: unknown, record: (change:
   }
   const { url } = inputs.import_recipe.parse(raw);
   try {
-    const { recipe, created } = await importRecipe(url);
+    const { recipe, created } = await importRecipe(url, { provenance: provenanceIn("ask") });
     if (!created) return JSON.stringify({ done: `${recipe.title} is already in Recipes`, ref: `recipe:${recipe.id}` });
     return record({
       kind: "recipe",

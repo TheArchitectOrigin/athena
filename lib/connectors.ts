@@ -19,6 +19,7 @@ import { DataBoxError, openStrict, sealText } from "./data-box";
 import { hasRules, readRules, type MailRules } from "./mail-rules";
 import type { WritePolicies } from "./capabilities/writes";
 import { createHash, randomUUID } from "node:crypto";
+import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
 import { isCustomServer, OAUTH_GRANTS, OAUTH_TOKEN_AUTH, presetFor, type ConnectorAuthType, type ConnectorOAuthSettings, type RecipeId, type ToolAccess } from "./connector-presets";
 
 async function q<T>(text: string, params: unknown[] = []): Promise<T[]> {
@@ -1180,15 +1181,18 @@ export async function recordCollected(input: {
   itemDate?: string | null;
   /** The run saving it (0023), so the run's items list is exact. */
   runId?: string | null;
+  /** Which source and account it came from, and how (lib/provenance.ts). */
+  provenance?: Provenance | null;
 }): Promise<void> {
   const s = await sealer();
   await q(
-    `INSERT INTO collected_items (source, kind, external_id, record_id, title, item_date, run_id) VALUES ($1, $2, $3, $4, $5, $6::date, $7::uuid)
+    `INSERT INTO collected_items (source, kind, external_id, record_id, title, item_date, run_id, source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4, $5, $6::date, $7::uuid, $8, $9, $10)
      ON CONFLICT (source, kind, external_id) DO UPDATE SET
        record_id = EXCLUDED.record_id, title = EXCLUDED.title,
        item_date = COALESCE(EXCLUDED.item_date, collected_items.item_date),
-       archived_by_collector = false, collected_at = now(), run_id = EXCLUDED.run_id`,
-    [input.source, input.kind, input.externalId, input.recordId, s.text(input.title.slice(0, 300)), input.itemDate ?? null, input.runId ?? null],
+       archived_by_collector = false, collected_at = now(), run_id = EXCLUDED.run_id, ${provenanceFill("collected_items")}`,
+    [input.source, input.kind, input.externalId, input.recordId, s.text(input.title.slice(0, 300)), input.itemDate ?? null, input.runId ?? null, ...provenanceValues(input.provenance)],
   );
 }
 
@@ -1208,12 +1212,14 @@ export async function replaceDailyMetric(input: {
   /** The zone `day` is in. */
   tz?: string;
   metadata?: Record<string, unknown>;
+  /** Which source and account it came from, and how (lib/provenance.ts). */
+  provenance?: Provenance | null;
 }): Promise<void> {
   await q(
     `WITH gone AS (
        DELETE FROM metrics WHERE metric = $1 AND metadata->>'source' = $3 AND metadata->>'day' = $4
      )
-     INSERT INTO metrics (metric, value, recorded_at, metadata) VALUES ($1, $2, $5, $6::jsonb)`,
+     INSERT INTO metrics (metric, value, recorded_at, metadata, source_id, connector_id, via) VALUES ($1, $2, $5, $6::jsonb, $7, $8, $9)`,
     [
       input.metric,
       input.value,
@@ -1221,6 +1227,7 @@ export async function replaceDailyMetric(input: {
       input.day,
       zonedToInstant(input.day, "12:00", input.tz ?? DEFAULT_TZ).toISOString(),
       JSON.stringify({ ...input.metadata, source: input.source, day: input.day }),
+      ...provenanceValues(input.provenance),
     ],
   );
 }

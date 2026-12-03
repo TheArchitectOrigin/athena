@@ -22,6 +22,7 @@ import { q, qRaw, sealer } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { underOwnersGo } from "./run-links";
 import type { SavedItem } from "./saved-rules";
+import { provenanceOrParent, provenanceValues, type Provenance } from "./provenance";
 import {
   byTime,
   cleanCurrency,
@@ -53,6 +54,7 @@ import {
   type TrackerTarget,
   type TrackerView,
 } from "./trackers";
+import { provenanceIn } from "./provenance-scope";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
@@ -481,6 +483,8 @@ export interface PointInput {
   currency?: unknown;
   /** When it was read; now by default. Never in the future. */
   checked_at?: Date | string;
+  /** Which source read it, through which account and how (lib/provenance.ts); written when it's added. None: by hand. */
+  provenance?: Provenance | null;
 }
 
 export interface Recorded {
@@ -522,9 +526,10 @@ export async function recordPoint(trackerId: string, input: PointInput, who: Who
        WHERE id = $1::uuid AND $7::uuid IS NOT NULL AND assistant_id IS NULL AND assistant_set_by IS NULL AND removed_at IS NULL
        RETURNING id
      )
-     INSERT INTO tracker_points (tracker_id, value, source, url, checked_at, checked_by, assistant_id) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::uuid)
+     INSERT INTO tracker_points (tracker_id, value, source, url, checked_at, checked_by, assistant_id, source_id, connector_id, via)
+     VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10)
      RETURNING ${PCOLS}, EXISTS (SELECT 1 FROM took) AS took_on`,
-    [t.id, s.text(value), s.maybe(source), s.maybe(url), at.toISOString(), who.by === "save" ? "owner" : who.by, assistantOf(who)],
+    [t.id, s.text(value), s.maybe(source), s.maybe(url), at.toISOString(), who.by === "save" ? "owner" : who.by, assistantOf(who), ...provenanceValues(input.provenance)],
   );
   const point = toPoint(row, await assistantNames([row.assistant_id]))!;
   const sorted = [...before].sort(byTime);
@@ -556,7 +561,11 @@ export async function pointTracker(id: string): Promise<{ tracker_id: string; ch
  * A saved product's price when it was saved: its price tracker (made now when it has none) and the save point,
  * from the item's own facts and link. Once per item; nothing without a price, a currency and a link. Never throws.
  */
-export async function keepSavePoint(item: Pick<SavedItem, "id" | "url" | "saved_at" | "facts">): Promise<boolean> {
+export async function keepSavePoint(
+  item: Pick<SavedItem, "id" | "url" | "saved_at" | "facts">,
+  /** provenance: where the saved item came from (lib/provenance.ts). Without one the save point inherits the item's. */
+  opts: { provenance?: Provenance | null } = {},
+): Promise<boolean> {
   const f = item.facts;
   if (!f?.price || !f.currency || !item.url) return false;
   try {
@@ -570,9 +579,10 @@ export async function keepSavePoint(item: Pick<SavedItem, "id" | "url" | "saved_
     if (tracker.currency !== currency) return false;
     const s = await sealer();
     const rows = await qRaw<{ id: string }>(
-      `INSERT INTO tracker_points (tracker_id, value, source, url, checked_at, checked_by)
-       VALUES ($1::uuid, $2, $3, $4, $5, 'save') ON CONFLICT (tracker_id) WHERE checked_by = 'save' DO NOTHING RETURNING id`,
-      [tracker.id, s.text(value), s.maybe(cleanSource(f.shop)), s.maybe(url), item.saved_at],
+      `INSERT INTO tracker_points (tracker_id, value, source, url, checked_at, checked_by, source_id, connector_id, via)
+       VALUES ($1::uuid, $2, $3, $4, $5, 'save', ${provenanceOrParent(6, { table: "saved_items", id: "$9::uuid" })})
+       ON CONFLICT (tracker_id) WHERE checked_by = 'save' DO NOTHING RETURNING id`,
+      [tracker.id, s.text(value), s.maybe(cleanSource(f.shop)), s.maybe(url), item.saved_at, ...provenanceValues(opts.provenance), item.id],
     );
     return rows.length > 0;
   } catch (error) {
@@ -613,7 +623,7 @@ export async function recordOwnerRead(item: Pick<SavedItem, "id" | "url" | "save
   await keepSavePoint(item);
   const tracker = await trackerOn(item.id, { preset: "price" });
   if (!tracker) return null;
-  return recordPoint(tracker.id, { value: facts.price, currency: facts.currency, url: item.url, source: facts.shop }, { by: "owner" });
+  return recordPoint(tracker.id, { value: facts.price, currency: facts.currency, url: item.url, source: facts.shop, provenance: provenanceIn("manual") }, { by: "owner" });
 }
 
 // ---------- lists ----------

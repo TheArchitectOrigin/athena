@@ -14,6 +14,7 @@ import { getAsset, upsertAsset } from "./memory";
 import { closeNudgesLike } from "./proactive/store";
 import { EMPTY_CAR, upgradeVehicle, type CarState, type CarVehicle } from "./car";
 import type { CarPorts, CarRegister } from "./car-sync";
+import { sourceIdOf } from "./provenance";
 
 export const CAR_KEY = "car";
 
@@ -42,7 +43,9 @@ export function carPorts(registers: CarRegister[]): CarPorts {
       return a ? { id: a.id, name: a.name, renews_on: a.renews_on, archived_at: a.archived_at } : null;
     },
     async createAsset(input) {
-      const a = await upsertAsset({ name: input.name, kind: "vehicle", provider: input.provider, renews_on: input.renews_on, notes: input.notes, remind_days_before: input.remind_days_before, source_id: input.source_id });
+      const a = await upsertAsset({ name: input.name, kind: "vehicle", provider: input.provider, renews_on: input.renews_on, notes: input.notes, remind_days_before: input.remind_days_before, source_id: input.source_id,
+        // Read from the public registers (car-sync.ts): theirs, synced, through no account.
+        provenance: { source_id: sourceIdOf(input.source_id), via: "sync" } });
       return { id: a.id };
     },
     async updateAsset(id, patch) {

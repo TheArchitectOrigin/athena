@@ -43,6 +43,7 @@ import { waitAfter } from "./media-sync";
 import { ShapeUnknown } from "./work-parse";
 import { errorDetail } from "#lib/error-detail";
 import { locale as ownerLocale } from "#lib/region";
+import { provenanceFromConnector } from "#lib/provenance";
 
 export const RECIPE = "work-sync";
 /** Each provider's `work`, from the registry (sources/<id>/server.ts); a test can add its own. */
@@ -231,7 +232,7 @@ export async function syncWork(connectorId: string, opts: WorkSyncOptions): Prom
           const page = await source.read(ctx, { stream, since: r.since, cursor, size: PAGE_SIZE });
           for (const i of page.items) if (i.source !== key) throw new Error(`${connector.provider} returned work from ${i.source}`);
           out.read += page.read;
-          const w = await saveWorkItems(page.items);
+          const w = await saveWorkItems(page.items, { provenance: provenanceFromConnector(connector, "sync") });
           out.issues += w.issues;
           out.prs += w.prs;
           out.updated += w.updated;

@@ -36,6 +36,7 @@ import { purchaseName } from "./trip-text";
 import { KIND_LIMITS, sameLabel } from "./custom-field-rules";
 import { KIND_WORD } from "./custom-kind-words";
 import { canRsvp } from "./connector-presets";
+import { provenanceFill, provenanceOrParent, provenanceValues, type Provenance } from "./provenance";
 
 // ---------- Types ----------
 
@@ -508,11 +509,14 @@ export async function createNote(input: {
   tags?: string[];
   /** Checked by the caller (lib/note-folders.ts checkFolderId). */
   folder_id?: string | null;
+  /** Which source made it, and how (lib/provenance.ts). None: made by hand. */
+  provenance?: Provenance | null;
 }): Promise<Note> {
   const s = await sealer();
   const [note] = await q<Note>(
-    `INSERT INTO notes (title, body, type, source, tags, folder_id) VALUES ($1, $2, $3, $4, $5::text[], $6) RETURNING *`,
-    [s.text(input.title), s.text(input.body ?? ""), input.type ?? "note", input.source ?? null, s.list(input.tags ?? []), input.folder_id ?? null],
+    `INSERT INTO notes (title, body, type, source, tags, folder_id, source_id, connector_id, via)
+     VALUES ($1, $2, $3, $4, $5::text[], $6, $7, $8, $9) RETURNING *`,
+    [s.text(input.title), s.text(input.body ?? ""), input.type ?? "note", input.source ?? null, s.list(input.tags ?? []), input.folder_id ?? null, ...provenanceValues(input.provenance)],
   );
   await syncContentLinks(note.id, note.body);
   return (await dropLinkedPeopleTags(note.id)) ?? note;
@@ -733,13 +737,14 @@ export async function upsertNoteChunk(input: {
 }
 
 /** Quick inbox-style capture — the one-tap/voice/Shortcut entry point. */
-export async function capture(input: { text: string; source?: string }): Promise<Note> {
+export async function capture(input: { text: string; source?: string; provenance?: Provenance | null }): Promise<Note> {
   const title = input.text.length > 80 ? `${input.text.slice(0, 77)}...` : input.text;
   return createNote({
     title,
     body: input.text,
     type: "capture",
     source: input.source ?? "manual",
+    provenance: input.provenance,
   });
 }
 
@@ -933,6 +938,8 @@ export interface PersonInput {
   last_contacted_at?: string | null;
   /** See parseBirthday; null clears (the birthday event is archived, not deleted). */
   birthday?: string | null;
+  /** Which source made it (and a birthday event it adds), and how (lib/provenance.ts); written when it's added. None: made by hand. */
+  provenance?: Provenance | null;
   /** Organisation they work at (a manual `works_at` edge); null clears. */
   organisation_id?: string | null;
 }
@@ -983,8 +990,8 @@ export async function upsertPerson(input: PersonInput): Promise<Person> {
     if (!input.name) throw new AthenaInputError("A new person needs a name");
     const [row] = await q<{ id: string }>(
       `INSERT INTO people (name, notes, relationship, email, phone, catch_up_days, last_contacted_at, keep_in_touch,
-                           name_bidx, email_bidx, phone_bidx)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                           name_bidx, email_bidx, phone_bidx, source_id, connector_id, via)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING id`,
       [
         s.text(input.name),
@@ -998,6 +1005,7 @@ export async function upsertPerson(input: PersonInput): Promise<Person> {
         index("name", matchKey.name, input.name),
         index("email", matchKey.email, input.email ?? ""),
         index("phone", matchKey.phone, input.phone ?? ""),
+        ...provenanceValues(input.provenance),
       ],
     );
     id = row.id;
@@ -1016,13 +1024,14 @@ export async function upsertPerson(input: PersonInput): Promise<Person> {
     );
   } else if (typeof input.birthday === "string") {
     const { date, yearKnown } = parseBirthday(input.birthday);
+    // Without a provenance the birthday event inherits its person's.
     await q(
-      `INSERT INTO events (title, kind, date, recurrence, year_known, person_id)
-       VALUES ($4, 'birthday', $2::date, 'yearly', $3, $1)
+      `INSERT INTO events (title, kind, date, recurrence, year_known, person_id, source_id, connector_id, via)
+       VALUES ($4, 'birthday', $2::date, 'yearly', $3, $1, ${provenanceOrParent(5, { table: "people", id: "$1::uuid" })})
        ON CONFLICT (person_id) WHERE kind = 'birthday' AND person_id IS NOT NULL
        DO UPDATE SET date = EXCLUDED.date, year_known = EXCLUDED.year_known,
-                     recurrence = 'yearly', archived_at = NULL, updated_at = now()`,
-      [id, date, yearKnown, s.text(await birthdayTitle())],
+                     recurrence = 'yearly', archived_at = NULL, updated_at = now(), ${provenanceFill("events")}`,
+      [id, date, yearKnown, s.text(await birthdayTitle()), ...provenanceValues(input.provenance)],
     );
   }
   if (input.name) {
@@ -1113,6 +1122,8 @@ export async function upsertProject(input: {
   name?: string;
   status?: Project["status"];
   description?: string;
+  /** Which source made it, and how (lib/provenance.ts); written when it's added. None: made by hand. */
+  provenance?: Provenance | null;
 }): Promise<Project> {
   const s = await sealer();
   if (input.id) {
@@ -1131,8 +1142,8 @@ export async function upsertProject(input: {
   }
   if (!input.name) throw new AthenaInputError("A new project needs a name");
   const [project] = await q<Project>(
-    `INSERT INTO projects (name, status, description) VALUES ($1, $2, $3) RETURNING *`,
-    [input.name, input.status ?? "active", s.text(input.description ?? "")],
+    `INSERT INTO projects (name, status, description, source_id, connector_id, via) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+    [input.name, input.status ?? "active", s.text(input.description ?? ""), ...provenanceValues(input.provenance)],
   );
   return project;
 }
@@ -1185,6 +1196,8 @@ export async function upsertOrganisation(input: {
   name?: string;
   website?: string;
   notes?: string;
+  /** Which source made it, and how (lib/provenance.ts); written when it's added. None: made by hand. */
+  provenance?: Provenance | null;
 }): Promise<Organisation> {
   const s = await sealer();
   if (input.id) {
@@ -1203,8 +1216,8 @@ export async function upsertOrganisation(input: {
   }
   if (!input.name) throw new AthenaInputError("A new organisation needs a name");
   const [org] = await q<Organisation>(
-    `INSERT INTO organisations (name, website, notes) VALUES ($1, $2, $3) RETURNING *`,
-    [input.name, s.text(input.website ?? ""), s.text(input.notes ?? "")],
+    `INSERT INTO organisations (name, website, notes, source_id, connector_id, via) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+    [input.name, s.text(input.website ?? ""), s.text(input.notes ?? ""), ...provenanceValues(input.provenance)],
   );
   return org;
 }
@@ -1236,6 +1249,8 @@ export interface EventInput {
   person_id?: string | null;
   source?: string | null;
   timed_push?: boolean;
+  /** Which source made it, and how (lib/provenance.ts); written when it's added. None: made by hand. */
+  provenance?: Provenance | null;
 }
 
 /**
@@ -1354,10 +1369,11 @@ export async function upsertEvent(input: EventInput): Promise<AthenaEvent> {
         [...params, existing.id],
       )
     : await q<{ id: string }>(
-        `INSERT INTO events (title, kind, date, time, starts_at, recurrence, year_known, remind_days_before, notes, person_id, source, timed_push, ends_at)
-         VALUES ($1, $2, $3::date, $4::time, $5::timestamptz, $6, $7, $8::int[], $9, $10::uuid, $11, $12, $13::timestamptz)
+        `INSERT INTO events (title, kind, date, time, starts_at, recurrence, year_known, remind_days_before, notes, person_id, source, timed_push, ends_at,
+                             source_id, connector_id, via)
+         VALUES ($1, $2, $3::date, $4::time, $5::timestamptz, $6, $7, $8::int[], $9, $10::uuid, $11, $12, $13::timestamptz, $14, $15, $16)
          RETURNING id`,
-        params,
+        [...params, ...provenanceValues(input.provenance)],
       );
   return (await getEvent(row.id, { includeArchived: true }))!;
 }
@@ -2265,15 +2281,21 @@ export async function upsertMetric(input: {
   value: number;
   recordedAt?: Date;
   metadata?: Record<string, unknown>;
+  /** Which source made it, and how (lib/provenance.ts); written when it's added. None: made by hand. */
+  provenance?: Provenance | null;
 }): Promise<MetricPoint> {
   const sql = db();
+  const [sourceId, connectorId, via] = provenanceValues(input.provenance);
   const [point] = await sql.sql<MetricPoint>`
-    INSERT INTO metrics (metric, value, recorded_at, metadata)
+    INSERT INTO metrics (metric, value, recorded_at, metadata, source_id, connector_id, via)
     VALUES (
       ${input.metric},
       ${input.value},
       ${input.recordedAt ?? new Date()},
-      ${JSON.stringify(input.metadata ?? {})}::jsonb
+      ${JSON.stringify(input.metadata ?? {})}::jsonb,
+      ${sourceId},
+      ${connectorId},
+      ${via}
     )
     RETURNING *
   `;

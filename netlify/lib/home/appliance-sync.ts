@@ -36,6 +36,7 @@ import { providesAny } from "#lib/capabilities/home";
 import { SOURCE_MANIFESTS } from "#sources/index";
 import { SOURCE_SERVERS } from "#sources/server";
 import { capabilityOf } from "../sources";
+import { provenanceFromConnector } from "#lib/provenance";
 
 /** After a 429, how long an account is left alone. */
 export const SLOW_DOWN_MS = 3600_000;
@@ -82,7 +83,7 @@ export async function syncAppliances(deps: ApplianceSyncDeps = {}): Promise<Appl
     const read = deps.read ?? readLive;
     const tz = await getOwnerTimeZone();
     const store = await loadAppliances();
-    const entries: Array<{ date: string; entry: EntryInput; provider: string }> = [];
+    const entries: Array<{ date: string; entry: EntryInput; provider: string; account: { id: string; provider: string } }> = [];
     let changed = false;
 
     for (const account of accounts) {
@@ -114,6 +115,7 @@ export async function syncAppliances(deps: ApplianceSyncDeps = {}): Promise<Appl
         const e = cycleEntry(snap, finished);
         entries.push({
           provider: account.provider,
+          account: { id: account.id, provider: account.provider },
           date: zonedParts(new Date(finished.ended), tz).date,
           entry: { kind: "other", source: storageKeyOf(account.provider), external_id: e.external_id, title: e.title, ...(e.subtitle ? { subtitle: e.subtitle } : {}), at: e.at, minutes: e.minutes },
         });
@@ -133,7 +135,11 @@ export async function syncAppliances(deps: ApplianceSyncDeps = {}): Promise<Appl
 
     // Days first: if that fails, the run is still remembered as under way and the cycle is found again next time.
     // Each under its source's id, as the collection that wrote it.
-    for (const provider of new Set(entries.map((e) => e.provider))) await writeEntries(entries.filter((e) => e.provider === provider).map(({ date, entry }) => ({ date, entry })), { collection: provider });
+    // Each account's cycles carry it (lib/provenance.ts).
+    for (const id of new Set(entries.map((e) => e.account.id))) {
+      const mine = entries.filter((e) => e.account.id === id);
+      await writeEntries(mine.map(({ date, entry }) => ({ date, entry })), { collection: mine[0].provider, provenance: provenanceFromConnector(mine[0].account, "sync") });
+    }
     result.finished = entries.length;
     if (changed) await saveAppliances(store);
   } catch (error) {

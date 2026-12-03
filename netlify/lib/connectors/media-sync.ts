@@ -51,6 +51,7 @@ import { MUSIC_ORDER, writesWhole } from "#lib/capabilities/plays-registry";
 import { playSlot } from "./media-recent";
 import { errorDetail } from "#lib/error-detail";
 import { locale as ownerLocale } from "#lib/region";
+import { provenanceFromConnector, type Provenance } from "#lib/provenance";
 
 export { MAX_PAGES, playSlot } from "./media-recent";
 
@@ -364,6 +365,8 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
   const out = none("checked");
   const days: string[] = [];
   let privateDays = false;
+  // Everything this check writes came from this account (lib/provenance.ts).
+  const provenance = provenanceFromConnector(found.connector, "sync");
   try {
     const streams = (await sync.open(found.connector, found.secrets, { tz })).filter((s) => s.tools.every((t) => allowed.has(t)) && !musicElsewhere(s.music, found.connector, accounts, mates));
     for (const stream of streams) {
@@ -393,8 +396,8 @@ export async function syncRecent(connectorId: string, opts: SyncOptions): Promis
       }
       if (r.drop?.length) await dropOwn(r.drop, opts.source);
       entries = await keepOldHabitIds(entries);
-      const w = await writeRecent(entries, r.watchRead, { source: opts.source, runId: opts.runId, today, sinceDay });
-      if (r.health?.length) await saveHealth(r.health, { tz, now: new Date(clock()), lifeLogSource: opts.lifeLogSource });
+      const w = await writeRecent(entries, r.watchRead, { source: opts.source, runId: opts.runId, today, sinceDay, provenance });
+      if (r.health?.length) await saveHealth(r.health, { tz, now: new Date(clock()), lifeLogSource: opts.lifeLogSource, provenance });
       if (isWhole(sync)) {
         // Counted once each, however many checks see it: a day's chess count going from 2 to 3 is one new game.
         // Music's plays are counted by the fold above, play by play.
@@ -443,7 +446,7 @@ export function waitAfter(error: unknown, service: string): { ms: number; status
 }
 
 /** Write a check's entries and Watch & read items. Returns the new watched and saved Day entries. */
-async function writeRecent(entries: Array<{ date: string; entry: EntryInput }>, watchRead: WatchReadInput[] | undefined, opts: { source: string; runId?: string; today: string; sinceDay: string }): Promise<{ watched: number; saved: number; days: string[] }> {
+async function writeRecent(entries: Array<{ date: string; entry: EntryInput }>, watchRead: WatchReadInput[] | undefined, opts: { source: string; runId?: string; today: string; sinceDay: string; provenance: Provenance }): Promise<{ watched: number; saved: number; days: string[] }> {
   // A day before the check began that a Life log run already wrote is that run's: it chose its own ids.
   const old = entries.filter((e) => e.date < opts.sinceDay);
   const covered = new Set(
@@ -459,14 +462,14 @@ async function writeRecent(entries: Array<{ date: string; entry: EntryInput }>, 
   const n = { watched: 0, saved: 0, days: [...new Set(due.map((e) => e.date))] };
   for (let i = 0; i < due.length; i += MAX_ENTRIES_PER_WRITE) {
     const chunk = due.slice(i, i + MAX_ENTRIES_PER_WRITE);
-    const w = await writeEntries(chunk, { collection: opts.source, runId: opts.runId });
+    const w = await writeEntries(chunk, { collection: opts.source, runId: opts.runId, provenance: opts.provenance });
     w.outcomes.forEach((o, j) => {
       if (o.action !== "created") return;
       if (chunk[j].entry.kind === "saved") n.saved++;
       else n.watched++;
     });
   }
-  if (watchRead?.length) await syncWatchRead(watchRead, { collection: opts.source });
+  if (watchRead?.length) await syncWatchRead(watchRead, { collection: opts.source, provenance: opts.provenance });
   return n;
 }
 
@@ -533,9 +536,9 @@ async function dropOwn(drops: NonNullable<RecentRead["drop"]>, collection: strin
 }
 
 /** Save a check's health days, sealed (lib/health.ts). Never logged. */
-async function saveHealth(days: HealthDay[], opts: { tz: string; now: Date; lifeLogSource?: string }): Promise<void> {
+async function saveHealth(days: HealthDay[], opts: { tz: string; now: Date; lifeLogSource?: string; provenance: Provenance }): Promise<void> {
   const { saveHealthDay } = await import("#lib/health");
-  for (const day of days) await saveHealthDay(day, { tz: opts.tz, now: opts.now, ...(opts.lifeLogSource ? { lifeLogSource: opts.lifeLogSource } : {}) });
+  for (const day of days) await saveHealthDay(day, { tz: opts.tz, now: opts.now, ...(opts.lifeLogSource ? { lifeLogSource: opts.lifeLogSource } : {}), provenance: opts.provenance });
 }
 
 // ---------- The evening Life log run (runner.ts) ----------

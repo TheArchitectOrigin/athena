@@ -22,6 +22,7 @@ import { createEvent, findTimes, moveEvent, prepareCreate, unseenLines, type Cre
 import { zonedParts, zonedToInstant } from "./dates";
 import type { WriteCapabilityId } from "./capabilities/writes";
 import type { Change } from "./assistant";
+import { provenanceIn } from "./provenance-scope";
 
 /** "Thu 4 Dec, 14:00", in the owner's zone: for a receipt. */
 function dayTime(iso: string, tz: string): string {
@@ -200,7 +201,7 @@ export async function runSchedulingTool(
     const { ambiguous: _a, ...proposal } = p;
     // Allow on the calendar's account: added now, with Undo, exactly as the sheet's Add would.
     if (ctx.record && (await ctx.allows?.(p.calendar.account_id, "calendar.write"))) {
-      const r = await createEvent({ kind: p.kind, account_id: p.calendar.account_id, calendar_id: p.calendar.calendar_id, title: p.title, start: p.start, end: p.end, location: p.location, description: p.description, attendees: p.attendees }, { scheduling: ctx.scheduling, tz: ctx.tz });
+      const r = await createEvent({ kind: p.kind, account_id: p.calendar.account_id, calendar_id: p.calendar.calendar_id, title: p.title, start: p.start, end: p.end, location: p.location, description: p.description, attendees: p.attendees }, { scheduling: ctx.scheduling, tz: ctx.tz, provenance: provenanceIn("ask") });
       const guests = r.guests ? ` · ${r.guests} invited` : "";
       return ctx.record({ kind: "event", id: r.id, action: "created", title: r.title, detail: `${dayTime(r.start, ctx.tz)} · ${r.where}${guests}`, open: null, undo: r.undo });
     }

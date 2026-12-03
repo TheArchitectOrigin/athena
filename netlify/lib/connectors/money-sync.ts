@@ -51,6 +51,7 @@ import { energyDays, type EnergyImplementation, type EnergyReader } from "#lib/c
 import { TARIFF_HISTORY_DAYS } from "#lib/tariff";
 import { stepBack } from "./octopus-history";
 import { getBackfill } from "./backfill";
+import { provenanceFromConnector } from "#lib/provenance";
 
 export const RECENT_DAYS = 7;
 const STATE_KEY = "money_backfill";
@@ -122,7 +123,7 @@ export async function refreshTariff(impl: EnergyImplementation, reader: () => Pr
     if (kept && kept.fetched_on === today && kept.account === key) return undefined;
     const store = await (await reader()).tariff?.({ today, since: addDays(today, -TARIFF_HISTORY_DAYS) });
     if (!store) return undefined;
-    await saveTariffStore(store);
+    await saveTariffStore(store, { provenance: provenanceFromConnector(connector, "sync") });
     return "read";
   } catch {
     return "failed";
@@ -142,7 +143,8 @@ export async function syncBank(open: OpenConnector, impl: TransactionsImplementa
   const accounts = await impl.accounts(account);
   const recent: MoneyTxn[] = [];
   for (const a of accounts) recent.push(...(await impl.transactions(account, { account: a.id, after: first, before: tomorrow })).items);
-  const r1 = await saveMoneyDays(source, moneyDays(recent, ctx.tz, dayList(first, today)), { tz: ctx.tz });
+  const provenance = provenanceFromConnector(open.connector, "sync");
+  const r1 = await saveMoneyDays(source, moneyDays(recent, ctx.tz, dayList(first, today)), { tz: ctx.tz, provenance });
   const out: MoneySyncResult = { service: serviceName(open), days: r1.days, changed: r1.changed, linked: r1.linked, backfilled: false };
 
   const state = await loadState();
@@ -159,7 +161,7 @@ export async function syncBank(open: OpenConnector, impl: TransactionsImplementa
     stepped = true;
   }
   if (stepped) {
-    const r2 = await saveMoneyDays(source, moneyDays(older, ctx.tz), { tz: ctx.tz });
+    const r2 = await saveMoneyDays(source, moneyDays(older, ctx.tz), { tz: ctx.tz, provenance });
     await saveState(state);
     out.days += r2.days;
     out.changed += r2.changed;
@@ -185,7 +187,8 @@ export async function syncMeter(open: OpenConnector, impl: EnergyImplementation,
       if (!full) throw new Error("the account is gone");
       return impl.open(full.connector, full.secrets, { tz: ctx.tz });
     }));
-  const r1 = await saveHomeDays(source, await energyDays(await reader(), first, today, ctx.tz), { tz: ctx.tz });
+  const provenance = provenanceFromConnector(open.connector, "sync");
+  const r1 = await saveHomeDays(source, await energyDays(await reader(), first, today, ctx.tz), { tz: ctx.tz, provenance });
   const out: MoneySyncResult = { service: serviceName(open), days: r1.days, changed: r1.changed, backfilled: false };
   const tariff = await refreshTariff(impl, reader, open.connector, today);
   if (tariff) out.tariff = tariff;
@@ -207,7 +210,7 @@ export async function syncMeter(open: OpenConnector, impl: EnergyImplementation,
     deadline: ctx.deadline,
     read: async (after, before) => energyDays(await reader(), after, before, ctx.tz),
     save: async (days, next) => {
-      const r2 = await saveHomeDays(source, days, { tz: ctx.tz });
+      const r2 = await saveHomeDays(source, days, { tz: ctx.tz, provenance });
       out.days += r2.days;
       state[open.connector.id] = next;
       await saveState(state);

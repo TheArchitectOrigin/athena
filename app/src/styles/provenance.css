@@ -1,0 +1,67 @@
+/* Where things came from (components/provenance.ts): a source's or an account's "What came from here", and the quiet
+   line on an item's sheet. */
+
+.prov {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.prov__lede {
+  margin: 0;
+  padding-inline: var(--space-2xs);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.prov__chips {
+  padding-block: var(--space-3xs);
+}
+
+.prov__list[aria-busy="true"] {
+  opacity: 0.6;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.prov__row .row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prov__row .row__body {
+  min-width: 0;
+}
+
+.prov__actions {
+  display: flex;
+}
+
+.prov__actions:has(> [hidden]) {
+  display: none;
+}
+
+/* On an item's sheet: one quiet line, the mark at text size. */
+.prov-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs-xs);
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+}
+
+.prov-line[hidden] {
+  display: none;
+}
+
+.prov-line .logo {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-2xs);
+}
+
+.prov-line .logo svg {
+  width: 70%;
+  height: 70%;
+}

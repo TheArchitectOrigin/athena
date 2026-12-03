@@ -5,6 +5,7 @@
  * Ids only: the title, time and guests stay in the calendar.
  */
 import { q } from "./db";
+import { provenanceValues, type Provenance } from "./provenance";
 
 export interface CalendarCreate {
   id: string;
@@ -18,12 +19,24 @@ export interface CalendarCreate {
 
 const COLS = "id, connector_id, calendar_id, event_id, url, created_at, undone_at";
 
-export async function recordCreate(row: { connector_id: string; calendar_id: string; event_id: string; url: string }): Promise<CalendarCreate> {
+/**
+ * provenance: how the create was asked for (lib/provenance.ts). connector_id is always the calendar's account; the
+ * provenance gives source_id and via.
+ */
+export async function recordCreate(row: {
+  connector_id: string;
+  calendar_id: string;
+  event_id: string;
+  url: string;
+  provenance?: Provenance | null;
+}): Promise<CalendarCreate> {
+  const [sourceId, , via] = provenanceValues(row.provenance);
   const [r] = await q<CalendarCreate>(
-    `INSERT INTO calendar_creates (connector_id, calendar_id, event_id, url) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (connector_id, calendar_id, event_id) DO UPDATE SET url = EXCLUDED.url, undone_at = NULL
+    `INSERT INTO calendar_creates (connector_id, calendar_id, event_id, url, source_id, via) VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (connector_id, calendar_id, event_id) DO UPDATE SET url = EXCLUDED.url, undone_at = NULL,
+       source_id = COALESCE(calendar_creates.source_id, EXCLUDED.source_id), via = COALESCE(calendar_creates.via, EXCLUDED.via)
      RETURNING ${COLS}`,
-    [row.connector_id, row.calendar_id, row.event_id, row.url.slice(0, 2000)],
+    [row.connector_id, row.calendar_id, row.event_id, row.url.slice(0, 2000), sourceId, via],
   );
   return r;
 }
