@@ -75,6 +75,11 @@ import { DataBoxError } from "#lib/data-box";
 import { encryptionStatus } from "#lib/encryption";
 import { loadNotificationPrefs, pushConfigured, pushCredential, pushEndpoint, saveNotificationPrefs, sendToAll, vapidPublicKey } from "#lib/push";
 import { handleConnectorRoutes, handleOAuthCallback } from "../lib/connectors/routes";
+import { handleProvenanceRoutes, isProvenanceRoute } from "../lib/provenance-routes";
+import { itemProvenance } from "#lib/provenance-read";
+
+/** A memory kind as provenance names it (lib/provenance-words.ts). */
+const MEMORY_PROVENANCE: Partial<Record<string, string>> = { commitment: "todo", reading: "watch" };
 import { handleCustomFieldRoutes } from "../lib/custom-fields-routes";
 import { handleCustomKindRoutes } from "../lib/custom-kinds-routes";
 import { handleTodoContextRoutes } from "../lib/todo-contexts-routes";
@@ -420,7 +425,7 @@ async function handleNotesCollection(req: Request, url: URL): Promise<Response> 
 async function handleNoteItem(req: Request, url: URL, id: string): Promise<Response> {
   if (req.method === "GET") {
     const note = await getNote(id, { includeArchived: url.searchParams.get("include_archived") === "1" });
-    return note ? json(req, note) : errorResponse(req, 404, "Note not found");
+    return note ? json(req, { ...note, provenance: await itemProvenance("note", id) }) : errorResponse(req, 404, "Note not found");
   }
 
   if (req.method === "PATCH") {
@@ -581,7 +586,7 @@ async function handleRecordCollection(req: Request, url: URL, kind: RecordKind, 
 async function handleRecordItem(req: Request, url: URL, kind: RecordKind, id: string): Promise<Response> {
   if (req.method === "GET") {
     const record = await getRecord(kind, id, { includeArchived: url.searchParams.get("include_archived") === "1" });
-    return record ? json(req, record) : errorResponse(req, 404, "Not found");
+    return record ? json(req, { ...record, provenance: await itemProvenance(kind, id) }) : errorResponse(req, 404, "Not found");
   }
   if (req.method === "PATCH") {
     const body = await parseJsonBody(req);
@@ -956,7 +961,7 @@ async function handleMemoryCollection(req: Request, url: URL, kind: MemoryKind, 
 async function handleMemoryItem(req: Request, url: URL, kind: MemoryKind, id: string): Promise<Response> {
   if (req.method === "GET") {
     const item = await getMemoryItem(kind, id, url.searchParams.get("include_archived") === "1");
-    return item ? json(req, item) : errorResponse(req, 404, "Not found");
+    return item ? json(req, { ...item, provenance: await itemProvenance(MEMORY_PROVENANCE[kind] ?? kind, id) }) : errorResponse(req, 404, "Not found");
   }
   if (req.method === "PATCH") {
     const body = await parseJsonBody(req);
@@ -1164,7 +1169,7 @@ async function handleLogistics(req: Request, url: URL, kind: LogisticsKind, coll
   }
   if (req.method === "GET") {
     const item = kind === "trip" ? await getTrip(id, { includeArchived }) : kind === "booking" ? await getBooking(id, { includeArchived }) : await getPurchase(id, { includeArchived });
-    return item ? json(req, item) : errorResponse(req, 404, "Not found");
+    return item ? json(req, { ...item, provenance: await itemProvenance(kind, id) }) : errorResponse(req, 404, "Not found");
   }
   if (req.method === "PATCH") {
     const body = await parseJsonBody(req);
@@ -2269,6 +2274,11 @@ export default async (req: Request, _context: Context) => {
     }
     if (first === "voice" && second === "transcribe" && segments.length === 3) {
       return await withSpendScope({ area: "ask", job: "voice" }, () => handleVoiceTranscribe(req));
+    }
+    // Where things came from: a source's or an account's items, and one item's source (netlify/lib/provenance-routes.ts).
+    if (isProvenanceRoute(segments)) {
+      const handled = await handleProvenanceRoutes(req, url, segments, (data, status) => json(req, data, status));
+      if (handled) return handled;
     }
     if (first === "services" || (first === "sources" && segments[3] === "settings")) {
       const handled = await handleSourceSettingsRoutes(req, url, segments, (data, status) => json(req, data, status));

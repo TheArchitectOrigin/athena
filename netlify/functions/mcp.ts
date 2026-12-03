@@ -31,6 +31,7 @@ import { registerSavedActionTools } from "../lib/mcp/saved-actions";
 import { registerLoggingTools } from "../lib/mcp/logging";
 import { registerCheckinTools } from "../lib/mcp/checkins";
 import { registerGroceryTools } from "../lib/mcp/grocery";
+import { registerProvenanceTools } from "../lib/mcp/provenance";
 import {
   createNote,
   getNote,
@@ -934,6 +935,7 @@ function buildServer(): McpServer {
   // ---------- The grocery list (netlify/lib/mcp/grocery.ts) ----------
 
   registerGroceryTools(server, { ok, stored, fail, safe });
+  registerProvenanceTools(server, { ok, stored, fail, safe });
 
   return server;
 }
