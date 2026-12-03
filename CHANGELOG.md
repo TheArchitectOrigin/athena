@@ -3,6 +3,114 @@
 Each release's section becomes its notes on GitHub. Merging a new version
 into `main` publishes it (`.github/workflows/release.yml`).
 
+## 1.6.0
+
+Sources: every service Athena reads from or uses is now a source, one
+folder each, and sources are the way to extend Athena. You can see what
+came from each one, choose which service does each job, and decide for
+every account whether a write waits for you. Settings is regrouped, and Ask
+costs less per message.
+
+### When you update
+
+- Nothing to do. Twelve migrations apply on the deploy, 0098 to 0109. Each
+  only adds, or copies a value to its new place, and each is safe to run
+  twice.
+- Saved keys move by themselves: an ElevenLabs connection, a map key and a
+  TMDB key now live with their source (Settings → Services). They stay
+  sealed as they were.
+- Each account's write switches that were on become **Ask me first**, and
+  those that were off stay off.
+- Some settings have moved. Days, Check-ins, To do, Drafts and Recipes are
+  under Settings → Features, Maps and artwork is under Services, Let Ask
+  read transactions is under Ask, and About is now About Athena. Their
+  addresses haven't changed, and ⌘K finds any of them by name.
+- Ask loads its less-used tools only when it needs them, through Claude's
+  tool search. If your AI provider refuses tool search, Ask loads every tool
+  as before and says so once in the function log.
+
+### What's new
+
+- **Sources:** 143 services each have a folder of their own: accounts,
+  banks, parcel carriers, AI providers, voices, maps, players, video calls,
+  file shares and receipt senders. `npm run new:source` starts one, and the
+  tests say what's missing. Official logos show for 109 of them.
+- **What came from here:** Athena records which source made each note,
+  event, to-do, order and the rest, which account it came through, and how
+  it arrived (a sync, an import, an email, Ask, a flow and so on). A
+  source's or an account's page says what it brought in, with a chip per
+  kind and the newest items. An item's sheet says where it came from, such
+  as "From Gmail · email". The `where_from` MCP tool and three API routes
+  answer the same questions. For items saved before this release, it's
+  filled in only where the source is certain.
+- **Off, Ask me first or Allow** for each kind of write each account has:
+  email drafts, replies to invitations, adding or moving events, new
+  documents. Ask me first is the default. Allow makes the change as soon as
+  you ask, with a receipt and Undo. An email is only ever saved to Drafts:
+  you send it yourself.
+- **Settings → Services** chooses which source does each job: listening,
+  speaking, maps, place search, web search and exchange rates, with a
+  backup for when it can't. Setting up a source offers it in one tap.
+- **AI providers:** Netlify AI Gateway is built in. Anthropic, OpenAI,
+  Gemini, Meta, OpenRouter and Ollama each take their own key or address,
+  and a model runs on its maker's own key when you've saved one. AI models
+  shows where each model comes from.
+- **Notifications from your sources:** Settings → Notifications has a
+  switch for each source with notifications of its own, and a group for
+  notifications from any bank or mailbox you connect. Due soon covers every
+  Life admin renewal, with Notify me on each.
+- **The United States:** Athena knows the US as it knows the UK: miles and
+  Fahrenheit, ZIP codes, the week starting on Sunday, US carriers and
+  words for renewals and paperwork. Add an account lists your country's
+  services first.
+- **Settings in groups:** About you, Features, Appearance and Notifications,
+  then Your data, AI, Your sources, and API keys and About Athena. Features
+  lists the settings for Days, Check-ins, To do, Drafts and Recipes.
+- **Notes:** A View menu sorts the list by edited, created or title, groups
+  it by day, folder, type, source or tag, and filters it by type or recent
+  edits. Right-click a note, or long-press it on a phone, for its menu. On a
+  computer, Shift-click and Cmd- or Ctrl-click pick several notes to move,
+  archive or delete together, or to drag onto a folder.
+- **Settings → Tags** lists your tags as a tree with counts. Rename or merge
+  a tag on every note, remove it, or give it a colour, which its chips and
+  the tags under it take.
+- **Ask costs less:** A plain request like "add milk to my groceries" goes
+  first to a short loop on your everyday model, about $0.001 instead of
+  about $0.09, and hands over to full Ask when it needs more. Full Ask reuses
+  its cached instructions between messages and loads less-used tools only
+  when it needs them, about 13k tokens a call instead of 34k. Adding
+  something that's already there says so, instead of "I couldn't find
+  anything about that."
+- **An order in several parcels stays one purchase.** Athena keeps every
+  tracking number the order has had, matches a carrier's email to it by
+  any of them, and folds a purchase it started from a carrier's email into
+  the shop's order.
+- **A failed collection run says why.** Details under each "Didn't run"
+  shows where it stopped and the error, with a Copy button.
+- **File imports** all go through one route, `/api/import/:source`, with each
+  format's reader in its source's folder.
+
+### Fixes
+
+- Check for updates in Settings → About Athena reaches GitHub; the site's
+  content security policy blocked it.
+- Archiving or deleting the note open beside the list closes it, instead of
+  leaving it stuck there.
+- The plus on an order's Add tracking button is its normal size.
+- A segmented control's chosen option shows in dark mode, and the draft
+  sheet's fifth app fits on a phone.
+- List page headers on a computer stay put without a pale box over the
+  background.
+
+### For contributors
+
+- Imports use `#lib/…`, `#sources/…` and the other `#` paths from
+  `package.json` instead of climbing folders, and a test says so when one
+  climbs two or more.
+- Issue forms for requesting a source and for one-line additions (a carrier,
+  a receipt sender, a link rule), and a pull request template for a new
+  source (`?template=new_source.md`).
+
 ## 1.5.0
 
 Notes grow up: blocks from a / menu, folders with a navigator, and flows that
