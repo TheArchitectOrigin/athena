@@ -16,5 +16,7 @@ export default defineFileSource({
     accepts: { ext: ["zip", "md", "markdown", "txt", "bear2bk"], mime: ["application/zip", "text/markdown", "text/plain"] },
     card: { name: "Bear", tagline: "Notes, tags and links, from a Markdown export", aliases: "notes markdown textbundle tags second brain", unit: ["note", "notes"], order: 125, home: "docs" },
   },
+  // Bear publishes no mark to use, so its card shows the notes icon rather than a drawn guess.
+  app: { noMark: true },
   help: "No sign-in. Export your notes from Bear as Markdown or TextBundle and import them here.",
 });
