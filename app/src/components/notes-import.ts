@@ -149,7 +149,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       { class: "ytimp-drop" },
       h("span", { class: "ytimp-drop__icon", "aria-hidden": "true" }, icons.arrowUp()),
       h("p", { class: "ytimp-drop__title" }, fine ? "Then drop it here" : "Then choose it here"),
-      h("p", { class: "ytimp-drop__sub" }, h("span", { class: "ytimp-file" }, spec.file), fine ? ". Drop the zip, or the files themselves." : ", from your files."),
+      h("p", { class: "ytimp-drop__sub" }, h("span", { class: "ytimp-file" }, spec.file), "."),
       problem ? h("p", { class: "ytimp-problem", role: "alert" }, icons.close(), h("span", {}, problem)) : null,
       choose,
       folderButton,
@@ -211,8 +211,8 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
   function leftLines(p: NotesParse): string[] {
     const l = p.left;
     return [
-      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} on notes stay behind: Athena brings the words.` : "",
-      l.databases ? `${count(l.databases, "database's table", "databases' tables")} stay behind. Their pages come over as notes.` : "",
+      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} on notes ${l.attachments === 1 ? "stays" : "stay"} behind: Athena brings the words.` : "",
+      l.databases ? `${count(l.databases, "database's table", "databases' tables")} ${l.databases === 1 ? "stays" : "stay"} behind. ${l.databases === 1 ? "Its" : "Their"} pages come over as notes.` : "",
       l.deep ? `${count(l.deep, "note is", "notes are")} in folders more than three deep, so ${l.deep === 1 ? "it goes" : "they go"} in the deepest folder Athena keeps.` : "",
       l.cut ? `${count(l.cut, "note is", "notes are")} very long, so only the start of ${l.cut === 1 ? "it" : "each"} comes over.` : "",
       l.empty ? `${count(l.empty, "empty file is", "empty files are")} left out.` : "",
@@ -368,28 +368,31 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
 
   function doneView(t: Totals) {
     sheet.setTitle(spec.title);
-    const fresh = t.created > 0;
+    const fresh = t.created > 0 && !sample;
     if (fresh) {
       changed?.();
       void runSync();
     }
     const open = fresh ? h("a", { class: "btn btn--primary btn--block", href: "#/notes" }, "Open Notes") : h("button", { class: "btn btn--primary btn--block", type: "button" }, "Done");
     open.addEventListener("click", () => sheet.close());
-    const extra = [
-      sample ? "This is sample mode, so nothing left this device. In your own copy, these notes go into Notes." : "",
+    const extra = (sample ? [] : [
       t.folders_made ? `${count(t.folders_made, "folder", "folders")} made.` : "",
       t.linked ? `${count(t.linked, "note links", "notes link")} to the notes ${t.linked === 1 ? "it points" : "they point"} at.` : "",
       t.kept ? `${count(t.kept, "note was", "notes were")} already here from an earlier import, so ${t.kept === 1 ? "it stays" : "they stay"} as ${t.kept === 1 ? "it is" : "they are"}.` : "",
       t.changed ? `${count(t.changed, "note", "notes")} changed while this ran kept ${t.changed === 1 ? "its" : "their"} links as words.` : "",
       t.folders_full ? `Athena's folder limit was reached, so ${count(t.folders_full, "note", "notes")} went in a folder higher up.` : "",
-    ].filter(Boolean);
+    ]).filter(Boolean);
     show(
       h(
         "section",
         { class: "ytimp-end" },
         h("span", { class: `ytimp-end__mark ytimp-end__mark--${fresh ? "good" : "quiet"}`, "aria-hidden": "true" }, icons.check()),
-        h("p", { class: "ytimp-end__title" }, fresh ? `Added ${count(t.created, "note", "notes")}` : "Nothing new to add"),
-        h("p", { class: "ytimp-end__sub" }, fresh ? `From ${spec.name}, in Notes.` : `Every note in this export is already in Athena.`),
+        h("p", { class: "ytimp-end__title" }, sample ? `${count(t.created, "note", "notes")} ready` : fresh ? `Added ${count(t.created, "note", "notes")}` : "Nothing new to add"),
+        h(
+          "p",
+          { class: "ytimp-end__sub" },
+          sample ? "This is sample mode, so nothing left this device. In your own copy, they'd be in Notes now." : fresh ? `From ${spec.name}, in Notes.` : "Every note in this export is already in Athena."
+        ),
         ...extra.map((e) => h("p", { class: "ytimp-end__extra" }, e))
       ),
       h("div", { class: "ytimp__actions" }, open)

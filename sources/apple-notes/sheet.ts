@@ -9,7 +9,7 @@ const spec: NotesSpec = {
   accept: ".zip,.md,.txt,application/zip,text/markdown,text/plain",
   notes: /\.(md|markdown|txt)$/i,
   folder: true,
-  file: "the exported notes, or the zip from Apple",
+  file: "The exported notes, or the zip from Apple",
   lede: "Athena brings your notes with their folders and #tags, from either of the exports Apple makes.",
   steps: [
     { title: "On a Mac: export as Markdown", sub: "In Notes, select the notes you want, then choose File, then Export as, then Markdown. Do it once for each folder to keep your folders." },
