@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        These are small enough to be one line in `sources/`, so you don't need to write code. Give the details below and anyone can turn them into a pull request, you included: [Add a parcel carrier](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-parcel-carrier) and [Add a receipt sender, a player or a saved-link rule](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-receipt-sender-a-player-or-a-saved-link-rule) show where each goes.
+        These are small enough to be one line in `sources/`, so you don't need to write code. Give the details below and anyone can turn them into a pull request, you included: [Add a parcel carrier](https://athena-community.netlify.app/docs/architecture/adding-services/#add-a-parcel-carrier) and [Add a receipt sender, a player or a saved-link rule](https://athena-community.netlify.app/docs/architecture/adding-services/#add-a-receipt-sender-a-player-or-a-saved-link-rule) show where each goes.
 
         Use made-up examples only: a tracking number in the right shape but not one of yours, a sender's domain but not a real receipt.
   - type: dropdown
