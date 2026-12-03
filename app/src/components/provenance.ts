@@ -37,10 +37,17 @@ let seq = 0;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Open an item where the app keeps it. Null when it has nowhere to open. */
+/**
+ * Open an item where the app keeps it. Null when it has nowhere to open. A sheet of its own (an order, a trip, a
+ * to-do…) opens through lib/open-item, as Ask's receipts do; notes, events, people and the rest go to the app's openLink.
+ */
 function opener(i: ProvenanceItem): (() => void) | null {
   const open = provenanceKind(i.kind)?.open;
-  if (open) return () => openAppLink(open, i.id);
+  if (open)
+    return () =>
+      void import("../lib/open-item").then(async (m) => {
+        if (!(await m.openItem({ kind: open, id: i.id }))) openAppLink(open, i.id);
+      });
   if (i.kind === "day" && i.day) return () => (location.hash = `#/days/${i.day}`);
   return null;
 }
