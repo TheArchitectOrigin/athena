@@ -10,7 +10,7 @@ const spec: NotesSpec = {
   notes: /\.md$/i,
   folder: true,
   file: "Your vault's folder, or a zip of it",
-  lede: "Athena brings every note in your vault, in the same folders, with its tags, and keeps the [[links]] between notes.",
+  lede: "Your vault's notes come over in the same folders, tags and [[links]] included.",
   steps: [
     { title: "Find your vault", sub: "In Obsidian, open the vault switcher and choose Show in system explorer (Reveal in Finder on a Mac) to see its folder." },
     { title: "Choose the folder, or zip it first", sub: "On a computer, choose the folder itself. On a phone, or to send it elsewhere, compress it to a zip." },

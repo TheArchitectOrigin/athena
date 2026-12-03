@@ -10,7 +10,7 @@ const spec: NotesSpec = {
   notes: /\.md$/i,
   nested: /\.zip$/i,
   file: "The zip Notion sends you",
-  lede: "Athena brings your pages as notes, with the pages they sit under as folders and the links between them. No Notion account needed.",
+  lede: "Athena brings your pages as notes, with the pages they sit under as folders and the links between them. You don't need a Notion account.",
   steps: [
     { title: "Open Settings, then General", sub: "In Notion on a computer, open Settings, then General, and choose Export all workspace content. To export one page, use Export in its ••• menu." },
     { title: "Choose Markdown & CSV", sub: "Include subpages and create folders for subpages. Notion emails a link to the zip when it's ready." },

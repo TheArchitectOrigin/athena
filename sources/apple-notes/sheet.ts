@@ -16,7 +16,7 @@ const spec: NotesSpec = {
     { title: "Or ask Apple for a copy", sub: "At Apple's Data and Privacy page, choose to get a copy of your data and tick iCloud Notes. Apple emails you when the zip is ready." },
     { title: "Add it here", sub: "Choose the folder or the files, or the zip from Apple. Locked notes aren't in either export." },
   ],
-  privacy: "Athena reads your notes on this device and sends only their words. They're encrypted on your server.",
+  privacy: "Athena reads your notes on this device and sends only their text. They're encrypted on your server.",
   wrong: "There are no notes in that. Choose the Markdown files Notes exported, or the zip from Apple.",
   empty: "There are no notes in that.",
   parse: (files) => parseAppleNotes(files),

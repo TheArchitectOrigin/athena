@@ -211,7 +211,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
   function leftLines(p: NotesParse): string[] {
     const l = p.left;
     return [
-      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} on notes ${l.attachments === 1 ? "stays" : "stay"} behind: Athena brings the words.` : "",
+      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} on notes ${l.attachments === 1 ? "stays" : "stay"} behind. Only the text comes over.` : "",
       l.databases ? `${count(l.databases, "database's table", "databases' tables")} ${l.databases === 1 ? "stays" : "stay"} behind. ${l.databases === 1 ? "Its" : "Their"} pages come over as notes.` : "",
       l.deep ? `${count(l.deep, "note is", "notes are")} in folders more than three deep, so ${l.deep === 1 ? "it goes" : "they go"} in the deepest folder Athena keeps.` : "",
       l.cut ? `${count(l.cut, "note is", "notes are")} very long, so only the start of ${l.cut === 1 ? "it" : "each"} comes over.` : "",
@@ -377,10 +377,10 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     open.addEventListener("click", () => sheet.close());
     const extra = (sample ? [] : [
       t.folders_made ? `${count(t.folders_made, "folder", "folders")} made.` : "",
-      t.linked ? `${count(t.linked, "note links", "notes link")} to the notes ${t.linked === 1 ? "it points" : "they point"} at.` : "",
+      t.linked ? `Links in ${count(t.linked, "note", "notes")} now open the notes they point at.` : "",
       t.kept ? `${count(t.kept, "note was", "notes were")} already here from an earlier import, so ${t.kept === 1 ? "it stays" : "they stay"} as ${t.kept === 1 ? "it is" : "they are"}.` : "",
-      t.changed ? `${count(t.changed, "note", "notes")} changed while this ran kept ${t.changed === 1 ? "its" : "their"} links as words.` : "",
-      t.folders_full ? `Athena's folder limit was reached, so ${count(t.folders_full, "note", "notes")} went in a folder higher up.` : "",
+      t.changed ? `${count(t.changed, "note", "notes")} you changed during the import kept ${t.changed === 1 ? "its" : "their"} links as plain text.` : "",
+      t.folders_full ? `You have as many folders as Athena allows, so ${count(t.folders_full, "note", "notes")} went in a folder higher up.` : "",
     ]).filter(Boolean);
     show(
       h(
