@@ -1,15 +1,15 @@
 /**
  * HTML as Markdown, for notes that arrive as HTML (Evernote's ENML). Reads the HTML note apps write: paragraphs and
  * divs as lines, headings, bold, italic and struck text, links, lists (nested, numbered and to-do), quotes, code,
- * rules and tables. Anything else keeps its text. Pictures and files embedded in the note, and encrypted text, are
- * counted and left out.
+ * rules and tables. Anything else keeps its text. Pictures and files embedded in the note are handed to the caller,
+ * which says what goes in their place; encrypted text is counted and left out.
  *
  * Pure, with no DOM, so the app and the tests read a note the same way.
  */
 
 export interface HtmlMarkdownOptions {
-  /** A picture or file in the note, left out. */
-  attachment?: () => void;
+  /** A picture or file in the note (an en-media or img without a web address): what goes in its place, if anything. */
+  attachment?: (attrs: Record<string, string>) => string | void;
   /** Encrypted text in the note (Evernote's en-crypt), left out. */
   locked?: () => void;
 }
@@ -122,11 +122,11 @@ function inline(nodes: Node[], o: HtmlMarkdownOptions, pre = false): string {
       case "img": {
         const src = n.attrs.src ?? "";
         if (/^https?:/i.test(src)) out += `![${escapeLabel(n.attrs.alt ?? "")}](${src})`;
-        else o.attachment?.();
+        else out += o.attachment?.(n.attrs) || "";
         break;
       }
       case "en-media":
-        o.attachment?.();
+        out += o.attachment?.(n.attrs) || "";
         break;
       case "en-crypt":
         o.locked?.();

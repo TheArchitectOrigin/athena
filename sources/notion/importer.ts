@@ -65,6 +65,7 @@ export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
   const byId = new Map(pages.map((f) => [notionId(f.path), f.path] as const).filter(([id]) => id));
   const notes: ImportedNote[] = [];
   for (const f of pages) {
+    const own = new Set<string>();
     const lines = f.text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
     const heading = /^#\s+(.+)$/.exec(lines[0] ?? "");
     const title = heading?.[1].trim() || notionName(f.path.split("/").pop() ?? "");
@@ -90,7 +91,7 @@ export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
         const hit = (id && byId.get(id)) || index.find(href, f.path);
         return hit ? keyOf(hit) : null;
       },
-      attachment: (href) => behind.ref(href, f.path),
+      attachment: (href, name) => behind.take(href, name, f.path, own),
     });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
@@ -98,8 +99,8 @@ export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
     if (where.deep) left.deep++;
     tags = uniqueTags(tags);
     created ??= isoTime(f.modified, now);
-    notes.push({ key: keyOf(f.path), title, body: cut.body, folder: where.folder, tags, ...(created ? { created } : {}) });
+    notes.push({ key: keyOf(f.path), title, body: cut.body, folder: where.folder, tags, ...(created ? { created } : {}), ...(own.size ? { files: [...own] } : {}) });
   }
-  left.attachments = behind.count;
-  return summarise(notes, left);
+  left.attachments = behind.behind;
+  return summarise(notes, left, all);
 }

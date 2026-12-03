@@ -41,24 +41,32 @@ export function bearTags(body: string): string[] {
   return [...spaced.filter(Boolean), ...inlineTags(rest)];
 }
 
-/** Each note as a Markdown file: a TextBundle's text in place of its folder, anything else in a bundle an attachment. */
-function notesIn(files: ExportFile[]): { pages: ExportFile[]; attachments: string[] } {
+/**
+ * Each note as a Markdown file: a TextBundle's text in place of its folder (`inside` keeps where its text really is,
+ * so its pictures are found beside it), anything else in a bundle an attachment.
+ */
+function notesIn(files: ExportFile[]): { pages: ExportFile[]; attachments: string[]; inside: Map<string, string> } {
   const pages: ExportFile[] = [];
   const attachments: string[] = [];
+  const inside = new Map<string, string>();
   for (const f of files) {
     const bundle = /^(.*?\.textbundle)\/(.+)$/i.exec(f.path);
     if (bundle) {
-      if (/^text\.(md|markdown|txt)$/i.test(bundle[2])) pages.push({ ...f, path: bundle[1].replace(/\.textbundle$/i, ".md") });
-      else if (/^assets\//i.test(bundle[2])) attachments.push(`${bundle[1].replace(/\.textbundle$/i, "")}/${bundle[2]}`);
+      if (/^text\.(md|markdown|txt)$/i.test(bundle[2])) {
+        const path = bundle[1].replace(/\.textbundle$/i, ".md");
+        pages.push({ ...f, path });
+        inside.set(path, f.path);
+      } else if (/^assets\//i.test(bundle[2])) attachments.push(f.path);
     } else if (/\.(md|markdown|txt)$/i.test(f.path)) pages.push(f);
     else if (isAttachment(f.path)) attachments.push(f.path);
   }
-  return { pages, attachments };
+  return { pages, attachments, inside };
 }
 
 export function parseBear(files: ExportFile[], now = new Date()): NotesParse {
   const left = noneLeft();
-  const { pages: all, attachments } = notesIn(underRoot(files).filter((f) => !f.path.split("/").some((p) => p.startsWith("."))));
+  const everything = underRoot(files).filter((f) => !f.path.split("/").some((p) => p.startsWith(".")));
+  const { pages: all, attachments, inside } = notesIn(everything);
   const behind = new Attachments(attachments);
   const pages = all.filter((f) => f.text.replace(/^\uFEFF/, "").trim());
   left.empty = all.length - pages.length;
@@ -68,6 +76,7 @@ export function parseBear(files: ExportFile[], now = new Date()): NotesParse {
   const index = new NoteIndex(pages.map((f) => f.path));
   const notes: ImportedNote[] = [];
   for (const f of pages) {
+    const own = new Set<string>();
     const text = tidyBody(f.text.replace(/^\uFEFF/, ""));
     const title = titleOf(f);
     const first = text.split("\n")[0];
@@ -79,14 +88,14 @@ export function parseBear(files: ExportFile[], now = new Date()): NotesParse {
       const words = alias?.trim() || (heading && found ? `${name.trim()} › ${heading.trim()}` : target.trim());
       return found ? importLink(words, found) : words;
     });
-    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href) => behind.ref(href, f.path.replace(/\.md$/i, "/text.md")) });
+    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href, name) => behind.take(href, name, inside.get(f.path) ?? f.path, own) });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
     const where = clampFolder(f.path.split("/").slice(0, -1));
     if (where.deep) left.deep++;
     const created = isoTime(f.modified, now);
-    notes.push({ key: f.path, title, body: cut.body, folder: where.folder, tags: uniqueTags(bearTags(text)), ...(created ? { created } : {}) });
+    notes.push({ key: f.path, title, body: cut.body, folder: where.folder, tags: uniqueTags(bearTags(text)), ...(created ? { created } : {}), ...(own.size ? { files: [...own] } : {}) });
   }
-  left.attachments = behind.count;
-  return summarise(notes, left);
+  left.attachments = behind.behind;
+  return summarise(notes, left, everything);
 }

@@ -4,7 +4,7 @@
 // Skipped without ATHENA_TEST_DB_URL. Uses fixed test keys; empties notes, folders and collected items first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importLink } from "#lib/notes-import";
+import { importFile, importLink } from "#lib/notes-import";
 
 const url = process.env.ATHENA_TEST_DB_URL;
 if (url) {
@@ -46,7 +46,9 @@ test("notes import: made once in their folders, sealed, links found, and the own
 
   const first = await call("/import/obsidian", { part: "notes", notes: vault, file });
   assert.equal(first.status, 200, JSON.stringify(first.json));
-  assert.deepEqual({ ...first.json, keys: [...first.json.keys].sort() }, { created: 3, archived: 0, kept: 0, folders_made: 1, folders_full: 0, keys: ["Home.md", "Projects/Allotment.md", "Projects/Shed/Roof.md"] });
+  const { ids, ...rest } = first.json;
+  assert.deepEqual(Object.keys(ids).sort(), ["Home.md", "Projects/Allotment.md", "Projects/Shed/Roof.md"]);
+  assert.deepEqual({ ...rest, keys: [...rest.keys].sort() }, { created: 3, archived: 0, kept: 0, folders_made: 1, folders_full: 0, keys: ["Home.md", "Projects/Allotment.md", "Projects/Shed/Roof.md"] });
 
   const notes = await db.listNotes({ source: "obsidian", limit: 10 });
   const by = Object.fromEntries(notes.map((n) => [n.title, n]));
@@ -76,7 +78,7 @@ test("notes import: made once in their folders, sealed, links found, and the own
   await db.qRaw(`DELETE FROM notes WHERE id = $1`, [by.Roof.id]);
   await db.updateNote(by.Allotment.id, { body: "My own words." }, { by: "owner" });
   const again = await call("/import/obsidian", { part: "notes", notes: vault, file });
-  assert.deepEqual(again.json, { created: 0, archived: 0, kept: 3, folders_made: 0, folders_full: 0, keys: [] });
+  assert.deepEqual(again.json, { created: 0, archived: 0, kept: 3, folders_made: 0, folders_full: 0, keys: [], ids: {} });
   assert.equal((await db.getNote(by.Allotment.id))!.body, "My own words.");
   assert.equal((await db.listNotes({ source: "obsidian", limit: 10 })).length, 2);
 
@@ -110,4 +112,16 @@ test("notes import: a note archived in the app it came from goes straight to Arc
   const again = await call("/import/google-keep", { part: "notes", notes, file });
   assert.deepEqual({ created: again.json.created, kept: again.json.kept }, { created: 0, kept: 2 });
   assert.equal((await call("/import/google-keep", { part: "notes", notes: [{ ...notes[0], key: "x", archived: "yes" }], file })).status, 400);
+});
+
+test("notes import: the notes part gives each new note's id, and the links pass names the pictures that came over", { skip: !url }, async () => {
+  const { call, db } = await setup();
+  const body = `Garden. ${importFile("photo", "attachments/photo.png")} and ${importFile("clip", "attachments/clip.png")}`;
+  const made = await call("/import/obsidian", { part: "notes", notes: [{ key: "Garden.md", title: "Garden", body, folder: [], tags: [] }], file });
+  const id = made.json.ids["Garden.md"];
+  assert.match(id, /^[0-9a-f-]{36}$/);
+  assert.equal((await db.getNote(id))!.body, "Garden.  and ");
+  const linked = await call("/import/obsidian", { part: "links", notes: [{ key: "Garden.md", body, files: ["attachments/photo.png"] }], file });
+  assert.deepEqual(linked.json, { linked: 1, changed: 0 });
+  assert.equal((await db.getNote(id))!.body, "Garden. *photo.png, in Files* and ");
 });

@@ -7,6 +7,10 @@
  * writes it as the label alone; once every note is in, the part "links" turns each into a link to the note it became
  * (`athena://note/<id>`), on notes nobody has changed since. A link to a note the export doesn't have stays a label.
  *
+ * A picture or file on a note, when the owner brings them, goes to the note's Files after the note is made (the app
+ * uploads it through /api/files). Where the note showed it, the body has `![name](athena-import-file:<path>)`: nothing
+ * in the first pass, and in the links pass a line naming it, for those that came over.
+ *
  * Pure: no I/O, shared by the app and the server.
  */
 import { ImportInputError } from "./capabilities/importer";
@@ -25,6 +29,8 @@ export interface ImportedNote {
   created?: string;
   /** Archived in the app it came from (Google Keep): it goes straight to Archived. */
   archived?: true;
+  /** Its pictures and files: paths of files in the export, of a kind Athena keeps (keepable). Not sent with the note. */
+  files?: string[];
 }
 
 /** What one file in an export says, as the device read it. */
@@ -34,6 +40,8 @@ export interface ExportFile {
   text: string;
   /** Its last change, from the zip or the file system, as an ISO time. */
   modified?: string;
+  /** Its bytes, read when they're needed (a picture brought to a note's Files). */
+  open?: () => Promise<Blob>;
 }
 
 /** What the device found in an export, and what it left out, by reason. */
@@ -43,11 +51,15 @@ export interface NotesParse {
   folders: number;
   /** Different tags among the notes. */
   tags: number;
+  /** Different pictures and files on notes that can come over to their Files. */
+  files: number;
   left: NotesLeft;
+  /** A picture's or file's bytes, by the path a note's `files` gives; null when the export can't give them. */
+  open: (path: string) => Promise<Blob> | null;
 }
 
 export interface NotesLeft {
-  /** Pictures and other files on notes. */
+  /** Pictures and other files that stay behind whatever the owner chooses: a kind Athena doesn't keep, on no note, or missing. */
   attachments: number;
   /** Notion's database tables (their pages come over). */
   databases: number;
@@ -87,6 +99,24 @@ export const importLink = (text: string, key: string): string => `[${label(text)
 
 const IMPORT_LINK = /\[((?:\\.|[^\]\\])*)\]\(athena-import:([^)\s]+)\)/g;
 
+export const FILE_SCHEME = "athena-import-file:";
+/** Where a note showed a picture or file from the export. */
+export const importFile = (name: string, path: string): string => `![${label(name)}](${FILE_SCHEME}${encodeURIComponent(path)})`;
+const IMPORT_FILE = /!\[((?:\\.|[^\]\\])*)\]\(athena-import-file:([^)\s]+)\)/g;
+
+/** The pictures and files a body shows, by path. */
+export function importFileKeys(body: string): string[] {
+  const out = new Set<string>();
+  for (const m of body.matchAll(IMPORT_FILE)) {
+    try {
+      out.add(decodeURIComponent(m[2]));
+    } catch {
+      // A broken escape is no file.
+    }
+  }
+  return [...out];
+}
+
 /** The keys a body links to. */
 export function importLinkKeys(body: string): string[] {
   const out = new Set<string>();
@@ -100,9 +130,29 @@ export function importLinkKeys(body: string): string[] {
   return [...out];
 }
 
-/** The body with each import link made a link to the note it became, or its label when there's none. */
-export function renderLinks(body: string, noteFor: (key: string) => string | null | undefined): string {
-  return body.replace(IMPORT_LINK, (_, text: string, raw: string) => {
+/**
+ * The body with each import link made a link to the note it became, or its label when there's none, and each picture
+ * or file a line naming it when it came over to the note's Files (`came`), or nothing when it didn't.
+ */
+export function renderLinks(body: string, noteFor: (key: string) => string | null | undefined, came: (path: string) => boolean = () => false): string {
+  const withFiles = body.replace(IMPORT_FILE, (_, text: string, raw: string) => {
+    let kept = false;
+    try {
+      kept = came(decodeURIComponent(raw));
+    } catch {
+      kept = false;
+    }
+    let path = "";
+    try {
+      path = decodeURIComponent(raw);
+    } catch {
+      path = "";
+    }
+    // Named as it is in Files, so it can be found there.
+    const name = (path ? filesName(path) : text.replace(/\\([\\[\]])/g, "$1")).trim().replace(/([\\*_[\]])/g, "\\$1");
+    return kept && name ? `*${name}, in Files*` : "";
+  });
+  return withFiles.replace(IMPORT_LINK, (_, text: string, raw: string) => {
     let id: string | null | undefined = null;
     try {
       id = noteFor(decodeURIComponent(raw));
@@ -228,7 +278,9 @@ export function cutBody(body: string): { body: string; cut: boolean } {
 export const tidyBody = (s: string) => s.replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim();
 
 /** What a parse found, counted, each note's key made unique (a second "a" is "a#2"). */
-export function summarise(found: ImportedNote[], left: NotesLeft): NotesParse {
+export function summarise(found: ImportedNote[], left: NotesLeft, from: ExportFile[] = []): NotesParse {
+  const openers = new Map(from.filter((f) => f.open).map((f) => [f.path, f.open!] as const));
+  const open = (path: string) => openers.get(path)?.() ?? null;
   const seen = new Map<string, number>();
   const notes = found.map((n) => {
     const k = (seen.get(n.key) ?? 0) + 1;
@@ -238,7 +290,8 @@ export function summarise(found: ImportedNote[], left: NotesLeft): NotesParse {
   const folders = new Set<string>();
   for (const n of notes) for (let i = 1; i <= n.folder.length; i++) folders.add(n.folder.slice(0, i).join("/").toLowerCase());
   const tags = new Set(notes.flatMap((n) => n.tags.map((t) => t.toLowerCase())));
-  return { notes, folders: folders.size, tags: tags.size, left };
+  const files = new Set(notes.flatMap((n) => n.files ?? []));
+  return { notes, folders: folders.size, tags: tags.size, files: files.size, left, open };
 }
 
 /** Requests of whole notes, each under MAX_NOTES_PER_REQUEST and MAX_REQUEST_CHARS. */
@@ -304,14 +357,17 @@ export function readNotes(raw: unknown, now = new Date()): ImportedNote[] {
 }
 
 /** A links batch: each note's key and the body it was sent with, links and all. */
-export function readLinked(raw: unknown): Array<{ key: string; body: string }> {
+/** A links batch: each note's key, the body it was sent with, and the pictures and files of it that came over. */
+export function readLinked(raw: unknown): Array<{ key: string; body: string; files: string[] }> {
   const seen = new Set<string>();
   return keysOf(raw).map((x) => {
     const o = (x ?? {}) as Record<string, unknown>;
     const key = str(o.key, "key", MAX_KEY).trim();
     if (!key || seen.has(key)) throw fail("notes: each needs a key, once");
     seen.add(key);
-    return { key, body: str(o.body, "body", MAX_NOTE_CHARS + 200, false) };
+    if (o.files !== undefined && (!Array.isArray(o.files) || o.files.length > 500)) throw fail("notes: files is a list of paths");
+    const files = ((o.files as unknown[]) ?? []).map((f) => str(f, "file", MAX_KEY));
+    return { key, body: str(o.body, "body", MAX_NOTE_CHARS + 200, false), files };
   });
 }
 
@@ -387,6 +443,24 @@ export class NoteIndex {
 /** A file that's a picture or another attachment rather than a note. */
 export const isAttachment = (path: string) => !/\.(md|markdown|txt|csv)$/i.test(path) && /\.[a-z0-9]{1,5}$/i.test(path);
 
+const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic", heif: "image/heif", pdf: "application/pdf" };
+/** A picture or PDF: what a note's Files keeps (lib/files.ts FILE_TYPES; HEIC where this device can turn it into JPEG). */
+export const keepable = (path: string) => !!mimeOf(path);
+/**
+ * The name a picture or file has in a note's Files: its file name, with a photo that isn't a PNG saved as JPEG, as the
+ * app saves it (app/src/components/attachments.ts prepareFile).
+ */
+export function filesName(path: string): string {
+  const name = path.split("/").pop() || "Picture";
+  const type = mimeOf(name);
+  return type.startsWith("image/") && type !== "image/png" ? name.replace(/\.[a-z0-9]+$/i, ".jpg") : name;
+}
+
+/** A picture's or PDF's type, by its extension; empty for anything else. */
+export function mimeOf(path: string): string {
+  return MIME[/\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? ""] ?? "";
+}
+
 /** A Markdown link's address, decoded as far as it can be. */
 function decoded(href: string): string {
   try {
@@ -397,19 +471,16 @@ function decoded(href: string): string {
 }
 
 /**
- * Markdown links and pictures in a body: a link to another note in the export becomes an import link, one to a file in
- * the export is left out and counted, and anything on the web stays as it is.
+ * Markdown links and pictures in a body: a link to another note in the export becomes an import link, one to a file is
+ * what `attachment` makes of it (a file token, or nothing), and anything on the web stays as it is.
  */
-export function rewriteMarkdownLinks(body: string, o: { from: string; note: (href: string) => string | null; attachment: (path: string) => void }): string {
+export function rewriteMarkdownLinks(body: string, o: { from: string; note: (href: string) => string | null; attachment: (path: string, name: string) => string }): string {
   return body.replace(/(!?)\[((?:\\.|[^\]\\])*)\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g, (all, bang: string, text: string, href: string) => {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("#")) return all;
     const path = decoded(href.split("#")[0]);
     const key = /\.(md|markdown|txt)$/i.test(path) ? o.note(path) : null;
     if (key) return importLink(text.replace(/\\([\\[\]])/g, "$1") || baseName(path), key);
-    if (bang || isAttachment(path)) {
-      o.attachment(path);
-      return "";
-    }
+    if (bang || isAttachment(path)) return o.attachment(path, text.replace(/\\([\\[\]])/g, "$1").trim() || (path.split("/").pop() ?? path));
     return text;
   });
 }
@@ -420,28 +491,58 @@ export function dropTitleHeading(body: string, title: string): string {
   return m && m[1].trim().toLowerCase() === title.trim().toLowerCase() ? body.slice(m[0].length) : body;
 }
 
-/** The pictures and files an export leaves behind, each counted once: as a file in it, a link to one, or both. */
+/**
+ * The pictures and files in an export, and which notes show them. A note's link to one finds the file (by its path,
+ * from the note's folder, or by its name); one Athena keeps is the note's to bring, and anything else stays behind,
+ * each counted once whether it's a file in the export, a link to one, or both.
+ */
 export class Attachments {
-  private files = new Set<string>();
-  private names = new Set<string>();
+  private byPath = new Map<string, string>();
+  private byName = new Map<string, string>();
+  private used = new Set<string>();
   private missing = new Set<string>();
 
   constructor(paths: string[]) {
     for (const p of paths) {
-      this.files.add(p.toLowerCase());
-      this.names.add((p.split("/").pop() ?? p).toLowerCase());
+      this.byPath.set(p.toLowerCase(), p);
+      const name = (p.split("/").pop() ?? p).toLowerCase();
+      if (!this.byName.has(name)) this.byName.set(name, p);
     }
   }
 
-  /** A note links to `href`: counted when it isn't a file the export has. */
-  ref(href: string, from: string): void {
+  /** The file a note at `from` means by `href`, or null when the export hasn't got it. */
+  find(href: string, from: string): string | null {
     const near = normalPath(`${dirOf(from)}/${href}`).toLowerCase();
-    const name = (href.split("/").pop() ?? href).toLowerCase();
-    if (this.files.has(near) || this.files.has(normalPath(href).toLowerCase()) || this.names.has(name)) return;
-    this.missing.add(near);
+    return this.byPath.get(near) ?? this.byPath.get(normalPath(href).toLowerCase()) ?? this.byName.get((href.split("/").pop() ?? href).toLowerCase()) ?? null;
   }
 
-  get count(): number {
-    return this.files.size + this.missing.size;
+  /**
+   * A note at `from` shows `href`: the file's token, added to `files`, when it's one Athena keeps; otherwise nothing,
+   * and it's counted as staying behind.
+   */
+  take(href: string, name: string, from: string, files: Set<string>): string {
+    const path = this.find(href, from);
+    if (!path) {
+      this.missing.add(normalPath(`${dirOf(from)}/${href}`).toLowerCase());
+      return "";
+    }
+    if (!keepable(path)) return "";
+    this.used.add(path);
+    files.add(path);
+    return importFile(name, path);
+  }
+
+  /** A file that's a note's without a link in its text (a note's own attachments folder): added to `files` when kept. */
+  attach(path: string, files: Set<string>): void {
+    if (!keepable(path) || !this.byPath.has(path.toLowerCase())) return;
+    this.used.add(path);
+    files.add(path);
+  }
+
+  /** What stays behind whatever the owner chooses: files no note brings, and links to files the export hasn't got. */
+  get behind(): number {
+    let n = this.missing.size;
+    for (const p of this.byPath.values()) if (!this.used.has(p)) n++;
+    return n;
   }
 }

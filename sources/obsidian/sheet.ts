@@ -16,7 +16,7 @@ const spec: NotesSpec = {
     { title: "Choose the folder, or zip it first", sub: "On a computer, choose the folder itself. On a phone, or to send it elsewhere, compress it to a zip." },
     { title: "Add it here", sub: "Run it again later with your vault as it is then: only new notes are added." },
   ],
-  privacy: "Athena reads your vault on this device and sends only the notes. They're encrypted on your server.",
+  privacy: "Athena reads your vault on this device and sends only the notes, and their pictures if you choose. They're encrypted on your server.",
   wrong: "There are no Obsidian notes in that. Choose your vault's folder, or a zip of it.",
   empty: "There are no notes in that vault.",
   parse: (files) => parseObsidian(files),

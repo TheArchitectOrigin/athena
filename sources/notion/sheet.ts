@@ -16,7 +16,7 @@ const spec: NotesSpec = {
     { title: "Choose Markdown & CSV", sub: "Include subpages and create folders for subpages. Notion emails a link to the zip when it's ready." },
     { title: "Add the zip here", sub: "Run it again later with a newer export: only new pages are added." },
   ],
-  privacy: "Athena reads the export on this device and sends only the pages. They're encrypted on your server.",
+  privacy: "Athena reads the export on this device and sends only the pages, and their pictures if you choose. They're encrypted on your server.",
   wrong: "That isn't a Notion export. In Notion, export as Markdown & CSV and choose the zip it sends.",
   empty: "There are no pages in that export.",
   parse: (files) => parseNotion(files),

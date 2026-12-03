@@ -80,4 +80,6 @@ test("every file in an export: notes read, the rest listed, parts inside opened,
     [["Home 0123456789abcdef0123456789abcdef.md", "# Home"], ["Plan.md", "Plan"], ["cover.png", ""]],
   );
   assert.equal(files[1].modified, new Date(2024, 2, 2, 9, 15, 30).toISOString());
+  // A listed file's bytes, read when asked.
+  assert.equal(await (await files[2].open!()).text(), "png");
 });

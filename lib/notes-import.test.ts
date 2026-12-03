@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  Attachments,
   MAX_NOTES_PER_REQUEST,
   MAX_NOTE_CHARS,
   MAX_REQUEST_CHARS,
@@ -13,10 +14,15 @@ import {
   dropTitleHeading,
   exportRoot,
   folderName,
+  importFile,
+  importFileKeys,
   importLink,
   importLinkKeys,
   inlineTags,
   isoTime,
+  filesName,
+  keepable,
+  mimeOf,
   readLinked,
   readNotes,
   renderLinks,
@@ -71,15 +77,42 @@ test("finding a linked note: by path, from the linking note's folder, or by its 
   assert.equal(index.find("Nope/Plan", "Home.md"), null);
 });
 
-test("Markdown links: to a note becomes an import link, to a file is left out, to the web stays", () => {
-  let files = 0;
+test("Markdown links: to a note becomes an import link, to a file is what the caller makes of it, to the web stays", () => {
+  const seen: string[] = [];
   const out = rewriteMarkdownLinks("[Plan](Plan%20B.md) ![photo](img/a.png) [doc](files/x.pdf) [site](https://example.com) [top](#top)", {
     from: "Notes/Today.md",
     note: (href) => (href === "Plan B.md" ? "Notes/Plan B.md" : null),
-    attachment: () => files++,
+    attachment: (path, name) => (seen.push(`${path}=${name}`), path.endsWith(".png") ? "[pic]" : ""),
   });
-  assert.equal(out, `${importLink("Plan", "Notes/Plan B.md")}   [site](https://example.com) [top](#top)`);
-  assert.equal(files, 2);
+  assert.equal(out, `${importLink("Plan", "Notes/Plan B.md")} [pic]  [site](https://example.com) [top](#top)`);
+  assert.deepEqual(seen, ["img/a.png=photo", "files/x.pdf=doc"]);
+});
+
+test("pictures: found by path or name, kept ones a note's to bring, the rest counted once as staying behind", () => {
+  const a = new Attachments(["Notes/img/a.png", "attachments/b.jpg", "attachments/clip.mp3", "attachments/unused.png"]);
+  const own = new Set<string>();
+  assert.equal(a.take("img/a.png", "photo", "Notes/Today.md", own), importFile("photo", "Notes/img/a.png"));
+  assert.equal(a.take("b.jpg", "b.jpg", "Other.md", own), importFile("b.jpg", "attachments/b.jpg"));
+  assert.equal(a.take("clip.mp3", "clip", "Other.md", own), "");
+  assert.equal(a.take("missing.png", "x", "Other.md", own), "");
+  assert.equal(a.take("missing.png", "x", "Other.md", own), "");
+  assert.deepEqual([...own], ["Notes/img/a.png", "attachments/b.jpg"]);
+  // clip.mp3 (a kind Athena doesn't keep), unused.png (on no note) and missing.png (not in the export).
+  assert.equal(a.behind, 3);
+  assert.equal(keepable("a.HEIC"), true);
+  assert.equal(keepable("a.mov"), false);
+  assert.equal(mimeOf("scan.pdf"), "application/pdf");
+});
+
+test("a picture's place: nothing in the first pass, a line naming it in the links pass once it came over", () => {
+  const body = `Before ${importFile("Photo *1*", "img/a.png")} after ${importFile("b.jpg", "b.jpg")}.`;
+  assert.deepEqual(importFileKeys(body), ["img/a.png", "b.jpg"]);
+  assert.equal(renderLinks(body, () => null), "Before  after .");
+  assert.equal(renderLinks(body, () => null, (p) => p === "img/a.png"), "Before *a.png, in Files* after .");
+  assert.equal(renderLinks(importFile("x", "photos/IMG_1.HEIC"), () => null, () => true), "*IMG\\_1.jpg, in Files*");
+  assert.equal(filesName("scans/receipt.pdf"), "receipt.pdf");
+  assert.deepEqual(readLinked([{ key: "a", body: "x", files: ["img/a.png"] }]), [{ key: "a", body: "x", files: ["img/a.png"] }]);
+  assert.throws(() => readLinked([{ key: "a", body: "x", files: "img/a.png" }]), /files/);
 });
 
 test("small things: a repeated title heading, long bodies and times", () => {
@@ -112,6 +145,6 @@ test("the server's check: what the device sent, cleaned, and refused when it doe
   assert.throws(() => readNotes([{ key: "a", title: "x", body: "", folder: ["1", "2", "3", "4"] }]), /3 deep/);
   assert.throws(() => readNotes([{ key: "a", title: "x", body: 4 }]), /body is text/);
   assert.throws(() => readNotes(Array.from({ length: MAX_NOTES_PER_REQUEST + 1 }, (_, i) => ({ key: `k${i}`, title: "t", body: "" }))), /at most/);
-  assert.deepEqual(readLinked([{ key: "a", body: "x" }]), [{ key: "a", body: "x" }]);
+  assert.deepEqual(readLinked([{ key: "a", body: "x" }]), [{ key: "a", body: "x", files: [] }]);
   assert.throws(() => readLinked([{ key: "", body: "x" }]), /key/);
 });

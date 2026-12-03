@@ -2,7 +2,7 @@
 // Run: npx tsx --test sources/bear/bear.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importLink } from "#lib/notes-import";
+import { importFile, importLink } from "#lib/notes-import";
 import { bearTags, parseBear, sniffBear } from "./importer";
 
 const now = new Date("2026-06-01T00:00:00Z");
@@ -24,8 +24,9 @@ test("notes titled by their heading, Bear's tags, and [[links]] by title", () =>
   assert.equal(plan.created, "2025-02-01T10:00:00.000Z");
   const seeds = p.notes.find((n) => n.title === "Seed list")!;
   assert.equal(seeds.key, "Seeds.md");
-  assert.equal(seeds.body, "Peas. #garden");
-  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
+  assert.equal(seeds.body, `${importFile("photo.jpg", "Seeds.textbundle/assets/photo.jpg")}\nPeas. #garden`);
+  assert.deepEqual(seeds.files, ["Seeds.textbundle/assets/photo.jpg"]);
+  assert.deepEqual(p.left, { attachments: 0, databases: 0, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
 });
 
 test("tags: spaced ones need their closing #, headings and code aren't tags", () => {

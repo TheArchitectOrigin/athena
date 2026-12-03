@@ -13,7 +13,7 @@ test("Evernote's lines, emphasis, links and to-dos", () => {
   let files = 0;
   let locked = 0;
   assert.equal(
-    htmlToMarkdown(enml, { attachment: () => files++, locked: () => locked++ }),
+    htmlToMarkdown(enml, { attachment: () => void files++, locked: () => locked++ }),
     "**Packing** for the *coast* & back\n\n- [x] Sun cream\n- [ ] Towels\n\nSee [the tide times](https://example.com/tides?a=1&b=2) and Trip plan.",
   );
   assert.equal(files, 1);

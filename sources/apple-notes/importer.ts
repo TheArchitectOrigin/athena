@@ -53,8 +53,16 @@ export function parseAppleNotes(files: ExportFile[], now = new Date()): NotesPar
   const pages = notesIn.filter((f) => f.text.replace(/^\uFEFF/, "").trim());
   left.empty = notesIn.length - pages.length;
   const index = new NoteIndex(pages.map((f) => f.path));
+  const attachments = all.filter((f) => isAttachment(f.path)).map((f) => f.path);
   const notes: ImportedNote[] = [];
   for (const f of pages) {
+    const own = new Set<string>();
+    // A note kept in a folder of its own name (the iCloud copy) has its attachments in that folder.
+    const dir = f.path.split("/").slice(0, -1);
+    if (dir.length && dir[dir.length - 1].toLowerCase() === baseName(f.path).toLowerCase()) {
+      const inside = `${dir.join("/")}/`.toLowerCase();
+      for (const a of attachments) if (a.toLowerCase().startsWith(inside)) behind.attach(a, own);
+    }
     const text = tidyBody(f.text.replace(/^\uFEFF/, ""));
     const first = text.split("\n")[0].replace(/^#+\s*/, "").trim();
     const named = baseName(f.path);
@@ -62,14 +70,14 @@ export function parseAppleNotes(files: ExportFile[], now = new Date()): NotesPar
     let body = dropTitleHeading(text, title);
     // A plain text note starts with its title, as a line of its own.
     if (body === text && first.toLowerCase() === title.toLowerCase()) body = text.split("\n").slice(1).join("\n");
-    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href) => behind.ref(href, f.path) });
+    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href, name) => behind.take(href, name, f.path, own) });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
     const where = clampFolder(foldersOf(f.path));
     if (where.deep) left.deep++;
     const created = isoTime(f.modified, now);
-    notes.push({ key: f.path, title, body: cut.body, folder: where.folder, tags: uniqueTags(inlineTags(cut.body)), ...(created ? { created } : {}) });
+    notes.push({ key: f.path, title, body: cut.body, folder: where.folder, tags: uniqueTags(inlineTags(cut.body)), ...(created ? { created } : {}), ...(own.size ? { files: [...own] } : {}) });
   }
-  left.attachments = behind.count;
-  return summarise(notes, left);
+  left.attachments = behind.behind;
+  return summarise(notes, left, all);
 }

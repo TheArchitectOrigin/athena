@@ -15,7 +15,7 @@ const spec: NotesSpec = {
     { title: "Make the export", sub: "Choose Next step, then Create export. Google emails you when the zip is ready." },
     { title: "Add the zip here", sub: "Notes in Keep's trash are left out. Run it again later with a newer export: only new notes are added." },
   ],
-  privacy: "Athena reads the zip on this device and sends only your notes. They're encrypted on your server.",
+  privacy: "Athena reads the zip on this device and sends only your notes, and their pictures if you choose. They're encrypted on your server.",
   wrong: "There are no Keep notes in that zip. In Google Takeout, tick Keep and choose the zip it sends.",
   empty: "There are no notes in that export.",
   parse: (files) => parseGoogleKeep(files),

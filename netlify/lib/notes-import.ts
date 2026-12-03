@@ -1,13 +1,16 @@
 /**
- * The server side of a notes import (lib/notes-import.ts): Obsidian, Apple Notes and Notion exports, read on the device
- * and sent here as the parts "notes" and "links" of `/api/import/:source` (netlify/lib/days/import-route.ts).
+ * The server side of a notes import (lib/notes-import.ts): exports from Obsidian, Apple Notes, Notion, Evernote, Google
+ * Keep, Bear and Day One, read on the device and sent here as the parts "notes" and "links" of `/api/import/:source`
+ * (netlify/lib/days/import-route.ts).
  *
  *  - notes: each note made once, in its folders (made when they aren't there, reused when they are), with its tags and
- *    the time it was first written. A note archived in the app it came from goes straight to Archived. A note imported before is left as it is, wherever it is now, and one the owner has
- *    since deleted stays deleted, so the same export again, or a newer one, adds only what's new. Links to other notes
- *    are written as their words.
- *  - links: once every note is in, each note's links become links to the notes they point at, on a note whose body is
- *    still what the import wrote. A note the owner has changed since is left alone.
+ *    the time it was first written. A note archived in the app it came from goes straight to Archived. A note
+ *    imported before is left as it is, wherever it is now, and one the owner has since deleted stays deleted, so the
+ *    same export again, or a newer one, adds only what's new. Links to other notes are written as their words. The
+ *    answer gives each new note's id, so the app can add its pictures and files (through /api/files).
+ *  - links: once every note is in, each note's links become links to the notes they point at, and where a picture or
+ *    file sat that came over to the note's Files, a line names it, on a note whose body is still what the import wrote.
+ *    A note the owner has changed since is left alone.
  *
  * Each note is remembered in collected_items under `import:<format>`, keyed by a blind index of its key (its path, or
  * Notion's page id) so the database holds no file names. An import doesn't start flows: these are notes the owner
@@ -121,6 +124,8 @@ export interface NotesResult {
   folders_full: number;
   /** The keys of the notes made, so the app knows which to send for links. */
   keys: string[];
+  /** Each note made, by key: the app adds its pictures and files to it. */
+  ids: Record<string, string>;
 }
 
 /** A batch of notes: each made once, in its folders, with its links as words for now. */
@@ -128,7 +133,7 @@ export async function importNotes(notes: ImportedNote[], ctx: Pick<ImportCtx, "m
   const format = ctx.manifest.importer!.format;
   const before = await seenBefore(format, notes.map((n) => n.key));
   const folders = new Folders();
-  const out: NotesResult = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, keys: [] };
+  const out: NotesResult = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, keys: [], ids: {} };
   for (const n of notes) {
     if (before.has(n.key)) {
       out.kept++;
@@ -148,6 +153,7 @@ export async function importNotes(notes: ImportedNote[], ctx: Pick<ImportCtx, "m
     await recordCollected({ source: sourceOf(format), kind: "note", externalId: externalIdOf(format, n.key), recordId: note.id, title: n.title, itemDate: n.created?.slice(0, 10) ?? null, provenance: ctx.provenance ?? null });
     out.created++;
     out.keys.push(n.key);
+    out.ids[n.key] = note.id;
     if (n.archived && (await archiveEntity("note", note.id))) out.archived++;
   }
   out.folders_made = folders.made;
@@ -163,7 +169,7 @@ export interface LinksResult {
 }
 
 /** The links pass: each note's links made links to the notes they became, where its body is still the import's. */
-export async function linkNotes(items: Array<{ key: string; body: string }>, ctx: Pick<ImportCtx, "manifest">): Promise<LinksResult> {
+export async function linkNotes(items: Array<{ key: string; body: string; files?: string[] }>, ctx: Pick<ImportCtx, "manifest">): Promise<LinksResult> {
   const format = ctx.manifest.importer!.format;
   const keys = new Set<string>();
   for (const i of items) {
@@ -180,7 +186,8 @@ export async function linkNotes(items: Array<{ key: string; body: string }>, ctx
     const id = live(i.key);
     if (!id) continue;
     const plain = renderLinks(i.body, () => null);
-    const next = renderLinks(i.body, live);
+    const came = new Set(i.files ?? []);
+    const next = renderLinks(i.body, live, (path) => came.has(path));
     if (next === plain) continue;
     const note = await getNote(id);
     // Linked already (a links batch sent again).

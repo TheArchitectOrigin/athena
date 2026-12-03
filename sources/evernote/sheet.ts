@@ -15,7 +15,7 @@ const spec: NotesSpec = {
     { title: "Do it for each notebook", sub: "Each notebook is its own .enex file, named after it, and its notes go in a folder of that name in Athena." },
     { title: "Add them here", sub: "Choose the files, or a zip of them. Run it again later: only new notes are added." },
   ],
-  privacy: "Athena reads the files on this device and sends only the notes' text. It's encrypted on your server.",
+  privacy: "Athena reads the files on this device and sends only the notes, and their pictures if you choose. They're encrypted on your server.",
   wrong: "There are no Evernote notes in that. Export a notebook as ENEX and choose the .enex file.",
   empty: "There are no notes in that export.",
   parse: (files) => parseEvernote(files),

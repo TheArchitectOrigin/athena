@@ -6,21 +6,25 @@
  * The same shape as the Days imports (backfill-import.ts, whose styles it shares): steps to get the export, a picker
  * (a zip, files, or a whole folder), what's in it, progress, done. The export is read here, on the device
  * (lib/notes-import.ts and the source's importer.ts), and only the notes go to /api/import/:source, in batches, as the
- * part "notes". Once every note is in, the notes that link to others go again as the part "links", so each link finds
- * the note it points at. Every request is safe to repeat: a note imported before is never added twice.
+ * part "notes". When the owner brings pictures, each new note's pictures and files then go to its Files through
+ * /api/files, shrunk here first (attachments.ts prepareFile); one shown by several notes is sent once and linked to the
+ * rest. Once every note is in, the notes that link to others, or showed a picture that came over, go again as the
+ * part "links", so each link finds the note it points at and each picture's place names it. Every request is safe to
+ * repeat: a note imported before is never added twice, and a picture keeps one id for the whole run.
  */
 
 import { h } from "../lib/dom";
 import { icons } from "./icons";
 import { openSheet, type SheetHandle } from "./sheet";
 import { setupBlock } from "./setup-steps";
-import { isSampleMode, request } from "../db/api";
+import { ApiError, attachNoteFile, isSampleMode, request, uploadFile } from "../db/api";
+import { prepareFile } from "./attachments";
 import { runSync } from "../db/sync";
 import { importPath, sourceOfFormat } from "../lib/import-target";
 import { rememberImport } from "../lib/youtube-import-memo";
 import { filesFromZip, isZip, LIMITS } from "../lib/takeout-zip";
 import { FileTooBig, TOO_BIG } from "../lib/file-limits";
-import { batchNotes, importLinkKeys, type ExportFile, type ImportedNote, type NotesParse } from "#lib/notes-import";
+import { batchNotes, importFileKeys, importLinkKeys, mimeOf, type ExportFile, type ImportedNote, type NotesParse } from "#lib/notes-import";
 import { backfillMark } from "./backfill-marks";
 import { backfillMemoId, count, n } from "./backfill-import";
 import "../styles/youtube-import.css";
@@ -59,6 +63,7 @@ interface NotesResult {
   folders_made: number;
   folders_full: number;
   keys: string[];
+  ids: Record<string, string>;
 }
 
 interface LinksResult {
@@ -74,23 +79,56 @@ interface Totals {
   folders_full: number;
   linked: number;
   changed: number;
+  /** Pictures and files added to notes, and ones that couldn't be. */
+  files_added: number;
+  files_failed: number;
 }
 
-const ZERO: Totals = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, linked: 0, changed: 0 };
+const ZERO: Totals = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, linked: 0, changed: 0, files_added: 0, files_failed: 0 };
 
-/** A note's own text files, read on the device, with the rest listed by name. */
+/** Where an import has got to, kept when it stops so Carry on picks up there. */
+interface Run {
+  totals: Totals;
+  /** Notes this run made, by key, with their ids. */
+  ids: Map<string, string>;
+  /** Notes sent so far. */
+  done: number;
+  /** Bring pictures and files. */
+  pictures: boolean;
+  /** Makes each picture's id this run's own. */
+  salt: string;
+  /** Pictures sent, by path, with their file ids. */
+  uploaded: Map<string, string>;
+  /** Each note's pictures that came over, by key. */
+  came: Map<string, Set<string>>;
+  /** Note and picture pairs tried, so a retry doesn't try them again. */
+  tried: Set<string>;
+  /** Pictures that couldn't come over, so another note showing one doesn't try again. */
+  failed: Set<string>;
+}
+
+/** A picture's id: the same for every try in a run, and no other run's (a UUID from a hash of the run and its path). */
+async function fileId(salt: string, path: string): Promise<string> {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}\n${path}`))).slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** A note's own text files, read on the device, with the rest listed by name and read when they're wanted. */
 async function readExport(files: File[], spec: NotesSpec): Promise<ExportFile[]> {
   const out: ExportFile[] = [];
   let left = LIMITS.totalBytes;
   for (const f of files) {
     if (await isZip(f)) {
-      for (const z of await filesFromZip(f, spec.notes, spec.nested ? { nested: spec.nested } : {})) out.push({ path: z.name, text: z.text, ...(z.modified ? { modified: z.modified } : {}) });
+      for (const z of await filesFromZip(f, spec.notes, spec.nested ? { nested: spec.nested } : {})) out.push({ path: z.name, text: z.text, ...(z.modified ? { modified: z.modified } : {}), ...(z.open ? { open: z.open } : {}) });
       continue;
     }
     const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
     const modified = f.lastModified ? new Date(f.lastModified).toISOString() : undefined;
     if (!spec.notes.test(path)) {
-      out.push({ path, text: "", ...(modified ? { modified } : {}) });
+      out.push({ path, text: "", ...(modified ? { modified } : {}), open: async () => f });
       continue;
     }
     left -= f.size;
@@ -213,7 +251,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
   function leftLines(p: NotesParse): string[] {
     const l = p.left;
     return [
-      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} on notes ${l.attachments === 1 ? "stays" : "stay"} behind. Only the text comes over.` : "",
+      l.attachments ? `${count(l.attachments, "picture or file", "pictures and files")} ${l.attachments === 1 ? "stays" : "stay"} behind: on no note, missing from the export, or a kind Athena doesn't keep, such as video or audio.` : "",
       l.databases ? `${count(l.databases, "database's table", "databases' tables")} ${l.databases === 1 ? "stays" : "stay"} behind. ${l.databases === 1 ? "Its" : "Their"} pages come over as notes.` : "",
       l.deep ? `${count(l.deep, "note is", "notes are")} in folders more than three deep, so ${l.deep === 1 ? "it goes" : "they go"} in the deepest folder Athena keeps.` : "",
       l.cut ? `${count(l.cut, "note is", "notes are")} very long, so only the start of ${l.cut === 1 ? "it" : "each"} comes over.` : "",
@@ -229,10 +267,25 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     const linking = p.notes.filter((x) => importLinkKeys(x.body).length).length;
     const archived = p.notes.filter((x) => x.archived).length;
     const add = h("button", { class: "btn btn--primary btn--block", type: "button" }, "Add to Notes") as HTMLButtonElement;
+    const bring = h("input", { type: "checkbox", role: "switch", class: "switch", checked: true, "aria-describedby": "nimp-pictures-sub" }) as HTMLInputElement;
     add.addEventListener("click", () => {
       rememberImport(backfillMemoId(format), { at: new Date().toISOString(), items: p.notes.length, days: 0 });
-      void importView(p);
+      void importView(p, { totals: { ...ZERO }, ids: new Map(), done: 0, pictures: p.files > 0 && bring.checked, salt: crypto.randomUUID(), uploaded: new Map(), came: new Map(), tried: new Set(), failed: new Set() });
     });
+    const pictures = p.files
+      ? h(
+          "label",
+          { class: "row" },
+          h("span", { class: "tile tile--sm" }, icons.image()),
+          h(
+            "span",
+            { class: "row__body" },
+            h("span", { class: "row__title" }, `Bring ${count(p.files, "picture or file", "pictures and files")}`),
+            h("span", { class: "row__meta", id: "nimp-pictures-sub" }, "Into each note's Files. Turn this off for a quicker import of the text alone.")
+          ),
+          bring
+        )
+      : null;
     const rows = [
       { icon: icons.note(), title: `${count(p.notes.length, "note", "notes")} in Notes`, meta: "Each with the date it was written, where the export says" },
       p.folders ? { icon: icons.folder(), title: `${count(p.folders, "folder", "folders")}`, meta: "Made where you don't have them, reused where you do" } : null,
@@ -251,7 +304,8 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       h(
         "div",
         { class: "card card--flush list ytimp-opts" },
-        ...rows.map((r) => h("div", { class: "row row--static" }, h("span", { class: "tile tile--sm" }, r.icon), h("span", { class: "row__body" }, h("span", { class: "row__title" }, r.title), h("span", { class: "row__meta" }, r.meta))))
+        ...rows.map((r) => h("div", { class: "row row--static" }, h("span", { class: "tile tile--sm" }, r.icon), h("span", { class: "row__body" }, h("span", { class: "row__title" }, r.title), h("span", { class: "row__meta" }, r.meta)))),
+        pictures
       ),
       h("div", { class: "ytimp__actions" }, add, h("p", { class: "form__hint ytimp__again" }, "Import a newer export any time: only notes that weren't there before are added."))
     );
@@ -270,17 +324,57 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     return request<T>(path, { method: "POST", body: JSON.stringify({ part, notes, file }), signal: abort.signal });
   }
 
-  async function importView(p: NotesParse, carried?: { totals: Totals; created: Set<string>; done: number }) {
+  /** One picture to one note: sent the first time, linked after that. False when it can't come over. */
+  async function bring(p: NotesParse, run: Run, noteId: string, path: string): Promise<boolean> {
+    if (sample) {
+      await new Promise((r) => setTimeout(r, 40));
+      run.uploaded.set(path, path);
+      return true;
+    }
+    // Turned away (too big, a kind Athena doesn't keep, gone): this one stays behind. Anything else stops the run.
+    const refused = (err: unknown) => err instanceof ApiError && !!err.status && err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 403;
+    const sent = run.uploaded.get(path);
+    if (sent) {
+      try {
+        await attachNoteFile(noteId, sent);
+        return true;
+      } catch (err) {
+        if (refused(err)) return false;
+        throw err;
+      }
+    }
+    let blob: Blob | null;
+    try {
+      blob = await p.open(path);
+    } catch {
+      blob = null;
+    }
+    if (!blob) return false;
+    const ready = await prepareFile(new File([blob], path.split("/").pop() || "Picture", { type: mimeOf(path) || blob.type }));
+    if ("error" in ready) return false;
+    const id = await fileId(run.salt, path);
+    abort = new AbortController();
+    try {
+      await uploadFile({ id, file: ready.blob, name: ready.meta.name, thumb: ready.thumb, width: ready.meta.width ?? undefined, height: ready.meta.height ?? undefined, link: { note: noteId } }, undefined, abort.signal);
+    } catch (err) {
+      if (refused(err)) return false;
+      throw err;
+    }
+    run.uploaded.set(path, id);
+    return true;
+  }
+
+  async function importView(p: NotesParse, run: Run) {
     sheet.setTitle(spec.title);
     sheet.setBack(null);
     const file = { items: p.notes.length, days: 0 };
     const batches = batchNotes(p.notes);
-    const totals = carried?.totals ?? { ...ZERO };
-    const created = carried?.created ?? new Set<string>();
+    const totals = run.totals;
     const total = p.notes.length;
+    const work = run.pictures ? p.notes.flatMap((x) => (x.files ?? []).map((path) => ({ key: x.key, path }))) : [];
 
     const fill = h("span", { class: "meter__fill" });
-    const meter = h("span", { class: "meter ytimp-meter", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-label": "Notes added so far" }, fill);
+    const meter = h("span", { class: "meter ytimp-meter", role: "progressbar", "aria-valuemin": "0", "aria-label": "Added so far" }, fill);
     const now = h("p", { class: "ytimp-run__now" });
     const counter = h("span", {});
     const stop = h("button", { class: "btn btn--soft btn--block", type: "button" }, "Stop") as HTMLButtonElement;
@@ -296,43 +390,62 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       h("p", { class: "steps__note ytimp__keep" }, icons.clock(), h("span", {}, "Keep this open until it's done. If you stop, what's added stays.")),
       h("div", { class: "ytimp__actions" }, stop)
     );
-    const paint = (done: number, line: string) => {
-      fill.style.setProperty("--p", `${Math.max(2, Math.round((done / total) * 1000) / 10)}%`);
+    const paint = (done: number, of: number, unit: [string, string], line: string) => {
+      fill.style.setProperty("--p", `${Math.max(2, Math.round((done / Math.max(1, of)) * 1000) / 10)}%`);
+      meter.setAttribute("aria-valuemax", String(of));
       meter.setAttribute("aria-valuenow", String(done));
-      meter.setAttribute("aria-valuetext", `${n(done)} of ${n(total)} notes`);
+      meter.setAttribute("aria-valuetext", `${n(done)} of ${count(of, unit[0], unit[1])}`);
       now.textContent = line;
-      counter.textContent = `${n(done)} of ${count(total, "note", "notes")}`;
+      counter.textContent = `${n(done)} of ${count(of, unit[0], unit[1])}`;
     };
 
     window.addEventListener("beforeunload", beforeUnload);
-    let done = carried?.done ?? 0;
     try {
       // The notes, a batch at a time, from where it stopped.
       let seen = 0;
       for (const batch of batches) {
-        if (seen + batch.length <= done) {
+        if (seen + batch.length <= run.done) {
           seen += batch.length;
           continue;
         }
         if (stopped) break;
-        paint(done, "Adding notes…");
-        const r = await post<NotesResult>("notes", batch, file, () => ({ created: batch.length, archived: batch.filter((x) => x.archived).length, kept: 0, folders_made: 0, folders_full: 0, keys: batch.map((x) => x.key) }));
+        paint(run.done, total, ["note", "notes"], "Adding notes…");
+        const r = await post<NotesResult>("notes", batch.map(({ files: _files, ...note }) => note), file, () => ({ created: batch.length, archived: batch.filter((x) => x.archived).length, kept: 0, folders_made: 0, folders_full: 0, keys: batch.map((x) => x.key), ids: Object.fromEntries(batch.map((x) => [x.key, x.key])) }));
         totals.created += r.created;
         totals.archived += r.archived;
         totals.kept += r.kept;
         totals.folders_made += r.folders_made;
         totals.folders_full += r.folders_full;
-        for (const k of r.keys) created.add(k);
+        for (const [k, id] of Object.entries(r.ids ?? {})) run.ids.set(k, id);
         seen += batch.length;
-        done = seen;
+        run.done = seen;
       }
-      // Then the links, on the notes this import made.
+      // Then each new note's pictures and files, one at a time.
+      const mine = work.filter((w) => run.ids.has(w.key));
+      for (let i = 0; i < mine.length && !stopped; i++) {
+        const { key, path } = mine[i];
+        const pair = `${key}\n${path}`;
+        if (run.tried.has(pair) || run.failed.has(path)) continue;
+        paint(i, mine.length, ["picture or file", "pictures and files"], "Adding pictures and files…");
+        const first = !run.uploaded.has(path);
+        const ok = await bring(p, run, run.ids.get(key)!, path);
+        run.tried.add(pair);
+        // Each picture counts once, however many notes show it.
+        if (ok) {
+          if (first) totals.files_added++;
+          (run.came.get(key) ?? run.came.set(key, new Set()).get(key)!).add(path);
+        } else {
+          run.failed.add(path);
+          totals.files_failed++;
+        }
+      }
+      // Then the links, and where each picture sat, on the notes this import made.
       if (!stopped) {
-        paint(done, "Linking notes…");
-        const linking: Array<Pick<ImportedNote, "key" | "title" | "body">> = p.notes.filter((x) => created.has(x.key) && importLinkKeys(x.body).length);
+        paint(total, total, ["note", "notes"], "Linking notes…");
+        const linking = p.notes.filter((x) => run.ids.has(x.key) && (importLinkKeys(x.body).length || (run.came.get(x.key)?.size && importFileKeys(x.body).length)));
         for (const batch of batchNotes(linking)) {
           if (stopped) break;
-          const r = await post<LinksResult>("links", batch.map((x) => ({ key: x.key, body: x.body })), file, () => ({ linked: batch.length, changed: 0 }));
+          const r = await post<LinksResult>("links", batch.map((x) => ({ key: x.key, body: x.body, files: [...(run.came.get(x.key) ?? [])] })), file, () => ({ linked: batch.length, changed: 0 }));
           totals.linked += r.linked;
           totals.changed += r.changed;
         }
@@ -341,17 +454,17 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       window.removeEventListener("beforeunload", beforeUnload);
       const lost = !(stopped || (err instanceof DOMException && err.name === "AbortError"));
       if (!lost && !body.isConnected) return;
-      stoppedView(p, { totals, created, done }, lost);
+      stoppedView(p, run, lost);
       return;
     }
     window.removeEventListener("beforeunload", beforeUnload);
-    if (stopped) stoppedView(p, { totals, created, done }, false);
+    if (stopped) stoppedView(p, run, false);
     else doneView(totals);
   }
 
   // ---------- 5. Stopped, or the connection went ----------
 
-  function stoppedView(p: NotesParse, at: { totals: Totals; created: Set<string>; done: number }, lost: boolean) {
+  function stoppedView(p: NotesParse, at: Run, lost: boolean) {
     sheet.setTitle(lost ? "Lost the connection" : "Stopped");
     const carry = h("button", { class: "btn btn--primary btn--block", type: "button" }, lost ? "Try again" : "Carry on") as HTMLButtonElement;
     carry.addEventListener("click", () => void importView(p, at));
@@ -385,6 +498,8 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     const extra = (sample ? [] : [
       t.archived ? `${count(t.archived, "of them was", "of them were")} archived in ${spec.name}, so ${t.archived === 1 ? "it's" : "they're"} in Archived.` : "",
       t.folders_made ? `${count(t.folders_made, "folder", "folders")} made.` : "",
+      t.files_added ? `${count(t.files_added, "picture or file", "pictures and files")} added to ${t.files_added === 1 ? "its note's" : "their notes'"} Files.` : "",
+      t.files_failed ? `${count(t.files_failed, "picture or file", "pictures and files")} couldn't come over: too big, or a kind this device can't open.` : "",
       t.linked ? `Links in ${count(t.linked, "note", "notes")} now open the notes they point at.` : "",
       t.kept ? `${count(t.kept, "note was", "notes were")} already here from an earlier import, so ${t.kept === 1 ? "it stays" : "they stay"} as ${t.kept === 1 ? "it is" : "they are"}.` : "",
       t.changed ? `${count(t.changed, "note", "notes")} you changed during the import kept ${t.changed === 1 ? "its" : "their"} links as plain text.` : "",

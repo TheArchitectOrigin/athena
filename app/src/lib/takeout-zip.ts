@@ -152,16 +152,19 @@ async function blobOf(file: Blob, entry: Entry, limit: number): Promise<{ blob: 
   return { blob: new Blob(parts as BlobPart[]), bytes };
 }
 
-/** A file in a zip: its whole path, its text (empty for one only listed) and its last change. */
+/** A file in a zip: its whole path, its text (empty for one only listed), its last change, and its bytes when asked. */
 export interface ZipFile {
   name: string;
   text: string;
   modified?: string;
+  /** A listed file's bytes, inflated when they're wanted (a picture brought to a note), up to LIMITS.entryBytes. */
+  open?: () => Promise<Blob>;
 }
 
 /**
- * Every file in a zip: the ones whose path matches `want` read as text, the rest listed by name only, and a zip inside
- * it that matches `nested` opened in turn (a Notion export in parts). One budget, LIMITS.totalBytes, covers it all.
+ * Every file in a zip: the ones whose path matches `want` read as text, the rest listed by name with a way to read
+ * their bytes later, and a zip inside it that matches `nested` opened in turn (a Notion export in parts). One budget,
+ * LIMITS.totalBytes, covers what's read as text.
  */
 export async function filesFromZip(file: Blob, want: RegExp, o: { nested?: RegExp } = {}): Promise<ZipFile[]> {
   const out: ZipFile[] = [];
@@ -178,7 +181,7 @@ export async function filesFromZip(file: Blob, want: RegExp, o: { nested?: RegEx
         left -= bytes;
         if (left < 0) throw new Error("zip too big");
         out.push({ name: e.name, text, ...(e.modified ? { modified: e.modified } : {}) });
-      } else out.push({ name: e.name, text: "", ...(e.modified ? { modified: e.modified } : {}) });
+      } else out.push({ name: e.name, text: "", ...(e.modified ? { modified: e.modified } : {}), open: async () => (await blobOf(zip, e, LIMITS.entryBytes)).blob });
     }
   };
   await walk(file, 0);

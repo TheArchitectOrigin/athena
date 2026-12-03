@@ -2,6 +2,7 @@
 // Run: npx tsx --test sources/day-one/day-one.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { importFile } from "#lib/notes-import";
 import { parseDayOne, sniffDayOne } from "./importer";
 
 const now = new Date("2026-06-01T00:00:00Z");
@@ -24,6 +25,24 @@ test("entries: dated notes in their journal's folder, titled by their first line
     ],
   );
   assert.deepEqual(p.left, { attachments: 2, databases: 0, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
+});
+
+test("with its media: photos and PDFs come with their entry, a line where each was shown; videos stay behind", () => {
+  const entry = { uuid: "M1", creationDate: "2024-05-01T08:00:00Z", text: "Market day\n![](dayone-moment://P1)\nBought plums.", photos: [{ identifier: "P1", md5: "aa11", type: "jpeg" }, { identifier: "P2", md5: "bb22", type: "heic" }], pdfAttachments: [{ identifier: "D1", md5: "cc33" }], videos: [{ identifier: "V1" }] };
+  const p = parseDayOne(
+    [
+      { path: "Export/Journal.json", text: JSON.stringify({ entries: [entry] }) },
+      { path: "Export/photos/aa11.jpeg", text: "" },
+      { path: "Export/photos/bb22.heic", text: "" },
+      { path: "Export/pdfs/cc33.pdf", text: "" },
+    ],
+    now,
+  );
+  const [n] = p.notes;
+  assert.equal(n.body, `${importFile("aa11.jpeg", "photos/aa11.jpeg")}\nBought plums.`);
+  assert.deepEqual(n.files, ["photos/aa11.jpeg", "photos/bb22.heic", "pdfs/cc33.pdf"]);
+  assert.equal(p.files, 3);
+  assert.equal(p.left.attachments, 1);
 });
 
 test("tells a Day One export apart", () => {

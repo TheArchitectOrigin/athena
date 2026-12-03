@@ -46,6 +46,7 @@ export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse
   const index = new NoteIndex(pages.map((f) => f.path));
   const notes: ImportedNote[] = [];
   for (const f of pages) {
+    const own = new Set<string>();
     const { data, body: raw } = splitFrontMatter(f.text);
     const title = baseName(f.path);
     let body = tidyBody(dropTitleHeading(raw, title))
@@ -57,14 +58,11 @@ export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse
       const name = target.trim();
       if (!name) return alias?.trim() || sub?.trim() || "";
       const found = index.find(name, f.path);
-      if (bang && !found) {
-        behind.ref(name, f.path);
-        return "";
-      }
+      if (bang && !found) return behind.take(name, name.split("/").pop() ?? name, f.path, own);
       const text = alias?.trim() || (sub ? `${name} › ${sub.trim()}` : name);
       return found ? importLink(text, found) : text;
     });
-    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href) => behind.ref(href, f.path) });
+    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href, name) => behind.take(href, name, f.path, own) });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
     const where = clampFolder(f.path.split("/").slice(0, -1));
@@ -77,8 +75,9 @@ export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse
       folder: where.folder,
       tags: uniqueTags([...frontList(data.tags ?? data.tag, true), ...inlineTags(cut.body)]),
       ...(created ? { created } : {}),
+      ...(own.size ? { files: [...own] } : {}),
     });
   }
-  left.attachments = behind.count;
-  return summarise(notes, left);
+  left.attachments = behind.behind;
+  return summarise(notes, left, all);
 }

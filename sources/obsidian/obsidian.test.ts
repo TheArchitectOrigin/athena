@@ -2,7 +2,7 @@
 // Run: npx tsx --test sources/obsidian/obsidian.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importLink, renderLinks } from "#lib/notes-import";
+import { importFile, importLink, renderLinks } from "#lib/notes-import";
 import { parseObsidian, sniffObsidian } from "./importer";
 
 const now = new Date("2026-06-01T00:00:00Z");
@@ -26,7 +26,7 @@ test("a vault: notes in their folders, tags from front matter and text, links be
   assert.equal(home.created, "2024-02-01T12:00:00.000Z");
   assert.equal(
     home.body,
-    `Start at ${importLink("the allotment", "Projects/Allotment.md")} or Recipes. \n\nSee Nowhere and ${importLink("Allotment › Beds", "Projects/Allotment.md")}.`,
+    `Start at ${importLink("the allotment", "Projects/Allotment.md")} or Recipes. \n${importFile("photo.png", "photo.png")}\nSee Nowhere and ${importLink("Allotment › Beds", "Projects/Allotment.md")}.`,
   );
   const plot = p.notes.find((n) => n.key === "Projects/Allotment.md")!;
   assert.deepEqual(plot.folder, ["Projects"]);
@@ -34,7 +34,10 @@ test("a vault: notes in their folders, tags from front matter and text, links be
   assert.equal(plot.created, "2025-03-04T10:00:00.000Z");
   assert.equal(renderLinks(plot.body, (k) => (k === "Home.md" ? "11111111-1111-4111-8111-111111111111" : null)), "Beds and #veg/beans. A line\n[back](athena://note/11111111-1111-4111-8111-111111111111)");
   assert.deepEqual(p.notes.find((n) => n.key === "A/B/C/D/Deep.md")!.folder, ["A", "B", "C"]);
-  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 1, cut: 0, deep: 1, trashed: 0, locked: 0 });
+  // The photo is Home's to bring; nothing else in the vault stays behind.
+  assert.deepEqual(home.files, ["photo.png"]);
+  assert.equal(p.files, 1);
+  assert.deepEqual(p.left, { attachments: 0, databases: 0, empty: 1, cut: 0, deep: 1, trashed: 0, locked: 0 });
   assert.equal(p.folders, 4);
   assert.equal(p.tags, 2);
 });

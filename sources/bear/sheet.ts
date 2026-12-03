@@ -13,10 +13,10 @@ const spec: NotesSpec = {
   lede: "Your notes come over with their #tags and the [[links]] between them.",
   steps: [
     { title: "Select your notes", sub: "In Bear, choose Notes in the sidebar, select them all (⌘A), then choose File, then Export Notes." },
-    { title: "Choose Markdown or TextBundle", sub: "Athena reads either and brings each note's text." },
+    { title: "Choose TextBundle", sub: "It keeps each note's pictures beside it, so they can come over too. Markdown brings the text alone." },
     { title: "Add them here", sub: "Choose the folder, the files or a zip of them. Run it again later: only new notes are added." },
   ],
-  privacy: "Athena reads your notes on this device and sends only their text. It's encrypted on your server.",
+  privacy: "Athena reads your notes on this device and sends only the notes, and their pictures if you choose. They're encrypted on your server.",
   wrong: "There are no Bear notes in that. Export from Bear as Markdown or TextBundle and choose what it saved.",
   empty: "There are no notes in that.",
   parse: (files) => parseBear(files),

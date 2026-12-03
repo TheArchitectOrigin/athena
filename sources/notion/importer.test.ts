@@ -2,7 +2,7 @@
 // Run: npx tsx --test sources/notion/importer.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importLink } from "#lib/notes-import";
+import { importFile, importLink } from "#lib/notes-import";
 import { notionId, notionName, parseNotion, sniffNotion } from "./importer";
 
 const now = new Date("2026-06-01T00:00:00Z");
@@ -28,7 +28,8 @@ test("a workspace: pages as notes keyed by their ids, folders without ids, links
   const home = p.notes.find((n) => n.key === A)!;
   assert.equal(home.title, "Home");
   assert.deepEqual(home.folder, []);
-  assert.equal(home.body, "Welcome. See Reading list and " + importLink("Trip", B) + ".");
+  assert.equal(home.body, `Welcome. See Reading list and ${importLink("Trip", B)}.\n\n${importFile("cover.png", `Home ${A}/cover.png`)}`);
+  assert.deepEqual(home.files, [`Home ${A}/cover.png`]);
   const trip = p.notes.find((n) => n.key === B)!;
   assert.equal(trip.title, "Trip to the coast");
   assert.deepEqual(trip.folder, ["Home"]);
@@ -38,7 +39,7 @@ test("a workspace: pages as notes keyed by their ids, folders without ids, links
   assert.deepEqual(book.tags, ["fiction", "to-read"]);
   assert.equal(book.created, new Date("March 2, 2024 9:15 AM").toISOString());
   assert.equal(book.body, "- **Tags:** fiction, to read\n- **Created:** March 2, 2024 9:15 AM\n- **Author:** Sam Example\n\nLoved the ending.");
-  assert.deepEqual(p.left, { attachments: 1, databases: 1, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
+  assert.deepEqual(p.left, { attachments: 0, databases: 1, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
 });
 
 test("a page that isn't in a database keeps a line that looks like a property", () => {

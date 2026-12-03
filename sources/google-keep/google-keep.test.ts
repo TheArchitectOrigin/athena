@@ -29,7 +29,8 @@ test("notes, lists, labels, links, archived and trashed", () => {
   );
   assert.equal(p.notes[0].created, "2024-03-02T09:15:30.000Z");
   assert.equal(p.notes[0].key, "Shopping.json");
-  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 0, cut: 0, deep: 0, trashed: 1, locked: 0 });
+  assert.deepEqual(p.notes[1].files, ["Takeout/Keep/a.png"]);
+  assert.deepEqual(p.left, { attachments: 0, databases: 0, empty: 0, cut: 0, deep: 0, trashed: 1, locked: 0 });
 });
 
 test("a Takeout with only Keep in it, and loose JSON files from it", () => {
