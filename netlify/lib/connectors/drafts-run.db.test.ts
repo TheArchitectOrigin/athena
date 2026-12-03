@@ -155,7 +155,7 @@ test("WhatsApp: the channel the owner uses with Mum, short and with no sign-off"
     const { saveDraftChannels } = await import("#lib/draft-prefs");
     const { mailPort } = await import("./gmail-drafts");
     for (const t of ["commitments", "interaction_people", "interactions", "identities", "people"]) await qRaw(`DELETE FROM ${t}`);
-    // The owner uses WhatsApp (Settings → Drafts); Email and Text are on already.
+    // The owner uses WhatsApp (Settings → Features → Drafts); Email and Text are on already.
     await saveDraftChannels(["email", "text", "whatsapp"]);
     const mum = await upsertPerson({ name: "Mum", phone: "07700 900123", email: "mum@example.com" });
     await M.logInteraction({ channel: "message", summary: "Weekend plans", person_ids: [mum.id], source: "whatsapp", at: "2026-11-07T10:00:00Z" });

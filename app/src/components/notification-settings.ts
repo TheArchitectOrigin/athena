@@ -63,7 +63,7 @@ export const COPY = {
   kindsLabel: "What you get",
   kindsHint: "These apply to every device with notifications on.",
   athenaLabel: "Nudges from Athena",
-  athenaHint: "Each one opens Ask with the details ready, and says why it came. They arrive in your working hours (Settings → Days), at most a few a day.",
+  athenaHint: "Each one opens Ask with the details ready, and says why it came. They arrive in your working hours (Settings → Features → Days), at most a few a day.",
   sourcesLabel: "From your sources",
   sourcesHint: "Turn a source off and none of its notifications reach you. Its dates stay in Life admin.",
   sourceMeta: (label: string) => `Everything that comes from ${label}`,

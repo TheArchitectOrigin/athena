@@ -2444,7 +2444,7 @@ function importCandidates(sources: AnswerSource[], ev: Evidence): ImportCandidat
 }
 
 /** The switch a reply links to when money search is off and the message asked about spending. */
-const MONEY_SETTING = { label: "Let Ask read transactions", href: "#/settings/about" };
+const MONEY_SETTING = { label: "Let Ask read transactions", href: "#/settings/ask" };
 
 /**
  * The model's answer, checked: only sources a tool returned survive, renumbered in the order they're cited.

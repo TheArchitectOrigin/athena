@@ -1,5 +1,5 @@
 /**
- * Settings → Days: whether each day shows what you spent (Monzo, Starling)
+ * Settings → Features → Days: whether each day shows what you spent (Monzo, Starling)
  * and your electricity (Octopus Energy). Both off until turned on: they're
  * sealed and personal, so the server leaves them out of a day until then
  * (lib/money.ts). Saved on the server, so every device agrees.
@@ -47,7 +47,7 @@ export function moneyHomeSettings(): HTMLElement {
   return box;
 }
 
-/** Settings → Days: what the calendar's colour shows. Kept on this device. */
+/** Settings → Features → Days: what the calendar's colour shows. Kept on this device. */
 export function colourBySettings(): HTMLElement {
   const box = h("fieldset", { class: "life-prefs" }, h("legend", { class: "mood-styles__legend" }, "Colour days by"));
   const now = colourBy();

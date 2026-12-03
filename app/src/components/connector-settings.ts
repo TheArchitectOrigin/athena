@@ -21,7 +21,7 @@
 import { savedShortcutPanel } from "./saved-shortcut";
 import "../styles/sources.css";
 import { h } from "../lib/dom";
-import { icons, type IconName } from "./icons";
+import { icons } from "./icons";
 import { openSheet } from "./sheet";
 import { mailRulesGroup } from "./mail-rules";
 import { sampleMailPort } from "../db/sample-mail";
@@ -48,22 +48,12 @@ import { CONNECTOR_CATEGORIES, CONNECTOR_PRESETS, isCustomServer, presetFor, REC
 import { takeSourcesAsk } from "../lib/sources-ask";
 import { fileAccount } from "#lib/sources/types";
 import { sourceOf } from "./account-panels";
+import { IPHONE_SECTION, SOURCES_SECTION, type ConnectorSection } from "../lib/settings-sections";
 import type { Collection, Connector, ConnectorsState, RecipeId } from "../types";
 
-export type ConnectorSection = "sources" | "iphone";
+export type { ConnectorSection };
 
-export const SOURCES_SECTION: { id: "sources"; label: string; detail: string; icon: IconName } = {
-  id: "sources",
-  label: "Sources",
-  detail: "Where Athena reads from, and what it saves",
-  icon: "plug",
-};
-
-export const TALK_SECTIONS: Array<{ id: "iphone"; label: string; detail: string; icon: IconName }> = [
-  { id: "iphone", label: "From your iPhone", detail: "Siri, the share sheet, Health and habits", icon: "phone" },
-];
-
-const SECTIONS = [SOURCES_SECTION, ...TALK_SECTIONS];
+const SECTIONS = [SOURCES_SECTION, IPHONE_SECTION];
 
 /** Under each heading. */
 const LEDE: Record<ConnectorSection, string | null> = {
@@ -760,7 +750,7 @@ function sourcesSection(opts: { connected: string | null }): { el: HTMLElement; 
   };
 }
 
-/** One of the pages in Settings' "Your sources" and "Talk and capture" groups. */
+/** Sources or From your iPhone, in Settings' "Your sources" group. */
 export function connectorSection(id: ConnectorSection, opts: { connected: string | null; go: (section: ConnectorSection | "api-keys") => void }): { el: HTMLElement; destroy: () => void } {
   if (id === "sources") return sourcesSection(opts);
   if (isSampleMode()) return { el: sectionShell(id, h("div", { class: "settings__body" }, sampleNotice(id))), destroy: () => undefined };

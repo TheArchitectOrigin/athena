@@ -17,7 +17,7 @@ import { addDays, zonedParts, zonedToInstant } from "./dates";
 import { regionPack } from "./region";
 import type { RegionPack } from "../regions/index";
 
-/** The owner's working week (Settings → Days). Days are 0 = Sunday … 6 = Saturday; times "HH:MM" in the owner's zone. */
+/** The owner's working week (Settings → Features → Days). Days are 0 = Sunday … 6 = Saturday; times "HH:MM" in the owner's zone. */
 export interface WorkingHours {
   days: number[];
   start: string;

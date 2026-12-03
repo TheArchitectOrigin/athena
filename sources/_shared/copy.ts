@@ -5,7 +5,7 @@
 export const SEALED = "Athena encrypts the figures and shows them only to you, on your days and on the Health page.";
 
 /** Bank sources (Monzo, Starling). Money figures are sealed (lib/money.ts). */
-export const MONEY_SEALED = "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money.";
+export const MONEY_SEALED = "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Features → Days. It never reads your balance and never moves money.";
 
 /** Media servers (Plex, Jellyfin). */
 export const REACHABLE = "Athena runs online, so it can only reach a server you can open from outside your home.";

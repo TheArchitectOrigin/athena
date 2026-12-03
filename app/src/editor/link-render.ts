@@ -469,7 +469,7 @@ export function embedFrame(e: Embed, title: string): HTMLIFrameElement | null {
   return f;
 }
 
-/** Where "Open map" goes for a map with no player: the maps app picked for this device (Settings → Maps and artwork). */
+/** Where "Open map" goes for a map with no player: the maps app picked for this device (Settings → Services → Maps and artwork). */
 export const openMapUrl = (e: Embed, title: string): string | null => mapAppFor({ at: e.at ?? null, query: e.title ?? title }) ?? e.openUrl;
 
 function embed(t: Thing, state: LinkState, onPlay?: (el: HTMLElement, byKeyboard: boolean) => void) {

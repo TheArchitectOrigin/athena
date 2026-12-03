@@ -37,7 +37,7 @@ export function forgetPatternDays(): void {
 
 /** Every day in [from, to] as the engine reads it. */
 export async function loadPatternDays(from: string, to: string, tz: string): Promise<PatternDay[]> {
-  // Money and home only when the owner turned them on (Settings → Days): sealed and personal, they stay out of patterns otherwise.
+  // Money and home only when the owner turned them on (Settings → Features → Days): sealed and personal, they stay out of patterns otherwise.
   const prefs = await loadMoneyPrefs();
   const [health, range, places, events, habits, money, home, timed] = await Promise.all([
     // Health and mood refuse without the key (DataBoxError): the route says so, rather than showing no patterns.

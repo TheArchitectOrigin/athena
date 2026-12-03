@@ -13,7 +13,7 @@ export default defineConfig({
   // The appearance (Light, Dark or the system's) is applied before the first paint (src/lib/appearance-boot.ts).
   plugins: [{ name: "athena-appearance", transformIndexHtml: (html) => html.replace(BOOT_MARKER, `<script>${BOOT_SCRIPT}</script>`) }],
   publicDir: resolve(__dirname, "public"),
-  // Shown in Settings → About (components/about-settings.ts).
+  // Shown in Settings → About Athena (components/about-settings.ts).
   define: {
     __ATHENA_VERSION__: JSON.stringify(version),
     __ATHENA_COMMIT__: JSON.stringify(process.env.COMMIT_REF ?? ""),

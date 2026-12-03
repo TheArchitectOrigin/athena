@@ -160,7 +160,7 @@ export function mapPlatform(userAgent: string | null | undefined): MapPlatform {
 /** Every maps app's line (a manifest's `directions`), in the registry's order. */
 const MAP_RULES: readonly DirectionsRule[] = SOURCE_MANIFESTS.flatMap((m) => m.directions ?? []);
 
-/** The maps apps "Open map" and "Directions" can open, picked per device in Settings → Maps and artwork, in the order Settings offers them. */
+/** The maps apps "Open map" and "Directions" can open, picked per device in Settings → Services → Maps and artwork, in the order Settings offers them. */
 export const MAP_APPS: readonly MapApp[] = MAP_RULES.map((r) => r.app);
 /** A maps app's id: "apple". */
 export type MapApp = string;

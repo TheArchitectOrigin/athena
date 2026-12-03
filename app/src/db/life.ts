@@ -1,7 +1,7 @@
 /**
  * Habits, money and home for the app: the Library's Habits and Money pages
  * (House has its own, db/house.ts)
- * (GET /api/life/habits, /api/life/money) and the Settings → Days choice of
+ * (GET /api/life/habits, /api/life/money) and the Settings → Features → Days choice of
  * showing money and home on each day (GET/PUT /api/life/prefs). lib/money.ts
  * and lib/habits.ts on the server have the rules; nothing is cached on the
  * device. Sample mode answers from db/sample-life.ts.

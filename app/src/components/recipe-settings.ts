@@ -1,5 +1,5 @@
 /**
- * Settings → Recipes: the pantry staples the grocery list leaves off (salt,
+ * Settings → Features → Recipes: the pantry staples the grocery list leaves off (salt,
  * oil and the like), the units a recipe opens in, and what the list learns
  * from past shops (usuals offered when they're due, and forgetting every
  * shop). Kept on the server (GET/PUT /api/recipes/prefs, GET/DELETE

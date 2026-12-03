@@ -134,7 +134,7 @@ export function contextPicker(kind: ContextKind, value: string | null, onChange:
         return b;
       })
     );
-    if (!live.length) row.append(h("span", { class: "ctx-picker__empty" }, "None yet. Add some in Settings → To do."));
+    if (!live.length) row.append(h("span", { class: "ctx-picker__empty" }, "None yet. Add some in Settings → Features → To do."));
   }
   paint();
   return {

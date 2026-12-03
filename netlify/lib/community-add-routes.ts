@@ -171,7 +171,7 @@ const HREF: Record<ShareKind, (id: string) => string> = {
   assistant: (id) => `#/team/${encodeURIComponent(id)}`,
   skill: (id) => `#/settings/skills/${encodeURIComponent(id)}`,
   flow: (id) => `#/flows/${encodeURIComponent(id)}`,
-  // A set lives in Settings → Check-ins, beside the owner's own questions.
+  // A set lives in Settings → Features → Check-ins, beside the owner's own questions.
   checkin: () => "#/settings/checkins",
   // A template opens in its editor, over Notes (app/src/components/templates.ts).
   template: (id) => `#/notes?template=${encodeURIComponent(id)}`,

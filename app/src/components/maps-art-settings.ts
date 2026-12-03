@@ -1,5 +1,5 @@
 /**
- * Settings → Maps and artwork (#/settings/maps).
+ * Settings → Services → Maps and artwork (#/settings/maps).
  *
  *  - Day maps: pick a map service (every source that offers Maps, from the
  *    manifests), paste a free key, and see a sample map in your theme the

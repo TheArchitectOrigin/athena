@@ -293,7 +293,7 @@ export interface MapSpot {
 }
 
 /**
- * A maps app the owner can pick for "Open map" and "Directions" (Settings → Maps and artwork; lib/embeds.ts mapAppUrl
+ * A maps app the owner can pick for "Open map" and "Directions" (Settings → Services → Maps and artwork; lib/embeds.ts mapAppUrl
  * and directionsUrl). One line: its id, its name, the link that shows a spot in it and the link to directions there.
  */
 export interface DirectionsRule {

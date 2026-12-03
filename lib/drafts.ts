@@ -63,7 +63,7 @@ export interface MessageDraft {
   channel: DraftChannel;
   /** The channels Athena can reach them on, among the apps the owner uses, the one you usually use first. */
   available: DraftChannel[];
-  /** The messaging apps the owner uses (Settings → Drafts). */
+  /** The messaging apps the owner uses (Settings → Features → Drafts). */
   enabled: DraftChannel[];
   to: Array<{ name: string; email: string }>;
   /** Email only; "" for the others. */

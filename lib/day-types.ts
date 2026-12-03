@@ -111,7 +111,7 @@ export interface DayHealth {
 
 /**
  * The day's spending (lib/money.ts), merged across bank accounts. Sealed, and
- * only in a Day when the owner turned Money on (Settings → Days) or Ask has a
+ * only in a Day when the owner turned Money on (Settings → Features → Days) or Ask has a
  * money question. Amounts are in minor units (pence) of `currency`.
  */
 export interface DayMoney {
@@ -181,9 +181,9 @@ export interface Day {
   /** Where the day went, as one sentence: "Work, lunch at Dishoom, then Hampstead Heath". */
   places_line?: string;
   health?: DayHealth;
-  /** Only when Money is on (Settings → Days). */
+  /** Only when Money is on (Settings → Features → Days). */
   money?: DayMoney;
-  /** Only when Home is on (Settings → Days). */
+  /** Only when Home is on (Settings → Features → Days). */
   home?: DayHome;
   places: DayPlace[];
   entries: DayEntry[];

@@ -1,5 +1,5 @@
 /**
- * Artwork, day maps and Settings → Maps and artwork, over the API
+ * Artwork, day maps and Settings → Services → Maps and artwork, over the API
  * (netlify/lib/days-art/routes.ts). Images come through the token like
  * files do, and are kept in Cache Storage so they open offline. The browser
  * never asks a map service, TMDB or anyone else for an image. Map and TMDB keys

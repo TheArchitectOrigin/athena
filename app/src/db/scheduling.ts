@@ -151,7 +151,7 @@ export async function saveWorkingHours(patch: Partial<WorkingHours>): Promise<Wo
 
 const FOCUS_KEY = "athena.sample.focus-time";
 
-/** "Block time as Focus time" (Settings → Days): off until turned on. */
+/** "Block time as Focus time" (Settings → Features → Days): off until turned on. */
 export async function fetchFocusTime(): Promise<boolean> {
   if (isSampleMode()) {
     try {

@@ -1,5 +1,5 @@
 /**
- * Settings → To do (#/settings/todo): the owner's areas and where/how
+ * Settings → Features → To do (#/settings/todo): the owner's areas and where/how
  * contexts. Each list in its order, with how many open to-dos each is on;
  * New, Reorder; tap one to rename it or pick its icon and colour. Remove asks
  * first, clears it from every to-do and offers Undo (the server archives it,

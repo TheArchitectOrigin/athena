@@ -289,7 +289,7 @@ export function openDraftSheet(opts: DraftSheetOptions | ReadyDraft): void {
   const recipients = () => toInput.value.split(/[\s,;]+/).filter(Boolean);
   const words = () => bodyInput.value;
 
-  /** The apps you use (Settings → Drafts), and whichever this one is on even if it's off. */
+  /** The apps you use (Settings → Features → Drafts), and whichever this one is on even if it's off. */
   const apps = () => {
     const on = draft?.enabled ?? o.draft?.enabled ?? draftChannels();
     return CHANNELS.filter((c) => on.includes(c) || c === channel);

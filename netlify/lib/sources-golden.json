@@ -2496,7 +2496,7 @@
     },
     "heads_up": "For your full history: approve Athena in the Monzo app, turn on Home (or add Monzo to it), then press Run now within 5 minutes. Monzo only shares older payments in those 5 minutes; after that it shares the last 90 days. Monzo also asks you to sign in again every 90 days, and Athena reminds you when it's time."
    },
-   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money."
+   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Features → Days. It never reads your balance and never moves money."
   },
   {
    "id": "starling",
@@ -2544,7 +2544,7 @@
      "sub": "It doesn't expire. Delete it in Starling's portal to stop Athena reading."
     }
    },
-   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Days. It never reads your balance and never moves money."
+   "help": "Athena encrypts what you spent and where, and shows it only to you: on the Money page, and on Days if you turn it on in Settings → Features → Days. It never reads your balance and never moves money."
   },
   {
    "id": "octopus",
@@ -2691,7 +2691,7 @@
      "sub": "Athena only reads your meters. You need a smart meter for half-hourly figures."
     }
    },
-   "help": "Athena reads how much electricity and gas you used each half hour, from whichever meters you add. Half-hourly use shows when you're home, so Athena encrypts it and shows it only to you: on the House page, and on Days if you turn Home on in Settings → Days."
+   "help": "Athena reads how much electricity and gas you used each half hour, from whichever meters you add. Half-hourly use shows when you're home, so Athena encrypts it and shows it only to you: on the House page, and on Days if you turn Home on in Settings → Features → Days."
   },
   {
    "id": "home-connect",

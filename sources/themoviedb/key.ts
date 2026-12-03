@@ -1,4 +1,4 @@
-// TMDB's key, read in one place: its own setting (Settings → Maps and artwork, or its page under Services). Server only.
+// TMDB's key, read in one place: its own setting (Settings → Services → Maps and artwork, or its page under Services). Server only.
 import manifest from "./manifest";
 
 /** Replaceable in tests: the owner's TMDB key (null without one, or once TMDB has refused it), and noting a refusal. */

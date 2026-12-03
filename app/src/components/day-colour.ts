@@ -1,5 +1,5 @@
 /**
- * The calendar's "Colour days by" (Settings → Days): how full the day was
+ * The calendar's "Colour days by" (Settings → Features → Days): how full the day was
  * (the server's heat, the default) or how many of the day's habits were
  * done. Kept on this device; the heat scale and its colours are the same.
  */

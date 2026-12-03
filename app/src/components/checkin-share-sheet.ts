@@ -1,5 +1,5 @@
 /**
- * "Share" in Settings → Check-ins (lib/checkin-share.ts): some of the owner's own questions as a file someone else
+ * "Share" in Settings → Features → Check-ins (lib/checkin-share.ts): some of the owner's own questions as a file someone else
  * can add to their check-ins. A sheet, built like the flow's (flows/share-sheet.ts):
  *
  * - Which questions go: the ones the owner wrote, each with a tick, none ticked to start. Athena's own and those

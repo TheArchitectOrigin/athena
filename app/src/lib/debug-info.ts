@@ -1,5 +1,5 @@
 /**
- * The details Settings → About shows for a bug report, as text to copy into
+ * The details Settings → About Athena shows for a bug report, as text to copy into
  * an issue. Pure: components/about-settings.ts gathers the values. Nothing
  * here may carry content, keys, tokens or the site's address, since people
  * paste this somewhere public.

@@ -541,7 +541,7 @@ export async function saveSamplePrefs(patch: Partial<MoneyPrefs>): Promise<Money
   return later(next, 60);
 }
 
-/** A sample day with its habits, and money and home when the owner turned them on (Settings → Days). */
+/** A sample day with its habits, and money and home when the owner turned them on (Settings → Features → Days). */
 export function withSampleLife(day: Day): Day {
   const prefs = readPrefs();
   const habits = sampleHabitEntries(day.date).filter((e) => !day.entries.some((x) => x.id === e.id));

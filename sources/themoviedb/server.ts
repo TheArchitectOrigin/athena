@@ -8,7 +8,7 @@ import manifest from "./manifest";
 import "#lib/capabilities/art.server";
 import "#lib/capabilities/metadata.server";
 
-/** Where the key was sealed before it was TMDB's own setting: Settings → Maps and artwork's row (migration 0108). */
+/** Where the key was sealed before it was TMDB's own setting: Settings → Services → Maps and artwork's row (migration 0108). */
 export const LEGACY_TMDB_KEY = "settings\nmaps-art\ntmdb";
 
 /** A refusal the settings routes pass on as it is: its words, its status and why. */

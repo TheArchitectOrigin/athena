@@ -1,7 +1,7 @@
 /**
  * To-do contexts on the device (lib/todo-contexts.ts on the server): the
  * owner's areas and where/how, for To do's chips and filters, the to-do
- * sheet's pickers and Settings → To do. The live API, then what this device
+ * sheet's pickers and Settings → Features → To do. The live API, then what this device
  * cached; sample mode keeps the starter set and its edits on this device.
  *
  * The rows read them synchronously (contextsSnapshot): primeContexts() fills

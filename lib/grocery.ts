@@ -68,7 +68,7 @@ export function aisleOf(item: string): Aisle {
 
 // ---------- pantry ----------
 
-/** What's left off unless the owner changes it (Settings → Recipes). */
+/** What's left off unless the owner changes it (Settings → Features → Recipes). */
 export const DEFAULT_PANTRY = ["salt", "black pepper", "olive oil", "vegetable oil", "sunflower oil", "water"];
 
 const PANTRY_DESCRIPTORS = new Set(["kosher", "sea", "cooking", "table", "fine", "flaky", "rock", "ground", "freshly", "fresh", "extra", "virgin", "extra-virgin", "light", "mild", "good", "quality", "a", "little", "some", "neutral", "boiling", "cold", "hot", "warm", "tap"]);

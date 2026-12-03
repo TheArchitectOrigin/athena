@@ -909,7 +909,7 @@ export interface ReadOptions {
   /**
    * Open the day's spending and electricity (lib/money.ts). Off unless asked:
    * "prefs" (the app) opens each only when the owner turned it on in
-   * Settings → Days; true (Ask, for a money question) opens both.
+   * Settings → Features → Days; true (Ask, for a money question) opens both.
    */
   money?: boolean | "prefs";
 }

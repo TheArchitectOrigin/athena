@@ -1,15 +1,17 @@
 /**
- * Settings, in sections with their own addresses: #/settings/about
- * (About you: components/profile-settings.ts, and #/settings/knows inside it:
- * components/knows-page.ts), #/settings/fields,
- * #/settings/notifications (components/notification-settings.ts),
- * #/settings/types (its name and address come from lib/custom-kind-words.ts),
- * #/settings/sources, …/services (and …/services/<source>: components/services-settings.ts,
- * components/source-settings.ts), …/iphone and #/settings/api-keys (SECTIONS),
- * in groups. #/settings/accounts and …/collections, the old pages, open
- * Sources. On desktop the sections run down
- * the left and the chosen one fills the rest; on a phone #/settings lists
- * them and each opens on its own page, with a way back.
+ * Settings, in sections with their own addresses (#/settings/<section>), in the
+ * groups lib/settings-sections.ts lists: About you (components/profile-settings.ts,
+ * with #/settings/knows inside it: components/knows-page.ts), Features (a list of
+ * the settings that belong to one part of Athena: Days, Check-ins, To do, Drafts,
+ * Recipes, each a page inside it), Appearance, Notifications (with Reminders inside),
+ * Your fields, Your types (its name and address come from lib/custom-kind-words.ts),
+ * Tags, Ask, AI models, AI spend, Sources, Services (and …/services/<source>:
+ * components/services-settings.ts, components/source-settings.ts, with Maps and
+ * artwork inside), Health, From your iPhone, API keys and About Athena.
+ * #/settings/accounts, …/collections and …/voice, the old pages, open Sources or
+ * Services. On desktop the sections run down the left and the chosen one fills the
+ * rest; on a phone #/settings lists them and each opens on its own page, with a way
+ * back. A page inside a section has a way back to it on both.
  *
  * Your fields: pick a kind (People, Places, Watch & read…), see its fields
  * in the order its records show them, add one, tap one to rename it, change
@@ -18,13 +20,13 @@
  * have tabs here too, after the built-in ones, with the same list and editor.
  *
  * The owner's own kinds of record: components/kinds-settings.ts.
- * Sources and From your iPhone: components/connector-settings.ts. #/settings/voice, the old page, opens Services.
+ * Sources and From your iPhone: components/connector-settings.ts.
  * Sources' row carries its health ("All working", "2 need you") from
  * components/status.ts, which lib/sources-health.ts keeps current. API keys: components/api-keys.ts.
  */
 
 import { h } from "../lib/dom";
-import { icons, type IconName } from "../components/icons";
+import { icons } from "../components/icons";
 import { openFieldEditor } from "../components/field-editor";
 import { shareSetting } from "../components/share-setting";
 import { aboutAthenaSection } from "../components/about-settings";
@@ -35,14 +37,14 @@ import { kindsSection } from "../components/kinds-settings";
 import { todoContextsSection } from "../components/todo-contexts-settings";
 import { aboutYouSection } from "../components/profile-settings";
 import { knowsSection } from "../components/knows-page";
-import { askMoneySetting } from "../components/ask-money-setting";
 import { askActivitySection, askSettingsSection } from "../components/ask-settings";
 import { kindsSnapshot, loadKinds, onKindsChange } from "../db/custom-kinds";
 import { KIND_WORD } from "#lib/custom-kind-words";
 import { healthSourcesPanel } from "../components/health-sources";
 import { draftSettingsSection } from "../components/draft-settings";
-import { appearanceSection, APPEARANCE_COPY } from "../components/appearance-settings";
-import { connectorSection, SOURCES_SECTION, TALK_SECTIONS, type ConnectorSection } from "../components/connector-settings";
+import { appearanceSection } from "../components/appearance-settings";
+import { connectorSection } from "../components/connector-settings";
+import { FEATURE_PAGES, SETTINGS_ALIASES, SETTINGS_GROUPS, SETTINGS_SECTIONS, SUBPAGES, type ConnectorSection, type SectionInfo, type SettingsSection } from "../lib/settings-sections";
 import { healthTime, onSourcesStatus, sourcesStatus } from "../components/status";
 import { showToast } from "../components/toast";
 import { liveFields, loadAllFields, onCustomFieldsChange, reorderFields, type CustomField, type FieldKind } from "../db/custom-fields";
@@ -248,56 +250,11 @@ function fieldsSection(ctx: { go: (view: ViewId) => void }): { el: HTMLElement; 
   };
 }
 
-export type SettingsSection = "services" | "about" | "appearance" | "fields" | "tags" | typeof KIND_WORD.slug | ConnectorSection | "health" | "maps" | "days" | "checkins" | "todo" | "drafts" | "recipes" | "notifications" | "reminders" | "knows" | "api-keys" | "ask" | "ask-activity" | "skills" | "models" | "spend" | "athena";
+export type { SettingsSection };
 
-interface SectionInfo {
-  id: SettingsSection;
-  label: string;
-  detail: string;
-  icon: IconName;
-}
-
-/** Settings' sections, in groups, in the order the navigation lists them. */
-const GROUPS: Array<{ label: string | null; sections: SectionInfo[] }> = [
-  {
-    label: null,
-    sections: [
-      { id: "about", label: "About you", detail: "What Athena knows about you, and setup", icon: "person" },
-      { id: "fields", label: "Your fields", detail: "Your own details on people, places, films and more", icon: "sliders" },
-      { id: KIND_WORD.slug, label: KIND_WORD.yours, detail: KIND_WORD.detail, icon: "folder" },
-      { id: "tags", label: "Tags", detail: "Rename, merge, colour or remove your notes' tags", icon: "tag" },
-      { id: "days", label: "Days", detail: "How your mood looks", icon: "calendar" },
-      { id: "checkins", label: "Check-ins", detail: "Morning and evening questions", icon: "chat" },
-      { id: "todo", label: "To do", detail: "Areas, and where you do things", icon: "loop" },
-      { id: "drafts", label: "Drafts", detail: "Messaging apps you use", icon: "pen" },
-      { id: "recipes", label: "Recipes", detail: "Pantry staples and units", icon: "pot" },
-      { id: "ask", label: "Ask", detail: "Skills, routines, and what Ask did", icon: "sparkle" },
-      { id: "models", label: "AI models", detail: "Which model does each job", icon: "sliders" },
-      { id: "spend", label: "AI spend", detail: "What Athena's AI cost, and a daily budget", icon: "wallet" },
-      { id: "appearance", label: APPEARANCE_COPY.heading, detail: APPEARANCE_COPY.detail, icon: "contrast" },
-      { id: "notifications", label: "Notifications", detail: "What reaches your phone, and when", icon: "bell" },
-    ],
-  },
-  {
-    label: "Your sources",
-    sections: [
-      SOURCES_SECTION,
-      { id: "services", label: "Services", detail: "Voice, maps, search and exchange rates", icon: "headphones" },
-      { id: "health", label: "Health", detail: "Where sleep, steps, workouts and weight come from", icon: "heart" },
-      { id: "maps", label: "Maps and artwork", detail: "Day maps, posters and covers", icon: "pin" },
-    ],
-  },
-  { label: "Talk and capture", sections: TALK_SECTIONS },
-  { label: "Access", sections: [{ id: "api-keys", label: "API keys", detail: "For your iPhone's Shortcut, agents or scripts", icon: "key" }] },
-  { label: null, sections: [{ id: "athena", label: "About", detail: "Version, updates, and details for a bug report", icon: "laptop" }] },
-];
-const SECTIONS: SectionInfo[] = GROUPS.flatMap((g) => g.sections);
-
-/** Pages inside a section, reached from it rather than listed: Reminders, from Notifications. */
-const SUBPAGES: Partial<Record<SettingsSection, SettingsSection>> = { reminders: "notifications", knows: "about", "ask-activity": "ask" };
-
-/** The old Accounts and Collections pages are Sources now; sign-ins still come back to #/settings/accounts. */
-const ALIASES: Record<string, SettingsSection> = { accounts: "sources", collections: "sources", voice: "services" };
+const GROUPS = SETTINGS_GROUPS;
+const SECTIONS = SETTINGS_SECTIONS;
+const ALIASES = SETTINGS_ALIASES;
 
 /** Sources' row: its health in words, and an amber count when something needs you. */
 function sourcesBadge(): { detail: string | null; count: number; stale: boolean } {
@@ -318,22 +275,21 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
     return lazySection(() =>
       source
         ? Promise.all([import("../components/source-settings"), import("../components/provenance")]).then(([m, p]) => m.sourcePage(source, { back: () => ctx.open("services"), page: ctx.page, cameFrom: (s) => p.whatCameFrom({ source: s.id }, s.label) }))
-        : import("../components/services-settings").then((m) => m.servicesSection({ open: (to) => ctx.open(`services/${to}`), page: ctx.page }))
+        : import("../components/services-settings").then((m) => {
+            // Maps and artwork, one step in from here.
+            const s = m.servicesSection({ open: (to) => ctx.open(`services/${to}`), page: ctx.page });
+            s.el.append(h("div", { class: "card card--flush list settings__sub" }, entryRow({ icon: "pin", title: "Maps and artwork", meta: "Day maps, posters and covers", open: () => ctx.open("maps") })));
+            return s;
+          })
     );
   }
+  if (id === "features") return featuresSection({ open: ctx.open, page: ctx.page });
   if (id === "fields") return fieldsSection({ go: ctx.go });
   if (id === "about") {
     // What Athena knows, from Ask and everywhere else, is one step in from here.
     const a = aboutYouSection();
-    const entry = h(
-      "button",
-      { class: "row", type: "button" },
-      h("span", { class: "tile tile--sm" }, icons.sparkle()),
-      h("span", { class: "row__body" }, h("span", { class: "row__title" }, "What Athena knows"), h("span", { class: "row__meta" }, "Things you told Ask, and what Athena learned")),
-      h("span", { class: "row__trail" }, h("span", { class: "row__chevron", "aria-hidden": "true" }, icons.chevronRight()))
-    );
-    entry.addEventListener("click", () => ctx.open("knows"));
-    a.el.querySelector(".settings__actions")?.before(h("div", { class: "card card--flush list settings__sub" }, entry), h("div", { class: "card settings__sub ask-money-card" }, askMoneySetting()), h("div", { class: "card settings__sub ask-money-card" }, shareSetting()));
+    const entry = entryRow({ icon: "sparkle", title: "What Athena knows", meta: "Things you told Ask, and what Athena learned", open: () => ctx.open("knows") });
+    a.el.querySelector(".settings__actions")?.before(h("div", { class: "card card--flush list settings__sub" }, entry), h("div", { class: "card settings__sub ask-money-card" }, shareSetting()));
     return a;
   }
   if (id === "knows") return knowsSection();
@@ -390,14 +346,7 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
   if (id === "notifications") {
     // Your own reminders live one step in from here.
     const n = notificationsSection();
-    const entry = h(
-      "button",
-      { class: "row", type: "button" },
-      h("span", { class: "tile tile--sm" }, icons.clock()),
-      h("span", { class: "row__body" }, h("span", { class: "row__title" }, "Reminders"), h("span", { class: "row__meta" }, "Your own reminders, once or on repeat")),
-      h("span", { class: "row__trail" }, h("span", { class: "row__chevron", "aria-hidden": "true" }, icons.chevronRight()))
-    );
-    entry.addEventListener("click", () => ctx.open("reminders"));
+    const entry = entryRow({ icon: "clock", title: "Reminders", meta: "Your own reminders, once or on repeat", open: () => ctx.open("reminders") });
     n.el.append(h("div", { class: "card card--flush list settings__sub" }, entry));
     return n;
   }
@@ -417,6 +366,33 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
     return { el: keys.el, destroy: () => undefined };
   }
   return connectorSection(id as ConnectorSection, { connected: ctx.connected, go: ctx.open });
+}
+
+/** A row that opens a page one step in: an icon, a title, a line about it, and a chevron. */
+function entryRow(r: { icon: SectionInfo["icon"]; title: string; meta: string; open: () => void }): HTMLElement {
+  const b = h(
+    "button",
+    { class: "row", type: "button" },
+    h("span", { class: "tile tile--sm" }, icons[r.icon]()),
+    h("span", { class: "row__body" }, h("span", { class: "row__title" }, r.title), h("span", { class: "row__meta" }, r.meta)),
+    h("span", { class: "row__trail" }, h("span", { class: "row__chevron", "aria-hidden": "true" }, icons.chevronRight()))
+  );
+  b.addEventListener("click", r.open);
+  return b;
+}
+
+/** Features: the settings that belong to one part of Athena, each a page of its own. */
+function featuresSection(ctx: { open: (id: SettingsSection) => void; page?: boolean }): { el: HTMLElement; destroy: () => void } {
+  return {
+    el: h(
+      "section",
+      { class: "settings__section", "aria-labelledby": "settings-features" },
+      h(ctx.page ? "h1" : "h2", { class: "settings__heading", id: "settings-features" }, icons.toggle(), "Features"),
+      h("p", { class: "settings__lede" }, "Settings that belong to one part of Athena."),
+      h("div", { class: "card card--flush list settings__index" }, ...FEATURE_PAGES.map((p) => entryRow({ icon: p.icon, title: p.label, meta: p.detail, open: () => ctx.open(p.id) })))
+    ),
+    destroy: () => undefined,
+  };
 }
 
 /** A section loaded with its own code, so Settings stays light. */
@@ -485,6 +461,13 @@ export function renderSettings(ctx: {
   const go = (view: ViewId) => ctx.go(view);
   const sectionCtx = { go, open, connected: ctx.connected, theme: themeAt, source: sourceAt };
   const head = () => pageHead({ title: "Settings", lede: "Make Athena fit how you keep track of things." });
+  /** A way back to the section a page is inside, or on a phone to Settings itself. Nothing on desktop at the top level. */
+  const backTo = (parent: SettingsSection | null, top?: string): HTMLElement | null => {
+    if (!parent && !top) return null;
+    const back = h("button", { class: "settings__back", type: "button" }, icons.back(), parent ? SECTIONS.find((s) => s.id === parent)!.label : top!);
+    back.addEventListener("click", () => open(parent));
+    return h("div", { class: "settings__page-head" }, back);
+  };
 
   if (ctx.isDesktop()) {
     const active = chosen ?? SECTIONS[0].id;
@@ -512,7 +495,7 @@ export function renderSettings(ctx: {
     paintPill();
     const unsub = onSourcesStatus(paintPill);
     return {
-      el: h("div", { class: "view settings settings--split" }, head(), h("div", { class: "settings__layout" }, nav, h("div", { class: "settings__pane" }, body.el))),
+      el: h("div", { class: "view settings settings--split" }, head(), h("div", { class: "settings__layout" }, nav, h("div", { class: "settings__pane" }, backTo(SUBPAGES[active] ?? null), body.el))),
       destroy: () => {
         unsub();
         body.destroy();
@@ -552,8 +535,5 @@ export function renderSettings(ctx: {
 
   const body = section(chosen, { ...sectionCtx, page: true });
   // A source's page goes back to Services, or to AI models for an AI source.
-  const parent = sourceHome ?? (SUBPAGES[chosen] ?? null);
-  const back = h("button", { class: "settings__back", type: "button" }, icons.back(), parent ? SECTIONS.find((s) => s.id === parent)!.label : "Settings");
-  back.addEventListener("click", () => open(parent));
-  return { el: h("div", { class: "view settings settings--page" }, h("div", { class: "settings__page-head" }, back), body.el), destroy: body.destroy };
+  return { el: h("div", { class: "view settings settings--page" }, backTo(sourceHome ?? SUBPAGES[chosen] ?? null, "Settings"), body.el), destroy: body.destroy };
 }

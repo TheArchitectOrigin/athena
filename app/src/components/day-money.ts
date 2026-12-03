@@ -1,6 +1,6 @@
 /**
  * Money and home on a day page, each one line, only when the owner turned
- * them on in Settings → Days (the server leaves them out otherwise: they're
+ * them on in Settings → Features → Days (the server leaves them out otherwise: they're
  * sealed). Money: "£42 spent" with the biggest categories under it and a
  * thin bar split by category. Home: the day's electricity with when most of
  * it was used and the day's 24 hours as small bars, and its gas, each only

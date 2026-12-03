@@ -45,7 +45,7 @@ export const blankDay = (date: string): Day => ({ date, photos: [], places: [], 
  * Today's memory (lib/memories.ts), as On this day shows it: at most one
  * day, carrying its sentence. Reads the same week in each of the last six
  * years and the server's firsts, picks one, and only then opens that one
- * day in full for its journal. Empty when memories are off (Settings → Days)
+ * day in full for its journal. Empty when memories are off (Settings → Features → Days)
  * or nothing qualifies. Memories are for the app only, never a push.
  */
 export async function onThisDay(today: string): Promise<RememberedDay[]> {
