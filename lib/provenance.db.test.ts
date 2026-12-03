@@ -128,3 +128,91 @@ test("the database refuses a way in, a source key or an account that isn't one",
   await assert.rejects(qRaw(`INSERT INTO notes (title, source_id) VALUES ($1, 'Google-Calendar')`, [s.text("x")]), /notes_source_id_format/);
   await assert.rejects(qRaw(`INSERT INTO notes (title, connector_id) VALUES ($1, '6e5d4c3b-2a19-4f08-8e7d-6c5b4a392817')`, [s.text("x")]), /notes_connector_id_fkey/);
 });
+
+test("0109 also: a sealed day row keeps a source only when it's one, a synced event its calendar account, calendar_creates the columns", { skip }, async () => {
+  const { qRaw } = await import("./db");
+  const { sealText } = await import("./data-box");
+  for (const t of ["sensitive_blobs", "events", "calendar_creates", "connectors"]) await qRaw(`DELETE FROM ${t}`);
+  const cal = await account("google-calendar");
+  await qRaw(
+    `INSERT INTO sensitive_blobs (domain, label, ciphertext, recorded_at, day, source) VALUES
+       ('location', 'x', $1, now(), '2026-11-02', 'swarm'),
+       ('location', 'x', $1, now(), '2026-11-02', 'manual'),
+       ('health', 'x', $1, now(), '2026-11-02', 'athena_checkin'),
+       ('health', 'x', $1, now(), '2026-11-02', 'oura')`,
+    [sealText("{}")],
+  );
+  await qRaw(`INSERT INTO events (title, kind, date, calendar_connector_id) VALUES ('x', 'appointment', '2026-12-04', $1), ('y', 'appointment', '2026-12-04', NULL)`, [cal]);
+
+  await qRaw(MIGRATION);
+  await qRaw(MIGRATION);
+
+  const blobs = await qRaw<Row & { source: string }>(`SELECT source, ${COLS} FROM sensitive_blobs ORDER BY source`);
+  assert.deepEqual(blobs.map((b) => [b.source, b.source_id, b.via]), [["athena_checkin", null, null], ["manual", null, null], ["oura", "oura", null], ["swarm", "swarm", null]]);
+  const events = await qRaw<Row & { title: string }>(`SELECT title, ${COLS} FROM events ORDER BY title`);
+  assert.deepEqual(events.map((e) => [e.title, e.connector_id, e.source_id, e.via]), [["x", cal, null, null], ["y", null, null, null]]);
+  const cols = await qRaw<{ column_name: string }>(`SELECT column_name FROM information_schema.columns WHERE table_name = 'calendar_creates' AND column_name IN ('source_id', 'connector_id', 'via') ORDER BY 1`);
+  assert.deepEqual(cols.map((c) => c.column_name), ["connector_id", "source_id", "via"]);
+});
+
+test("a derived row inherits its parent's provenance when given none", { skip }, async () => {
+  const { qRaw, upsertPerson } = await import("./db");
+  const { propose, acceptSuggestion } = await import("./memory");
+  for (const t of ["events", "people", "suggestions", "commitments", "connectors"]) await qRaw(`DELETE FROM ${t}`);
+  const book = await account("icloud-contacts");
+  const from = { source_id: "icloud_contacts", connector_id: book, via: "sync" as const };
+
+  // A birthday added later, by hand, to a synced person: the event is the person's.
+  const person = await upsertPerson({ name: "Sam Rivers", provenance: from });
+  await upsertPerson({ id: person.id, birthday: "1990-04-12" });
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM events WHERE person_id = $1`, [person.id]))[0]), from);
+
+  // An accepted suggestion makes its record where the suggestion came from.
+  const s = await propose({ op: "commitment", summary: "To do: send the slides", payload: { title: "Send the slides", kind: "todo" }, source: "email-digest", source_ref: "email-digest:m1", confidence: 0.5, provenance: { connector_id: book, via: "email" } });
+  const { result } = await acceptSuggestion(s.id);
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM commitments WHERE id = $1`, [(result as { id: string }).id]))[0]), { source_id: null, connector_id: book, via: "email" });
+});
+
+test("each way in, end to end: a sync, an import, an email receipt, Ask and a flow", { skip }, async () => {
+  const { qRaw } = await import("./db");
+  for (const t of ["sensitive_blobs", "day_entries", "reading_items", "purchases", "notes", "settings", "connectors"]) await qRaw(`DELETE FROM ${t}`);
+
+  // A sync: a bank's payments, through its account.
+  const { syncBank } = await import("../netlify/lib/connectors/money-sync");
+  const bank = await account("monzo");
+  const today = new Date().toISOString().slice(0, 10);
+  const txn = { id: "t1", at: `${today}T09:00:00Z`, amount: 450, currency: "GBP", category: "eating_out" };
+  await syncBank({ connector: { id: bank, provider: "monzo", name: "Monzo" } } as never, {
+    tools: [],
+    accounts: async () => [{ id: "acc_1" }],
+    transactions: async () => ({ items: [txn] }),
+    backfill: async () => ({ items: [], state: { done: true } }),
+  } as never, { now: new Date(), tz: "Europe/London", deadline: Date.now() + 10_000 });
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM sensitive_blobs WHERE domain = 'money' AND source = 'monzo'`))[0]), { source_id: "monzo", connector_id: bank, via: "sync" });
+
+  // An import: a Netflix file, no account.
+  const { importViewing } = await import("../sources/netflix/history");
+  const { importProvenance } = await import("../netlify/lib/days/importer");
+  const netflix = (await import("../sources/netflix/manifest")).default;
+  const target = { source: "life-log", collection: null, metric: "videos_watched_day", tz: "Europe/London" };
+  await importViewing(target, [{ day: "2026-11-20", watched: [{ title: "A Film", episodes: 0 }] }] as never, { provenance: importProvenance({ manifest: netflix }) });
+  const imported = { source_id: "netflix", connector_id: null, via: "import" };
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM day_entries WHERE source = 'netflix'`))[0]), imported);
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM reading_items`))[0]), imported);
+
+  // An email receipt: Uber's, through the mailbox.
+  const { saveReceipt } = await import("./receipts-save");
+  const { UBER_EATS } = await import("./receipts.fixtures");
+  const mailbox = await account("gmail");
+  await saveReceipt(UBER_EATS, { tz: "Europe/London", source: "email-digest", sourceRef: `email-digest:${UBER_EATS.id}`, provenance: { connector_id: mailbox, via: "email" } });
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM purchases`))[0]), { source_id: "uber", connector_id: mailbox, via: "email" });
+  assert.deepEqual(plain((await qRaw<Row>(`SELECT ${COLS} FROM sensitive_blobs WHERE domain = 'finance' AND source = 'receipts'`))[0]), { source_id: null, connector_id: mailbox, via: "email" });
+
+  // Ask, then a flow running the same tool.
+  const { runAssistantTool } = await import("./assistant");
+  await runAssistantTool("save_note", { title: "From Ask", body: "x" }, { tz: "Europe/London" });
+  const { flowEffects } = await import("./flow-effects");
+  await (await flowEffects()).runTool("save_note", { title: "From a flow", body: "y" }, { money: false });
+  const notes = await qRaw<Row & { source: string | null; type: string }>(`SELECT ${COLS} FROM notes ORDER BY created_at`);
+  assert.deepEqual(notes.map(plain), [{ source_id: null, connector_id: null, via: "ask" }, { source_id: null, connector_id: null, via: "flow" }]);
+});

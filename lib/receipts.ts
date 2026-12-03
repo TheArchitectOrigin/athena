@@ -67,7 +67,7 @@ function receiptSources(): { sources: ReceiptSource[]; names: Map<string, string
   return registry;
 }
 
-/** The source a receipt's service is declared by ("ubereats" → "uber"), as its storage key; null when none is. */
+/** The source whose manifest declares a receipt's service, as its storage key; null when none does. */
 export const receiptSourceOf = (service: string): string | null => receiptSources().owners.get(service) ?? null;
 
 const domains = (s: ReceiptSender) => (Array.isArray(s.from) ? s.from : [s.from]);

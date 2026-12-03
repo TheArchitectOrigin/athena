@@ -67,7 +67,7 @@ export function provenanceFromConnector(c: { id: string; provider: string }, via
   return checkProvenance({ source_id: sourceIdOf(c.provider), connector_id: c.id, via });
 }
 
-/** A provider's or source id's storage key ("google-calendar" → "google_calendar"); null for a custom server or a name that isn't one. */
+/** A provider's or source id's storage key (hyphens to underscores); null for a custom server or a name that isn't one. */
 export function sourceIdOf(provider: string | null | undefined): string | null {
   if (!provider || provider === "custom") return null;
   const key = storageKeyOf(provider);

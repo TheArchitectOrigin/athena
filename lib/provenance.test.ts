@@ -18,9 +18,15 @@ import {
   provenanceFill,
   provenanceFromConnector,
   provenanceFromManifest,
+  provenanceOrParent,
   provenanceProblem,
   provenanceValues,
+  sourceIdOf,
 } from "./provenance";
+import { provenanceIn, withVia } from "./provenance-scope";
+import { saveReceipt, type ReceiptStore } from "./receipts-save";
+import { UBER_EATS, UBER_RIDE } from "./receipts.fixtures";
+import { importProvenance } from "../netlify/lib/days/importer";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -181,4 +187,131 @@ test("a table that holds what a source wrote is listed, or exempt with a reason"
     assert.ok(LISTED.has(t) || EXEMPT[t], `${t} looks like it holds what a source wrote: add it to PROVENANCE_TABLES (lib/provenance.ts) and migrate it, or exempt it in lib/provenance.test.ts with the reason`);
   }
   for (const t of Object.keys(EXEMPT)) assert.ok(!LISTED.has(t), `${t} is listed and exempt`);
+});
+
+// ---------- the writers ----------
+
+/** A call's text, from its name to its closing parenthesis. */
+function callText(src: string, at: number): string {
+  let depth = 0;
+  let i = src.indexOf("(", at);
+  for (; i < src.length; i++) {
+    if (src[i] === "(") depth++;
+    else if (src[i] === ")" && !--depth) break;
+  }
+  return src.slice(at, i + 1);
+}
+
+/** The store functions, and the wrappers the sync and import writers reach them through. */
+const WRITERS = new Set([
+  ...PROVENANCE_TABLES.flatMap((t) => t.store.flatMap((s) => s.fns)),
+  "saveMoneyDays",
+  "saveHomeDays",
+  "saveCheckins",
+  "saveReceipt",
+  "importToDays",
+  "importBooks",
+  "importViewing",
+  "importDays",
+  "importOrders",
+  "importMedia",
+  "importFinished",
+]);
+
+test("every sync and import writer passes a provenance (a change by id keeps the row's own)", () => {
+  const missing: string[] = [];
+  for (const file of CODE.filter((f) => f.startsWith("sources/") || f.startsWith("netlify/lib/connectors/") || f.startsWith("netlify/lib/days/"))) {
+    const src = read(file);
+    for (const m of src.matchAll(/(?<![\w.])(?:await |return |\? |: |= |\(|\[)(\w+)\(/g)) {
+      if (!WRITERS.has(m[1])) continue;
+      const at = m.index! + m[0].length - m[1].length - 1;
+      if (/function\s+$/.test(src.slice(Math.max(0, at - 12), at))) continue;
+      const call = callText(src, at);
+      if (/provenance/i.test(call) || /^\w+\(\s*\{\s*id[,:]/.test(call)) continue;
+      missing.push(`${file}:${src.slice(0, at).split("\n").length}: ${call.replace(/\s+/g, " ").slice(0, 100)}`);
+    }
+  }
+  assert.deepEqual(missing, [], "pass a provenance (lib/provenance.ts) from these writers");
+});
+
+test("a source id from a provider: its storage key; none for a custom server or a name that isn't one", () => {
+  assert.equal(sourceIdOf("google-calendar"), "google_calendar");
+  assert.equal(sourceIdOf("custom"), null);
+  assert.equal(sourceIdOf("Not A Key"), null);
+  assert.equal(sourceIdOf(undefined), null);
+});
+
+test("a derived row's VALUES: its own provenance, else its parent's", () => {
+  const sql = provenanceOrParent(6, { table: "saved_items", id: "$9::uuid" });
+  assert.equal(
+    sql,
+    "CASE WHEN $8::text IS NULL THEN (SELECT p.source_id FROM saved_items p WHERE p.id = $9::uuid) ELSE $6::text END, " +
+      "CASE WHEN $8::text IS NULL THEN (SELECT p.connector_id FROM saved_items p WHERE p.id = $9::uuid) ELSE $7::uuid END, " +
+      "COALESCE($8::text, (SELECT p.via FROM saved_items p WHERE p.id = $9::uuid))",
+  );
+});
+
+test("the way in follows what's running: Ask's tools write ask, a flow around them flow, a form manual", async () => {
+  assert.deepEqual(provenanceIn("manual"), { via: "manual" });
+  assert.deepEqual(await withVia("ask", async () => provenanceIn("manual")), { via: "ask" });
+  // The outermost holds: Ask's tools inside a flow's step write flow.
+  assert.deepEqual(await withVia("flow", () => withVia("ask", async () => provenanceIn("ask"))), { via: "flow" });
+  assert.deepEqual(provenanceIn("ask"), { via: "ask" });
+});
+
+test("an import: the source's, import, and the account only when it belongs to one", () => {
+  const account = { id: "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9" };
+  assert.deepEqual(importProvenance({ manifest: { id: "netflix" } as never }), { source_id: "netflix", connector_id: null, via: "import" });
+  assert.deepEqual(importProvenance({ manifest: { id: "goodreads" } as never, account: account as never }), { source_id: "goodreads", connector_id: account.id, via: "import" });
+});
+
+test("an email receipt: the sender's source and the mailbox, by email; the day's sealed rows only the mailbox", async () => {
+  process.env.ATHENA_DATA_KEY ??= "33".repeat(32);
+  const mailbox = { source_id: null, connector_id: "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9", via: "email" as const };
+  const seen: Record<string, unknown> = {};
+  const store: ReceiptStore = {
+    places: async () => [],
+    writeEntries: async (_items, ctx) => {
+      seen.entry = ctx.provenance;
+      return { created: 1, updated: 0, unchanged: 0, skipped: 0, folded: 0, new_days: [], changed_days: [], outcomes: [] };
+    },
+    savePurchase: async (input) => {
+      seen.purchase = input.provenance;
+      return { action: "created", purchase: { id: "p1", status: input.status } as never };
+    },
+    readSealed: async () => null,
+    writeSealed: async (row) => {
+      seen[`sealed:${row.domain}`] = row.provenance;
+    },
+  };
+  await saveReceipt(UBER_RIDE, { tz: "Europe/London", source: "email-digest-personal", sourceRef: "email-digest-personal:1", store, provenance: mailbox });
+  assert.deepEqual(seen.entry, { ...mailbox, source_id: "uber" });
+  assert.deepEqual(seen["sealed:finance"], mailbox);
+  assert.deepEqual(seen["sealed:location"], mailbox);
+  await saveReceipt(UBER_EATS, { tz: "Europe/London", source: "email-digest-personal", sourceRef: "email-digest-personal:2", store, provenance: mailbox });
+  assert.deepEqual(seen.purchase, { ...mailbox, source_id: "uber" });
+});
+
+test("a recipe run: its one account's source; mail by email with no source; several accounts only how; Ask's item ask", async () => {
+  const { AthenaWriter } = await import("../netlify/lib/connectors/runner");
+  const cal = { id: "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9", provider: "google-calendar" };
+  const mail = { id: "1c2d3e4f-5061-4728-93a4-b5c6d7e8f901", provider: "gmail" };
+  const other = { id: "2d3e4f50-6172-4839-a4b5-c6d7e8f90112", provider: "linear" };
+  const writer = (accounts: Array<{ id: string; provider: string }>, recipe = "custom") => {
+    const w = new AthenaWriter({ source: "custom-work", recipe, label: "Work", lookahead_days: 0 } as never, "run", {} as never, new Date(), "Europe/London");
+    w.accounts = accounts;
+    return w;
+  };
+  assert.deepEqual(writer([cal]).provenanceFor({ externalId: "e1" }), { source_id: "google_calendar", connector_id: cal.id, via: "recipe" });
+  assert.deepEqual(writer([mail], "email-digest").provenanceFor({ externalId: "m1" }), { source_id: null, connector_id: mail.id, via: "email" });
+  assert.deepEqual(writer([cal, other]).provenanceFor({ externalId: "x" }), { via: "recipe" });
+  assert.deepEqual(writer([other, { ...other, id: cal.id }]).provenanceFor(), { source_id: "linear", via: "recipe" });
+  const synced = writer([cal, { ...cal, id: mail.id }], "calendar-sync");
+  synced.via = "sync";
+  // The calendar result said which account the event lives in.
+  synced.noteCalendarResult({ id: mail.id, provider: "google-calendar" }, {}, JSON.stringify({ events: [{ id: "ev1" }] }));
+  assert.deepEqual(synced.provenanceFor({ externalId: "ev1" }), { source_id: "google_calendar", connector_id: mail.id, via: "sync" });
+  const ask = writer([other]);
+  ask.via = "ask";
+  assert.deepEqual(ask.provenanceFor(), { source_id: "linear", connector_id: other.id, via: "ask" });
 });

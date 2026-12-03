@@ -70,7 +70,7 @@ test("an order sender line: a purchase with its items, the total sealed, no Day 
   const r = await saveReceipt(email, { tz: "Europe/London", source: "email-digest-personal", sourceRef: "email-digest-personal:msg-order-1", store: m.store });
   assert.equal(r.type, "order");
   assert.equal(r.entry, undefined);
-  assert.deepEqual(m.purchases[0], { retailer: "Example Shop", order_number: "2026-11-04:100245", items: ["Linen Shirt"], ordered_on: "2026-11-04", status: "ordered", status_at: "2026-11-04T10:15:00.000Z", source: "email-digest-personal", source_ref: "email-digest-personal:msg-order-1", confidence: 1 });
+  assert.deepEqual(m.purchases[0], { retailer: "Example Shop", order_number: "2026-11-04:100245", items: ["Linen Shirt"], ordered_on: "2026-11-04", status: "ordered", status_at: "2026-11-04T10:15:00.000Z", source: "email-digest-personal", source_ref: "email-digest-personal:msg-order-1", confidence: 1, provenance: { source_id: "general", connector_id: null, via: "email" } });
   const amounts = JSON.parse(openStrict(m.sealed.get("finance/receipts/2026-11-04")!));
   assert.deepEqual(amounts["exampleshop:2026-11-04:100245"], { service: "exampleshop", type: "order", minor: 3995, currency: "GBP" });
 });

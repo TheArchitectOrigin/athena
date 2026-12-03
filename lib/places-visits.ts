@@ -37,7 +37,8 @@
  * keepImported). Ask leaves it out unless the question is about places
  * (withoutPlaces, isPlacesQuestion).
  */
-import { provenanceFill, provenanceValues, sourceIdOf, type Provenance } from "./provenance";
+import { provenanceFill, provenanceFromManifest, provenanceValues, type Provenance } from "./provenance";
+import timelineManifest from "../sources/google-timeline/manifest";
 import { touchDays } from "./day-touch";
 import { blindIndex, currentKeyId, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { addDays, isValidDate, zonedToInstant, zonedToday } from "./dates";
@@ -685,7 +686,7 @@ export interface ImportResult {
 
 /** Save one request's Timeline days (merged with what's there, so a repeat import adds nothing), then refresh them. */
 /** A Timeline file the owner uploaded (lib/provenance.ts). */
-const TIMELINE_IMPORT: Provenance = { source_id: sourceIdOf("google-timeline"), via: "import" };
+const TIMELINE_IMPORT: Provenance = provenanceFromManifest(timelineManifest, "import");
 
 export async function importTimeline(raw: unknown, opts: { now?: Date; tz?: string; deadline?: number } = {}): Promise<ImportResult> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
