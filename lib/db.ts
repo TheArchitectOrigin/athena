@@ -511,12 +511,14 @@ export async function createNote(input: {
   folder_id?: string | null;
   /** Which source made it, and how (lib/provenance.ts). None: made by hand. */
   provenance?: Provenance | null;
+  /** When it was first written, for a note brought from another app (ISO). Its updated_at is always now, so it syncs. */
+  created_at?: string;
 }): Promise<Note> {
   const s = await sealer();
   const [note] = await q<Note>(
-    `INSERT INTO notes (title, body, type, source, tags, folder_id, source_id, connector_id, via)
-     VALUES ($1, $2, $3, $4, $5::text[], $6, $7, $8, $9) RETURNING *`,
-    [s.text(input.title), s.text(input.body ?? ""), input.type ?? "note", input.source ?? null, s.list(input.tags ?? []), input.folder_id ?? null, ...provenanceValues(input.provenance)],
+    `INSERT INTO notes (title, body, type, source, tags, folder_id, source_id, connector_id, via, created_at)
+     VALUES ($1, $2, $3, $4, $5::text[], $6, $7, $8, $9, COALESCE(LEAST($10::timestamptz, now()), now())) RETURNING *`,
+    [s.text(input.title), s.text(input.body ?? ""), input.type ?? "note", input.source ?? null, s.list(input.tags ?? []), input.folder_id ?? null, ...provenanceValues(input.provenance), input.created_at ?? null],
   );
   await syncContentLinks(note.id, note.body);
   return (await dropLinkedPeopleTags(note.id)) ?? note;
@@ -653,8 +655,9 @@ export async function getNote(id: string, opts: { includeArchived?: boolean } = 
   return note ?? null;
 }
 
+/** Newest change first; `oldestFirst` reads them in the order they changed, so a sync can page through a burst of them. */
 export async function listNotes(
-  opts: { type?: NoteType; since?: Date; source?: string; limit?: number; includeArchived?: boolean } = {},
+  opts: { type?: NoteType; since?: Date; source?: string; limit?: number; includeArchived?: boolean; oldestFirst?: boolean } = {},
 ): Promise<Note[]> {
   return q<Note>(
     `SELECT * FROM notes
@@ -662,7 +665,7 @@ export async function listNotes(
        AND ($2::text IS NULL OR type = $2)
        AND ($3::timestamptz IS NULL OR updated_at >= $3)
        AND ($4::text IS NULL OR source = $4)
-     ORDER BY updated_at DESC
+     ORDER BY ${opts.oldestFirst ? "updated_at ASC, id ASC" : "updated_at DESC"}
      LIMIT $5`,
     [
       opts.includeArchived ?? false,

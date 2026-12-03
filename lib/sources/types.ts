@@ -55,6 +55,8 @@ export const CAPABILITY_IDS = [
   "chat.drafts",
   "work",
   "documents",
+  // Notes brought from another app's export (lib/notes-import.ts).
+  "notes",
   "tasks",
   "plays",
   "library",

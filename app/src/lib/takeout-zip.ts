@@ -32,6 +32,15 @@ interface Entry {
   method: number;
   size: number;
   offset: number;
+  /** Its last change, from the zip's DOS date and time (the zip's own clock, read as this device's). */
+  modified?: string;
+}
+
+/** A zip's DOS date and time as ISO, or undefined when there's none. */
+function dosTime(date: number, time: number): string | undefined {
+  if (!date) return undefined;
+  const d = new Date(((date >> 9) & 0x7f) + 1980, ((date >> 5) & 0xf) - 1, date & 0x1f, time >> 11, (time >> 5) & 0x3f, (time & 0x1f) * 2);
+  return Number.isFinite(d.getTime()) ? d.toISOString() : undefined;
 }
 
 async function entries(file: Blob): Promise<Entry[]> {
@@ -84,7 +93,8 @@ async function entries(file: Blob): Promise<Entry[]> {
       }
       e += 4 + len;
     }
-    out.push({ name, method: u16(cd, p + 10), size, offset });
+    const modified = dosTime(u16(cd, p + 14), u16(cd, p + 12));
+    out.push({ name, method: u16(cd, p + 10), size, offset, ...(modified ? { modified } : {}) });
     p = extraEnd + commentLen;
   }
   return out;
@@ -109,15 +119,70 @@ export async function textUpTo(stream: ReadableStream<Uint8Array>, limit: number
   return { text: text + decoder.decode(), bytes };
 }
 
-async function read(file: Blob, entry: Entry, limit = LIMITS.entryBytes): Promise<{ text: string; bytes: number }> {
+/** An entry's bytes, inflated, as a stream. */
+async function open(file: Blob, entry: Entry): Promise<ReadableStream<Uint8Array>> {
   const head = await view(file, entry.offset, entry.offset + 30);
   if (u32(head, 0) !== 0x04034b50) throw new Error("not a zip");
   const start = entry.offset + 30 + u16(head, 26) + u16(head, 28);
   const data = file.slice(start, start + entry.size);
-  const max = Math.min(limit, LIMITS.entryBytes);
-  if (entry.method === 0) return textUpTo(data.stream(), max);
+  if (entry.method === 0) return data.stream();
   if (entry.method !== 8 || typeof DecompressionStream === "undefined") throw new Error("can't unzip");
-  return textUpTo(data.stream().pipeThrough(new DecompressionStream("deflate-raw")), max);
+  return data.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+}
+
+async function read(file: Blob, entry: Entry, limit = LIMITS.entryBytes): Promise<{ text: string; bytes: number }> {
+  return textUpTo(await open(file, entry), Math.min(limit, LIMITS.entryBytes));
+}
+
+/** An entry as a Blob of its own (a zip inside a zip), up to `limit` bytes. */
+async function blobOf(file: Blob, entry: Entry, limit: number): Promise<{ blob: Blob; bytes: number }> {
+  const reader = (await open(file, entry)).getReader();
+  const parts: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > Math.min(limit, LIMITS.entryBytes)) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error("zip entry too big");
+    }
+    parts.push(value);
+  }
+  return { blob: new Blob(parts as BlobPart[]), bytes };
+}
+
+/** A file in a zip: its whole path, its text (empty for one only listed) and its last change. */
+export interface ZipFile {
+  name: string;
+  text: string;
+  modified?: string;
+}
+
+/**
+ * Every file in a zip: the ones whose path matches `want` read as text, the rest listed by name only, and a zip inside
+ * it that matches `nested` opened in turn (a Notion export in parts). One budget, LIMITS.totalBytes, covers it all.
+ */
+export async function filesFromZip(file: Blob, want: RegExp, o: { nested?: RegExp } = {}): Promise<ZipFile[]> {
+  const out: ZipFile[] = [];
+  let left = LIMITS.totalBytes;
+  const walk = async (zip: Blob, depth: number): Promise<void> => {
+    for (const e of await entries(zip)) {
+      if (e.name.endsWith("/")) continue;
+      if (o.nested?.test(e.name) && depth < 2) {
+        const { blob, bytes } = await blobOf(zip, e, left);
+        left -= bytes;
+        await walk(blob, depth + 1);
+      } else if (want.test(e.name)) {
+        const { text, bytes } = await read(zip, e, left);
+        left -= bytes;
+        if (left < 0) throw new Error("zip too big");
+        out.push({ name: e.name, text, ...(e.modified ? { modified: e.modified } : {}) });
+      } else out.push({ name: e.name, text: "", ...(e.modified ? { modified: e.modified } : {}) });
+    }
+  };
+  await walk(file, 0);
+  return out;
 }
 
 /**
