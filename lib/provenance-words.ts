@@ -10,7 +10,7 @@ import type { Via } from "./provenance";
 /** A provenance with its source and account named (lib/provenance-read.ts resolveProvenance). */
 export interface ResolvedProvenance {
   via: Via | null;
-  /** The source, by its manifest: id ("amazon-logistics"), storage key ("amazon_logistics") and label. */
+  /** The source, by its manifest: id, storage key (its id with underscores) and label. */
   source: { id: string; key: string; label: string } | null;
   /** The account it came through, while that account is still there. */
   account: { id: string; name: string; label: string; provider: string } | null;
@@ -36,7 +36,7 @@ const VIA_ALONE: Partial<Record<Via, string>> = {
   flow: "Added by a flow",
   recipe: "Collected",
   manual: "Added by hand",
-  extension: "Saved from the browser extension",
+  extension: "From the browser extension",
   share: "Shared to Athena",
 };
 
@@ -98,6 +98,29 @@ export function kindCount(kind: string, n: number): string {
   const k = provenanceKind(kind);
   if (!k) return String(n);
   return `${n.toLocaleString("en-GB")} ${n === 1 ? k.one : k.many}`;
+}
+
+/** One item a source or account brought in. */
+export interface ProvenanceItem {
+  kind: string;
+  id: string;
+  title: string;
+  /** Its own date (an event's, a day entry's), when it has one. */
+  day: string | null;
+  /** When it arrived. */
+  at: string;
+}
+
+/** A page of items, and where the next one starts (null at the end). */
+export interface ProvenancePage {
+  items: ProvenanceItem[];
+  next: string | null;
+}
+
+/** What GET /api/sources/:id/provenance and /api/connectors/:id/provenance send. */
+export interface ProvenanceSummary extends ProvenancePage {
+  counts: KindCount[];
+  total: number;
 }
 
 /** One count per kind, as the API sends them. */

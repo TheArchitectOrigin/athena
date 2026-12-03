@@ -17,6 +17,7 @@
 import "../styles/trips.css";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
+import { provenanceLine } from "../components/provenance";
 import { librarySegments } from "../components/library-nav";
 import { openSheet } from "../components/sheet";
 import { showToast } from "../components/toast";
@@ -517,6 +518,7 @@ export function tripDetail(initial: Trip, ctx: { close: () => void }): TripDetai
     facts,
     h("section", { class: "profile__section" }, h("h2", { class: "group__label" }, "Itinerary"), itinerary, addRow),
     h("section", { class: "profile__section" }, h("h2", { class: "group__label" }, "Notes"), notes),
+    provenanceLine("trip", trip.id),
     foot
   );
   paint();

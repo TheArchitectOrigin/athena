@@ -11,9 +11,9 @@ import { openText } from "./data-box";
 import { SOURCE_MANIFESTS } from "#sources/index";
 import { STORAGE_KEY, storageKeyOf } from "./sources/types";
 import { isVia, type Via } from "./provenance";
-import type { KindCount, ResolvedProvenance } from "./provenance-words";
+import type { KindCount, ProvenanceItem, ProvenancePage, ProvenanceSummary, ResolvedProvenance } from "./provenance-words";
 
-export type { KindCount, ResolvedProvenance } from "./provenance-words";
+export type { KindCount, ProvenanceItem, ProvenancePage, ProvenanceSummary, ResolvedProvenance } from "./provenance-words";
 
 /** Rows from one source (by storage key), or from one account. */
 export type ProvenanceTarget = { source_id: string } | { connector_id: string };
@@ -89,23 +89,6 @@ export async function provenanceCounts(t: ProvenanceTarget): Promise<KindCount[]
   return rows.filter((r) => r.count > 0);
 }
 
-/** One item a source or account brought in. */
-export interface ProvenanceItem {
-  kind: string;
-  id: string;
-  title: string;
-  /** Its own date (an event's, a day entry's), when it has one. */
-  day: string | null;
-  /** When it arrived. */
-  at: string;
-}
-
-/** A page of items, and where the next one starts (null at the end). */
-export interface ProvenancePage {
-  items: ProvenanceItem[];
-  next: string | null;
-}
-
 /** A page's position: the last item's time and id. */
 const cursorOf = (i: ProvenanceItem) => Buffer.from(`${i.at}|${i.id}`).toString("base64url");
 function readCursor(c: string | null | undefined): { at: string; id: string } | null {
@@ -144,7 +127,7 @@ export async function provenanceItems(t: ProvenanceTarget, opts: { kind?: string
 }
 
 /** Counts, the total, and the first page of items. */
-export async function provenanceSummary(t: ProvenanceTarget, opts: { kind?: string | null; before?: string | null; limit?: number } = {}): Promise<{ counts: KindCount[]; total: number } & ProvenancePage> {
+export async function provenanceSummary(t: ProvenanceTarget, opts: { kind?: string | null; before?: string | null; limit?: number } = {}): Promise<ProvenanceSummary> {
   const [counts, page] = await Promise.all([provenanceCounts(t), provenanceItems(t, opts)]);
   return { counts, total: counts.reduce((n, c) => n + c.count, 0), ...page };
 }
@@ -158,7 +141,7 @@ export function sourceByKey(key: string): { id: string; key: string; label: stri
   return m ? { id: m.id, key: k, label: m.label } : null;
 }
 
-/** A source by its id, storage key or name ("Monzo", "google-calendar", "google_calendar"). */
+/** A source by its id, storage key or name ("Monzo", its id, or its storage key with underscores). */
 export function findSource(words: string): { id: string; key: string; label: string } | null {
   const w = words.trim().toLowerCase();
   if (!w) return null;

@@ -314,7 +314,7 @@ export async function forgetSource(m: SourceManifest, body: string): Promise<Sou
 // ---------- the page ----------
 
 /** A source's page: its own panel when it has one, else the drawn one. */
-export function sourcePage(id: string, opts: { back: () => void; /** Where back goes, as the link names it. Defaults to Services. */ backLabel?: string; page?: boolean }): { el: HTMLElement; destroy: () => void } {
+export function sourcePage(id: string, opts: { back: () => void; /** Where back goes, as the link names it. Defaults to Services. */ backLabel?: string; page?: boolean; /** "What came from here" (components/provenance.ts), handed in so sources' own pages, which import this file, don't load the app's item sheets. */ cameFrom?: (m: SourceManifest) => HTMLElement }): { el: HTMLElement; destroy: () => void } {
   const m = manifestFor(id);
   const el = h("section", { class: "settings__section settings__section--source", "aria-label": m?.label ?? "Source" });
   if (!m) {
@@ -352,6 +352,9 @@ export function sourcePage(id: string, opts: { back: () => void; /** Where back 
   let services: ServiceState[] | null = null;
   /** Shown once, straight after the save that set it up. */
   let offer: HTMLElement | null = null;
+  // What it brought in, across every account: loaded once, kept across repaints.
+  // What it brought in, from whoever opened the page (Settings): kept across repaints.
+  const cameFrom = opts.cameFrom?.(m) ?? null;
 
   function paint(s: SourceSettingsState) {
     if (!alive) return;
@@ -368,6 +371,7 @@ export function sourcePage(id: string, opts: { back: () => void; /** Where back 
         encryptionCallout(s, m!),
         offer,
         doesGroup(m!, services),
+        cameFrom,
         m!.settings?.length
           ? group(
               "Settings",

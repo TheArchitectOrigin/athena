@@ -14,7 +14,7 @@ test("an item's line names the account first, then the source, then how it arriv
 
 test("with no source, only a way in that means something gets a line", () => {
   assert.equal(provenanceText({ via: "manual", source: null, account: null }), "Added by hand");
-  assert.equal(provenanceText({ via: "extension", source: null, account: null }), "Saved from the browser extension");
+  assert.equal(provenanceText({ via: "extension", source: null, account: null }), "From the browser extension");
   assert.equal(provenanceText({ via: "sync", source: null, account: null }), null);
   assert.equal(provenanceText({ via: null, source: null, account: null }), null);
   assert.equal(provenanceText(null), null);

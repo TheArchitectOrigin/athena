@@ -18,6 +18,7 @@
 import { placeMenuAcross } from "../lib/menu-place";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "./icons";
+import { provenanceLine, provenanceWords } from "./provenance";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
@@ -419,7 +420,17 @@ export function openCommitmentSheet(
     const fromEmail = /^email-digest/.test(rec.source ?? "");
     draftBtn.replaceChildren(fromEmail ? icons.mail() : icons.pen(), fromEmail ? "Draft a reply" : "Draft a message");
     foot.replaceChildren(h("span", { class: "loop-sheet__hint" }, status), h("span", { class: "loop-sheet__actions" }, draftBtn, doneBtn));
-    provenance.replaceChildren(...[provenanceBlock(rec, rec.created_at)].filter((x): x is HTMLElement => !!x));
+    // Where it came from: an agent's find keeps its quote, with the source named; anything else gets the quiet line.
+    const found = provenanceBlock(rec, rec.created_at);
+    const at = rec.created_at;
+    if (found) {
+      const id = rec.id;
+      void provenanceWords("todo", id).then((text) => {
+        const caption = found.querySelector(".provenance__head > span");
+        if (text && caption && rec?.id === id) caption.textContent = `${text} · ${relativeTime(at)}`;
+      });
+    }
+    provenance.replaceChildren(found ?? provenanceLine("todo", rec.id));
   }
 
   function save(patch: Partial<Commitment>) {

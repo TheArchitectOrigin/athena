@@ -24,6 +24,7 @@
 import { artImg } from "../components/art-img";
 import { h } from "../lib/dom";
 import { icons } from "../components/icons";
+import { provenanceLine } from "../components/provenance";
 import { librarySegments } from "../components/library-nav";
 import { openEditorSheet } from "../components/editor-sheet";
 import { autoTextarea, choiceChips, field, input, select } from "../components/fields";
@@ -290,7 +291,8 @@ export function openReadingSheet(initial: ReadingItem | null, seed: Partial<Read
     titleValue: start.title ?? "",
     placeholder: "Title",
     mark: cover,
-    sections: [hero, progressCard, notesSection, details],
+    // Where it came from goes last, quietly, once it's there (components/provenance.ts).
+    sections: initial ? [hero, progressCard, notesSection, details, provenanceLine("watch", initial.id)] : [hero, progressCard, notesSection, details],
     onTitle: (title) => save({ title }),
     create: async () => {
       const created = await saveReading({

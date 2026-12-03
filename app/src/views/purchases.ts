@@ -17,6 +17,7 @@
 import "../styles/trips.css";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
+import { provenanceLine } from "../components/provenance";
 import { librarySegments } from "../components/library-nav";
 import { openSheet } from "../components/sheet";
 import { showToast } from "../components/toast";
@@ -176,6 +177,13 @@ export function purchaseDetail(initial: Purchase, ctx: { close: () => void }): P
   const updates = h("div", { class: "card card--flush list" });
   const fields = h("div", { class: "card card--flush fields" });
   const foot = h("footer", { class: "note__foot" });
+  let fromShown = false;
+  const fromLine = provenanceLine("purchase", p.id, {
+    shown: () => {
+      fromShown = true;
+      if (!dead) paint();
+    },
+  });
 
   function action(icon: IconName, label: string, run: string | (() => void)): HTMLElement {
     const inner = [h("span", { class: "profile__action-icon" }, icons[icon]()), h("span", { class: "profile__action-label" }, label)];
@@ -291,7 +299,9 @@ export function purchaseDetail(initial: Purchase, ctx: { close: () => void }): P
       rows.push(readOnly("Tracking", add));
     }
     fields.replaceChildren(...rows);
-    foot.textContent = [p.source === "manual" ? "Added by you" : p.source ? `From ${sourceText(p.source)}` : "", `Updated ${relativeTime(p.updated_at)}`, "Prices aren't kept"].filter(Boolean).join(" · ");
+    // Once the line above says where it came from, the foot needn't.
+    const from = fromShown ? "" : p.source === "manual" ? "Added by you" : p.source ? `From ${sourceText(p.source)}` : "";
+    foot.textContent = [from, `Updated ${relativeTime(p.updated_at)}`, "Prices aren't kept"].filter(Boolean).join(" · ");
   }
 
   const el = h(
@@ -309,6 +319,7 @@ export function purchaseDetail(initial: Purchase, ctx: { close: () => void }): P
     actions,
     h("section", { class: "profile__section" }, h("h2", { class: "group__label" }, "Updates"), updates),
     h("section", { class: "profile__section" }, h("h2", { class: "group__label" }, "Details"), fields),
+    fromLine,
     foot
   );
   paint();

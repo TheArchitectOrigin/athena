@@ -26,11 +26,11 @@ async function findAccount(words: string): Promise<{ id: string; name: string; l
 export function registerProvenanceTools(server: McpServer, { ok, stored, fail, safe }: Helpers): void {
   server.tool(
     "where_from",
-    "Where things in Athena came from. Give `source` (a source's name or id, e.g. 'Monzo', 'google-calendar') or `account` (an account's name or id, e.g. 'Work Gmail') " +
+    "Where things in Athena came from. Give `source` (a source's name or id, e.g. 'Monzo') or `account` (an account's name or id, e.g. 'Work Gmail') " +
       "to see what it brought in: counts by kind and the newest items, paged with `before`. Or give `item_kind` and `item_id` to see where one item came from: " +
-      "its source, the account and how it arrived (sync, import, email, ask, flow, recipe, manual, extension, share). Items made before Athena kept this say nothing (provenance: null). Read-only.",
+      "its source, the account and how it arrived (sync, import, email, ask, flow, recipe, manual, extension, share). Items from before Athena recorded their source return provenance: null. Read-only.",
     {
-      source: z.string().max(80).optional().describe("A source's name or id: 'Monzo', 'google-calendar', 'google_calendar'"),
+      source: z.string().max(80).optional().describe("A source's name, id or storage key, e.g. 'Monzo'"),
       account: z.string().max(200).optional().describe("An account's name as Sources shows it, or its id"),
       kind: z.enum(COUNTED_KINDS as [string, ...string[]]).optional().describe("Only items of this kind"),
       before: z.string().max(200).optional().describe("The `next` from the page before"),

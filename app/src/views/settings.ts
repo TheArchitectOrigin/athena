@@ -317,7 +317,7 @@ function section(id: SettingsSection, ctx: { go: (view: ViewId) => void; open: (
     const source = ctx.source;
     return lazySection(() =>
       source
-        ? import("../components/source-settings").then((m) => m.sourcePage(source, { back: () => ctx.open("services"), page: ctx.page }))
+        ? Promise.all([import("../components/source-settings"), import("../components/provenance")]).then(([m, p]) => m.sourcePage(source, { back: () => ctx.open("services"), page: ctx.page, cameFrom: (s) => p.whatCameFrom({ source: s.id }, s.label) }))
         : import("../components/services-settings").then((m) => m.servicesSection({ open: (to) => ctx.open(`services/${to}`), page: ctx.page }))
     );
   }

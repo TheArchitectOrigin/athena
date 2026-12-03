@@ -60,7 +60,7 @@ test("a source's and an account's counts, newest items and paging", { skip }, as
 
   // Paging walks the rest without repeating or skipping, then stops.
   const seen = [...first.items];
-  let next = first.next;
+  let next: string | null = first.next;
   while (next) {
     const page = await provenanceItems({ source_id: KEY }, { limit: 2, before: next });
     seen.push(...page.items);
