@@ -23,6 +23,8 @@ export interface ImportedNote {
   tags: string[];
   /** When it was written, as an ISO time, when the export says. */
   created?: string;
+  /** Archived in the app it came from (Google Keep): it goes straight to Archived. */
+  archived?: true;
 }
 
 /** What one file in an export says, as the device read it. */
@@ -55,9 +57,13 @@ export interface NotesLeft {
   cut: number;
   /** Notes in folders deeper than Athena keeps: they go in the deepest folder there is. */
   deep: number;
+  /** Notes in the app's trash. */
+  trashed: number;
+  /** Encrypted text in notes, which the export can't open. */
+  locked: number;
 }
 
-export const noneLeft = (): NotesLeft => ({ attachments: 0, databases: 0, empty: 0, cut: 0, deep: 0 });
+export const noneLeft = (): NotesLeft => ({ attachments: 0, databases: 0, empty: 0, cut: 0, deep: 0, trashed: 0, locked: 0 });
 
 /** The most a note's body holds, in characters. */
 export const MAX_NOTE_CHARS = 200_000;
@@ -221,8 +227,14 @@ export function cutBody(body: string): { body: string; cut: boolean } {
 /** Lines ending CRLF or CR as LF, and runs of blank lines as one. */
 export const tidyBody = (s: string) => s.replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim();
 
-/** What a parse found, counted. */
-export function summarise(notes: ImportedNote[], left: NotesLeft): NotesParse {
+/** What a parse found, counted, each note's key made unique (a second "a" is "a#2"). */
+export function summarise(found: ImportedNote[], left: NotesLeft): NotesParse {
+  const seen = new Map<string, number>();
+  const notes = found.map((n) => {
+    const k = (seen.get(n.key) ?? 0) + 1;
+    seen.set(n.key, k);
+    return k === 1 ? n : { ...n, key: `${n.key}#${k}` };
+  });
   const folders = new Set<string>();
   for (const n of notes) for (let i = 1; i <= n.folder.length; i++) folders.add(n.folder.slice(0, i).join("/").toLowerCase());
   const tags = new Set(notes.flatMap((n) => n.tags.map((t) => t.toLowerCase())));
@@ -286,7 +298,8 @@ export function readNotes(raw: unknown, now = new Date()): ImportedNote[] {
     if (o.tags !== undefined && !Array.isArray(o.tags)) throw fail("notes: tags is a list");
     const tags = uniqueTags(((o.tags as unknown[]) ?? []).map((t) => str(t, "tag", 500)));
     const created = o.created === undefined ? undefined : isoTime(o.created, now);
-    return { key, title, body, folder, tags, ...(created ? { created } : {}) };
+    if (o.archived !== undefined && typeof o.archived !== "boolean") throw fail("notes: archived is true or false");
+    return { key, title, body, folder, tags, ...(created ? { created } : {}), ...(o.archived === true ? { archived: true as const } : {}) };
   });
 }
 
@@ -387,14 +400,14 @@ function decoded(href: string): string {
  * Markdown links and pictures in a body: a link to another note in the export becomes an import link, one to a file in
  * the export is left out and counted, and anything on the web stays as it is.
  */
-export function rewriteMarkdownLinks(body: string, o: { from: string; note: (href: string) => string | null; attachment: () => void }): string {
+export function rewriteMarkdownLinks(body: string, o: { from: string; note: (href: string) => string | null; attachment: (path: string) => void }): string {
   return body.replace(/(!?)\[((?:\\.|[^\]\\])*)\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g, (all, bang: string, text: string, href: string) => {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("#")) return all;
     const path = decoded(href.split("#")[0]);
     const key = /\.(md|markdown|txt)$/i.test(path) ? o.note(path) : null;
     if (key) return importLink(text.replace(/\\([\\[\]])/g, "$1") || baseName(path), key);
     if (bang || isAttachment(path)) {
-      o.attachment();
+      o.attachment(path);
       return "";
     }
     return text;
@@ -405,4 +418,30 @@ export function rewriteMarkdownLinks(body: string, o: { from: string; note: (hre
 export function dropTitleHeading(body: string, title: string): string {
   const m = /^\s*#{1,2}\s+(.+?)\s*#*\s*(?:\n|$)/.exec(body);
   return m && m[1].trim().toLowerCase() === title.trim().toLowerCase() ? body.slice(m[0].length) : body;
+}
+
+/** The pictures and files an export leaves behind, each counted once: as a file in it, a link to one, or both. */
+export class Attachments {
+  private files = new Set<string>();
+  private names = new Set<string>();
+  private missing = new Set<string>();
+
+  constructor(paths: string[]) {
+    for (const p of paths) {
+      this.files.add(p.toLowerCase());
+      this.names.add((p.split("/").pop() ?? p).toLowerCase());
+    }
+  }
+
+  /** A note links to `href`: counted when it isn't a file the export has. */
+  ref(href: string, from: string): void {
+    const near = normalPath(`${dirOf(from)}/${href}`).toLowerCase();
+    const name = (href.split("/").pop() ?? href).toLowerCase();
+    if (this.files.has(near) || this.files.has(normalPath(href).toLowerCase()) || this.names.has(name)) return;
+    this.missing.add(near);
+  }
+
+  get count(): number {
+    return this.files.size + this.missing.size;
+  }
 }

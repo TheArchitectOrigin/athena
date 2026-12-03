@@ -4,6 +4,7 @@
 // and a folder that only holds one note of the same name (how a note with attachments is kept) is the note itself.
 // Tags are the #tags in the text. Pictures and other attachments stay behind.
 import {
+  Attachments,
   NoteIndex,
   baseName,
   clampFolder,
@@ -47,7 +48,7 @@ function foldersOf(path: string): string[] {
 export function parseAppleNotes(files: ExportFile[], now = new Date()): NotesParse {
   const all = underRoot(files).filter((f) => !f.path.split("/").some((p) => p.startsWith(".")));
   const left = noneLeft();
-  left.attachments = all.filter((f) => isAttachment(f.path)).length;
+  const behind = new Attachments(all.filter((f) => isAttachment(f.path)).map((f) => f.path));
   const notesIn = all.filter((f) => NOTE.test(f.path));
   const pages = notesIn.filter((f) => f.text.replace(/^\uFEFF/, "").trim());
   left.empty = notesIn.length - pages.length;
@@ -61,7 +62,7 @@ export function parseAppleNotes(files: ExportFile[], now = new Date()): NotesPar
     let body = dropTitleHeading(text, title);
     // A plain text note starts with its title, as a line of its own.
     if (body === text && first.toLowerCase() === title.toLowerCase()) body = text.split("\n").slice(1).join("\n");
-    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: () => left.attachments++ });
+    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href) => behind.ref(href, f.path) });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
     const where = clampFolder(foldersOf(f.path));
@@ -69,5 +70,6 @@ export function parseAppleNotes(files: ExportFile[], now = new Date()): NotesPar
     const created = isoTime(f.modified, now);
     notes.push({ key: f.path, title, body: cut.body, folder: where.folder, tags: uniqueTags(inlineTags(cut.body)), ...(created ? { created } : {}) });
   }
+  left.attachments = behind.count;
   return summarise(notes, left);
 }

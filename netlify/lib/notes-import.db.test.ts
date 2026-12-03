@@ -46,7 +46,7 @@ test("notes import: made once in their folders, sealed, links found, and the own
 
   const first = await call("/import/obsidian", { part: "notes", notes: vault, file });
   assert.equal(first.status, 200, JSON.stringify(first.json));
-  assert.deepEqual({ ...first.json, keys: [...first.json.keys].sort() }, { created: 3, kept: 0, folders_made: 1, folders_full: 0, keys: ["Home.md", "Projects/Allotment.md", "Projects/Shed/Roof.md"] });
+  assert.deepEqual({ ...first.json, keys: [...first.json.keys].sort() }, { created: 3, archived: 0, kept: 0, folders_made: 1, folders_full: 0, keys: ["Home.md", "Projects/Allotment.md", "Projects/Shed/Roof.md"] });
 
   const notes = await db.listNotes({ source: "obsidian", limit: 10 });
   const by = Object.fromEntries(notes.map((n) => [n.title, n]));
@@ -76,7 +76,7 @@ test("notes import: made once in their folders, sealed, links found, and the own
   await db.qRaw(`DELETE FROM notes WHERE id = $1`, [by.Roof.id]);
   await db.updateNote(by.Allotment.id, { body: "My own words." }, { by: "owner" });
   const again = await call("/import/obsidian", { part: "notes", notes: vault, file });
-  assert.deepEqual(again.json, { created: 0, kept: 3, folders_made: 0, folders_full: 0, keys: [] });
+  assert.deepEqual(again.json, { created: 0, archived: 0, kept: 3, folders_made: 0, folders_full: 0, keys: [] });
   assert.equal((await db.getNote(by.Allotment.id))!.body, "My own words.");
   assert.equal((await db.listNotes({ source: "obsidian", limit: 10 })).length, 2);
 
@@ -95,4 +95,19 @@ test("notes import: a changed note keeps its links as words", { skip: !url }, as
   const r = await call("/import/apple-notes", { part: "links", notes: vault.slice(0, 2).map(({ key, body }) => ({ key, body })), file });
   assert.deepEqual(r.json, { linked: 1, changed: 1 });
   assert.equal((await db.getNote(home.id))!.body, "Rewritten.");
+});
+
+test("notes import: a note archived in the app it came from goes straight to Archived, and stays put", { skip: !url }, async () => {
+  const { call, db } = await setup();
+  const notes = [
+    { key: "Shopping.json", title: "Shopping", body: "- [ ] Eggs", folder: [], tags: ["Home"] },
+    { key: "Old.json", title: "Old list", body: "Done with this", folder: [], tags: [], archived: true },
+  ];
+  const r = await call("/import/google-keep", { part: "notes", notes, file });
+  assert.deepEqual({ created: r.json.created, archived: r.json.archived }, { created: 2, archived: 1 });
+  const all = await db.listNotes({ source: "google-keep", limit: 10, includeArchived: true });
+  assert.deepEqual(all.map((n) => [n.title, !!n.archived_at]).sort(), [["Old list", true], ["Shopping", false]]);
+  const again = await call("/import/google-keep", { part: "notes", notes, file });
+  assert.deepEqual({ created: again.json.created, kept: again.json.kept }, { created: 0, kept: 2 });
+  assert.equal((await call("/import/google-keep", { part: "notes", notes: [{ ...notes[0], key: "x", archived: "yes" }], file })).status, 400);
 });

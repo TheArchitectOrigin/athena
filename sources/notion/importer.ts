@@ -3,6 +3,7 @@
 // the id is the note's key, so a newer export of the same page is the same note. A database's pages come over, each
 // with its properties as a list at the top and its tags as tags; the table itself, as a CSV, stays behind.
 import {
+  Attachments,
   NoteIndex,
   clampFolder,
   cleanTag,
@@ -52,7 +53,7 @@ function properties(lines: string[]): { props: Array<[string, string]>; rest: st
 export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
   const all = underRoot(files);
   const left = noneLeft();
-  left.attachments = all.filter((f) => isAttachment(f.path)).length;
+  const behind = new Attachments(all.filter((f) => isAttachment(f.path)).map((f) => f.path));
   // A database is a CSV, and its pages are in the folder of the same name. Notion writes "_all.csv" beside a filtered view.
   const databases = new Set(all.filter((f) => /\.csv$/i.test(f.path) && !/_all\.csv$/i.test(f.path)).map((f) => f.path.replace(/\.csv$/i, "").toLowerCase()));
   left.databases = databases.size;
@@ -89,7 +90,7 @@ export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
         const hit = (id && byId.get(id)) || index.find(href, f.path);
         return hit ? keyOf(hit) : null;
       },
-      attachment: () => left.attachments++,
+      attachment: (href) => behind.ref(href, f.path),
     });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
@@ -99,5 +100,6 @@ export function parseNotion(files: ExportFile[], now = new Date()): NotesParse {
     created ??= isoTime(f.modified, now);
     notes.push({ key: keyOf(f.path), title, body: cut.body, folder: where.folder, tags, ...(created ? { created } : {}) });
   }
+  left.attachments = behind.count;
   return summarise(notes, left);
 }

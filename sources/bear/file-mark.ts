@@ -1,0 +1,2 @@
+// A paw print on a warm red, suggesting Bear.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#d9453f"/><ellipse cx="24" cy="29.5" rx="7.5" ry="6.5" fill="#fff"/><circle cx="15.5" cy="20.5" r="3.2" fill="#fff"/><circle cx="21" cy="15.5" r="3.2" fill="#fff"/><circle cx="27" cy="15.5" r="3.2" fill="#fff"/><circle cx="32.5" cy="20.5" r="3.2" fill="#fff"/></svg>`;

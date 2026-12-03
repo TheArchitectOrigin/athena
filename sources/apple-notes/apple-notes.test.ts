@@ -41,7 +41,7 @@ test("the iCloud copy: text files in folders, Notes' own folder at the top, a no
     ["Ideas", [], "A shed with a green roof."],
     ["Pancakes", ["Recipes"], "Flour, eggs, milk."],
   ]);
-  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 1, cut: 0, deep: 0 });
+  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
 });
 
 test("tells an Apple Notes export apart", () => {

@@ -3,7 +3,7 @@
  * and sent here as the parts "notes" and "links" of `/api/import/:source` (netlify/lib/days/import-route.ts).
  *
  *  - notes: each note made once, in its folders (made when they aren't there, reused when they are), with its tags and
- *    the time it was first written. A note imported before is left as it is, wherever it is now, and one the owner has
+ *    the time it was first written. A note archived in the app it came from goes straight to Archived. A note imported before is left as it is, wherever it is now, and one the owner has
  *    since deleted stays deleted, so the same export again, or a newer one, adds only what's new. Links to other notes
  *    are written as their words.
  *  - links: once every note is in, each note's links become links to the notes they point at, on a note whose body is
@@ -16,7 +16,7 @@
  * Nothing here logs a value.
  */
 import { createHash } from "node:crypto";
-import { createNote, getNote, q, updateNote } from "#lib/db";
+import { archiveEntity, createNote, getNote, q, updateNote } from "#lib/db";
 import { blindIndex, blindIndexes } from "#lib/data-box";
 import { recordCollected } from "#lib/connectors";
 import { createFolder, listFolders } from "#lib/note-folders";
@@ -111,6 +111,8 @@ class Folders {
 export interface NotesResult {
   /** Notes made by this request. */
   created: number;
+  /** Of those, notes archived in the app they came from, put straight in Archived. */
+  archived: number;
   /** Notes imported before, left as they are. */
   kept: number;
   /** Folders made. */
@@ -126,7 +128,7 @@ export async function importNotes(notes: ImportedNote[], ctx: Pick<ImportCtx, "m
   const format = ctx.manifest.importer!.format;
   const before = await seenBefore(format, notes.map((n) => n.key));
   const folders = new Folders();
-  const out: NotesResult = { created: 0, kept: 0, folders_made: 0, folders_full: 0, keys: [] };
+  const out: NotesResult = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, keys: [] };
   for (const n of notes) {
     if (before.has(n.key)) {
       out.kept++;
@@ -146,6 +148,7 @@ export async function importNotes(notes: ImportedNote[], ctx: Pick<ImportCtx, "m
     await recordCollected({ source: sourceOf(format), kind: "note", externalId: externalIdOf(format, n.key), recordId: note.id, title: n.title, itemDate: n.created?.slice(0, 10) ?? null, provenance: ctx.provenance ?? null });
     out.created++;
     out.keys.push(n.key);
+    if (n.archived && (await archiveEntity("note", note.id))) out.archived++;
   }
   out.folders_made = folders.made;
   out.folders_full = folders.full;

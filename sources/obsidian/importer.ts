@@ -1,6 +1,7 @@
 // An Obsidian vault, read on the device: each Markdown file a note, its folders as folders, tags from the front matter
 // and the text, [[wikilinks]] as links between the notes. Pictures, other files and Obsidian's own settings stay behind.
 import {
+  Attachments,
   NoteIndex,
   baseName,
   clampFolder,
@@ -38,7 +39,7 @@ const WIKILINK = /(!?)\[\[([^\]|#^\n]*)(?:#\^?([^\]|\n]*))?(?:\|([^\]\n]*))?\]\]
 export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse {
   const all = underRoot(files).filter((f) => !hidden(f.path));
   const left = noneLeft();
-  left.attachments = all.filter((f) => isAttachment(f.path)).length;
+  const behind = new Attachments(all.filter((f) => isAttachment(f.path)).map((f) => f.path));
   const notesIn = all.filter((f) => NOTE.test(f.path));
   const pages = notesIn.filter((f) => splitFrontMatter(f.text).body.trim());
   left.empty = notesIn.length - pages.length;
@@ -57,13 +58,13 @@ export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse
       if (!name) return alias?.trim() || sub?.trim() || "";
       const found = index.find(name, f.path);
       if (bang && !found) {
-        left.attachments++;
+        behind.ref(name, f.path);
         return "";
       }
       const text = alias?.trim() || (sub ? `${name} › ${sub.trim()}` : name);
       return found ? importLink(text, found) : text;
     });
-    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: () => left.attachments++ });
+    body = rewriteMarkdownLinks(body, { from: f.path, note: (href) => index.find(href, f.path), attachment: (href) => behind.ref(href, f.path) });
     const cut = cutBody(tidyBody(body));
     if (cut.cut) left.cut++;
     const where = clampFolder(f.path.split("/").slice(0, -1));
@@ -78,5 +79,6 @@ export function parseObsidian(files: ExportFile[], now = new Date()): NotesParse
       ...(created ? { created } : {}),
     });
   }
+  left.attachments = behind.count;
   return summarise(notes, left);
 }

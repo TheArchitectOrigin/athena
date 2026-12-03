@@ -54,6 +54,7 @@ export interface NotesSpec {
 
 interface NotesResult {
   created: number;
+  archived: number;
   kept: number;
   folders_made: number;
   folders_full: number;
@@ -67,6 +68,7 @@ interface LinksResult {
 
 interface Totals {
   created: number;
+  archived: number;
   kept: number;
   folders_made: number;
   folders_full: number;
@@ -74,7 +76,7 @@ interface Totals {
   changed: number;
 }
 
-const ZERO: Totals = { created: 0, kept: 0, folders_made: 0, folders_full: 0, linked: 0, changed: 0 };
+const ZERO: Totals = { created: 0, archived: 0, kept: 0, folders_made: 0, folders_full: 0, linked: 0, changed: 0 };
 
 /** A note's own text files, read on the device, with the rest listed by name. */
 async function readExport(files: File[], spec: NotesSpec): Promise<ExportFile[]> {
@@ -216,6 +218,8 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       l.deep ? `${count(l.deep, "note is", "notes are")} in folders more than three deep, so ${l.deep === 1 ? "it goes" : "they go"} in the deepest folder Athena keeps.` : "",
       l.cut ? `${count(l.cut, "note is", "notes are")} very long, so only the start of ${l.cut === 1 ? "it" : "each"} comes over.` : "",
       l.empty ? `${count(l.empty, "empty file is", "empty files are")} left out.` : "",
+      l.trashed ? `${count(l.trashed, "note", "notes")} in the trash ${l.trashed === 1 ? "is" : "are"} left out.` : "",
+      l.locked ? `${count(l.locked, "encrypted section", "encrypted sections")} in notes ${l.locked === 1 ? "stays" : "stay"} behind. To bring ${l.locked === 1 ? "it" : "them"}, decrypt ${l.locked === 1 ? "it" : "them"} in ${spec.name} and export again.` : "",
     ].filter(Boolean);
   }
 
@@ -223,6 +227,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     sheet.setTitle("Ready to add");
     sheet.setBack(() => stepsView());
     const linking = p.notes.filter((x) => importLinkKeys(x.body).length).length;
+    const archived = p.notes.filter((x) => x.archived).length;
     const add = h("button", { class: "btn btn--primary btn--block", type: "button" }, "Add to Notes") as HTMLButtonElement;
     add.addEventListener("click", () => {
       rememberImport(backfillMemoId(format), { at: new Date().toISOString(), items: p.notes.length, days: 0 });
@@ -233,6 +238,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
       p.folders ? { icon: icons.folder(), title: `${count(p.folders, "folder", "folders")}`, meta: "Made where you don't have them, reused where you do" } : null,
       p.tags ? { icon: icons.tag(), title: `${count(p.tags, "tag", "tags")}`, meta: "Kept on each note" } : null,
       linking ? { icon: icons.link(), title: `Links in ${count(linking, "note", "notes")}`, meta: "Each goes to the note it points at" } : null,
+      archived ? { icon: icons.archive(), title: `${count(archived, "archived note", "archived notes")}`, meta: `Archived in ${spec.name}, so ${archived === 1 ? "it goes" : "they go"} straight to Archived` } : null,
     ].filter((r): r is NonNullable<typeof r> => !!r);
     show(
       h(
@@ -310,8 +316,9 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
         }
         if (stopped) break;
         paint(done, "Adding notes…");
-        const r = await post<NotesResult>("notes", batch, file, () => ({ created: batch.length, kept: 0, folders_made: 0, folders_full: 0, keys: batch.map((x) => x.key) }));
+        const r = await post<NotesResult>("notes", batch, file, () => ({ created: batch.length, archived: batch.filter((x) => x.archived).length, kept: 0, folders_made: 0, folders_full: 0, keys: batch.map((x) => x.key) }));
         totals.created += r.created;
+        totals.archived += r.archived;
         totals.kept += r.kept;
         totals.folders_made += r.folders_made;
         totals.folders_full += r.folders_full;
@@ -376,6 +383,7 @@ export function openNotesImport(format: string, spec: NotesSpec, changed?: () =>
     const open = fresh ? h("a", { class: "btn btn--primary btn--block", href: "#/notes" }, "Open Notes") : h("button", { class: "btn btn--primary btn--block", type: "button" }, "Done");
     open.addEventListener("click", () => sheet.close());
     const extra = (sample ? [] : [
+      t.archived ? `${count(t.archived, "of them was", "of them were")} archived in ${spec.name}, so ${t.archived === 1 ? "it's" : "they're"} in Archived.` : "",
       t.folders_made ? `${count(t.folders_made, "folder", "folders")} made.` : "",
       t.linked ? `Links in ${count(t.linked, "note", "notes")} now open the notes they point at.` : "",
       t.kept ? `${count(t.kept, "note was", "notes were")} already here from an earlier import, so ${t.kept === 1 ? "it stays" : "they stay"} as ${t.kept === 1 ? "it is" : "they are"}.` : "",

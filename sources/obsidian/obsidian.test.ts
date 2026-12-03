@@ -34,7 +34,7 @@ test("a vault: notes in their folders, tags from front matter and text, links be
   assert.equal(plot.created, "2025-03-04T10:00:00.000Z");
   assert.equal(renderLinks(plot.body, (k) => (k === "Home.md" ? "11111111-1111-4111-8111-111111111111" : null)), "Beds and #veg/beans. A line\n[back](athena://note/11111111-1111-4111-8111-111111111111)");
   assert.deepEqual(p.notes.find((n) => n.key === "A/B/C/D/Deep.md")!.folder, ["A", "B", "C"]);
-  assert.deepEqual(p.left, { attachments: 2, databases: 0, empty: 1, cut: 0, deep: 1 });
+  assert.deepEqual(p.left, { attachments: 1, databases: 0, empty: 1, cut: 0, deep: 1, trashed: 0, locked: 0 });
   assert.equal(p.folders, 4);
   assert.equal(p.tags, 2);
 });

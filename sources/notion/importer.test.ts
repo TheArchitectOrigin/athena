@@ -38,7 +38,7 @@ test("a workspace: pages as notes keyed by their ids, folders without ids, links
   assert.deepEqual(book.tags, ["fiction", "to-read"]);
   assert.equal(book.created, new Date("March 2, 2024 9:15 AM").toISOString());
   assert.equal(book.body, "- **Tags:** fiction, to read\n- **Created:** March 2, 2024 9:15 AM\n- **Author:** Sam Example\n\nLoved the ending.");
-  assert.deepEqual(p.left, { attachments: 2, databases: 1, empty: 1, cut: 0, deep: 0 });
+  assert.deepEqual(p.left, { attachments: 1, databases: 1, empty: 1, cut: 0, deep: 0, trashed: 0, locked: 0 });
 });
 
 test("a page that isn't in a database keeps a line that looks like a property", () => {
