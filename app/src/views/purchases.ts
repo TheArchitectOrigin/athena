@@ -294,7 +294,7 @@ export function purchaseDetail(initial: Purchase, ctx: { close: () => void }): P
       rows.push(readOnly("Tracking", h("span", { class: "prop__copy" }, h("span", { class: "prop__mono" }, p.tracking_number), copy)));
     }
     if (!isSettled(p.status) && !p.tracking_number && !track) {
-      const add = h("button", { class: "link-btn", type: "button" }, icons.plus(), "Add tracking");
+      const add = h("button", { class: "link-btn section-add", type: "button" }, icons.plus(), "Add tracking");
       add.addEventListener("click", () => openPurchaseForm(p, { focus: "tracking" }));
       rows.push(readOnly("Tracking", add));
     }
