@@ -39,6 +39,8 @@ import { healthShortcutPanel, iphoneSection } from "./health-shortcut";
 import { healthTime, markSourcesStale, sourcesStatus } from "./status";
 import { plural } from "../lib/format";
 import { fetchConnectors, fetchRunItems, fetchRuns, isSampleMode } from "../db/api";
+import { SAMPLE_ACCOUNTS } from "../db/item-accounts";
+import { whatCameFrom } from "./provenance";
 import { errorText, RECIPE_ICON } from "../lib/connectors-ui";
 import { collectionTitle, quietDays, whenPhrase, type RunLike } from "../lib/collection-words";
 import { agoShort, publishSources, type Problem, type SourcesHealth } from "../lib/sources-health";
@@ -111,6 +113,7 @@ function sampleMailGroup(): HTMLElement {
       "div",
       { class: "note profile conn-detail acct-detail" },
       h("header", { class: "profile__hero conn-hero" }, connectorLogo(sample, "lg"), h("h2", { class: "page-title profile__name" }, "Gmail"), h("p", { class: "profile__sub" }, "Gmail · personal")),
+      whatCameFrom({ account: SAMPLE_ACCOUNTS.find((a) => a.provider === "gmail")!.id }, "Gmail"),
       mailRulesGroup("gmail", sampleMailPort())
     );
     openSheet({ label: "Account", body, variant: "tall" });

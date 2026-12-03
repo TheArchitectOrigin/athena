@@ -24,6 +24,7 @@ import { openAsk } from "../lib/open-ask";
 import { savedTitle } from "#lib/mentions";
 import { h } from "../lib/dom";
 import { icons, type IconName } from "../components/icons";
+import { provenanceLine } from "../components/provenance";
 import { librarySegments } from "../components/library-nav";
 import { showToast } from "../components/toast";
 import { confirmDialog } from "../components/confirm";
@@ -538,6 +539,8 @@ function renderItem(id: string, ctx: { go: Go; isDesktop: () => boolean }): { el
     const savedLine = h("p", { class: "sv-saved-on" }, `Saved ${new Intl.DateTimeFormat(ownerLocale(), { weekday: "long", day: "numeric", month: "long" }).format(Date.parse(item.saved_at))}`, " · ");
     const dayLink = h("a", { href: `#/days/${item.saved_on}` }, "Open the day");
     savedLine.append(dayLink);
+    // Where it came from (the extension, a share), quietly under it (components/provenance.ts).
+    const fromLine = provenanceLine("saved", item.id);
 
     let main: HTMLElement;
     if (item.kind === "link") {
@@ -554,13 +557,14 @@ function renderItem(id: string, ctx: { go: Go; isDesktop: () => boolean }): { el
         doPanel,
         noteBox,
         text,
-        savedLine
+        savedLine,
+        fromLine
       );
     } else if (item.kind === "image") {
       const pic = savedPicture(item, "lg", { maxRatio: 3, minRatio: 0.4, alt: item.note ?? "Saved image" });
       pic?.classList.add("sv-viewer__pic");
       pic?.addEventListener("click", () => el.classList.toggle("is-zoomed"));
-      main = h("article", { class: "sv-viewer" }, h("div", { class: "sv-viewer__stage" }, pic), h("div", { class: "sv-viewer__side" }, siteLine(item, "Image"), noteBox, actions, doPanel, savedLine));
+      main = h("article", { class: "sv-viewer" }, h("div", { class: "sv-viewer__stage" }, pic), h("div", { class: "sv-viewer__side" }, siteLine(item, "Image"), noteBox, actions, doPanel, savedLine, fromLine));
     } else if (item.kind === "quote") {
       const by = [item.author, item.title].filter(Boolean).join(", ");
       main = h(
@@ -570,7 +574,8 @@ function renderItem(id: string, ctx: { go: Go; isDesktop: () => boolean }): { el
         actions,
         doPanel,
         noteBox,
-        savedLine
+        savedLine,
+        fromLine
       );
     } else {
       main = h(
@@ -581,7 +586,8 @@ function renderItem(id: string, ctx: { go: Go; isDesktop: () => boolean }): { el
         actions,
         doPanel,
         noteBox,
-        savedLine
+        savedLine,
+        fromLine
       );
     }
     el.replaceChildren(h("div", { class: "sv-item__bar" }, backBar(ctx)), main);

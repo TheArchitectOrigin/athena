@@ -27,6 +27,7 @@ import { openLinked } from "../lib/open-linked";
 import { h } from "../lib/dom";
 import { setPageName } from "../lib/page-title";
 import { icons, type IconName } from "./icons";
+import { provenanceLine } from "./provenance";
 import { openSheet } from "./sheet";
 import { showToast } from "./toast";
 import { confirmDialog } from "./confirm";
@@ -1028,6 +1029,7 @@ export function recordProfile<K extends RecordKind>(kind: K, initial: AnyRecord 
     mentionsWrap,
     relatedWrap,
     details,
+    rec ? provenanceLine(kind, rec.id) : null,
     foot
   );
   paint();
