@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Every source is one folder in `sources/`, so a request here can become a first contribution. If you'd like to build it, say so below and see [Add a source](https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-source).
+        Every source is one folder in `sources/`, so a request here can become a first contribution. If you'd like to build it, say so below and see [Add a source](https://athena-community.netlify.app/docs/architecture/adding-a-source/#add-a-source).
 
         A parcel carrier, a receipt sender or a link rule is a one-line addition with its own form: pick "Add a carrier, receipt sender or link rule" instead.
   - type: input

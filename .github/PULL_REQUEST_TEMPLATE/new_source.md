@@ -1,4 +1,4 @@
-<!-- For a new source or a new provider for a service. CONTRIBUTING.md has the full rules, and Add a source (https://athena-community.netlify.app/docs/architecture/adding-things/#add-a-source) walks through one. -->
+<!-- For a new source or a new provider for a service. CONTRIBUTING.md has the full rules, and Add a source (https://athena-community.netlify.app/docs/architecture/adding-a-source/#add-a-source) walks through one. -->
 
 ## The source
 
