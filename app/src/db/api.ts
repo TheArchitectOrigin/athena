@@ -307,10 +307,11 @@ export async function createNote(input: NotePatch & { body: string }): Promise<N
 }
 
 export async function fetchNotes(
-  params: { since?: string; type?: NoteType; limit?: number; includeArchived?: boolean } = {}
+  params: { since?: string; type?: NoteType; limit?: number; includeArchived?: boolean; oldestFirst?: boolean } = {}
 ): Promise<Note[]> {
   const qs = new URLSearchParams();
   if (params.since) qs.set("since", params.since);
+  if (params.oldestFirst) qs.set("order", "oldest");
   if (params.includeArchived) qs.set("include_archived", "1");
   if (params.type) qs.set("type", params.type);
   if (params.limit) qs.set("limit", String(params.limit));

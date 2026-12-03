@@ -420,7 +420,9 @@ async function handleNotesCollection(req: Request, url: URL): Promise<Response> 
     // `include_archived=1` lets the PWA's incremental sync learn that a note
     // it has cached was archived elsewhere (it then drops it locally).
     const includeArchived = url.searchParams.get("include_archived") === "1";
-    const notes = await listNotes({ type, since, source, limit: parseLimit(url), includeArchived });
+    // `order=oldest`: in the order they changed, so the PWA's sync can page through more than one page of changes.
+    const oldestFirst = url.searchParams.get("order") === "oldest";
+    const notes = await listNotes({ type, since, source, limit: parseLimit(url), includeArchived, oldestFirst });
     return json(req, { notes });
   }
 

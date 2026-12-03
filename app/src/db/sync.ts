@@ -324,18 +324,44 @@ export async function flushOutbox(): Promise<void> {
   }
 }
 
-/** Pull notes created/updated/archived since the last successful sync. */
+const PULL_PAGE = 200;
+/** Pages one pull reads at most; the next pull carries on from where it stopped. */
+const PULL_PAGES = 25;
+
+/**
+ * Where a pull of pages of changes, oldest first, leaves its cursor: `startedAt` once a page comes back short (every
+ * change is in), else the last change it read, so the next pull starts there. Null: no progress, keep the old cursor.
+ */
+export function nextCursor(pages: Array<Array<{ updated_at: string }>>, startedAt: string, pageSize = PULL_PAGE): string | null {
+  const last = pages[pages.length - 1];
+  if (!last || last.length < pageSize) return startedAt;
+  return last[last.length - 1]?.updated_at ?? null;
+}
+
+/**
+ * Pull notes created/updated/archived since the last successful sync, a page at a time in the order they changed, so
+ * a burst of changes (an import of a thousand notes) all arrive, not just the newest page.
+ */
 export async function pullNotes(): Promise<void> {
   if (isSampleMode()) return;
-  const since = await getMeta("lastSyncAt");
+  let since = (await getMeta("lastSyncAt")) ?? undefined;
   const startedAt = new Date().toISOString();
   try {
-    const notes = await api.fetchNotes({ since: since ?? undefined, limit: 200, includeArchived: true });
-    const pending = await pendingOps();
-    const live = notes.filter((n) => !n.archived_at && !pending.has(n.id));
-    await putAll("notes", live);
-    for (const n of notes) if (n.archived_at && !pending.has(n.id)) await del("notes", n.id);
-    await setMeta("lastSyncAt", startedAt);
+    const pages: Note[][] = [];
+    for (let i = 0; i < PULL_PAGES; i++) {
+      const notes = await api.fetchNotes({ since, limit: PULL_PAGE, includeArchived: true, oldestFirst: true });
+      pages.push(notes);
+      const pending = await pendingOps();
+      const live = notes.filter((n) => !n.archived_at && !pending.has(n.id));
+      await putAll("notes", live);
+      for (const n of notes) if (n.archived_at && !pending.has(n.id)) await del("notes", n.id);
+      const next = nextCursor(pages, startedAt);
+      // A full page whose changes all share one moment can't move the cursor: stop, and carry on next time.
+      if (next === startedAt || !next || next === since) break;
+      since = next;
+    }
+    const cursor = nextCursor(pages, startedAt);
+    if (cursor) await setMeta("lastSyncAt", cursor);
     notify();
   } catch {
     // Offline or backend not up yet — cache stands as-is.

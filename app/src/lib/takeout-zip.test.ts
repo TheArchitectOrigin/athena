@@ -2,15 +2,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
-import { entriesFromZip, historyFromZip, LIMITS, textUpTo } from "./takeout-zip";
+import { entriesFromZip, filesFromZip, historyFromZip, LIMITS, textUpTo } from "./takeout-zip";
 
-/** A minimal zip (deflated entries, no Zip64) with these files. */
-function zip(files: Record<string, string>): Blob {
+/** A minimal zip (deflated entries, no Zip64) with these files, each dated 2 March 2024, 09:15:30 on the zip's clock. */
+function zip(files: Record<string, string | Uint8Array>): Blob {
   const local: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
   for (const [name, text] of Object.entries(files)) {
-    const raw = Buffer.from(text);
+    const raw = Buffer.from(text as string);
     const data = deflateRawSync(raw);
     const n = Buffer.from(name);
     const lh = Buffer.alloc(30);
@@ -22,6 +22,8 @@ function zip(files: Record<string, string>): Blob {
     const ch = Buffer.alloc(46);
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(8, 10);
+    ch.writeUInt16LE((9 << 11) | (15 << 5) | 15, 12);
+    ch.writeUInt16LE(((2024 - 1980) << 9) | (3 << 5) | 2, 14);
     ch.writeUInt32LE(data.length, 20);
     ch.writeUInt32LE(raw.length, 24);
     ch.writeUInt16LE(n.length, 28);
@@ -68,4 +70,16 @@ test("textUpTo decodes across chunks and stops at the limit", async () => {
   const stream = () => new Blob(chunks.map((c) => new Uint8Array(c))).stream();
   assert.deepEqual(await textUpTo(stream(), 100), { text: "café!", bytes: 6 });
   await assert.rejects(textUpTo(stream(), 5), /too big/);
+});
+
+test("every file in an export: notes read, the rest listed, parts inside opened, dates kept", async () => {
+  const part = new Uint8Array(await zip({ "Home 0123456789abcdef0123456789abcdef.md": "# Home" }).arrayBuffer());
+  const files = await filesFromZip(zip({ "Export-1.zip": part, "Plan.md": "Plan", "cover.png": "png", "Folder/": "" }), /\.md$/i, { nested: /\.zip$/i });
+  assert.deepEqual(
+    files.map((f) => [f.name, f.text]),
+    [["Home 0123456789abcdef0123456789abcdef.md", "# Home"], ["Plan.md", "Plan"], ["cover.png", ""]],
+  );
+  assert.equal(files[1].modified, new Date(2024, 2, 2, 9, 15, 30).toISOString());
+  // A listed file's bytes, read when asked.
+  assert.equal(await (await files[2].open!()).text(), "png");
 });

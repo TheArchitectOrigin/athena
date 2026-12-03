@@ -9,6 +9,8 @@ import { notionCreated, notionId, notionLink, notionWriteProblem, REMOVED_PAGE_T
 import { AthenaInputError } from "#lib/db";
 import { defineServer } from "#netlify/lib/sources";
 import type { OpenConnector } from "#netlify/lib/connectors/mcp-client";
+import { notesImportServer } from "#netlify/lib/notes-import";
+import { sniffNotion } from "./importer";
 import manifest from "./manifest";
 
 /** The MCP client, loaded on first use: it reads the source registry, which lists this file. */
@@ -116,4 +118,5 @@ export const notionDocuments: DocumentsSource = {
   writeProblem: notionWriteProblem,
 };
 
-export default defineServer(manifest, { capabilities: { documents: notionDocuments } });
+// Its export, as notes (netlify/lib/notes-import.ts).
+export default defineServer(manifest, { importer: notesImportServer(manifest.id, sniffNotion), capabilities: { documents: notionDocuments } });
