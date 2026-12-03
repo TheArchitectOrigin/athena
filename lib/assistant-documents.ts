@@ -26,6 +26,7 @@ import { deleteDocument, makeNoteDocument, stageMaking } from "./document-make-d
 import { documentAccounts, documentsName, listExports, noAccountWhy, sendNote, undoExport } from "./documents";
 import type { WriteCapabilityId } from "./capabilities/writes";
 import { documentsProvider, documentsProviders, isDocumentProvider } from "./capabilities/documents";
+import { provenanceIn } from "./provenance-scope";
 
 const UUID = z.string().uuid();
 
@@ -118,7 +119,7 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
       throw new AthenaInputError(`No template called “${input.template}”. The owner has: ${names}.`);
     }
     const filled = await fillFromAthena(template, input);
-    const note = await createNote({ title: filled.title, body: filled.body, type: "note", source: "assistant", tags: [] });
+    const note = await createNote({ title: filled.title, body: filled.body, type: "note", source: "assistant", tags: [], provenance: provenanceIn("ask") });
     await noteAdded(note, "athena");
     const left = filled.blanks.length ? ` · ${filled.blanks.length} left for you` : "";
     const receipt = ctx.record({
@@ -151,7 +152,7 @@ export async function runDocumentTool(name: string, raw: unknown, ctx: { record:
     if (!account) throw new AthenaInputError(await noAccountWhy(to));
     // Allow on that account (lib/write-policy.ts): made now, through the same rules, with Undo.
     if (await ctx.allows?.(account.id, "documents")) {
-      const sent = await sendNote(note.id, to, { connectorId: account.id });
+      const sent = await sendNote(note.id, to, { connectorId: account.id, provenance: provenanceIn("ask") });
       const noun = documentsProvider(to)?.noun ?? "doc";
       return ctx.record({
         kind: "document",

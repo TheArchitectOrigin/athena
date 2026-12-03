@@ -21,6 +21,7 @@ import { addDays } from "./dates";
 import { AthenaInputError, qRaw } from "./db";
 import { FUELS, READING_UNITS, readingDays, type MeterFuel, type MeterReading, type ReadingUnit } from "./manual-entry";
 import { MANUAL_SOURCE, saveHomeDays } from "./money";
+import { provenanceIn } from "./provenance-scope";
 
 export type { MeterReading };
 export const READINGS_SOURCE = "readings";
@@ -77,7 +78,7 @@ export async function addReading(raw: unknown, ctx: { today: string; tz: string 
   const rest = have.filter((x) => !(x.fuel === r.fuel && x.date === r.date));
   if (rest.length >= MAX_READINGS) throw new AthenaInputError(`At most ${MAX_READINGS} readings`);
   const next = [...rest, { id: randomUUID(), ...r }];
-  await saveReadings(next, ctx.tz);
+  await saveReadings(next, ctx.tz, provenanceIn("manual"));
   return loadReadings();
 }
 
@@ -86,6 +87,6 @@ export async function removeReading(id: string, ctx: { tz: string }): Promise<Me
   const have = await loadReadings();
   const next = have.filter((x) => x.id !== id);
   if (next.length === have.length) return null;
-  await saveReadings(next, ctx.tz);
+  await saveReadings(next, ctx.tz, provenanceIn("manual"));
   return loadReadings();
 }

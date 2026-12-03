@@ -36,7 +36,7 @@ import { purchaseName } from "./trip-text";
 import { KIND_LIMITS, sameLabel } from "./custom-field-rules";
 import { KIND_WORD } from "./custom-kind-words";
 import { canRsvp } from "./connector-presets";
-import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
+import { provenanceFill, provenanceOrParent, provenanceValues, type Provenance } from "./provenance";
 
 // ---------- Types ----------
 
@@ -737,13 +737,14 @@ export async function upsertNoteChunk(input: {
 }
 
 /** Quick inbox-style capture — the one-tap/voice/Shortcut entry point. */
-export async function capture(input: { text: string; source?: string }): Promise<Note> {
+export async function capture(input: { text: string; source?: string; provenance?: Provenance | null }): Promise<Note> {
   const title = input.text.length > 80 ? `${input.text.slice(0, 77)}...` : input.text;
   return createNote({
     title,
     body: input.text,
     type: "capture",
     source: input.source ?? "manual",
+    provenance: input.provenance,
   });
 }
 
@@ -1023,9 +1024,10 @@ export async function upsertPerson(input: PersonInput): Promise<Person> {
     );
   } else if (typeof input.birthday === "string") {
     const { date, yearKnown } = parseBirthday(input.birthday);
+    // Without a provenance the birthday event inherits its person's.
     await q(
       `INSERT INTO events (title, kind, date, recurrence, year_known, person_id, source_id, connector_id, via)
-       VALUES ($4, 'birthday', $2::date, 'yearly', $3, $1, $5, $6, $7)
+       VALUES ($4, 'birthday', $2::date, 'yearly', $3, $1, ${provenanceOrParent(5, { table: "people", id: "$1::uuid" })})
        ON CONFLICT (person_id) WHERE kind = 'birthday' AND person_id IS NOT NULL
        DO UPDATE SET date = EXCLUDED.date, year_known = EXCLUDED.year_known,
                      recurrence = 'yearly', archived_at = NULL, updated_at = now(), ${provenanceFill("events")}`,

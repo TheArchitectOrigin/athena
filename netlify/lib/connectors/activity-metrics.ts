@@ -19,6 +19,7 @@ import type { DayEntryKind } from "#lib/days";
 import { TOP_NOTE } from "./activity-recent";
 import { metricSources } from "#lib/capabilities/plays-registry";
 import type { PlayMetric } from "#lib/capabilities/plays";
+import { provenanceFromConnector, sourceIdOf, type Provenance } from "#lib/provenance";
 
 interface Row {
   id: string;
@@ -134,11 +135,20 @@ export async function writeActivityMetrics(
       targets.set(l.source, t);
     }
   }
+  // A day counted from one provider's account names it (lib/provenance.ts); from several, only how.
+  const accounts = new Map<string, Set<string>>();
+  for (const r of read) accounts.set(r.connector.provider, (accounts.get(r.connector.provider) ?? new Set<string>()).add(r.connector.id));
+  const provenanceOf = (providers: Set<string>): Provenance => {
+    if (providers.size !== 1) return { via: "sync" };
+    const [provider] = providers;
+    const ids = [...(accounts.get(provider) ?? [])];
+    return ids.length === 1 ? provenanceFromConnector({ id: ids[0], provider }, "sync") : { source_id: sourceIdOf(provider), via: "sync" };
+  };
   let n = 0;
   for (const { target, days } of targets.values()) {
     for (const [day, providers] of days) {
       for (const v of await metricValues([day], providers)) {
-        await replaceDailyMetric({ metric: `${v.name}${suffixOf(target.label)}`, value: v.value, day: v.day, source: target.source, tz: opts.tz, metadata: { by: "your-activity", ...(opts.runId ? { run_id: opts.runId } : {}) } });
+        await replaceDailyMetric({ metric: `${v.name}${suffixOf(target.label)}`, value: v.value, day: v.day, source: target.source, tz: opts.tz, metadata: { by: "your-activity", ...(opts.runId ? { run_id: opts.runId } : {}) }, provenance: provenanceOf(providers) });
         n++;
       }
     }

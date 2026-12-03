@@ -29,7 +29,7 @@ import type { EntryInput } from "./days";
 import { regionPack } from "./region";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { bodyText, fromDomain, readReceipt, refIn, zonedClock, type FoodOrder, type FoodStatus, type Money, type Order, type Receipt, type ReceiptEmail, type ReceiptParser, type Ride } from "./receipts-kit";
-import { receiptService, type ReceiptSender } from "./sources/types";
+import { receiptService, storageKeyOf, type ReceiptSender } from "./sources/types";
 
 export { bodyText, dateIn, itemsOf, merchantOf, refIn, stopsOf, timeIn, totalOf } from "./receipts-kit";
 export type { FoodOrder, FoodStatus, Money, Order, Receipt, ReceiptEmail, Ride } from "./receipts-kit";
@@ -51,16 +51,24 @@ interface ReceiptSource {
   parse?: ReceiptParser;
 }
 
-let registry: { sources: ReceiptSource[]; names: Map<string, string> } | undefined;
+let registry: { sources: ReceiptSource[]; names: Map<string, string>; owners: Map<string, string> } | undefined;
 
-/** Every source's receipts, in the registry's order. */
-function receiptSources(): { sources: ReceiptSource[]; names: Map<string, string> } {
+/** Every source's receipts, in the registry's order; `owners`: each service's source (its storage key). */
+function receiptSources(): { sources: ReceiptSource[]; names: Map<string, string>; owners: Map<string, string> } {
   if (!registry) {
-    const sources = SOURCE_MANIFESTS.flatMap((m) => (m.receipts ? [m.receipts] : []));
-    registry = { sources, names: new Map(sources.flatMap((r) => r.senders.map((s) => [receiptService(s), s.name] as const))) };
+    const withReceipts = SOURCE_MANIFESTS.flatMap((m) => (m.receipts ? [{ id: m.id, receipts: m.receipts as ReceiptSource }] : []));
+    const sources = withReceipts.map((m) => m.receipts);
+    registry = {
+      sources,
+      names: new Map(sources.flatMap((r) => r.senders.map((s) => [receiptService(s), s.name] as const))),
+      owners: new Map(withReceipts.flatMap((m) => m.receipts.senders.map((s) => [receiptService(s), storageKeyOf(m.id)] as const))),
+    };
   }
   return registry;
 }
+
+/** The source a receipt's service is declared by ("ubereats" → "uber"), as its storage key; null when none is. */
+export const receiptSourceOf = (service: string): string | null => receiptSources().owners.get(service) ?? null;
 
 const domains = (s: ReceiptSender) => (Array.isArray(s.from) ? s.from : [s.from]);
 

@@ -1810,7 +1810,7 @@ CREATE INDEX IF NOT EXISTS purchase_parcels_tracking_idx ON purchase_parcels (tr
 -- Provenance (0109, lib/provenance.ts): which source made each row (its storage key; NULL when made by hand), the
 -- account it came through (NULL once that account is removed) and how it arrived. On every table that holds synced,
 -- imported or derived data, beside the table's own source/provider columns. assets.source_id (0099) and
--- document_exports.connector_id (0103) were there already.
+-- document_exports.connector_id (0103) and calendar_creates.connector_id (0048) were there already.
 ALTER TABLE notes
   ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT notes_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
   ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT notes_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,
@@ -1916,6 +1916,10 @@ ALTER TABLE document_exports
   ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT document_exports_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
   ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT document_exports_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
 CREATE INDEX IF NOT EXISTS document_exports_source_id_idx ON document_exports (source_id) WHERE source_id IS NOT NULL;
+ALTER TABLE calendar_creates
+  ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT calendar_creates_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
+  ADD COLUMN IF NOT EXISTS via TEXT CONSTRAINT calendar_creates_via_check CHECK (via IS NULL OR via IN ('sync', 'import', 'email', 'ask', 'flow', 'recipe', 'manual', 'extension', 'share'));
+CREATE INDEX IF NOT EXISTS calendar_creates_source_id_idx ON calendar_creates (source_id) WHERE source_id IS NOT NULL;
 ALTER TABLE identities
   ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT identities_source_id_format CHECK (source_id IS NULL OR source_id ~ '^[a-z_]{2,30}$'),
   ADD COLUMN IF NOT EXISTS connector_id UUID CONSTRAINT identities_connector_id_fkey REFERENCES connectors(id) ON DELETE SET NULL,

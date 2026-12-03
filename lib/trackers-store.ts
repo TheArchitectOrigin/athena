@@ -22,7 +22,7 @@ import { q, qRaw, sealer } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
 import { underOwnersGo } from "./run-links";
 import type { SavedItem } from "./saved-rules";
-import { provenanceValues, type Provenance } from "./provenance";
+import { provenanceOrParent, provenanceValues, type Provenance } from "./provenance";
 import {
   byTime,
   cleanCurrency,
@@ -54,6 +54,7 @@ import {
   type TrackerTarget,
   type TrackerView,
 } from "./trackers";
+import { provenanceIn } from "./provenance-scope";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
@@ -562,7 +563,7 @@ export async function pointTracker(id: string): Promise<{ tracker_id: string; ch
  */
 export async function keepSavePoint(
   item: Pick<SavedItem, "id" | "url" | "saved_at" | "facts">,
-  /** provenance: where the saved item came from (lib/provenance.ts); its save point carries the same. */
+  /** provenance: where the saved item came from (lib/provenance.ts). Without one the save point inherits the item's. */
   opts: { provenance?: Provenance | null } = {},
 ): Promise<boolean> {
   const f = item.facts;
@@ -579,8 +580,9 @@ export async function keepSavePoint(
     const s = await sealer();
     const rows = await qRaw<{ id: string }>(
       `INSERT INTO tracker_points (tracker_id, value, source, url, checked_at, checked_by, source_id, connector_id, via)
-       VALUES ($1::uuid, $2, $3, $4, $5, 'save', $6, $7, $8) ON CONFLICT (tracker_id) WHERE checked_by = 'save' DO NOTHING RETURNING id`,
-      [tracker.id, s.text(value), s.maybe(cleanSource(f.shop)), s.maybe(url), item.saved_at, ...provenanceValues(opts.provenance)],
+       VALUES ($1::uuid, $2, $3, $4, $5, 'save', ${provenanceOrParent(6, { table: "saved_items", id: "$9::uuid" })})
+       ON CONFLICT (tracker_id) WHERE checked_by = 'save' DO NOTHING RETURNING id`,
+      [tracker.id, s.text(value), s.maybe(cleanSource(f.shop)), s.maybe(url), item.saved_at, ...provenanceValues(opts.provenance), item.id],
     );
     return rows.length > 0;
   } catch (error) {
@@ -621,7 +623,7 @@ export async function recordOwnerRead(item: Pick<SavedItem, "id" | "url" | "save
   await keepSavePoint(item);
   const tracker = await trackerOn(item.id, { preset: "price" });
   if (!tracker) return null;
-  return recordPoint(tracker.id, { value: facts.price, currency: facts.currency, url: item.url, source: facts.shop }, { by: "owner" });
+  return recordPoint(tracker.id, { value: facts.price, currency: facts.currency, url: item.url, source: facts.shop, provenance: provenanceIn("manual") }, { by: "owner" });
 }
 
 // ---------- lists ----------

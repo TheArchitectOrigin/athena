@@ -54,6 +54,7 @@ import {
   type HealthPrefs,
   type HealthSource,
 } from "./capabilities/health";
+import { provenanceIn } from "./provenance-scope";
 
 // ---------- The shape, the checks and the merge (lib/capabilities/health.ts) ----------
 
@@ -221,7 +222,7 @@ export async function setCheckinHealthDay(date: string, figures: Pick<HealthFigu
   const tz = opts.tz ?? (await getOwnerTimeZone());
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND source = $1 AND day = $2::date`, [CHECKIN_HEALTH, date]);
   if (Object.keys(clean).length) {
-    await saveHealthDay({ ...clean, date, source: CHECKIN_HEALTH }, { now: opts.now, tz });
+    await saveHealthDay({ ...clean, date, source: CHECKIN_HEALTH }, { now: opts.now, tz, provenance: provenanceIn("manual") });
     return "saved";
   }
   await refreshLifeLog(date, CHECKIN_HEALTH, { now: opts.now ?? new Date(), tz });
@@ -242,7 +243,7 @@ export async function replaceManualHealthDay(day: HealthDay, opts: { now?: Date;
   if (day.source !== MANUAL_HEALTH) throw new HealthInputError("source: manual");
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'health' AND source = $1 AND day = $2::date`, [MANUAL_HEALTH, day.date]);
-  return saveHealthDay(day, opts);
+  return saveHealthDay(day, { ...opts, provenance: provenanceIn("manual") });
 }
 
 /** Take out everything typed in for a day; the apps' figures show again. False when there was nothing. */

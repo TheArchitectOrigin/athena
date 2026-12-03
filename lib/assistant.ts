@@ -117,6 +117,7 @@ import { ASSIGNMENT_TOOL_NAMES, runAssignmentTool, withAssignmentTools } from ".
 import { FLOW_TOOL_NAME, runFlowTool, withFlowTool, type FlowToolContext } from "./flow-draft-ask";
 import type { AskFlowCard } from "./flow-types";
 import { dateFormat, locale as ownerLocale } from "./region";
+import { provenanceIn, withVia } from "./provenance-scope";
 
 /** The start of some text, cut at a word: "Hi Gayle, the launch slides are in…". */
 const clipWords = (text: string, n: number) => {
@@ -466,7 +467,7 @@ async function runTravelTool(name: string, raw: unknown, ctx: { record: (change:
       const input = travelInputs.save_trip.parse(raw);
       if (!input.trip_id) {
         if (!input.title?.trim()) throw new Error("Give the trip a name: where it's to.");
-        const trip = await createTrip({ title: input.title, starts_on: input.starts_on ?? null, ends_on: input.ends_on ?? null, notes: input.notes });
+        const trip = await createTrip({ title: input.title, starts_on: input.starts_on ?? null, ends_on: input.ends_on ?? null, notes: input.notes, provenance: provenanceIn("ask") });
         return ctx.record({
           kind: "trip",
           id: trip.id,
@@ -1344,12 +1345,13 @@ export class Session {
     // A capture files only, and never plans: the guard runs before every tool.
     if (this.deps.capture) {
       captureGuard(name, input);
-      const result = await this.runTool(name, input);
+      // A capture is something the owner shared, filed by Ask (lib/provenance-scope.ts).
+      const result = await withVia("share", () => this.runTool(name, input));
       this.filed.push(name);
       return result;
     }
     // Assignments' own tools run as they are, never as plan steps: the runner moves the work on (lib/assignment-tools.ts).
-    const own = await runAssignmentTool(name, input, this);
+    const own = await withVia("ask", () => runAssignmentTool(name, input, this));
     if (own !== null) return own;
     // A flow is drawn and kept paused, never queued as a plan step: nothing runs until the owner turns it on (lib/flow-draft-ask.ts).
     const flowCtx: FlowToolContext = { client: this.deps.client, money: !!this.deps.money, flow: this.flow };
@@ -1368,7 +1370,7 @@ export class Session {
       this.queued = this.draft!.steps[this.draft!.steps.length - 1].label;
       return queued;
     }
-    return this.runTool(name, withoutStep(input));
+    return withVia("ask", () => this.runTool(name, withoutStep(input)));
   }
 
   private async runTool(name: string, input: unknown): Promise<string> {
@@ -1446,7 +1448,7 @@ export class Session {
         }
         // Where they work: an organisation found by name, or a new one (its own receipt, its own Undo).
         const org = input.organisation?.trim() ? await organisationFor(input.organisation, record) : null;
-        const p = await upsertPerson({ ...fields, organisation_id: org?.id });
+        const p = await upsertPerson({ ...fields, organisation_id: org?.id, provenance: provenanceIn("ask") });
         const extra = [org ? `Works at ${org.name}` : "", fields.email ? `Email: ${fields.email}` : "", fields.phone ? `Phone: ${fields.phone}` : "", fields.birthday ? `Birthday: ${birthdayLabel(fields.birthday)}` : ""].filter(Boolean);
         return this.record({
           kind: "person",
@@ -1536,7 +1538,7 @@ export class Session {
             title: fullTitle,
             body: appendItem(intro, input.item),
             type: "note",
-            source: "assistant",
+            source: "assistant", provenance: provenanceIn("ask"),
             tags: input.tags ?? [],
           });
           await noteAdded(created, "athena");
@@ -1628,7 +1630,7 @@ export class Session {
           title: input.title ?? "",
           body: input.body ?? "",
           type: "note",
-          source: "assistant",
+          source: "assistant", provenance: provenanceIn("ask"),
           tags: input.tags ?? [],
           folder_id: input.folder?.trim() ? (await folderFromWords(input.folder)).id : null,
         });
@@ -1690,7 +1692,7 @@ export class Session {
           kind: input.kind,
           person_id: person?.id ?? null,
           due_on: input.due_on ?? null,
-          source: "assistant",
+          source: "assistant", provenance: provenanceIn("ask"),
           confidence: 1,
           context: { given: { area: input.area, where: input.where } },
           ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
@@ -1794,8 +1796,8 @@ export class Session {
         const person = input.person_id ? await this.personOrThrow(input.person_id) : null;
         const fact = await addFact(
           person
-            ? { subject_kind: "person", subject_id: person.id, key: input.key, value: input.value, source: "assistant", confidence: 1 }
-            : { subject_kind: "me", key: input.key, value: input.value, source: "assistant", confidence: null },
+            ? { subject_kind: "person", subject_id: person.id, key: input.key, value: input.value, source: "assistant", provenance: provenanceIn("ask"), confidence: 1 }
+            : { subject_kind: "me", key: input.key, value: input.value, source: "assistant", provenance: provenanceIn("ask"), confidence: null },
           { byOwner: true },
         );
         return this.record({
@@ -1818,7 +1820,7 @@ export class Session {
           channel: input.channel,
           summary: input.summary,
           person_ids: people.map((p) => p.id),
-          source: "assistant",
+          source: "assistant", provenance: provenanceIn("ask"),
         });
         return this.record({
           kind: "interaction",
@@ -1931,7 +1933,7 @@ export class Session {
           url: input.url?.trim(),
           notes: input.notes,
           recommended_by: recommender?.id ?? null,
-          source: "assistant",
+          source: "assistant", provenance: provenanceIn("ask"),
           progress: input.progress ? { ...input.progress, total: input.progress.total ?? null } : undefined,
         });
         // Saving a link that's already there returns the item that has it.

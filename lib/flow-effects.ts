@@ -26,6 +26,7 @@ import type { SchedulingPort } from "./scheduling";
 import { getFlow, noteMade, runsWhere, saveRun } from "./flows";
 import { flowRunUrl, type FlowAssistant, type FlowEffects, type LogContext } from "./flow-run";
 import { isRecord, valueWords, type FlowVal } from "./flow-steps";
+import { withVia } from "./provenance-scope";
 
 const env = (k: string) => (globalThis as { Netlify?: { env: { get(k: string): string | undefined } } }).Netlify?.env.get(k) ?? process.env[k];
 
@@ -78,6 +79,17 @@ async function subjectOf(value: FlowVal): Promise<{ what: string; text: string }
   return { what: "text", text: valueWords(value ?? undefined) };
 }
 
+/** What a flow's steps write arrives `flow` (lib/provenance-scope.ts): Ask's tools, its plans, its assistant and assignments. */
+function inFlow(fx: FlowEffects): FlowEffects {
+  return {
+    ...fx,
+    runTool: (name, input, o) => withVia("flow", () => fx.runTool(name, input, o)),
+    goPlan: (planId, ctx, ticked) => withVia("flow", () => fx.goPlan(planId, ctx, ticked)),
+    think: (assistantId, prompt, o) => withVia("flow", () => fx.think(assistantId, prompt, o)),
+    draftAssignment: (brief) => withVia("flow", () => fx.draftAssignment(brief)),
+  };
+}
+
 /** The real effects: Ask's tools and plans, the flow's assistant, assignments and the record. */
 export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } = {}): Promise<FlowEffects> {
   const { getOwnerTimeZone } = await import("./db");
@@ -90,7 +102,7 @@ export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } 
     const failed = list.find((r) => r.status === "failed");
     return { changes, ...(failed && !changes.length ? { error: failed.error ?? "That change didn't work." } : {}) };
   };
-  return {
+  return inFlow({
     now,
     tz,
     askMoney: async () => (await import("./money")).loadAskMoney(),
@@ -255,7 +267,7 @@ export async function flowEffects(opts: { now?: () => Date; ports?: FlowPorts } 
       },
     },
     noteMade,
-  };
+  });
 }
 
 // ---------- Go from Ask's plan card ----------

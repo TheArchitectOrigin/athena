@@ -7,6 +7,7 @@
 import { youtubeEntries } from "./entries";
 import type { TakeoutDay } from "./takeout";
 import { importToDays, type HistoryTarget } from "#netlify/lib/connectors/day-import";
+import type { Provenance } from "#lib/provenance";
 
 /** Per request: whole days only, at most this many. */
 export const MAX_DAYS = 62;
@@ -26,12 +27,14 @@ export interface ImportResult {
 }
 
 /** Write a batch of Takeout days as Day entries. Safe to repeat: the same days again change nothing. */
-export async function importDays(target: HistoryTarget, days: TakeoutDay[], opts: { metrics: boolean; now?: Date }): Promise<ImportResult> {
+/** provenance: where the file came from (lib/provenance.ts); it's on what this adds. */
+export async function importDays(target: HistoryTarget, days: TakeoutDay[], opts: { metrics: boolean; now?: Date; provenance?: Provenance | null }): Promise<ImportResult> {
   const r = await importToDays(target, days, youtubeEntries, {
     metric: opts.metrics ? target.metric : null,
     metricValue: (d) => d.videos.filter((v) => !v.music).reduce((n, v) => n + v.count, 0),
     from: "youtube-takeout",
     now: opts.now,
+    provenance: opts.provenance,
   });
   const { outcomes, ...days_ } = r;
   const added = outcomes.filter((o) => o.action === "created");

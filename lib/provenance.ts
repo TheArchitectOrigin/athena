@@ -64,8 +64,14 @@ export function provenanceFromManifest(m: Pick<SourceManifest, "id">, via: Via, 
  * key, has no source: only the account is kept.
  */
 export function provenanceFromConnector(c: { id: string; provider: string }, via: Via = "sync"): Provenance {
-  const key = storageKeyOf(c.provider);
-  return checkProvenance({ source_id: c.provider !== "custom" && STORAGE_KEY.test(key) ? key : null, connector_id: c.id, via });
+  return checkProvenance({ source_id: sourceIdOf(c.provider), connector_id: c.id, via });
+}
+
+/** A provider's or source id's storage key ("google-calendar" → "google_calendar"); null for a custom server or a name that isn't one. */
+export function sourceIdOf(provider: string | null | undefined): string | null {
+  if (!provider || provider === "custom") return null;
+  const key = storageKeyOf(provider);
+  return STORAGE_KEY.test(key) ? key : null;
 }
 
 /** The three column values in order (source_id, connector_id, via): checked, or all null for none. */
@@ -77,6 +83,22 @@ export function provenanceValues(p?: Provenance | null): [string | null, string 
 
 /** The columns, in provenanceValues' order. */
 export const PROVENANCE_COLUMNS = "source_id, connector_id, via";
+
+/**
+ * A derived row (a person's birthday event, a saved item's price point) inherits its parent's provenance when its
+ * caller passes none. For an INSERT's VALUES: the three placeholders from `first` (as provenanceValues fills them),
+ * or, when no provenance was given (via NULL), the parent row's columns. `parent` is the parent's table and an SQL
+ * expression for its id.
+ */
+export function provenanceOrParent(first: number, parent: { table: string; id: string }): string {
+  const [src, acc, via] = [`$${first}`, `$${first + 1}`, `$${first + 2}`];
+  const of = (c: string) => `(SELECT p.${c} FROM ${parent.table} p WHERE p.id = ${parent.id})`;
+  return [
+    `CASE WHEN ${via}::text IS NULL THEN ${of("source_id")} ELSE ${src}::text END`,
+    `CASE WHEN ${via}::text IS NULL THEN ${of("connector_id")} ELSE ${acc}::uuid END`,
+    `COALESCE(${via}::text, ${of("via")})`,
+  ].join(", ");
+}
 
 /** For an upsert's ON CONFLICT … DO UPDATE: fill what the row doesn't know yet, keep what it does. */
 export function provenanceFill(table: string): string {
@@ -129,4 +151,11 @@ export const PROVENANCE_TABLES: readonly ProvenanceTable[] = [
   { table: "day_entries", store: [{ file: "lib/days.ts", fns: ["writeEntries"] }] },
   { table: "work_items", store: [{ file: "lib/work.ts", fns: ["saveWorkItems"] }] },
   { table: "document_exports", store: [{ file: "lib/documents.ts", fns: ["keepFolder", "sendNote"] }] },
+  { table: "calendar_creates", store: [{ file: "lib/calendar-creates.ts", fns: ["recordCreate"] }] },
 ];
+
+/**
+ * Tables whose connector_id is the account Athena wrote to, never a provenance's: always written, and kept when a
+ * provenance names another account.
+ */
+export const ACCOUNT_TABLES: readonly string[] = ["document_exports", "calendar_creates"];

@@ -13,6 +13,7 @@
 import { getPerson, upsertOrganisation, upsertPerson, type Person } from "#lib/db";
 import { findEntityByName } from "#lib/connectors";
 import { callTool, type OpenConnector } from "./mcp-client";
+import { provenanceFromConnector, sourceIdOf, type Provenance } from "#lib/provenance";
 
 /** A contact as list_contacts gives it (sources/_shared/apple/contacts.ts's contactOut). */
 export interface ListedContact {
@@ -94,7 +95,10 @@ export function contactsDirectory(
   const read = deps.read ?? readContacts;
   const get = deps.getPerson ?? getPerson;
   const save = deps.upsertPerson ?? upsertPerson;
-  const organisation = deps.organisation ?? (async (name: string) => (await findEntityByName("organisation", name)) ?? (await upsertOrganisation({ name })).id);
+  // A company a contact names comes from the contacts account; with several books, from the source only when they share one.
+  const providers = new Set(books.map((b) => b.connector.provider));
+  const provenance: Provenance = books.length === 1 ? provenanceFromConnector(books[0].connector, "sync") : { source_id: providers.size === 1 ? sourceIdOf([...providers][0]) : null, via: "sync" };
+  const organisation = deps.organisation ?? (async (name: string) => (await findEntityByName("organisation", name)) ?? (await upsertOrganisation({ name, provenance })).id);
   let all: Promise<ListedContact[]> | undefined;
   const done = new Set<string>();
   return {

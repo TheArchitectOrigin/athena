@@ -37,7 +37,7 @@
  * keepImported). Ask leaves it out unless the question is about places
  * (withoutPlaces, isPlacesQuestion).
  */
-import { provenanceFill, provenanceValues, type Provenance } from "./provenance";
+import { provenanceFill, provenanceValues, sourceIdOf, type Provenance } from "./provenance";
 import { touchDays } from "./day-touch";
 import { blindIndex, currentKeyId, dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "./data-box";
 import { addDays, isValidDate, zonedToInstant, zonedToday } from "./dates";
@@ -51,6 +51,7 @@ import { GeocodeBusy, isGeoHit, type SpotFound } from "./capabilities/geocode";
 import { geocoders } from "./capabilities/geocode.server";
 import { categoryOf, placesLine, withPlacesSection, type Checkin, type StopCategory, type Visit, type VisitKind } from "./places-line";
 import { fillRegionWords } from "./region";
+import { provenanceIn } from "./provenance-scope";
 
 export * from "./places-line";
 
@@ -683,6 +684,9 @@ export interface ImportResult {
 }
 
 /** Save one request's Timeline days (merged with what's there, so a repeat import adds nothing), then refresh them. */
+/** A Timeline file the owner uploaded (lib/provenance.ts). */
+const TIMELINE_IMPORT: Provenance = { source_id: sourceIdOf("google-timeline"), via: "import" };
+
 export async function importTimeline(raw: unknown, opts: { now?: Date; tz?: string; deadline?: number } = {}): Promise<ImportResult> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const tz = opts.tz ?? (await getOwnerTimeZone());
@@ -699,7 +703,7 @@ export async function importTimeline(raw: unknown, opts: { now?: Date; tz?: stri
     const fresh = d.visits.filter((v) => !keys.has(visitKey(v)));
     if (!fresh.length && done.has(d.date)) continue;
     added += fresh.length;
-    if (fresh.length) await writeRow("timeline", d.date, { visits: [...have, ...fresh].sort((a, b) => a.start.localeCompare(b.start)) }, tz);
+    if (fresh.length) await writeRow("timeline", d.date, { visits: [...have, ...fresh].sort((a, b) => a.start.localeCompare(b.start)) }, tz, TIMELINE_IMPORT);
     changed.push(d.date);
   }
   const r = await refreshDays(changed, { now, tz, deadline: opts.deadline });
@@ -709,7 +713,12 @@ export async function importTimeline(raw: unknown, opts: { now?: Date; tz?: stri
 // ---------- Swarm ----------
 
 /** Save check-ins by day: "replace" for the days a sync read in full (so a deleted check-in goes), "merge" for older pages. */
-export async function saveCheckins(byDay: Map<string, Checkin[]>, mode: "replace" | "merge", opts: { now?: Date; tz?: string; lifeLogSource?: string; deadline?: number; lookups?: boolean } = {}): Promise<RefreshResult & { changed: number }> {
+export async function saveCheckins(
+  byDay: Map<string, Checkin[]>,
+  mode: "replace" | "merge",
+  /** provenance: the Swarm account they came from, and how (lib/provenance.ts). */
+  opts: { now?: Date; tz?: string; lifeLogSource?: string; deadline?: number; lookups?: boolean; provenance?: Provenance | null } = {},
+): Promise<RefreshResult & { changed: number }> {
   if (!dataKeyConfigured()) throw new DataKeyMissing();
   const tz = opts.tz ?? (await getOwnerTimeZone());
   const dates = [...byDay.keys()].sort();
@@ -722,7 +731,7 @@ export async function saveCheckins(byDay: Map<string, Checkin[]>, mode: "replace
     const merged = mode === "replace" ? incoming : [...have.filter((c) => !incoming.some((i) => i.id === c.id)), ...incoming];
     merged.sort((a, b) => a.at.localeCompare(b.at));
     if (JSON.stringify(merged) === JSON.stringify(have)) continue;
-    await writeRow("swarm", date, { checkins: merged }, tz);
+    await writeRow("swarm", date, { checkins: merged }, tz, opts.provenance);
     changed.push(date);
   }
   const r = await refreshDays(changed, { now: opts.now, tz, lifeLogSource: opts.lifeLogSource, deadline: opts.deadline, lookups: opts.lookups });
@@ -883,7 +892,7 @@ export async function addManualVisit(raw: unknown, opts: { now?: Date; tz?: stri
     name,
     address: input.address,
   });
-  await writeRow("manual", input.date, { visits: [...have, visit].sort((a, b) => a.start.localeCompare(b.start)) }, tz);
+  await writeRow("manual", input.date, { visits: [...have, visit].sort((a, b) => a.start.localeCompare(b.start)) }, tz, provenanceIn("manual"));
   // A typed address with no name is named by the map: one lookup, cached.
   await refreshDays([input.date], { now, tz, lookups: true, deadline: opts.deadline });
   const [row] = (await listManualVisits(input.date, input.date)).filter((v) => v.id === visit.id);
@@ -898,7 +907,7 @@ export async function removeManualVisit(date: string, id: string, opts: { now?: 
   const have = (await readRows<{ visits: ManualVisit[] }>("manual", date, date)).get(date)?.visits ?? [];
   const rest = have.filter((v) => v.id !== id);
   if (rest.length === have.length) return false;
-  if (rest.length) await writeRow("manual", date, { visits: rest }, tz);
+  if (rest.length) await writeRow("manual", date, { visits: rest }, tz, provenanceIn("manual"));
   else await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'location' AND source = 'manual' AND day = $1::date`, [date]);
   await refreshDays([date], { now: opts.now, tz, deadline: opts.deadline });
   // A day left with no visits at all has no record: it no longer counts as a day of places.

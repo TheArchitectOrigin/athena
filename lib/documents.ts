@@ -8,7 +8,7 @@
  * the connector clients: netlify/lib/connectors/documents-port.ts lists them and their transports, and each checks
  * every request against documents-rules.ts. Tests pass their own transports, or their own source.
  */
-import { provenanceValues, type Provenance } from "./provenance";
+import { isVia, provenanceValues, type Provenance } from "./provenance";
 import { calloutsAsQuotes } from "./callouts";
 import { AthenaInputError, getNote, q, sealer } from "./db";
 import { isEncryptedPlaceholder } from "./encrypted";
@@ -236,13 +236,15 @@ export async function sendNote(
  * "Removed by Athena" page beside it). Only for a row in document_exports, so only for something Athena made.
  */
 export async function undoExport(id: string): Promise<DocumentExport> {
-  const [row] = await q<DocumentExport>(`SELECT ${COLS} FROM document_exports WHERE id = $1 AND kind <> 'folder'`, [id]);
-  if (!row) throw new AthenaInputError("Athena didn't make that");
+  const [found] = await q<DocumentExport & { source_id: string | null; via: string | null }>(`SELECT ${COLS}, source_id, via FROM document_exports WHERE id = $1 AND kind <> 'folder'`, [id]);
+  if (!found) throw new AthenaInputError("Athena didn't make that");
+  const { source_id, via, ...row } = found;
   if (row.undone_at) return row;
   const w = await wiring();
   const account = { id: row.connector_id, provider: row.provider };
   const r = await w.source(row.provider).undo(await contextFor(account, w), { id: row.external_id });
-  if (r.folder) await keepFolder(account, r.folder);
+  // The folder an undo makes comes from the send it undoes.
+  if (r.folder) await keepFolder(account, r.folder, isVia(via) ? { source_id, via } : null);
   const [done] = await q<DocumentExport>(`UPDATE document_exports SET undone_at = now(), updated_at = now() WHERE id = $1 RETURNING ${COLS}`, [id]);
   return done;
 }

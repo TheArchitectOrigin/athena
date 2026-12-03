@@ -99,7 +99,7 @@ export async function handleRecipeRoutes(req: Request, url: URL, segments: strin
     if (!(await takeSaveSlot(req))) return reply({ error: "That's a lot of imports at once. Try again in a minute." }, 429);
     const b = await body(req);
     try {
-      const out = await importRecipe(b.url, { harder: b.harder === true });
+      const out = await importRecipe(b.url, { harder: b.harder === true, provenance: { via: "manual" } });
       return reply(out, out.created ? 201 : 200);
     } catch (error) {
       if (error instanceof ImportFailed) return reply(error.miss, 422);

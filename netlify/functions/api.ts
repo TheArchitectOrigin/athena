@@ -273,6 +273,11 @@ import {
 import { withTargets } from "#lib/suggestion-target-db";
 import { ignoreLike, readIgnoreRule } from "#lib/suggestion-ignore";
 import { weekReviewExtras } from "#lib/week-review";
+import type { Provenance } from "#lib/provenance";
+
+/** What the app and the API add came from the owner, by hand; a Shortcut's capture was shared (lib/provenance.ts). */
+const MANUAL: Provenance = { via: "manual" };
+const SHARED: Provenance = { via: "share" };
 
 const NOTE_TYPES = new Set<NoteType>(["note", "daily", "project", "area", "capture"]);
 const ENTITY_TYPE_SET = new Set<string>(ENTITY_TYPES);
@@ -390,8 +395,8 @@ async function handleNotesCollection(req: Request, url: URL): Promise<Response> 
     await checkFolderId(folder);
 
     const note = title
-      ? await createNote({ title, body: body.body, type, source, tags, folder_id: folder ?? null })
-      : await capture({ text: body.body, source });
+      ? await createNote({ title, body: body.body, type, source, tags, folder_id: folder ?? null, provenance: MANUAL })
+      : await capture({ text: body.body, source, provenance: MANUAL });
     // A capture (no title) is filed after it's made: capture() takes no folder of its own.
     const filed = !title && folder ? await updateNote(note.id, { folder_id: folder }, { by: "api" }) : null;
     // Flows and assistants waiting for a new note start now (lib/note-events.ts). Never throws.
@@ -544,19 +549,19 @@ function eventInput(body: Record<string, unknown>): EventInput {
 async function upsertRecord(kind: RecordKind, id: string | undefined, body: Record<string, unknown>) {
   switch (kind) {
     case "person":
-      return upsertPerson({ ...personInput(body), id });
+      return upsertPerson({ ...personInput(body), id, provenance: MANUAL });
     case "event":
-      return upsertEvent({ ...eventInput(body), id });
+      return upsertEvent({ ...eventInput(body), id, provenance: MANUAL });
     case "place":
       return upsertPlace({ id, name: str(body, "name"), address: str(body, "address"), url: str(body, "url"), notes: str(body, "notes") });
     case "organisation":
-      return upsertOrganisation({ id, name: str(body, "name"), website: str(body, "website"), notes: str(body, "notes") });
+      return upsertOrganisation({ id, name: str(body, "name"), website: str(body, "website"), notes: str(body, "notes"), provenance: MANUAL });
     case "project": {
       const status = str(body, "status");
       if (status !== undefined && !["active", "paused", "done"].includes(status)) {
         throw new AthenaInputError("Invalid 'status': must be active, paused or done");
       }
-      return upsertProject({ id, name: str(body, "name"), status: status as Project["status"] | undefined, description: str(body, "description") });
+      return upsertProject({ id, name: str(body, "name"), status: status as Project["status"] | undefined, description: str(body, "description"), provenance: MANUAL });
     }
   }
 }
@@ -863,9 +868,9 @@ function optionalUuid(url: URL, key: string): string | undefined {
 async function upsertMemory(kind: MemoryKind, id: string | undefined, body: Record<string, unknown>) {
   switch (kind) {
     case "commitment":
-      return upsertCommitment({ ...commitmentInput(body), id });
+      return upsertCommitment({ ...commitmentInput(body), id, provenance: MANUAL });
     case "interaction":
-      return logInteraction({ ...interactionInput(body), id });
+      return logInteraction({ ...interactionInput(body), id, provenance: MANUAL });
     case "fact":
       if (id) return updateFact(id, { key: str(body, "key"), value: str(body, "value") });
       return addFact({
@@ -875,11 +880,12 @@ async function upsertMemory(kind: MemoryKind, id: string | undefined, body: Reco
         key: str(body, "key") ?? "",
         value: str(body, "value") ?? "",
         observed_at: str(body, "observed_at"),
+        provenance: MANUAL,
       });
     case "asset":
-      return upsertAsset({ ...assetInput(body), id });
+      return upsertAsset({ ...assetInput(body), id, provenance: MANUAL });
     case "reading":
-      return upsertReadingItem({ ...readingInput(body), id });
+      return upsertReadingItem({ ...readingInput(body), id, provenance: MANUAL });
     case "goal":
       return upsertGoal({ ...goalInput(body), id });
   }
@@ -988,6 +994,7 @@ async function handleIdentities(req: Request, url: URL, id: string | undefined):
       kind: str(body, "kind") as IdentityKind,
       source: str(body, "source") ?? null,
       value: str(body, "value") ?? "",
+      provenance: MANUAL,
     });
     return json(req, identity, 201);
   }
@@ -1145,7 +1152,7 @@ async function handleLogistics(req: Request, url: URL, kind: LogisticsKind, coll
       const body = await parseJsonBody(req);
       if (!body) return errorResponse(req, 400, "Invalid JSON body");
       if (kind === "trip") {
-        return json(req, await createTrip({ title: str(body, "title") ?? "", starts_on: nullableStr(body, "starts_on"), ends_on: nullableStr(body, "ends_on"), notes: str(body, "notes") }), 201);
+        return json(req, await createTrip({ title: str(body, "title") ?? "", starts_on: nullableStr(body, "starts_on"), ends_on: nullableStr(body, "ends_on"), notes: str(body, "notes"), provenance: MANUAL }), 201);
       }
       if (kind === "booking") {
         const tripId = str(body, "trip_id");
@@ -1733,7 +1740,7 @@ async function handleCapture(req: Request, url: URL, captureOnly: boolean): Prom
   if (captureIsLink(text)) return await captureToSaved({ text }, reply, captureOnly);
   const keep = async (why: string) => {
     const title = text.split("\n")[0].slice(0, 120);
-    await noteAdded(await createNote({ title, body: text, type: "capture", tags: ["inbox"], source: "shortcut" }), "you");
+    await noteAdded(await createNote({ title, body: text, type: "capture", tags: ["inbox"], source: "shortcut", provenance: SHARED }), "you");
     return reply(200, why ? `${why} I've saved it to your notes to sort later.` : "Saved to your notes to sort later.");
   };
   if (!aiConfigured()) return keep("Athena's assistant isn't set up.");
@@ -1755,7 +1762,7 @@ async function handleCapture(req: Request, url: URL, captureOnly: boolean): Prom
  */
 async function captureToSaved(body: SaveRequest, reply: (status: number, text: string, changes?: unknown[]) => Response, captureOnly: boolean): Promise<Response> {
   try {
-    const { item, created } = await saveItem({ ...body, source: "shortcut" }, { captureOnly });
+    const { item, created } = await saveItem({ ...body, source: "shortcut", provenance: SHARED }, { captureOnly });
     if (!created && captureOnly) return reply(200, "That was already in Saved.", [{ kind: "saved", id: item.id }]);
     const name = item.title ? `“${item.title.length > 80 ? `${item.title.slice(0, 79)}…` : item.title}”` : item.kind === "image" ? "the image" : "it";
     return reply(200, created ? `Saved ${name}.` : `${name.charAt(0).toUpperCase()}${name.slice(1)} was already in Saved.`, [{ kind: "saved", id: item.id }]);
@@ -1821,7 +1828,7 @@ async function handleMetricsCollection(req: Request): Promise<Response> {
     }
     const recordedAt = parseDateString(body.recordedAt);
     const metadata = body.metadata && typeof body.metadata === "object" ? (body.metadata as Record<string, unknown>) : undefined;
-    const point = await upsertMetric({ metric: body.metric, value: body.value, recordedAt, metadata });
+    const point = await upsertMetric({ metric: body.metric, value: body.value, recordedAt, metadata, provenance: MANUAL });
     return json(req, point, 201);
   }
 

@@ -25,7 +25,7 @@ import type { SourceManifest } from "#lib/sources/types";
 import { SOURCE_MANIFESTS } from "#sources/index";
 import { SOURCE_SERVERS } from "#sources/server";
 import { lastImport, rememberImport } from "../connectors/day-import";
-import { importTarget, undoImport, writeImport, type ImportCtx, type ImportServer } from "./importer";
+import { importProvenance, importTarget, undoImport, writeImport, type ImportCtx, type ImportServer } from "./importer";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -77,7 +77,7 @@ export async function handleImportRoute(req: Request, url: URL, segments: string
     const account = await accountFor(manifest, (req.method === "POST" ? b.account : undefined) ?? url.searchParams.get("account"));
     if (account === null) return json({ error: "Not found" }, 404);
     const target = await (server.target ? server.target(account) : importTarget());
-    const ctx: ImportCtx = { manifest, target, account };
+    const ctx: ImportCtx = { manifest, target, account, provenance: importProvenance({ manifest, account }) };
     const memo = memoOf(manifest, account);
 
     if (req.method === "GET") {

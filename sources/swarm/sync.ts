@@ -18,6 +18,7 @@ import { localDay } from "#lib/places-timeline";
 import { nameWaitingDays, saveCheckins, type Checkin } from "#lib/places-visits";
 import { callTool, type OpenConnector } from "#netlify/lib/connectors/mcp-client";
 import type { SwarmCheckin } from "./adapter";
+import { provenanceFromConnector } from "#lib/provenance";
 
 export const RECENT_DAYS = 3;
 /** Older check-ins read per night, at most. */
@@ -85,7 +86,7 @@ export async function syncSwarm(open: OpenConnector, ctx: { now: Date; tz: strin
   const recentDays = Array.from({ length: RECENT_DAYS + 1 }, (_, i) => addDays(first, i));
   const after = zonedToInstant(first, "00:00", ctx.tz).getTime();
   const recent = await readAll(open, { after: new Date(after).toISOString() }, 5_000);
-  const r1 = await saveCheckins(byDay(recent.items, ctx.tz, recentDays), "replace", { now: ctx.now, tz: ctx.tz, lifeLogSource: ctx.lifeLogSource, deadline: ctx.deadline });
+  const r1 = await saveCheckins(byDay(recent.items, ctx.tz, recentDays), "replace", { now: ctx.now, tz: ctx.tz, lifeLogSource: ctx.lifeLogSource, deadline: ctx.deadline, provenance: provenanceFromConnector(open.connector, "sync") });
   const out: PlacesSync = { checkins: recent.items.length, days: r1.changed, backfilled: false, named: r1.lookups };
 
   const state = await loadState();
@@ -98,7 +99,7 @@ export async function syncSwarm(open: OpenConnector, ctx: { now: Date; tz: strin
     const cutDay = older.more ? localDay(new Date(oldest).toISOString(), ctx.tz) : null;
     const keep = cutDay ? older.items.filter((c) => localDay(c.at, ctx.tz) > cutDay) : older.items;
     const nextBefore = cutDay && keep.length ? zonedToInstant(addDays(cutDay, 1), "00:00", ctx.tz).getTime() : oldest;
-    const r2 = await saveCheckins(byDay(keep.length ? keep : older.items, ctx.tz), "merge", { now: ctx.now, tz: ctx.tz, lifeLogSource: ctx.lifeLogSource, deadline: ctx.deadline });
+    const r2 = await saveCheckins(byDay(keep.length ? keep : older.items, ctx.tz), "merge", { now: ctx.now, tz: ctx.tz, lifeLogSource: ctx.lifeLogSource, deadline: ctx.deadline, provenance: provenanceFromConnector(open.connector, "sync") });
     state[open.connector.id] = older.more ? { before: keep.length ? nextBefore : oldest } : { done: true };
     await saveState(state);
     out.checkins += older.items.length;

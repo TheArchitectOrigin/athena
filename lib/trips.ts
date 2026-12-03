@@ -38,6 +38,7 @@ import {
   type BookingStatus,
   type PurchaseStatus,
 } from "./trip-text";
+import { provenanceIn } from "./provenance-scope";
 
 export type { BookingKind, BookingStatus, PurchaseStatus } from "./trip-text";
 
@@ -1269,7 +1270,7 @@ export async function addBooking(
       };
     }
   }
-  return saveBooking({ ...input, source: MANUAL, source_ref: null, confidence: null }, { byOwner: true });
+  return saveBooking({ ...input, source: MANUAL, source_ref: null, confidence: null, provenance: provenanceIn("manual") }, { byOwner: true });
 }
 
 function checkBookingText(input: Partial<BookingFields> & { trip_destination?: string }) {
@@ -1422,7 +1423,7 @@ export async function createPurchase(
     const before = { fields: purchaseFields(current), edited: current.owner_edited };
     return { purchase: await editPurchase(match.id, given, { detail: "Added by you" }), before };
   }
-  return { purchase: await addPurchase(input), before: null };
+  return { purchase: await addPurchase({ provenance: provenanceIn("manual"), ...input }), before: null };
 }
 
 async function addPurchase(input: Partial<PurchaseFields> & { retailer: string; provenance?: Provenance | null }): Promise<Purchase> {

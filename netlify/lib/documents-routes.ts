@@ -108,7 +108,7 @@ export async function handleDocumentRoutes(req: Request, url: URL, segments: str
       const to = b.to;
       if (!note) throw new AthenaInputError("Which note?");
       if (!isDocumentProvider(to)) throw new AthenaInputError(`Send it to ${documentProviderIds().join(" or ")}`);
-      return reply(await sendNote(note, to, { connectorId: id(b, "connector_id") ?? undefined }), 201);
+      return reply(await sendNote(note, to, { connectorId: id(b, "connector_id") ?? undefined, provenance: { via: "manual" } }), 201);
     }
     return reply({ error: "Method not allowed" }, 405);
   }

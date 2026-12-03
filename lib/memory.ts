@@ -58,7 +58,7 @@ import { MAX_TAGS, nameList, readMeta, TAG_LENGTH, type WatchMeta } from "./watc
 import { searchableValues } from "./custom-fields";
 import { autoContext, checkContextIds, rememberCorrection, type AutoContextInput } from "./todo-contexts";
 import { cleanLinks, cleanPriority, cleanSteps, linkableText, readList, stepsText, TodoDetailsError, type TodoLink, type TodoPriority, type TodoStep } from "./todo-details";
-import { provenanceValues, type Provenance as SourceProvenance } from "./provenance";
+import { isVia, provenanceValues, type Provenance as SourceProvenance } from "./provenance";
 
 // ---------- Shared shapes ----------
 
@@ -1290,7 +1290,10 @@ export async function acceptSuggestion(
   if (s.status !== "pending") throw new AthenaInputError(`That suggestion was already ${s.status}`);
   if (isEncryptedPlaceholder(s.summary)) throw new PlaceholderWrite();
   const p = { ...s.payload, ...edits };
-  const provenance = { source: s.source, source_ref: s.source_ref, source_quote: s.source_quote, confidence: s.confidence };
+  // What it makes comes from where the suggestion came from (lib/provenance.ts).
+  const origin = s as unknown as { source_id?: string | null; connector_id?: string | null; via?: string | null };
+  const from: SourceProvenance | null = isVia(origin.via) ? { source_id: origin.source_id ?? null, connector_id: origin.connector_id ?? null, via: origin.via } : null;
+  const provenance = { source: s.source, source_ref: s.source_ref, source_quote: s.source_quote, confidence: s.confidence, provenance: from };
   let result: { id?: string };
   switch (s.op) {
     case "commitment":
@@ -1301,25 +1304,25 @@ export async function acceptSuggestion(
       result = await addFact({ ...(p as unknown as FactInput), ...provenance }, { byOwner: true });
       break;
     case "interaction":
-      result = await logInteraction({ ...(p as InteractionInput), source: s.source, source_ref: s.source_ref });
+      result = await logInteraction({ ...(p as InteractionInput), source: s.source, source_ref: s.source_ref, provenance: from });
       break;
     case "event":
-      result = await upsertEvent(p as EventInput);
+      result = await upsertEvent({ ...(p as EventInput), provenance: from });
       break;
     case "person":
-      result = await upsertPerson(p as PersonInput);
+      result = await upsertPerson({ ...(p as PersonInput), provenance: from });
       break;
     case "link":
       result = await linkEntities(p as unknown as Parameters<typeof linkEntities>[0]);
       break;
     // Trips and purchases (lib/trips.ts): the same save the collector's tools make.
     case "booking": {
-      const saved = await saveBooking({ ...(p as unknown as BookingInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence });
+      const saved = await saveBooking({ ...(p as unknown as BookingInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence, provenance: from });
       result = saved.booking ?? {};
       break;
     }
     case "purchase": {
-      const saved = await savePurchase({ ...(p as unknown as PurchaseInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence });
+      const saved = await savePurchase({ ...(p as unknown as PurchaseInput), source: s.source, source_ref: s.source_ref, confidence: s.confidence, provenance: from });
       result = saved.purchase ?? {};
       break;
     }

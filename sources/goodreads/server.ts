@@ -2,7 +2,7 @@
 // (./library.ts).
 // Plays and Watch & read titles come from the same streams: the hourly check (lib/capabilities/plays.server.ts).
 import { defineServer } from "#netlify/lib/sources";
-import type { ImportServer } from "#netlify/lib/days/importer";
+import { importProvenance, type ImportServer } from "#netlify/lib/days/importer";
 import { goodreadsAdapter } from "./adapter";
 import { goodreadsRecent } from "./recent";
 import { importBooks, libraryTarget, rememberImportedBooks } from "./library";
@@ -13,7 +13,7 @@ import manifest from "./manifest";
 const importer: ImportServer<LibraryDay> = {
   importer: goodreadsImporter,
   target: (account) => libraryTarget(account!),
-  write: (days, ctx, body) => importBooks(ctx.target, days, { metrics: body.metrics !== false }),
+  write: (days, ctx, body) => importBooks(ctx.target, days, { metrics: body.metrics !== false, provenance: importProvenance(ctx) }),
   // The feed shows only recent books: what the file had is kept so the hourly check doesn't add them again.
   remember: (days, ctx) => rememberImportedBooks(ctx.account!.id, days),
 };

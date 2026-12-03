@@ -60,6 +60,7 @@ import { enqueueTeamRun, getTeamRun, handOffTeamRun, teamOrigin, waitsLine } fro
 import { roleLabel } from "./team-roles";
 import { newSeed } from "./team-seed";
 import { MAX_ANSWER } from "./team-skill";
+import { provenanceIn } from "./provenance-scope";
 
 /** Times one stage may stop with questions. After that it goes on with its best judgement. */
 export const STAGE_STOPS = 2;
@@ -219,7 +220,7 @@ export const ASSIGNMENT_COPY = COPY;
 async function ensureNote(head: AssignmentHead): Promise<string> {
   if (head.note_id && (await getNote(head.note_id, { includeArchived: true }).catch(() => null))) return head.note_id;
   // The owner's own note ("app"), so reading it back isn't reading other people's words.
-  const note = await createNote({ title: head.title, body: "", source: "app", tags: ["assignment"] });
+  const note = await createNote({ title: head.title, body: "", source: "app", tags: ["assignment"], provenance: provenanceIn("manual") });
   await noteAdded(note, "athena");
   await setHead(head.id, { note_id: note.id });
   return note.id;

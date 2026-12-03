@@ -18,9 +18,10 @@
 import { AthenaInputError } from "#lib/db";
 import { bytesUpTo } from "../body-limit";
 import { DataBoxError } from "#lib/data-box";
-import { MAX_SAVED_IMAGE_BYTES, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "#lib/saved-rules";
+import { cleanSource, MAX_SAVED_IMAGE_BYTES, MAX_SAVED_REQUEST_BYTES, SaveTooBig } from "#lib/saved-rules";
 import { actionsFor, runSavedAction, SavedActionError, savedLinks, undoSavedAction } from "#lib/saved-actions";
 import { takeSaveSlot, deleteSaved, getSaved, isSavedId, listSaved, readSavedImage, refetchItem, saveItem, SavedImageError, updateSaved, type SaveRequest } from "#lib/saved";
+import type { Via } from "#lib/provenance";
 
 type Json = (data: unknown, status?: number) => Response;
 
@@ -90,6 +91,12 @@ export function savedReply(origin: string, item: { id: string }, created: boolea
   return created || !captureOnly ? { ...base, item } : base;
 }
 
+/** How a capture arrived (lib/provenance.ts), by the source it names: the extension, a share, an email, else by hand. */
+export function saveVia(source: unknown): Via {
+  const name = cleanSource(source);
+  return name === "extension" ? "extension" : name === "share-target" || name === "shortcut" ? "share" : name === "email" ? "email" : "manual";
+}
+
 /**
  * POST /api/saved and GET /api/saved/ping. The caller has checked the key (capture or better). A capture key
  * (`captureOnly`) never gets back, or adds to, an item Athena already had (lib/saved.ts saveItem).
@@ -109,7 +116,7 @@ export async function handleSavedCapture(req: Request, url: URL, segments: strin
     if (body instanceof Response) return tooBig(json, "That image is over 10 MB");
     if (!body) return json({ error: "There was nothing to save." }, 400);
     const captureOnly = !!opts.captureOnly;
-    const { item, created } = await saveItem(body, { captureOnly });
+    const { item, created } = await saveItem({ ...body, provenance: { via: saveVia(body.source) } }, { captureOnly });
     return json(savedReply(url.origin, item, created, captureOnly), created ? 201 : 200);
   } catch (error) {
     return fail(error, json);

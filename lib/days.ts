@@ -78,6 +78,7 @@ export { touchDays } from "./day-touch";
 /** One entry as a writer gives it: the run's athena_day_entry, an import, the conversion. */
 export type { EntryInput } from "./day-types";
 import type { EntryInput } from "./day-types";
+import { provenanceIn } from "./provenance-scope";
 
 export const MAX_ENTRIES_PER_WRITE = 500;
 /** The collection converted Life log notes' entries carry (lib/days-convert.ts): a source's own entry for the same thing takes over from them. */
@@ -585,7 +586,7 @@ export async function addManualEntry(date: string, raw: unknown, ctx: { today: s
   if (!(MANUAL_ENTRY_KINDS as readonly unknown[]).includes(o.kind)) throw new AthenaInputError(`kind: one of ${MANUAL_ENTRY_KINDS.join(", ")}`);
   const external_id = randomUUID();
   const entry = readEntry({ ...o, external_id }, { source: MANUAL_ENTRY_SOURCE });
-  const r = await writeEntries([{ date, entry }], { collection: MANUAL_ENTRY_SOURCE });
+  const r = await writeEntries([{ date, entry }], { collection: MANUAL_ENTRY_SOURCE, provenance: provenanceIn("manual") });
   const [row] = await qRaw<{ id: string; folded_into: string | null }>(`SELECT id, folded_into FROM day_entries WHERE source = $1 AND ext_key = ANY($2::text[]) LIMIT 1`, [MANUAL_ENTRY_SOURCE, extKeys(MANUAL_ENTRY_SOURCE, external_id)]);
   return { id: row && !row.folded_into ? row.id : null, date, result: r.outcomes[0]?.action ?? "created" };
 }

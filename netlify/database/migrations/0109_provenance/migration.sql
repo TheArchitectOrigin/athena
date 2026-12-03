@@ -5,12 +5,16 @@
 --   connector_id  the account it came through; NULL when none, or once that account is removed
 --   via           sync | import | email | ask | flow | recipe | manual | extension | share
 -- Existing source/provider columns keep their meaning; nothing is renamed.
--- assets already has source_id (0099) and document_exports already has
--- connector_id (0103): only the missing columns are added.
+-- assets already has source_id (0099), and document_exports (0103) and
+-- calendar_creates (0048) already have connector_id: only the missing columns
+-- are added.
 --
 -- Backfill only where an old value names one source for certain: day_entries,
--- work_items and identities hold storage keys; document_exports names its
--- provider; a saved item from the browser extension came via the extension;
+-- work_items and identities hold storage keys; a sealed day row
+-- (sensitive_blobs) holds one where its source is exactly a source's storage
+-- key, and Athena's own names (manual, checkin, recurring, tariff…) stay NULL;
+-- a synced event names its calendar account (calendar_connector_id);
+-- document_exports names its provider; a saved item from the browser extension came via the extension;
 -- trips, bookings and purchases marked 'manual' were added by hand. Old
 -- storage keys are matched against the sources that exist now. Everything
 -- else stays NULL.
@@ -25,7 +29,7 @@ BEGIN
     'notes', 'commitments', 'events', 'purchases', 'facts', 'trips', 'trip_bookings', 'reading_items',
     'tracker_points', 'interactions', 'suggestions', 'sensitive_blobs', 'collected_items', 'saved_items',
     'day_entries', 'work_items', 'assets', 'document_exports', 'identities', 'metrics', 'people',
-    'organisations', 'projects'
+    'organisations', 'projects', 'calendar_creates'
   ] LOOP
     EXECUTE format(
       'ALTER TABLE %I ADD COLUMN IF NOT EXISTS source_id TEXT CONSTRAINT %I CHECK (source_id IS NULL OR source_id ~ %L)',
@@ -38,8 +42,8 @@ BEGIN
       '(''sync'', ''import'', ''email'', ''ask'', ''flow'', ''recipe'', ''manual'', ''extension'', ''share''))',
       t, t || '_via_check');
     EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (source_id) WHERE source_id IS NOT NULL', t || '_source_id_idx', t);
-    -- document_exports' own unique index (connector_id, external_id) already serves it.
-    IF t <> 'document_exports' THEN
+    -- document_exports' and calendar_creates' own unique indexes start with connector_id: they already serve it.
+    IF t NOT IN ('document_exports', 'calendar_creates') THEN
       EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (connector_id) WHERE connector_id IS NOT NULL', t || '_connector_id_idx', t);
     END IF;
   END LOOP;
@@ -75,6 +79,13 @@ UPDATE work_items SET source_id = source
 
 UPDATE identities SET source_id = source
  WHERE source_id IS NULL AND source IS NOT NULL AND source IN (SELECT key FROM provenance_known_sources);
+
+UPDATE events SET connector_id = calendar_connector_id
+ WHERE connector_id IS NULL AND calendar_connector_id IS NOT NULL;
+
+-- Only an exact storage key: Athena's own day rows (manual, checkin, recurring, receipts, rides…) aren't sources.
+UPDATE sensitive_blobs SET source_id = source
+ WHERE source_id IS NULL AND day IS NOT NULL AND source IN (SELECT key FROM provenance_known_sources);
 
 UPDATE document_exports SET source_id = replace(provider, '-', '_')
  WHERE source_id IS NULL AND replace(provider, '-', '_') IN (SELECT key FROM provenance_known_sources);

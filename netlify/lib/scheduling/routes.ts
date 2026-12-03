@@ -101,7 +101,7 @@ export async function handleSchedulingRoutes(req: Request, segments: string[], b
     return json(
       await createEvent(
         { kind: kindOf(), account_id: account, calendar_id: calendar, title, start, end, location: text("location", 500), description: text("description", 4000), attendees },
-        { scheduling: schedulingPort },
+        { scheduling: schedulingPort, provenance: { via: "manual" } },
       ),
     );
   }

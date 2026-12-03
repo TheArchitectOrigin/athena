@@ -11,7 +11,7 @@
  *
  * Nothing here logs a value.
  */
-import { provenanceFill, provenanceValues, type Provenance } from "#lib/provenance";
+import { provenanceFill, provenanceFromManifest, provenanceValues, type Provenance } from "#lib/provenance";
 import { archiveEntity, getOwnerTimeZone, q, qRaw } from "#lib/db";
 import { dataKeyConfigured, DataKeyMissing, openStrict, sealText } from "#lib/data-box";
 import { zonedToday, zonedToInstant } from "#lib/dates";
@@ -55,6 +55,13 @@ export interface ImportCtx {
   /** The account an attached import runs against. */
   account?: Connector;
   now?: Date;
+  /** Where what it writes came from (lib/provenance.ts): importProvenance when left out. */
+  provenance?: Provenance | null;
+}
+
+/** An import's provenance: the source's, `import`, and the account only when the import belongs to one. */
+export function importProvenance(ctx: Pick<ImportCtx, "manifest" | "account" | "provenance">): Provenance {
+  return ctx.provenance ?? provenanceFromManifest(ctx.manifest, "import", ctx.account ?? null);
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -216,6 +223,7 @@ export function importSources(m: SourceManifest): string[] {
 export async function writeImport<D extends ImportDay>(server: ImportServer<D>, days: D[], ctx: ImportCtx): Promise<ImportResult> {
   const { manifest: m, target } = ctx;
   const now = ctx.now ?? new Date();
+  const provenance = importProvenance(ctx);
   const today = zonedToday(now, target.tz);
   const records = new Map<string, ImportRecords>(days.map((d) => [d.day, server.importer.emit(d)]));
   const format = m.importer?.format ?? m.id;
@@ -231,7 +239,7 @@ export async function writeImport<D extends ImportDay>(server: ImportServer<D>, 
   }
   const withEntries = dayEntries.filter((d) => d.entries.length);
   const { outcomes, ...fold } = withEntries.length
-    ? await importToDays(target, withEntries, (d) => d.entries, { metric: null, from: `import-${format}`, now })
+    ? await importToDays(target, withEntries, (d) => d.entries, { metric: null, from: `import-${format}`, now, provenance })
     : { outcomes: [], ...ZERO, days_skipped: days.filter((d) => d.day > today).length };
   const created = outcomes.filter((o) => o.action === "created");
 
@@ -245,7 +253,7 @@ export async function writeImport<D extends ImportDay>(server: ImportServer<D>, 
       const k = `${w.kind}:${w.external_id ?? w.title.toLowerCase()}`;
       if (!titles.has(k)) titles.set(k, w);
     }
-  const synced = titles.size ? await syncWatchRead([...titles.values()], { collection: target.source, now }) : [];
+  const synced = titles.size ? await syncWatchRead([...titles.values()], { collection: target.source, now, provenance }) : [];
   const made = synced.filter((x) => x.action === "created");
 
   const priv = await fillPrivate(
@@ -259,7 +267,7 @@ export async function writeImport<D extends ImportDay>(server: ImportServer<D>, 
     const value = records.get(d.day)?.health;
     return value && Object.keys(value).length ? [{ day: d.day, value }] : [];
   });
-  const health_days = await sealHealth(storageKeyOf(m.id), m.label, health, target.tz);
+  const health_days = await sealHealth(storageKeyOf(m.id), m.label, health, target.tz, provenance);
 
   return {
     ...fold,

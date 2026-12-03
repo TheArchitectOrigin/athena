@@ -29,6 +29,8 @@ import { getCollected, listCollections, listConnectors, type Connector } from ".
 import { canDraft, draftScopeOf, mailName, type MailPort, type MailThreadText } from "./capabilities/mail";
 import { loadDraftChannels } from "./draft-prefs";
 import { guardText } from "./jev";
+import { provenanceIn } from "./provenance-scope";
+import { sourceIdOf } from "./provenance";
 
 const BUDGET_MS = 90_000;
 const MAX_CONTEXT_CHARS = 2_000;
@@ -277,7 +279,8 @@ async function findChatMember(port: ChatPort, source: string, person: Person, em
   const found = await within(6_000, port.findMember({ name: person.name, email }), null);
   if (!found || found === "ambiguous") return null;
   try {
-    await addIdentity({ person_id: person.id, kind: "chat", source, value: found });
+    // Found on that chat service, for a draft Ask or a flow is writing (lib/provenance-scope.ts).
+    await addIdentity({ person_id: person.id, kind: "chat", source, value: found, provenance: { ...provenanceIn("ask"), source_id: sourceIdOf(source) } });
   } catch (error) {
     // Already theirs, or someone else's: use it for this draft, change nothing.
     console.warn("Athena drafts: couldn't save the chat handle", error instanceof Error ? error.message : error);

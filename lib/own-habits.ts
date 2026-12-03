@@ -42,6 +42,7 @@ import {
   weekStart,
   type OwnHabit,
 } from "./habit-rules";
+import { provenanceIn } from "./provenance-scope";
 
 export type { OwnHabit };
 
@@ -263,7 +264,7 @@ export async function setHabitDay(id: string, date: string, rawProgress: unknown
         ...(habit.target ? { note: progressNote(progress, habit.target, habit.unit) } : {}),
       },
     },
-  ]);
+  ], { provenance: provenanceIn("manual") });
   return result;
 }
 

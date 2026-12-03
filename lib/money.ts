@@ -36,6 +36,7 @@ import { formatMinor, isCurrency, type MoneyTxn } from "./capabilities/transacti
 import { homeDays, type HomeDayFigures, type Reading } from "./capabilities/energy";
 import { SOURCE_MANIFESTS } from "../sources/index";
 import { storageKeyOf } from "./sources/types";
+import { provenanceIn } from "./provenance-scope";
 
 export { eveningShare, homeMonths };
 
@@ -445,7 +446,7 @@ export async function addManualPayment(raw: unknown, ctx: { today: string; tz: s
   const before = await readManualDay(p.date);
   const have = before ? asManual(p.date, before) : [];
   const made: ManualPayment = { id: randomUUID(), ...p };
-  await saveDay("money", MANUAL_SOURCE, p.date, manualDayFigures([...have, made]), ctx.tz);
+  await saveDay("money", MANUAL_SOURCE, p.date, manualDayFigures([...have, made]), ctx.tz, provenanceIn("manual"));
   await refreshRecurring(ctx.today).catch(() => 0);
   return made;
 }
@@ -459,7 +460,7 @@ export async function removeManualPayment(date: string, id: string, ctx: { today
   const have = asManual(date, before);
   const rest = have.filter((p) => p.id !== id);
   if (rest.length === have.length) return false;
-  if (rest.length) await saveDay("money", MANUAL_SOURCE, date, manualDayFigures(rest), ctx.tz);
+  if (rest.length) await saveDay("money", MANUAL_SOURCE, date, manualDayFigures(rest), ctx.tz, provenanceIn("manual"));
   else await qRaw(`DELETE FROM sensitive_blobs WHERE domain = 'money' AND source = $1 AND day = $2::date`, [MANUAL_SOURCE, date]);
   await refreshRecurring(ctx.today).catch(() => 0);
   return true;

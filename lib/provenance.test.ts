@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
+  ACCOUNT_TABLES,
   PROVENANCE_TABLES,
   VIA,
   checkProvenance,
@@ -33,7 +34,6 @@ const EXEMPT: Record<string, string> = {
   connectors: "the accounts themselves",
   mail_skips: "counts per account, removed with it",
   collections: "a recipe's settings, not data",
-  calendar_creates: "Athena's own note of events it added to an account; connector_id is that account",
   ask_plans: "source is which part of Ask made the plan",
   ask_activity: "Ask's own log; source is which part of Ask acted",
   ai_usage: "provider is the AI service a call was billed to: a cost log",
@@ -139,7 +139,7 @@ test("each listed store function takes a provenance and writes the three columns
         assert.match(text, /provenance/i, `${file} ${fn} takes a provenance`);
         const mine = inserts(text).filter((i) => i.table === table);
         assert.ok(mine.length, `${file} ${fn} inserts into ${table}`);
-        for (const i of mine) for (const c of COLUMNS) assert.ok(i.columns.includes(c) || (table === "document_exports" && c === "connector_id"), `${file} ${fn}: INSERT INTO ${table} writes ${c}`);
+        for (const i of mine) for (const c of COLUMNS) assert.ok(i.columns.includes(c) || (ACCOUNT_TABLES.includes(table) && c === "connector_id"), `${file} ${fn}: INSERT INTO ${table} writes ${c}`);
       }
     }
   }
@@ -164,7 +164,7 @@ test("every INSERT into a listed table writes the three columns", () => {
     for (const i of inserts(read(file))) {
       if (!LISTED.has(i.table)) continue;
       for (const c of COLUMNS) {
-        if (i.table === "document_exports" && c === "connector_id") assert.ok(i.columns.includes(c), `${relative(".", file)}: document_exports always names its account`);
+        if (ACCOUNT_TABLES.includes(i.table) && c === "connector_id") assert.ok(i.columns.includes(c), `${relative(".", file)}: ${i.table} always names its account`);
         else assert.ok(i.columns.includes(c), `${file}: INSERT INTO ${i.table} writes ${c}; add a provenance to it (lib/provenance.ts)`);
       }
     }
