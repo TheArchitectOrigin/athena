@@ -63,6 +63,19 @@
   }
 }
 
+/* A link button that adds something, with a small plus: "Add a detail", "Add tracking". */
+.section-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--text-small);
+}
+
+.section-add svg {
+  width: 15px;
+  height: 15px;
+}
+
 kbd {
   display: inline-grid;
   place-items: center;
