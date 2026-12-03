@@ -1,4 +1,5 @@
-// Notion: its hosted MCP server. "Send to Notion" makes pages through it (`documents` in server.ts).
+// Notion: its hosted MCP server. "Send to Notion" makes pages through it (`documents` in server.ts). Its "Markdown &
+// CSV" export imports as notes, with no account needed (./importer.ts).
 import { defineSource } from "#lib/sources/types";
 import type { DocumentsInfo } from "#lib/capabilities/documents";
 import { NOTION_WRITE_TOOLS } from "./tools";
@@ -18,7 +19,10 @@ export default defineSource({
   auth: "oauth",
   // A notion.so or *.notion.site link, read through notion-fetch, so a private page gets its real title.
   linkPreview: { tool: "notion-fetch", matches: isNotionUrl, read: notionPreview },
-  connections: [{ id: "oauth", auth: "oauth", via: "mcp", provides: ["documents"] }],
+  connections: [
+    { id: "oauth", auth: "oauth", via: "mcp", provides: ["documents"] },
+    { id: "file", auth: "none", via: "import", provides: ["notes"] },
+  ],
   capabilities: {
     documents: {
       noun: "page",
@@ -31,6 +35,12 @@ export default defineSource({
       link: "https://www.notion.so/{id}",
       writeTools: NOTION_WRITE_TOOLS,
     } satisfies DocumentsInfo,
+    notes: {},
+  },
+  importer: {
+    format: "notion",
+    accepts: { ext: ["zip", "md"], mime: ["application/zip", "text/markdown"] },
+    card: { name: "Notion export", tagline: "Pages and databases, as notes", aliases: "notes pages wiki workspace markdown export second brain", unit: ["note", "notes"], order: 110, home: "docs" },
   },
   scope: "",
   readTools: ["notion-search", "notion-fetch", "notion-get-users", "notion-get-self", "notion-get-comments", "notion-query-data-sources"],

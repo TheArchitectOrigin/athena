@@ -1,0 +1,2 @@
+// A page of ruled paper with a yellow band at its top, suggesting Notes.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#fff" stroke="#d9d4c3" stroke-width="1.2"/><path d="M14 5h20a9 9 0 0 1 9 9v2H5v-2a9 9 0 0 1 9-9z" fill="#f6c844"/><path d="M12 23.5h24M12 29.5h24M12 35.5h16" stroke="#c9c3b2" stroke-width="1.6" stroke-linecap="round"/></svg>`;

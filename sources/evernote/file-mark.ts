@@ -1,0 +1,2 @@
+// A page with a folded corner on a deep green, suggesting a notebook rather than copying Evernote's elephant.
+export default `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#1f8a4c"/><path d="M16 12h12l7 7v17a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#fff"/><path d="M28 12v7h7" fill="#bfe6cc"/><path d="M18.5 25h11M18.5 30h8" stroke="#1f8a4c" stroke-width="2" stroke-linecap="round"/></svg>`;
