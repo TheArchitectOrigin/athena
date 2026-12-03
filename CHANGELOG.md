@@ -8,8 +8,8 @@ into `main` publishes it (`.github/workflows/release.yml`).
 Sources: every service Athena reads from or uses is now a source, one
 folder each, and sources are the way to extend Athena. You can see what
 came from each one, choose which service does each job, and decide for
-every account whether a write waits for you. Settings is regrouped, and Ask
-costs less per message.
+every account whether a write waits for you. You can bring your notes from
+seven other apps, Settings is regrouped, and Ask costs less per message.
 
 ### When you update
 
@@ -31,7 +31,7 @@ costs less per message.
 
 ### What's new
 
-- **Sources:** 143 services each have a folder of their own: accounts,
+- **Sources:** 149 services each have a folder of their own: accounts,
   banks, parcel carriers, AI providers, voices, maps, players, video calls,
   file shares and receipt senders. `npm run new:source` starts one, and the
   tests say what's missing. Official logos show for 109 of them.
@@ -43,6 +43,12 @@ costs less per message.
   as "From Gmail · email". The `where_from` MCP tool and three API routes
   answer the same questions. For items saved before this release, it's
   filled in only where the source is certain.
+- **Bring your notes:** import from Obsidian, Apple Notes, Notion, Evernote,
+  Google Keep, Bear and Day One. The export is read on your device: notes
+  keep their folders, tags, dates and links between them, and their pictures
+  and PDFs come too unless you switch that off. Importing a newer export
+  adds only what's new, and a note you deleted stays deleted. Day One
+  entries show on the day you wrote them.
 - **Off, Ask me first or Allow** for each kind of write each account has:
   email drafts, replies to invitations, adding or moving events, new
   documents. Ask me first is the default. Allow makes the change as soon as
@@ -97,6 +103,8 @@ costs less per message.
 - Archiving or deleting the note open beside the list closes it, instead of
   leaving it stuck there.
 - The plus on an order's Add tracking button is its normal size.
+- More than 200 notes changed at once, as in a big import, all reach your
+  other devices. Before, only some of them did.
 - A segmented control's chosen option shows in dark mode, and the draft
   sheet's fifth app fits on a phone.
 - List page headers on a computer stay put without a pale box over the
