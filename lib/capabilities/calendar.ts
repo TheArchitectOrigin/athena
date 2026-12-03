@@ -163,7 +163,7 @@ export interface NewEvent {
   attendees: Array<{ email: string; name?: string }>;
   /** A to-do's focus block: no guests, busy. */
   block?: true;
-  /** As Google's Focus time (Settings → Days, "Block time as Focus time"); other calendars ignore it. */
+  /** As Google's Focus time (Settings → Features → Days, "Block time as Focus time"); other calendars ignore it. */
   focusTime?: true;
 }
 

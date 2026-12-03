@@ -106,7 +106,7 @@ export function matchesTime(minutes: number | null, f: TimeFilter | null): boole
   return minutes === null || minutes > 60;
 }
 
-/** Recipe settings (Settings → Recipes): what stays off the grocery list, and the units shown. */
+/** Recipe settings (Settings → Features → Recipes): what stays off the grocery list, and the units shown. */
 export interface RecipePrefs {
   pantry: string[];
   system: UnitSystem;

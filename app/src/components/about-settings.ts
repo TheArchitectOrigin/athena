@@ -1,5 +1,5 @@
 /**
- * Settings → About: which version of Athena this is, Check for updates
+ * Settings → About Athena: which version of Athena this is, Check for updates
  * (version-setting.ts), and the details to include in a bug report, with a
  * button that copies them. The details never include content, keys, tokens or
  * the site's address (lib/debug-info.ts), since people paste them somewhere
@@ -124,7 +124,7 @@ export function aboutAthenaSection(): { el: HTMLElement; destroy: () => void } {
   const el = h(
     "section",
     { class: "settings__section", "aria-labelledby": "settings-athena" },
-    h("h2", { class: "settings__heading", id: "settings-athena" }, icons.laptop(), "About"),
+    h("h2", { class: "settings__heading", id: "settings-athena" }, icons.laptop(), "About Athena"),
     h("p", { class: "settings__lede" }, "Which version of Athena this is, and the details to include when you report a problem."),
     h("div", { class: "card settings__sub ask-money-card" }, versionSetting()),
     h("h3", { class: "about__subhead" }, "Details for a bug report"),

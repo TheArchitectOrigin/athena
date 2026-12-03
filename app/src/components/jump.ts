@@ -24,6 +24,7 @@ import { onNotes } from "../db/data";
 import { noteParts } from "./note-row";
 import { dueLabel } from "./loop-row";
 import { calendarDate } from "../lib/format";
+import { settingsPlaces } from "../lib/settings-sections";
 import type { EntityKind } from "../types";
 
 const THING_ICON: Record<JumpKind, IconName> = { person: "person", todo: "loop", place: "pin", organisation: "building", event: "calendar", note: "notes" };
@@ -67,6 +68,8 @@ export interface JumpPlace {
   also?: string;
   /** To do filtered to one context ("To do: Errands"). */
   context?: { kind: "area" | "where"; id: string };
+  /** Listed only once something's typed, so the first list stays short. */
+  quiet?: boolean;
 }
 
 /** Other words for Library sections. */
@@ -87,14 +90,8 @@ export function jumpPlaces(): JumpPlace[] {
     { view: "review", label: "Inbox", where: "Check in", icon: icons.inbox, also: "review suggestions" },
     { view: "week", label: "This week", where: "Check in", icon: icons.week, also: "weekly review" },
     ...lib,
-    { view: "settings", noteId: "sources", label: "Sources", where: "Settings", icon: icons.plug, also: "connectors accounts connect" },
-    { view: "settings", noteId: "fields", label: "Your fields", where: "Settings", icon: icons.sliders },
-    { view: "settings", noteId: "voice", label: "Voice", where: "Settings", icon: icons.mic },
-    { view: "settings", noteId: "iphone", label: "From your iPhone", where: "Settings", icon: icons.phone, also: "shortcut siri" },
-    { view: "settings", noteId: "api-keys", label: "API keys", where: "Settings", icon: icons.key },
-    { view: "settings", noteId: "notifications", label: "Notifications", where: "Settings", icon: icons.bell, also: "push alerts quiet" },
-    { view: "settings", noteId: "reminders", label: "Reminders", where: "Settings", icon: icons.clock, also: "remind alarm" },
-    { view: "settings", noteId: "todo", label: "To-do contexts", where: "Settings", icon: icons.loop, also: "areas where how" },
+    // Every Settings page, by name (lib/settings-sections.ts). Only Sources is listed before anything's typed.
+    ...settingsPlaces().map((p) => ({ view: "settings" as ViewId, noteId: p.id, label: p.label, where: p.where, icon: icons[p.icon], also: p.also, quiet: p.id !== "sources" })),
     // To do, filtered to each context.
     ...(["area", "where"] as const).flatMap((kind) =>
       liveContexts(kind).map((c) => ({ view: "loops" as ViewId, label: `To do: ${c.name}`, where: kind === "area" ? "Area" : "Where", icon: icons[(c.icon in icons ? c.icon : "tag") as IconName], also: "tasks filter", context: { kind, id: c.id } }))
@@ -180,7 +177,7 @@ export function openJump(actions: {
 
   const paint = () => {
     const q = input.value.trim();
-    const found = matchPlaces(places, q);
+    const found = matchPlaces(q ? places : places.filter((p) => !p.quiet), q);
     const places_ = found.map((p, i) => row(`jump-${i}`, p.icon(), p.label, p.where, () => {
       // "To do: Errands": that one filter, the other cleared.
       if (p.context) writeTodoView({ ...readTodoView(), area: p.context.kind === "area" ? p.context.id : null, where: p.context.kind === "where" ? p.context.id : null });

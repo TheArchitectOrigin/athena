@@ -484,7 +484,8 @@ function mountShell() {
       current.focusSearch();
       return;
     }
-    const changed = view !== route.view;
+    // A new page starts at the top, and so does a new Settings page (a section, or a page inside one).
+    const changed = view !== route.view || (view === "settings" && (opts.noteId ?? null) !== route.noteId);
     route = { view, source: opts.source ?? null, noteId: opts.noteId ?? null };
     history.replaceState(history.state, "", routeHash(route));
     withTransition(() => {

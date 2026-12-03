@@ -1,11 +1,11 @@
 /**
  * Finding a time and moving an event (lib/scheduling.ts):
- *   GET  /api/scheduling/hours           the owner's working hours (Settings → Days)
+ *   GET  /api/scheduling/hours           the owner's working hours (Settings → Features → Days)
  *   PUT  /api/scheduling/hours           { days?, start?, end?, buffer? }
  *   POST /api/scheduling/find            { minutes?, who?, from?, to?, event_id?, title? } → the slot card
  *   POST /api/scheduling/move            { event_id, start, end? } → the move, with its undo
  *   POST /api/scheduling/undo            { undo } → moved back, or the added event taken back
- *   GET  /api/scheduling/focus           { on }: "Block time as Focus time" (Settings → Days)
+ *   GET  /api/scheduling/focus           { on }: "Block time as Focus time" (Settings → Features → Days)
  *   PUT  /api/scheduling/focus           { on }
  *   GET  /api/scheduling/calendars       the calendars Athena may add events to
  *   POST /api/scheduling/prepare         { kind?, title, start, end?, minutes?, location?, description?, who? } → the event to confirm

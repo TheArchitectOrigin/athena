@@ -57,7 +57,7 @@ export async function syncMemoryPrefs(): Promise<MemoryPrefs> {
   }
 }
 
-/** Settings → Days, "Memories on Home". */
+/** Settings → Features → Days, "Memories on Home". */
 export async function setMemoriesOn(on: boolean): Promise<void> {
   writeLocal({ ...readLocal(), on });
   if (!isSampleMode()) await request("/days/memories", { method: "PATCH", body: JSON.stringify({ on }) });

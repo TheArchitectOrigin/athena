@@ -1,5 +1,5 @@
 /**
- * To-do contexts on the server: the owner's list (Settings → To do), the
+ * To-do contexts on the server: the owner's list (Settings → Features → To do), the
  * corrections Athena remembers, and `autoContext`, which every path where
  * Athena files a to-do itself goes through (lib/memory.ts upsertCommitment
  * calls it on create). The rules are in lib/todo-context.ts.

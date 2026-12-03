@@ -1,5 +1,5 @@
 /**
- * Settings → Drafts: the messaging apps you use. Drafts are only offered on
+ * Settings → Features → Drafts: the messaging apps you use. Drafts are only offered on
  * apps that are on, and a person's usual channel falls back to the next one
  * when it's off (lib/drafts.ts). Email and Text are on to begin with.
  *

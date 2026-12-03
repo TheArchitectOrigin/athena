@@ -3,7 +3,7 @@
  *
  * A to-do can carry one **area** (which part of life: Work, Health…) and one
  * **where/how** (Phone, Errands…), each optional. The owner keeps the list in
- * Settings → To do; the starter set below is seeded by migration 0037 and
+ * Settings → Features → To do; the starter set below is seeded by migration 0037 and
  * keeps a stable `key` through renames, so the rules still find "Phone" after
  * it's renamed "Calls".
  *

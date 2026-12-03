@@ -34,7 +34,7 @@ class TileKeyProblem extends Error {
   }
 }
 
-/** Where a tile key was sealed before map tiles were a service: Settings → Maps and artwork's own row. */
+/** Where a tile key was sealed before map tiles were a service: Settings → Services → Maps and artwork's own row. */
 export const LEGACY_TILE_KEY = "settings\nmaps-art\ntiles";
 
 /**

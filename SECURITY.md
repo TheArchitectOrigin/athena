@@ -16,7 +16,7 @@ It helps to include:
 
 - what you found, and what someone could do with it
 - the steps to see it, ideally in sample mode or on a copy of your own
-- the Athena version or commit, from Settings → About
+- the Athena version or commit, from Settings → About Athena
 
 Test only against a copy of Athena that you run yourself, and leave out any
 real personal data, yours or anyone else's.

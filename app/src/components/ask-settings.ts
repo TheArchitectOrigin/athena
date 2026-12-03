@@ -3,6 +3,7 @@
  * (lib/ask-activity.ts), every change Ask made, newest first, with Open and
  * Undo. Routines moved to Team (lib/team-migrate.ts).
  */
+import { askMoneySetting } from "./ask-money-setting";
 import "../styles/ask-plans.css";
 import { h } from "../lib/dom";
 import { icons } from "./icons";
@@ -45,6 +46,7 @@ export function askSettingsSection(ctx: { open: (id: "ask-activity" | "skills") 
         { class: "settings__body" },
         h("div", { class: "card card--flush list settings__sub" }, skills),
         h("div", { class: "card settings__sub ask-web-card" }, askWebSetting()),
+        h("div", { class: "card settings__sub ask-web-card" }, askMoneySetting()),
         h("div", { class: "card settings__sub ask-web-card" }, communitySetting()),
         h("div", { class: "card card--flush list settings__sub" }, entry)
       )

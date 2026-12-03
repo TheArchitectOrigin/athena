@@ -189,7 +189,7 @@ export const UPDATE_WORDS = "Update available";
 
 /**
  * Mount on an item's page. Empty unless the catalogue has news about this item. `actions: false` leaves out the
- * withdrawn banner's switch and Remove, where the page beside it has its own (a set in Settings → Check-ins).
+ * withdrawn banner's switch and Remove, where the page beside it has its own (a set in Settings → Features → Check-ins).
  */
 export function catalogueStatus(kind: ShareKind, id: string, opts: { actions?: boolean } = {}): HTMLElement {
   const el = h("div", { class: "cm-status" });

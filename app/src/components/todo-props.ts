@@ -402,7 +402,7 @@ export function contextPill(kind: ContextKind, opts: { value: () => string | nul
             now ? h("div", { class: "menu__sep" }) : null,
             now ? popRow({ mark: icons.close(), label: kind === "area" ? "No area" : "Clear where", run: () => pick(null) }) : null
           );
-          if (!live.length) rows.append(h("p", { class: "todo-pop__empty" }, "None yet. Add some in Settings → To do."));
+          if (!live.length) rows.append(h("p", { class: "todo-pop__empty" }, "None yet. Add some in Settings → Features → To do."));
           if (!rows.querySelector("[data-autofocus]")) rows.querySelector(".todo-pop__row")?.setAttribute("data-autofocus", "");
           arrowRows(rows);
           return rows;

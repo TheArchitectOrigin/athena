@@ -258,7 +258,7 @@ test("money search off: a spending question gets the switch, said by the one loo
   script = (req) => [{ type: "tool_use", id: "tu_1", name: "answer", input: { text: "I can't see your spending.", found: false, general: false, from_today: false, sources: [], next: [], ask: { question: "", options: [], more: [] }, needs_web: false, needs_money: "needs_money" in ((req.tools.find((t) => t.name === "answer") as { input_schema?: { properties?: object } }).input_schema?.properties ?? {}) } }];
   const off = await answerQuestion("How much did I spend at Tesco last month?", { sources: await noSources() }, { tz: TZ });
   assert.equal(off.text, "Money search is off. Turn on Let Ask read transactions in Settings to ask about your spending.", "the fixed line, not the model's words");
-  assert.deepEqual(off.setting, { label: "Let Ask read transactions", href: "#/settings/about" });
+  assert.deepEqual(off.setting, { label: "Let Ask read transactions", href: "#/settings/ask" });
   assert.equal(off.searched, "Money search is off");
   assert.equal(seen.length, 1, "one model call, like any message");
   assert.ok(!seen[0].tools.some((t) => /^(money|regular_payments)$/.test(t.name)), "and it couldn't have read a payment");

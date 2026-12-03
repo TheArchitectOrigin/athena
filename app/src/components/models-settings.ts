@@ -50,7 +50,7 @@ export function modelsSettingsSection(opts: { page?: boolean; /** An AI source's
   const el = h(
     "section",
     { class: "settings__section settings__section--models", "aria-labelledby": "settings-models" },
-    h("div", { class: "src-head" }, h(opts.page ? "h1" : "h2", { class: "settings__heading", id: "settings-models" }, icons.sparkle(), "AI models")),
+    h("div", { class: "src-head" }, h(opts.page ? "h1" : "h2", { class: "settings__heading", id: "settings-models" }, icons.bulb(), "AI models")),
     h("p", { class: "settings__lede" }, `Which model does each job. Athena uses ${defaultFamily()} unless you pick another.`),
     body,
     live

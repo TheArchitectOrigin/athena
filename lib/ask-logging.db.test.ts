@@ -185,7 +185,7 @@ test("with Let Ask read transactions off, log_spending isn't offered and the rep
     assert.equal(reply.text, MONEY_LOG_OFF_TEXT, "the fixed line: turn it on, or use the Money page");
     assert.match(reply.text, /Let Ask read transactions/);
     assert.match(reply.text, /Money page/);
-    assert.deepEqual(reply.setting, { label: "Let Ask read transactions", href: "#/settings/about" });
+    assert.deepEqual(reply.setting, { label: "Let Ask read transactions", href: "#/settings/ask" });
     assert.equal(reply.confirm, undefined);
     assert.equal(await snapshot(), before);
 

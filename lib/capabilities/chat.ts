@@ -32,7 +32,7 @@ export interface ChatMeta {
 export interface ChatDraftsMeta {
   /** A message there: "<Name> message". Starts with the service's name. */
   noun: string;
-  /** One line under its switch in Settings → Drafts: what happens when you send it. */
+  /** One line under its switch in Settings → Features → Drafts: what happens when you send it. */
   sub: string;
   /** How a draft there is written: the system prompt's rules, with "British English." where the owner's language goes. */
   style: string;

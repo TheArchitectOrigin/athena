@@ -3,7 +3,7 @@
  * "Fewer like this" mute, quiet hours, a daily cap and dedupe. Pure: the
  * reminders function hands in what's stored (lib/proactive/store.ts).
  *
- * Quiet hours are the owner's working hours from Settings → Days (lib/availability.ts):
+ * Quiet hours are the owner's working hours from Settings → Features → Days (lib/availability.ts):
  * work nudges (meeting prep, after a meeting, awaiting reply, drift) only
  * come on a working day between its start and end. The rest (leave by, the
  * morning day plan, the Sunday plan) come at a set moment that can fall

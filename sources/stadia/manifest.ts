@@ -1,5 +1,5 @@
 // Stadia Maps: the squares of map Athena draws day maps and Place maps on, with the owner's own free key (./server.ts).
-// No account in the directory: the key is set on its page in Settings → Services, or in Settings → Maps and artwork.
+// No account in the directory: the key is set on its page in Settings → Services, or in Settings → Services → Maps and artwork.
 import { defineSource } from "#lib/sources/types";
 
 export default defineSource({

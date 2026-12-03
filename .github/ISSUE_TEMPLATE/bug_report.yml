@@ -27,8 +27,8 @@ body:
   - type: textarea
     id: about
     attributes:
-      label: Details from Settings → About
-      description: Paste what Settings → About lists for a bug report (version, browser and so on).
+      label: Details from Settings → About Athena
+      description: Paste what Settings → About Athena lists for a bug report (version, browser and so on).
       render: text
     validations:
       required: true

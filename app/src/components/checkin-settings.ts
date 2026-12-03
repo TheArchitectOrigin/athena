@@ -1,5 +1,5 @@
 /**
- * Settings → Check-ins (#/settings/checkins). Each routine, the morning
+ * Settings → Features → Check-ins (#/settings/checkins). Each routine, the morning
  * preparation and the evening reflection: on or off, how many questions a
  * day (1 to 10), its questions in the order they're asked (up and down),
  * which are asked every day (pinned), remove, and add from the library.

@@ -15,7 +15,7 @@
  * note, an entry, a metric or a run summary.
  *
  * Reading. Days show the money and home lines only when the owner turned
- * them on (Settings → Days: loadMoneyPrefs, off by default). Ask opens money
+ * them on (Settings → Features → Days: loadMoneyPrefs, off by default). Ask opens money
  * only for a money question (isMoneyQuestion). The Library's Money page
  * reads month totals by category and merchant; never a balance. The
  * Library's House page reads the home days (lib/house.ts).

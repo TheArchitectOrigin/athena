@@ -8,7 +8,7 @@
  *    lines back, ticked.
  *  - From those shops: the usuals due now, offered at the top of the list,
  *    and the aisles in the owner's own order.
- *  - A usual can be skipped until it's next due, and Settings → Recipes can
+ *  - A usual can be skipped until it's next due, and Settings → Features → Recipes can
  *    forget every shop.
  *
  * Reading the list never opens the history. When a shop is filed, undone or
@@ -191,7 +191,7 @@ export async function skipUsual(raw: unknown): Promise<{ until: string }> {
   return { until };
 }
 
-/** Settings → Recipes: how many shops the list remembers. */
+/** Settings → Features → Recipes: how many shops the list remembers. */
 export async function groceryHistory(): Promise<{ shops: number; since: string | null }> {
   const [row] = await q<{ shops: string; first: Date | string | null }>(`SELECT count(*)::text AS shops, min(done_at) AS first FROM grocery_trips`);
   // The first shop's date where the owner is, not the database's UTC.

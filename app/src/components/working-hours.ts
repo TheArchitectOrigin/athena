@@ -1,5 +1,5 @@
 /**
- * Settings → Days: working hours, for finding times (lib/scheduling.ts).
+ * Settings → Features → Days: working hours, for finding times (lib/scheduling.ts).
  * Which days, from when to when, and how long to keep clear around each
  * meeting. 09:00–18:00 on weekdays with 10 minutes either side until the
  * owner changes it; kept on the server so every device finds the same times.

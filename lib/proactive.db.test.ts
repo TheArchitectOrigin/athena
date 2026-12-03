@@ -164,7 +164,7 @@ test("reminders: meeting prep, then how it went, from seeded data; deduped, mute
   assert.deepEqual(live.map((n) => n.rule), ["after_meeting"], "meeting prep expired when the meeting started");
   await dismissNudge(live[0].id);
   assert.equal((await listLiveNudges(new Date("2026-12-07T15:09:00Z"))).length, 0);
-  // Working hours (Settings → Days, 09:00 to 18:00 by default) are the quiet hours: a call at 18:15 gets no prep.
+  // Working hours (Settings → Features → Days, 09:00 to 18:00 by default) are the quiet hours: a call at 18:15 gets no prep.
   const late = await upsertEvent({ title: "Late call", kind: "appointment", date: "2026-12-07", starts_at: "2026-12-07T18:15:00Z", person_id: priya.id });
   await qRaw(`UPDATE events SET created_at = '2026-12-01T09:00:00Z' WHERE id = $1`, [late.id]);
   // So its prep won't come, and it keeps the bare 30-minute push.

@@ -3,7 +3,7 @@
  *
  *  - findTimes: the owner's busy times from every calendar account they've
  *    switched on (only the calendars chosen there), their flights and trains
- *    (lib/trips.ts), their working hours (Settings → Days, loadWorkingHours),
+ *    (lib/trips.ts), their working hours (Settings → Features → Days, loadWorkingHours),
  *    and each guest's busy times where Google's freeBusy or Outlook's
  *    getSchedule shows them. A guest whose calendar Athena can't see is
  *    named as such ("Couldn't see Sam's calendar") and left out of the
@@ -41,7 +41,7 @@ export type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./cap
 import type { Created, Moved, NewEvent, PersonBusy, SchedulingPort } from "./capabilities/calendar";
 import type { Provenance } from "./provenance";
 
-// ---------- Working hours (Settings → Days) ----------
+// ---------- Working hours (Settings → Features → Days) ----------
 
 const HOURS_KEY = "days_working_hours";
 
@@ -70,7 +70,7 @@ export async function saveWorkingHours(raw: unknown): Promise<WorkingHours> {
   return hours;
 }
 
-// ---------- Focus time (Settings → Days) ----------
+// ---------- Focus time (Settings → Features → Days) ----------
 
 const FOCUS_KEY = "days_focus_time";
 

@@ -1,6 +1,6 @@
 /**
  * Recipes for the app (lib/recipes.ts on the server): the grid, one recipe, importing from a link, the
- * week plan, the grocery list and Settings → Recipes.
+ * week plan, the grocery list and Settings → Features → Recipes.
  *
  * Offline: the last copy of the grid, each recipe opened, the plan and the
  * grocery list are kept in IndexedDB's meta store and shown when the server
@@ -405,7 +405,7 @@ export async function skipUsual(item: string): Promise<Loaded<GroceryList>> {
   );
 }
 
-/** Settings → Recipes: how many shops the list remembers. Null offline. */
+/** Settings → Features → Recipes: how many shops the list remembers. Null offline. */
 export async function loadGroceryHistory(): Promise<{ shops: number; since: string | null } | null> {
   if (isSampleMode()) return (await sample()).sampleHistory();
   return request<{ shops: number; since: string | null }>("/recipes/grocery/history").catch(() => null);

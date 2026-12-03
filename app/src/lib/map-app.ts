@@ -1,6 +1,6 @@
 /**
- * Which maps app "Open map" and "Directions" open on this device (Settings → Maps and
- * artwork). It's kept on the device, in localStorage, not on the server: a
+ * Which maps app "Open map" and "Directions" open on this device (Settings → Services →
+ * Maps and artwork). It's kept on the device, in localStorage, not on the server: a
  * phone and a computer often want different apps. Before the owner picks,
  * Apple devices open Apple Maps and everything else OpenStreetMap
  * (lib/embeds.ts defaultMapApp). Whatever is picked, nothing loads from it

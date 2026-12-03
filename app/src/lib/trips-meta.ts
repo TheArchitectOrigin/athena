@@ -88,5 +88,5 @@ export function safeLink(raw: string): string | null {
   }
 }
 
-/** Directions to an address, in the maps app this device uses (Settings → Maps and artwork). */
+/** Directions to an address, in the maps app this device uses (Settings → Services → Maps and artwork). */
 export const mapsLink = (place: string): string => directionsTo({ query: place }) ?? "";
